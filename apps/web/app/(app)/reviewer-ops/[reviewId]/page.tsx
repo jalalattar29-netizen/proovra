@@ -369,8 +369,19 @@ function ReviewWorkspacePageInner() {
   // `{ verdict }`), compared with the chosen decision. Advisory only.
   const [codedVerdicts, setCodedVerdicts] = useState<Array<{ verdict: string; authorUserId: string; updatedAt: string }>>([]);
 
-  const load = useCallback(() => {
+  // Closure 2026-11-29 (UX-05) — the collision baseline follows the reads this
+  // viewer has ACKNOWLEDGED. The first read of a review sets it; a successful
+  // own mutation and an explicit Reload acknowledge the authoritative state
+  // the next successful read returns. A background reread (after a refusal)
+  // never moves it, so a change made by someone else still raises the warning,
+  // and a failed read acknowledges nothing. `loadSeq` drops late responses:
+  // only the newest read (of the review on screen) may update the page.
+  const loadSeq = useRef(0);
+  const ackFromSeq = useRef<number | null>(null);
+  const load = useCallback((opts: { acknowledge?: boolean } = {}) => {
     if (!teamId || !workflowId) return;
+    const seq = ++loadSeq.current;
+    if (opts.acknowledge) ackFromSeq.current = seq;
     apiFetch(
       `/v1/reviewer-ops/workspace/${encodeURIComponent(
         workflowId,
@@ -378,20 +389,32 @@ function ReviewWorkspacePageInner() {
       { method: "GET" },
     )
       .then((r: WorkspaceResponse) => {
+        if (seq !== loadSeq.current) return;
         setData(r);
         setLoadError(null);
         setAccessEnded(false);
-        // Capture the first signature; subsequent reloads update
-        // `data` (the current side) but never overwrite this snapshot.
-        setInitialSignature((prev) => prev ?? deriveSignature(r));
+        const acknowledge = ackFromSeq.current !== null && seq >= ackFromSeq.current;
+        if (acknowledge) ackFromSeq.current = null;
+        setInitialSignature((prev) => (prev === null || acknowledge ? deriveSignature(r) : prev));
       })
       .catch((err: { message?: string; statusCode?: number }) => {
+        if (seq !== loadSeq.current) return;
+        // A failed read acknowledges nothing, and the pending acknowledgement
+        // is dropped: a later background reread must not move the baseline.
+        ackFromSeq.current = null;
         if (err?.statusCode === 403) setAccessEnded(true);
         setLoadError(toSafeUserError(err, { message: "Could not load workspace." }).message);
       });
   }, [teamId, workflowId]);
 
+  // Another review (or workspace) on the same page instance starts from a clean
+  // baseline; in-flight reads of the previous one are invalidated by `loadSeq`.
   useEffect(() => {
+    setData(null);
+    setInitialSignature(null);
+    setLoadError(null);
+    setAccessEnded(false);
+    ackFromSeq.current = null;
     load();
   }, [load]);
 
@@ -426,11 +449,20 @@ function ReviewWorkspacePageInner() {
     };
   }, [teamId, workflowId, panelsVersion]);
 
-  /** Reload the workspace AND the lineage / notes panels. */
-  const reloadAll = useCallback(() => {
-    load();
-    setPanelsVersion((v) => v + 1);
-  }, [load]);
+  /**
+   * Reload the workspace AND the lineage / notes panels. `acknowledge` is set
+   * after this viewer's own successful action and by the explicit Reload: the
+   * state read back becomes the new collision baseline. Refusal rereads leave
+   * it alone.
+   */
+  const reloadAll = useCallback(
+    (opts: { acknowledge?: boolean } = {}) => {
+      load(opts);
+      setPanelsVersion((v) => v + 1);
+    },
+    [load],
+  );
+  const reloadAcknowledged = useCallback(() => reloadAll({ acknowledge: true }), [reloadAll]);
 
   const post = useCallback(
     // `action` is the TRAILING SEGMENT of a reviewer-ops action route, and the
@@ -467,7 +499,7 @@ function ReviewWorkspacePageInner() {
         else if (name === "pause") setNotice("Review paused. The SLA clock is stopped.");
         else if (name === "resume") setNotice("Review resumed.");
         else if (name === "start") setNotice("Review started.");
-        reloadAll();
+        reloadAll({ acknowledge: true });
         return true;
       } catch (err) {
         const message = refusalMessage(err, "The action could not be completed. Nothing was changed.");
@@ -645,7 +677,7 @@ function ReviewWorkspacePageInner() {
           // Coding stays paused until it has been re-read (reloadAll below).
           recorded = true;
           submission?.recorded();
-          reloadAll();
+          reloadAll({ acknowledge: true });
           return null;
         } catch (err) {
           // T-027 (stage B) — closing the enrolment or re-sign-in state is not
@@ -665,6 +697,32 @@ function ReviewWorkspacePageInner() {
     [teamId, workflowId, reloadAll, stepUp],
   );
 
+  /**
+   * Closure 2026-11-29 (UX-06 / D-09) — claim an unassigned queued review: the
+   * existing self-claim door (evidence_request.review; assignee eligibility is
+   * decided inside its transaction). Refusals are shown, nothing is assumed.
+   */
+  const postClaim = useCallback(async () => {
+    if (!teamId || !data) return;
+    setBusy("claim");
+    setNotice(null);
+    setError(null);
+    try {
+      await apiFetch(`/v1/review-operations/evidence/${encodeURIComponent(data.projection.evidenceId)}/claim`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ teamId }),
+      });
+      setNotice("Review claimed. It is assigned to you; start it when you are ready.");
+      reloadAll({ acknowledge: true });
+    } catch (err) {
+      setError(refusalMessage(err, "The review could not be claimed. Nothing was changed."));
+      reloadAll();
+    } finally {
+      setBusy(null);
+    }
+  }, [teamId, data, reloadAll]);
+
   /** Reassign (or assign the independent second reviewer). */
   const postReassign = useCallback(
     async (newAssigneeUserId: string, handoff: boolean): Promise<string | null> => {
@@ -678,7 +736,7 @@ function ReviewWorkspacePageInner() {
         setError(null);
         setNotice(handoff ? "Second reviewer assigned." : "Review reassigned.");
         setDialog(null);
-        reloadAll();
+        reloadAll({ acknowledge: true });
         return null;
       } catch (err) {
         return reassignRefusalMessage(err);
@@ -723,7 +781,7 @@ function ReviewWorkspacePageInner() {
           setNotice("Escalation raised.");
         }
         setDialog(null);
-        reloadAll();
+        reloadAll({ acknowledge: true });
         return null;
       } catch (err) {
         return refusalMessage(err, "The escalation could not be raised. Nothing was changed.");
@@ -748,7 +806,7 @@ function ReviewWorkspacePageInner() {
         setError(null);
         setNotice(REQUEST_INDEPENDENT_REVIEW_SUCCESS);
         setDialog(null);
-        reloadAll();
+        reloadAll({ acknowledge: true });
         return null;
       } catch (err) {
         reloadAll();
@@ -778,7 +836,7 @@ function ReviewWorkspacePageInner() {
         setError(null);
         setNotice("Review archived.");
         setDialog(null);
-        reloadAll();
+        reloadAll({ acknowledge: true });
         return null;
       } catch (err) {
         if (isStepUpCancelled(err)) {
@@ -811,7 +869,7 @@ function ReviewWorkspacePageInner() {
         );
         setError(null);
         setNotice("Review reopened. The next decision starts a new round.");
-        reloadAll();
+        reloadAll({ acknowledge: true });
         return true;
       } catch (err) {
         setDialogError(
@@ -890,7 +948,16 @@ function ReviewWorkspacePageInner() {
     : "Unassigned";
   const mayReassign = Boolean(data.viewer && actions.reassign.allowed);
   const handoffAssign = handoffAwaitsManager(data.handoff, mayReassign);
-  const primary = nextStepPrimary({ actions, mayDecide, mayAdjudicate, handoffAssign });
+  // Closure 2026-11-29 (UX-06) — lifecycle, decisions and assignment are read
+  // separately so the Next step never mixes "archived" with "first review
+  // required" or offers no way forward on an unassigned review.
+  const unassignedOpen = !p.assignedToUserId && !TERMINAL_LIFECYCLE.includes(p.lifecycleState);
+  const statusContext = {
+    lifecycle: p.lifecycleState,
+    decisionsRecorded: decisions?.decisions.length ?? 0,
+    unassigned: !p.assignedToUserId,
+  };
+  const primary = nextStepPrimary({ actions, mayDecide, mayAdjudicate, handoffAssign, unassignedOpen });
   // T-019 — the server's viewer.actions.escalate decides when present; an
   // older API falls back to the envelope rule.
   const canEscalate =
@@ -935,8 +1002,11 @@ function ReviewWorkspacePageInner() {
       paused={Boolean(p.slaPausedAtUtc)}
       canEscalate={canEscalate}
       canArchive={envelopeMayArchive}
+      statusContext={statusContext}
       handlers={{
         start: () => void post("start", {}),
+        claim: () => void postClaim(),
+        assign_reviewer: () => setDialog("reassign"),
         record_response: () => openReason("RECORD_RESPONSE"),
         pause: () => openReason("PAUSE"),
         resume: () => void post("resume", {}),
@@ -966,6 +1036,8 @@ function ReviewWorkspacePageInner() {
       handoffShown={handoffShown}
       onAssignSecondReviewer={mayReassign ? () => setDialog("assign_second_reviewer") : null}
       staffingLink={<MembersAccessLink testId="review-decision-people-link" />}
+      lifecycle={p.lifecycleState}
+      unassigned={!p.assignedToUserId}
       assessment={assessment}
     />
   );
@@ -1127,6 +1199,16 @@ function ReviewWorkspacePageInner() {
            time: the evidence beside the decision, Next item within the Inbox
            view, and the keyboard. It replaced the Reviewer Workspace. */
         <div className="review-focus" data-review-focus>
+          {/* Closure 2026-11-29 (UX-05 / RP-11) — focus mode keeps the
+              collision warning and every task the viewer may do here: the
+              challenge entry is shown as in the full view, and the notes
+              (a secondary panel) are one visible step away. */}
+          <CollisionWarning
+            entityLabel="Review workflow"
+            initialUpdatedAtUtc={initialSignature}
+            currentUpdatedAtUtc={deriveSignature(data)}
+            onReload={reloadAcknowledged}
+          />
           {viewNavigation}
           <div className="review-focus__grid">
             <div className="review-focus__evidence">
@@ -1137,6 +1219,21 @@ function ReviewWorkspacePageInner() {
               <HandoffBanner handoff={data.handoff} mayReassign={mayReassign} />
               {decisionPanel}
               <ReviewCodingSection teamId={teamId} workflowId={workflowId} refreshKey={panelsVersion} />
+              {mayChallenge ? (
+                <ChallengeDecision
+                  teamId={teamId}
+                  workflowId={workflowId}
+                  viewerUserId={viewerUserId}
+                  challengeableDecisionIds={data.viewer?.challengeableDecisionIds ?? []}
+                  onFiled={reloadAcknowledged}
+                />
+              ) : null}
+              <p className="app-field-help" data-review-focus-notes-hint>
+                Reviewer notes are in the full view.{" "}
+                <button type="button" className="app-ghost-action" onClick={toggleFocus} data-review-focus-leave>
+                  Leave focus mode
+                </button>
+              </p>
             </div>
           </div>
         </div>
@@ -1150,7 +1247,7 @@ function ReviewWorkspacePageInner() {
             entityLabel="Review workflow"
             initialUpdatedAtUtc={initialSignature}
             currentUpdatedAtUtc={deriveSignature(data)}
-            onReload={() => reloadAll()}
+            onReload={reloadAcknowledged}
           />
 
           {/* Phase B-2 — governance signals: an ACTIVE legal hold and
@@ -1219,7 +1316,7 @@ function ReviewWorkspacePageInner() {
                   workflowId={workflowId}
                   viewerUserId={viewerUserId}
                   challengeableDecisionIds={data.viewer?.challengeableDecisionIds ?? []}
-                  onFiled={() => reloadAll()}
+                  onFiled={reloadAcknowledged}
                 />
               ) : null}
             </div>

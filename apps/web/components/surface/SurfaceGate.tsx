@@ -284,6 +284,45 @@ export function SurfaceGate({
         />
       );
     }
+    // Closure 2026-11-29 (UX-12) — the mirror case: a Team member working in
+    // their OWN Personal Space (whose plan lacks the area) who belongs to
+    // exactly ONE shared workspace. Switching is the fix, so say so instead of
+    // an upgrade prompt. With two or more shared workspaces nothing is guessed:
+    // the generic state below and the account-menu switcher remain. The target
+    // workspace's own gate still decides once it is active.
+    const shared = envelope?.contextOptions?.sharedWorkspaces ?? [];
+    const switchToTeamFixesIt =
+      rule !== null &&
+      rule.tier !== "INTERNAL" &&
+      typeof minRank === "number" &&
+      (accountRank === null || accountRank < minRank) &&
+      personalIsActive &&
+      shared.length === 1;
+    if (switchToTeamFixesIt) {
+      const target = shared[0]!;
+      return (
+        <ProovraSystemState
+          kind="forbidden"
+          context="authenticated"
+          presentation="full-page"
+          minHeight="60vh"
+          testId="surface-gate-switch-team"
+          title={`Open ${target.name}`}
+          message={`You're in your Personal Space, whose plan doesn't include this. You're a member of ${target.name}, where your team works. Switch to it to continue.`}
+          actions={[
+            {
+              label: `Switch to ${target.name}`,
+              variant: "primary",
+              testId: "surface-gate-switch-team-action",
+              onClick: () => {
+                void switchWorkspace(target.workspaceId);
+              },
+            },
+            { label: "Back to dashboard", href: "/home", variant: "secondary" },
+          ]}
+        />
+      );
+    }
     if (forbiddenFallback) return <>{forbiddenFallback}</>;
     // Canonical access-denied — never a bare "Forbidden" heading.
     return (

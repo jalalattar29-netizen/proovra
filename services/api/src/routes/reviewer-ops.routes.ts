@@ -1062,6 +1062,7 @@ export async function reviewerOpsRoutes(app: FastifyInstance) {
             isReviewerCapable: ctx.isReviewerCapable,
             mayAssign: contextHasCapability(ctx.authorized, "review.assign"),
             role: provenRole(ctx),
+            mayDisagree: contextHasCapability(ctx.authorized, "review.disagree"),
           },
         });
         // Phase B-2 — surface real governance signals the engine

@@ -56,10 +56,7 @@ export function CodingSchemasSection() {
   // Keyed by workspace so nothing from the previous workspace survives a switch.
   if (!teamId) {
     return (
-      <OperationalEmptyState
-        title="Select a workspace"
-        reason="Choose an active workspace before loading coding schemas."
-      />
+      <p role="status" className="app-field-help" data-workspace-loading>Loading workspace…</p>
     );
   }
   return <SchemasWorkspace key={teamId} teamId={teamId} />;

@@ -123,10 +123,7 @@ export function QcSection() {
   const teamId = useActiveSpaceId();
   if (!teamId) {
     return (
-      <OperationalEmptyState
-        title="Select a workspace"
-        reason="Choose an active workspace before loading QC samples."
-      />
+      <p role="status" className="app-field-help" data-workspace-loading>Loading workspace…</p>
     );
   }
   // Keyed so a workspace switch drops every pending response and open form.

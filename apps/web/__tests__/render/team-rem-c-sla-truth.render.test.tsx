@@ -211,7 +211,9 @@ describe("focus mode and queue helpers (T-048, T-049, T-061)", () => {
 });
 
 describe("metrics page (T-056)", () => {
-  it("a workspace with no decisions reads No data, never 0 % or 0s", async () => {
+  // Closure 2026-11-29 (UX-08) — a missing figure is an explained empty state
+  // (a dash plus why it is missing), still never 0 % or 0s.
+  it("a workspace with no decisions explains each missing figure, never 0 % or 0s", async () => {
     metrics = {
       throughput7d: 0,
       approvalRate7dPct: null,
@@ -223,7 +225,15 @@ describe("metrics page (T-056)", () => {
     render(<MetricsPage />);
     await waitFor(() => expect(document.querySelector("[data-reviewer-metrics-grid]")).not.toBeNull());
     const grid = document.querySelector("[data-reviewer-metrics-grid]")!;
-    expect(grid.textContent).toContain("No data");
+    const empties = Array.from(grid.querySelectorAll("[data-monitoring-card-empty]")).map((e) => e.textContent);
+    expect(empties).toEqual([
+      "No review was decided in the last 7 days.",
+      "No review was decided or escalated in the last 7 days.",
+      "No review was decided in the last 7 days.",
+      "No QC samples yet in the last 7 days.",
+      "No review was completed in the last 7 days.",
+    ]);
+    expect(grid.querySelectorAll("[data-app-metric-empty]")).toHaveLength(5);
     expect(grid.textContent).not.toMatch(/\b0%|\b0s\b/);
   });
 

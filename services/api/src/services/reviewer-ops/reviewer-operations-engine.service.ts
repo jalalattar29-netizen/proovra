@@ -19,7 +19,7 @@
 
 import { recordReviewActivityTx } from "../evidence-review/reviewer-audit.service.js";
 import type { PrismaClient, EvidenceReviewWorkflow as DbWorkflow } from "@prisma/client";
-import { REVIEW_AUTO_ESCALATION_SUMMARY } from "@proovra/shared";
+import { DISAGREEMENT_OPEN_STATES, REVIEW_AUTO_ESCALATION_SUMMARY } from "@proovra/shared";
 import { loadReviewerIdentities, withReviewerIdentity, type ReviewerIdentityProjection } from "./reviewer-identity.service.js";
 import {
   REVIEWER_OPS_DEFAULT_SLA_POLICY,
@@ -801,6 +801,9 @@ export const REVIEWER_VIEWER_ACTIONS = [
   // formal challenge are offered by the same server projection.
   "request_independent_review",
   "challenge",
+  // Closure 2026-11-29 (UX-06 / D-09) — self-claim of an unassigned queued
+  // review (POST /v1/review-operations/evidence/:id/claim, evidence_request.review).
+  "claim",
 ] as const;
 export type ReviewerViewerAction = (typeof REVIEWER_VIEWER_ACTIONS)[number];
 
@@ -839,6 +842,11 @@ export type ReviewerViewerFacts = {
   mayAssign: boolean;
   /** Canonical workspace role of the ACTIVE member. */
   role: string | null;
+  /**
+   * Closure 2026-11-29 (RP-11) — holds `review.disagree` (the challenge write
+   * route's capability). Absent = not proven, so challenge is not offered.
+   */
+  mayDisagree?: boolean;
 };
 
 /**
@@ -860,12 +868,18 @@ export function computeViewerActions(input: {
   handedOver?: boolean;
   /** 2026-11-27 — current-round decisions recorded by someone else (challengeable). */
   challengeableDecisionIds?: ReadonlyArray<string>;
+  /** Closure 2026-11-29 (RP-11) — of those, the ones that already carry an open challenge. */
+  openChallengeDecisionIds?: ReadonlyArray<string>;
+  /** Closure 2026-11-29 (RP-11) — REVIEW_TASKS_AND_QUEUES in the effective plan (the write route's gate). Absent = included. */
+  challengesIncluded?: boolean;
 }): ReviewerViewerProjection {
   const { row, lifecycle, viewerUserId, facts, decision } = input;
   const isAssignee = !!row.assignedToUserId && row.assignedToUserId === viewerUserId;
   const stage = mapDbStatusToReviewStage(String(row.status));
   const finished = !isReviewOpenDbStatus(String(row.status)) || !!row.completedAtUtc || !!row.closedAt;
   const isAdjudicatorRole = facts.role === "OWNER" || facts.role === "ADMIN";
+  const openChallenged = new Set(input.openChallengeDecisionIds ?? []);
+  const openChallengeFree = (input.challengeableDecisionIds ?? []).filter((id) => !openChallenged.has(id));
 
   // Round 2 (2026-11-25, divergences #2 / #3) — the verdict's stage rule is the
   // AUTHORITY'S (verdictStageRefusal over the PERSISTED stage), not the derived
@@ -988,16 +1002,38 @@ export function computeViewerActions(input: {
               : null,
     // F-07 — a challenge is offered only for a recorded decision this viewer
     // did not make (the server refuses the rest: DISAGREEMENT_SELF_FILE / NOT_FOUND).
-    challenge: !facts.isReviewerCapable
+    // Closure 2026-11-29 (RP-11) — the SAME conditions the write route
+    // (POST /v1/reviewer/work/:id/disagree) and fileDisagreement apply: plan,
+    // review.disagree, a decision by someone else, and no open challenge on it.
+    claim: !facts.isReviewerCapable
       ? "reviewer_required"
-      : (input.challengeableDecisionIds?.length ?? 0) === 0
-        ? "no_challengeable_decision"
-        : null,
+      : finished
+        ? "review_finished"
+        : row.assignedToUserId
+          ? isAssignee
+            ? "already_assigned_to_you"
+            : "already_assigned"
+          : stage !== "QUEUED"
+            ? "invalid_transition"
+            : null,
+    challenge:
+      input.challengesIncluded === false
+        ? "review_tasks_not_included"
+        : !facts.isReviewerCapable
+          ? "reviewer_required"
+          : facts.mayDisagree !== true
+            ? "review_disagree_required"
+            : (input.challengeableDecisionIds?.length ?? 0) === 0
+              ? "no_challengeable_decision"
+              : openChallengeFree.length === 0
+                ? "challenge_already_open"
+                : null,
   };
   return {
     userId: viewerUserId,
     isAssignee,
-    challengeableDecisionIds: [...(input.challengeableDecisionIds ?? [])],
+    // Only decisions a challenge may still be filed against (no open one).
+    challengeableDecisionIds: [...openChallengeFree],
     actions: REVIEWER_VIEWER_ACTIONS.map((action) => {
       const reason = reasons[action];
       return reason ? { action, allowed: false, reason } : { action, allowed: true };
@@ -1031,7 +1067,7 @@ export async function getReviewerOpsWorkspace(
   let viewer: ReviewerViewerProjection | undefined;
   let handoff: ReviewHandoff | undefined;
   if (input.viewerFacts && row.teamId) {
-    const [decision, assignmentsIncluded, escalationIncluded] = await Promise.all([
+    const [decision, assignmentsIncluded, escalationIncluded, challengesIncluded] = await Promise.all([
       loadCurrentRoundDecisionState(
         {
           id: row.id,
@@ -1044,7 +1080,26 @@ export async function getReviewerOpsWorkspace(
       ),
       workspaceIncludesReviewCapability(input.teamId, "REVIEW_ASSIGNMENTS"),
       workspaceIncludesReviewCapability(input.teamId, "REVIEW_ESCALATION"),
+      workspaceIncludesReviewCapability(input.teamId, "REVIEW_TASKS_AND_QUEUES"),
     ]);
+    const challengeable = (
+      await client.workflowReviewDecision.findMany({
+        where: { workflowId: row.id, round: row.decisionRound, reviewerUserId: { not: input.viewerUserId } },
+        select: { id: true },
+        orderBy: { decidedAt: "asc" },
+      })
+    ).map((d) => d.id);
+    const openChallengeDecisionIds =
+      challengeable.length === 0
+        ? []
+        : (
+            await client.reviewerDisagreement.findMany({
+              where: { teamId: row.teamId, originalDecisionId: { in: challengeable }, state: { in: [...DISAGREEMENT_OPEN_STATES] } },
+              select: { originalDecisionId: true },
+            })
+          )
+            .map((d) => d.originalDecisionId)
+            .filter((id): id is string => !!id);
     viewer = computeViewerActions({
       row,
       lifecycle: projection.lifecycleState,
@@ -1054,13 +1109,9 @@ export async function getReviewerOpsWorkspace(
       assignmentsIncluded,
       escalationIncluded,
       handedOver: await reviewHandedOver(row, client),
-      challengeableDecisionIds: (
-        await client.workflowReviewDecision.findMany({
-          where: { workflowId: row.id, round: row.decisionRound, reviewerUserId: { not: input.viewerUserId } },
-          select: { id: true },
-          orderBy: { decidedAt: "asc" },
-        })
-      ).map((d) => d.id),
+      challengeableDecisionIds: challengeable,
+      openChallengeDecisionIds,
+      challengesIncluded,
     });
     handoff = await computeReviewHandoff(row, decision, client);
   }

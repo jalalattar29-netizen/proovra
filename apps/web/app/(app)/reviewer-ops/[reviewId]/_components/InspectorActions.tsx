@@ -33,11 +33,16 @@ import {
   mainBlockedReason,
   type ActionMap,
   type NextStepPrimary,
+  type ReviewStatusContext,
   type ViewerActionName,
 } from "./inspector-model";
 
 export type NextStepHandlers = {
   start: () => void;
+  /** Closure 2026-11-29 (UX-06) — claim an unassigned queued review. */
+  claim: () => void;
+  /** Closure 2026-11-29 (UX-06) — an assignment manager assigns a queued review. */
+  assign_reviewer: () => void;
   record_response: () => void;
   pause: () => void;
   resume: () => void;
@@ -54,6 +59,8 @@ export type NextStepHandlers = {
 };
 
 const PRIMARY_LABEL: Record<Exclude<NextStepPrimary, null>, string> = {
+  claim: "Claim review",
+  assign_reviewer: "Assign a reviewer",
   start: "Start review",
   record_response: "Record response",
   assign_second_reviewer: "Assign an independent second reviewer",
@@ -72,7 +79,10 @@ export function InspectorActions({
   fromViewer,
   canEscalate,
   canArchive,
+  statusContext,
 }: {
+  /** Closure 2026-11-29 (UX-06) — lifecycle, decisions and assignment, for a coherent note. */
+  statusContext?: ReviewStatusContext;
   actions: ActionMap;
   primary: NextStepPrimary;
   handlers: NextStepHandlers;
@@ -90,14 +100,14 @@ export function InspectorActions({
    */
   canArchive: boolean;
 }) {
-  const blocked = mainBlockedReason(actions);
+  const blocked = mainBlockedReason(actions, statusContext);
   // Pause and Resume are one slot: show the one that applies, only if allowed.
   const pauseSlot: "pause" | "resume" | null = actions.resume.allowed
     ? "resume"
     : actions.pause.allowed && !paused
       ? "pause"
       : null;
-  const showReassign = actions.reassign.allowed && primary !== "assign_second_reviewer";
+  const showReassign = actions.reassign.allowed && primary !== "assign_second_reviewer" && primary !== "assign_reviewer";
   const showArchive = actions.archive.allowed && canArchive;
   // T-019 — Escalate is offered where the SERVER says this viewer may raise
   // one (an older API without the action falls back to the envelope).
@@ -163,14 +173,14 @@ export function InspectorActions({
                 type="button"
                 className="app-primary-action"
                 disabled={disabled}
-                aria-busy={busy === primary || undefined}
+                aria-busy={busy === (primary as string) || undefined}
                 onClick={() => handlers[primary]()}
-                data-reviewer-action={primary === "assign_second_reviewer" ? "reassign" : primary}
+                data-reviewer-action={primary === "assign_second_reviewer" || primary === "assign_reviewer" ? "reassign" : primary}
                 data-reviewer-action-allowed="true"
                 {...(primary === "assign_second_reviewer" ? { "data-reviewer-handoff-assign": "" } : {})}
                 style={{ maxWidth: "100%", whiteSpace: "normal", height: "auto", minHeight: 36 }}
               >
-                {busy === primary ? "Working…" : PRIMARY_LABEL[primary]}
+                {busy === (primary as string) ? "Working…" : PRIMARY_LABEL[primary]}
               </button>
             )}
           </div>

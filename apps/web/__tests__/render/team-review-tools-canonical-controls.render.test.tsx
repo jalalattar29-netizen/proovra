@@ -226,11 +226,13 @@ describe("Disagreements", () => {
 describe("Metrics", () => {
   it("renders metric panels and a secondary Retry on failure", async () => {
     render(<ReviewerMetricsPage />);
-    await waitFor(() => expect(document.querySelectorAll("[data-reviewer-metric-card]").length).toBe(6));
-    // Team experience 2026-11-29 — the canonical metric card with a semantic tone.
-    const card = document.querySelector("[data-reviewer-metric-card]") as HTMLElement;
-    expect(cls(card)).toBe("app-metric-card");
-    expect(["neutral", "warning", "danger"]).toContain(card.getAttribute("data-app-metric-tone"));
+    await waitFor(() => expect(document.querySelectorAll("[data-monitoring-card]").length).toBe(6));
+    // Closure 2026-11-29 (UX-07) — the canonical metric card with a FIXED
+    // category tone per figure (Workload pattern), never a value threshold.
+    const cards = Array.from(document.querySelectorAll("[data-monitoring-card]")) as HTMLElement[];
+    cards.forEach((c) => expect(cls(c)).toBe("app-metric-card"));
+    expect(cards.map((c) => c.getAttribute("data-app-metric-tone"))).toEqual(["info", "success", "warning", "accent", "danger", "info"]);
+    expect(cards.every((c) => c.getAttribute("data-monitoring-card-state") === "none")).toBe(true);
     expectNoLegacyButtons();
     cleanup();
     mocks.metricsFail.value = true;

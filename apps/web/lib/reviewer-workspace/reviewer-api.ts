@@ -388,6 +388,17 @@ export async function renderQcVerdict(input: {
 }
 
 /** T-056 (stage C) — rates are per review; null means "No data". */
+export type ReviewerMetricsSamples = {
+  reviewsDecided: number;
+  reviewsApproved: number;
+  reviewsTouched: number;
+  reviewsEscalated: number;
+  reviewsChallenged: number;
+  qcSamples: number;
+  qcFailures: number;
+  completedWithDuration: number;
+};
+
 export async function fetchReviewerMetrics(teamId?: string | null): Promise<{
   throughput7d: number;
   approvalRate7dPct: number | null;
@@ -395,6 +406,8 @@ export async function fetchReviewerMetrics(teamId?: string | null): Promise<{
   disagreementRate7dPct: number | null;
   qcFailureRate7dPct: number | null;
   avgReviewDurationMs7d: number | null;
+  /** Closure 2026-11-29 (UX-08) — the counts behind each figure (absent on an older API). */
+  samples?: ReviewerMetricsSamples;
 }> {
   const res = await apiFetch(withTeamId("/v1/reviewer/metrics", teamId), {
     method: "GET",

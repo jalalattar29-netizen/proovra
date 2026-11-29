@@ -535,7 +535,7 @@ export function ReviewInbox() {
       <PageShell className="review-inbox" header={header}>
         <ReviewHubNav active="inbox" />
         <section className="app-panel">
-          <EmptyState title="Select a workspace" purpose="Choose an active workspace to see its reviews." />
+          <div className="app-panel__body"><p role="status" className="app-field-help" data-workspace-loading>Loading workspace…</p></div>
         </section>
       </PageShell>
     );

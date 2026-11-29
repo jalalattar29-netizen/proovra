@@ -185,6 +185,8 @@ export const DISAGREEMENT_STATES = [
   "WITHDRAWN",
 ] as const;
 export type DisagreementState = (typeof DISAGREEMENT_STATES)[number];
+/** Closure 2026-11-29 (RP-11) — a challenge in one of these states is still open. */
+export const DISAGREEMENT_OPEN_STATES: ReadonlyArray<DisagreementState> = ["FILED", "UNDER_SECOND_REVIEW", "UNDER_SUPERVISOR_REVIEW"];
 
 export const DISAGREEMENT_TRANSITIONS: Readonly<
   Record<DisagreementState, ReadonlyArray<DisagreementState>>
@@ -332,6 +334,8 @@ export const REVIEWER_DENIAL_REASONS = [
   "DISAGREEMENT_NOT_FOUND",
   "DISAGREEMENT_STATE_INVALID",
   "DISAGREEMENT_SELF_FILE",
+  // Closure 2026-11-29 (RP-11) — a decision has at most one open challenge.
+  "DISAGREEMENT_ALREADY_OPEN",
   "QC_SAMPLE_NOT_FOUND",
   "QC_VERDICT_INVALID",
   /**
@@ -371,6 +375,7 @@ const REVIEWER_DENIAL_MESSAGES: Readonly<Record<ReviewerDenialReason, string>> =
   DISAGREEMENT_NOT_FOUND: "This disagreement no longer exists.",
   DISAGREEMENT_STATE_INVALID: "This disagreement has already moved on. Reload the page.",
   DISAGREEMENT_SELF_FILE: "You cannot file a disagreement against your own decision.",
+  DISAGREEMENT_ALREADY_OPEN: "This decision already has an open challenge. Follow it in Challenged decisions; a new one can be filed once it is resolved or withdrawn.",
   QC_SAMPLE_NOT_FOUND: "This quality-check sample no longer exists.",
   QC_VERDICT_INVALID: "That quality-check verdict is not allowed here.",
   QC_REVIEWER_NOT_INDEPENDENT:

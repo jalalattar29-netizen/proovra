@@ -2558,7 +2558,11 @@ export const ROUTE_REGISTRY: ReadonlyArray<RouteDefinition> = [
     label: "Challenged decisions",
     description: "Decisions a reviewer formally challenged, and their resolution.",
     domain: "REVIEW_OPERATIONS",
-    requiredCapabilities: ["REVIEWER_OPS_VIEW"],
+    // Closure 2026-11-29 (D-17) — GET /v1/reviewer/disagreements requires a
+    // reviewer role (requireReviewerRole: OWNER / ADMIN / MEMBER, never
+    // VIEWER). The web key on that ladder is REVIEWER_OPS_ACT, so a Viewer is
+    // no longer offered the tile or link whose API refuses them.
+    requiredCapabilities: ["REVIEWER_OPS_VIEW", "REVIEWER_OPS_ACT"],
     // TEAM-SPEC R1/R2/R4 — the active workspace's effective plan decides,
     // whatever its kind; the API asks the same entitlement.
     requiredPlanFeature: "reviewQueuesIncluded",

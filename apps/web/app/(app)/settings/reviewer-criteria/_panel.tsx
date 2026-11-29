@@ -88,7 +88,7 @@ export function ReviewerCriteriaPanel({ embedded = false }: { embedded?: boolean
     }
   }
 
-  if (!teamId) return <div style={{ padding: 24 }}><p>Select a workspace.</p></div>;
+  if (!teamId) return <p role="status" className="app-field-help" data-workspace-loading>Loading workspace…</p>;
   return (
     <div style={embedded ? { maxWidth: 980 } : { padding: 24, maxWidth: 980 }} data-reviewer-criteria-panel>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>

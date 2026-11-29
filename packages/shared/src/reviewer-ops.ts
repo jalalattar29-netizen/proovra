@@ -1428,7 +1428,16 @@ export type EscalationAnalyticsHotspot = {
 
 export type EscalationAnalyticsProjection = {
   range: { startUtc: string; endUtc: string };
+  /** Every active escalation (OPEN, ACKNOWLEDGED, REASSIGNED), whenever it was raised. */
   totalOpen: number;
+  /**
+   * Closure 2026-11-29 (UX-09) — how totalOpen splits against the reason
+   * table, which counts escalations RAISED in the range: active ones raised
+   * before the range start, and active in-range ones whose stored reason is
+   * not in the reason list. hotspots[].openCount + both = totalOpen.
+   */
+  activeRaisedBeforeRange: number;
+  activeOtherReasonInRange: number;
   totalOpenedInRange: number;
   totalResolvedInRange: number;
   meanResolutionMs: number | null;

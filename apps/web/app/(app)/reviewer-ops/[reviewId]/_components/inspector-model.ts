@@ -65,7 +65,9 @@ export type ViewerActionName =
   | "escalate"
   // Review remediation 2026-11-27 — explicit independence and challenge (F-07).
   | "request_independent_review"
-  | "challenge";
+  | "challenge"
+  // Closure 2026-11-29 (UX-06) — claim an unassigned queued review.
+  | "claim";
 
 export type ViewerAction = {
   action: ViewerActionName;
@@ -105,6 +107,7 @@ export const ACTION_LABELS: Record<ViewerActionName, string> = {
   escalate: "Escalate",
   request_independent_review: "Request independent review",
   challenge: "Challenge a decision",
+  claim: "Claim review",
 };
 
 const ALL_ACTIONS: ViewerActionName[] = [
@@ -122,6 +125,7 @@ const ALL_ACTIONS: ViewerActionName[] = [
   "escalate",
   "request_independent_review",
   "challenge",
+  "claim",
 ];
 
 /**
@@ -187,7 +191,14 @@ const REASON_SENTENCES: Record<string, string> = {
   // Review remediation 2026-11-27.
   independent_review_already_required: "This review already needs an independent second decision.",
   no_challengeable_decision: "There is no recorded decision you can challenge on this review.",
+  // Closure 2026-11-29 (RP-11) — the challenge write route's own conditions.
+  review_tasks_not_included: "Challenges are not included in this workspace's plan.",
+  review_disagree_required: "Your workspace role cannot challenge decisions.",
+  challenge_already_open: "Each decision here already has an open challenge. Follow it in Challenged decisions.",
   reviewer_not_eligible: "You are no longer eligible to review this record.",
+  already_assigned_to_you: "This review is already yours.",
+  already_assigned: "Another reviewer holds this review.",
+  already_assigned_elsewhere: "Another reviewer claimed this review first.",
 };
 
 const GENERIC_DISABLED = "Not available at this stage of the review.";
@@ -283,6 +294,8 @@ function fallbackActions(lifecycle: LifecycleState, paused: boolean): ActionMap 
     // An API without the 2026-11-27 actions offers neither (never assumed open).
     request_independent_review: closed(GENERIC_DISABLED),
     challenge: closed("There is no recorded decision you can challenge on this review."),
+    // An older API offers no claim: never assumed.
+    claim: closed("Claiming is not available on this review."),
   };
 }
 
@@ -342,7 +355,37 @@ export function deriveActions(input: {
  * The one reason shown under the "Next step" title: the reason the next
  * DECISION is closed, which is what a reviewer opening the page wants to know.
  */
-export function mainBlockedReason(actions: ActionMap): string | null {
+/**
+ * Closure 2026-11-29 (UX-06) — the lifecycle speaks first: an archived review
+ * without a decision is ARCHIVED (never "resolved" or "approved"), a finalized
+ * one is finalized, and an unassigned queued review says who can move it.
+ */
+export type ReviewStatusContext = {
+  lifecycle: string;
+  decisionsRecorded: number;
+  unassigned: boolean;
+};
+
+export function lifecycleNextStepNote(ctx: ReviewStatusContext, actions: ActionMap): string | null {
+  if (ctx.lifecycle === "ARCHIVED") {
+    return ctx.decisionsRecorded === 0
+      ? `Archived without a decision: nothing was approved or rejected.${actions.reopen.allowed ? " Reopen it to record a decision." : ""}`
+      : `Archived after its decision.${actions.reopen.allowed ? " Reopen it to start a new round." : ""}`;
+  }
+  if (ctx.lifecycle === "APPROVED" || ctx.lifecycle === "REJECTED") {
+    return `This review is finalized.${actions.reopen.allowed ? " Reopen it to start a new round." : ""}`;
+  }
+  if (ctx.unassigned && !actions.claim.allowed && !actions.reassign.allowed) {
+    return "Nobody is assigned yet. A workspace owner or admin assigns reviewers.";
+  }
+  return null;
+}
+
+export function mainBlockedReason(actions: ActionMap, ctx?: ReviewStatusContext): string | null {
+  if (ctx) {
+    const note = lifecycleNextStepNote(ctx, actions);
+    if (note) return note;
+  }
   for (const name of ["approve", "reject", "record_response", "start", "request_info"] as const) {
     const a = actions[name];
     if (!a.allowed && a.reason) {
@@ -430,6 +473,8 @@ export function decisionConsequence(input: {
 
 /** What the "Next step" panel offers as its ONE primary control. */
 export type NextStepPrimary =
+  | "claim"
+  | "assign_reviewer"
   | "start"
   | "record_response"
   | "assign_second_reviewer"
@@ -451,6 +496,8 @@ export function nextStepPrimary(input: {
   mayAdjudicate: boolean;
   /** A second-review handoff awaits an assignment this viewer may make. */
   handoffAssign: boolean;
+  /** Closure 2026-11-29 — the review is open and has no assignee. */
+  unassignedOpen?: boolean;
 }): NextStepPrimary {
   const { actions } = input;
   // T-020 — the REAL next step first: a hand-off that needs an assignment,
@@ -461,6 +508,10 @@ export function nextStepPrimary(input: {
   if (actions.record_response.allowed) return "record_response";
   if (actions.start.allowed) return "start";
   if (input.mayDecide) return "decide";
+  // Closure 2026-11-29 (UX-06) — a queued review nobody holds: claim it, or
+  // (an assignment manager) assign it. Never a dead "Not available" note.
+  if (actions.claim.allowed) return "claim";
+  if (input.unassignedOpen && actions.reassign.allowed) return "assign_reviewer";
   return null;
 }
 

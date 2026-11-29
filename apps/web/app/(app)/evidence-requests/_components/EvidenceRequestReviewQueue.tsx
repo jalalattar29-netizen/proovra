@@ -110,13 +110,8 @@ export function EvidenceRequestReviewQueue({
   const [unassignedOnly, setUnassignedOnly] = useState<boolean>(false);
 
   const load = useCallback(async () => {
-    if (!teamId) {
-      setState({
-        kind: "ERROR",
-        message: "Select a workspace before loading the evidence-request queue.",
-      });
-      return;
-    }
+    // Closure 2026-11-29 (UX-12) — the context is still loading: stay LOADING.
+    if (!teamId) return;
     const requestTeamId = teamId;
     const mine = (generation.current += 1);
     const stale = () => mine !== generation.current || requestTeamId !== activeTeamRef.current;

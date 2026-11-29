@@ -58,6 +58,14 @@ function pct(numerator: number, denominator: number): number | null {
 function meanDuration(
   rows: ReadonlyArray<{ assignedAtUtc: Date | null; lastReviewedAt: Date | null; completedAtUtc: Date | null }>,
 ): number | null {
+  const durations = positiveDurations(rows);
+  return durations.length > 0 ? Math.round(durations.reduce((a, b) => a + b, 0) / durations.length) : null;
+}
+
+/** Durations that count toward the average (start and end known, positive). */
+function positiveDurations(
+  rows: ReadonlyArray<{ assignedAtUtc: Date | null; lastReviewedAt: Date | null; completedAtUtc: Date | null }>,
+): number[] {
   const durations: number[] = [];
   for (const w of rows) {
     const start = w.assignedAtUtc ?? w.lastReviewedAt;
@@ -67,7 +75,7 @@ function meanDuration(
       if (Number.isFinite(d) && d > 0) durations.push(d);
     }
   }
-  return durations.length > 0 ? Math.round(durations.reduce((a, b) => a + b, 0) / durations.length) : null;
+  return durations;
 }
 
 /** Reviews escalated in the window by any path (optionally by one person). */
@@ -145,6 +153,22 @@ export async function getReviewerMetricsTeam(input: {
   avgReviewDurationMs7d: number | null;
   /** T-056 — the unit behind every figure. */
   units: { throughput7d: "reviews"; rates: "percent of reviews"; qcFailureRate7dPct: "percent of QC samples" };
+  /**
+   * Closure 2026-11-29 (UX-08) — the counts behind each figure, so the page can
+   * say WHY a figure is missing ("no reviews decided", "no QC samples") and
+   * show the sample size beside a rate. Same 7-day window as the figures.
+   */
+  samples: {
+    reviewsDecided: number;
+    reviewsApproved: number;
+    reviewsTouched: number;
+    reviewsEscalated: number;
+    reviewsChallenged: number;
+    qcSamples: number;
+    qcFailures: number;
+    completedWithDuration: number;
+  };
+  windowDays: 7;
 }> {
   const prisma = input.prisma ?? defaultPrisma;
   const since = new Date(Date.now() - SEVEN_DAYS_MS);
@@ -191,5 +215,16 @@ export async function getReviewerMetricsTeam(input: {
     qcFailureRate7dPct: pct(qcFails, qc.length),
     avgReviewDurationMs7d: meanDuration(workflows),
     units: { throughput7d: "reviews", rates: "percent of reviews", qcFailureRate7dPct: "percent of QC samples" },
+    samples: {
+      reviewsDecided: decided.size,
+      reviewsApproved: approved.size,
+      reviewsTouched: touched.size,
+      reviewsEscalated: escalated.size,
+      reviewsChallenged: disputed.size,
+      qcSamples: qc.length,
+      qcFailures: qcFails,
+      completedWithDuration: positiveDurations(workflows).length,
+    },
+    windowDays: 7,
   };
 }

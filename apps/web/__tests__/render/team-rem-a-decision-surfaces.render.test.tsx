@@ -473,6 +473,8 @@ describe("Review page controls (T-009, T-019, T-020)", () => {
           resume: () => {},
           reassign: () => {},
           assign_second_reviewer: () => {},
+          claim: () => {},
+          assign_reviewer: () => {},
           escalate: () => {},
           archive: () => {},
           reopen,

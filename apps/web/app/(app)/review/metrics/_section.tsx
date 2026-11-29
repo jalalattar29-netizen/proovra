@@ -29,7 +29,6 @@ import Link from "next/link";
 
 import { formatUserDateTime } from "../../../../lib/date";
 import { useActiveSpaceId } from "../../../../lib/platform-context";
-import { OperationalEmptyState } from "../../../../components/operational";
 import { fetchReviewerMetrics } from "../../../../lib/reviewer-workspace/reviewer-api";
 import { inboxHref } from "../../../../lib/reviewer-workspace/inbox-views";
 import { monitoringHref } from "../../../../lib/reviewer-workspace/monitoring-sections";
@@ -40,6 +39,9 @@ import { CanonicalActionButton } from "../../../../components/external-review/Ca
  * divide by; null renders "No data", never 0 % or "0s".
  */
 import { formatMetricDuration, formatMetricPct } from "../../../../lib/reviewer-workspace/metric-format";
+import type { ReviewerMetricsSamples } from "../../../../lib/reviewer-workspace/reviewer-api";
+import { MonitoringCard } from "../../../../components/reviewer-experience/MonitoringCard";
+import { MONITORING_CARD_IDENTITY as ID } from "../../../../lib/reviewer-workspace/monitoring-card-identity";
 
 type Metrics = {
   throughput7d: number;
@@ -48,6 +50,7 @@ type Metrics = {
   disagreementRate7dPct: number | null;
   qcFailureRate7dPct: number | null;
   avgReviewDurationMs7d: number | null;
+  samples?: ReviewerMetricsSamples;
 };
 
 type FetchState =
@@ -82,10 +85,8 @@ export function MetricsSection() {
   // workspace changed (or the page unmounted) — without it, a slow request for
   // the PREVIOUS workspace would paint its metrics under the new one.
   const load = useCallback(async (isStale?: () => boolean) => {
-    if (!teamId) {
-      setState({ kind: "ERROR" });
-      return;
-    }
+    // Closure 2026-11-29 (UX-12) — no workspace yet = the context is loading.
+    if (!teamId) return;
     setState({ kind: "LOADING" });
     try {
       const m = await fetchReviewerMetrics(teamId);
@@ -122,10 +123,7 @@ export function MetricsSection() {
 
   if (!teamId) {
     return (
-      <OperationalEmptyState
-        title="Select a workspace"
-        reason="Choose an active workspace before loading reviewer metrics."
-      />
+      <p role="status" className="app-field-help" data-workspace-loading>Loading workspace…</p>
     );
   }
 
@@ -181,9 +179,7 @@ export function MetricsSection() {
           {isMetricsEmpty(state.metrics) ? (
             <section className="app-panel" data-reviewer-metrics-empty>
               <p className="app-panel__body app-field-help" style={{ margin: 0 }}>
-              No reviewer activity in the last 7 days for this workspace. The
-              cards stay visible below so this reads as a true zero state, not a
-              hidden or broken metric fetch.{" "}
+              No reviewer activity in the last 7 days. Rates appear once reviews are decided.{" "}
               <Link href={inboxHref("UNASSIGNED")}>
                 Open the Inbox
               </Link>{" "}
@@ -195,32 +191,7 @@ export function MetricsSection() {
               </p>
             </section>
           ) : null}
-          <div className="review-metric-grid" data-reviewer-metrics-grid>
-            <MetricCard label="Reviews decided" value={state.metrics.throughput7d} />
-            <MetricCard
-              label="Approval rate (of reviews)"
-              value={formatMetricPct(state.metrics.approvalRate7dPct)}
-            />
-            <MetricCard
-              label="Escalation rate (of reviews)"
-              value={formatMetricPct(state.metrics.escalationRate7dPct)}
-              tone={rateTone(state.metrics.escalationRate7dPct, 20, 50)}
-            />
-            <MetricCard
-              label="Disagreement rate (of reviews)"
-              value={formatMetricPct(state.metrics.disagreementRate7dPct)}
-              tone={rateTone(state.metrics.disagreementRate7dPct, 10, 30)}
-            />
-            <MetricCard
-              label="QC failure rate (of QC samples)"
-              value={formatMetricPct(state.metrics.qcFailureRate7dPct)}
-              tone={rateTone(state.metrics.qcFailureRate7dPct, 5, 20)}
-            />
-            <MetricCard
-              label="Avg review duration"
-              value={formatMetricDuration(state.metrics.avgReviewDurationMs7d)}
-            />
-          </div>
+          <MetricsGrid metrics={state.metrics} />
         </>
       ) : null}
     </div>
@@ -228,37 +199,71 @@ export function MetricsSection() {
 }
 
 /**
- * Team experience 2026-11-29 — the canonical metric card (.app-metric-card,
- * the Deadlines cards' card) with the app-wide semantic tone. A rate at or
- * above its watch line is "warning", at or above its attention line "danger";
- * the tone also reaches the reader as a word, never colour alone. No data is
- * neutral.
+ * Closure 2026-11-29 (UX-07, UX-08, IR-E4) — the Metrics cards use the shared
+ * MonitoringCard with a fixed category colour (MONITORING_CARD_IDENTITY). The
+ * PR #14 rate thresholds (escalation 20/50 %, disagreement 10/30 %, QC 5/20 %)
+ * are removed: no approved product rule backs them, and a 100 % escalation rate
+ * over one review read as an alarm. A missing figure says WHY it is missing and
+ * every rate shows its sample size, so a small denominator is visible.
  */
-type MetricTone = "neutral" | "warning" | "danger";
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-function rateTone(pct: number | null | undefined, watch: number, attention: number): MetricTone {
-  if (typeof pct !== "number" || !Number.isFinite(pct)) return "neutral";
-  if (pct >= attention) return "danger";
-  if (pct >= watch) return "warning";
-  return "neutral";
-}
-
-function MetricCard({
-  label,
-  value,
-  tone = "neutral",
-}: {
-  label: string;
-  value: string | number;
-  tone?: MetricTone;
-}) {
+function MetricsGrid({ metrics }: { metrics: Metrics }) {
+  const s = metrics.samples;
+  const ofReviews = (n: number | undefined) => (typeof n === "number" ? `Of ${plural(n, "review", "reviews")} · 7 days` : "Last 7 days");
   return (
-    <div className="app-metric-card" data-app-metric-tone={tone} data-reviewer-metric-card={label}>
-      <div className="app-metric-card__value">{value}</div>
-      <div className="app-metric-card__label">
-        {label}
-        {tone === "danger" ? " · needs attention" : tone === "warning" ? " · watch" : ""}
-      </div>
+    <div className="review-metric-grid" data-reviewer-metrics-grid>
+      <MonitoringCard
+        identity={ID.reviewsDecided}
+        dataKey="Reviews decided"
+        label="Reviews decided"
+        value={metrics.throughput7d}
+        meta="Reviews with a decision · 7 days"
+      />
+      <MonitoringCard
+        identity={ID.approvalRate}
+        dataKey="Approval rate (of reviews)"
+        label="Approval rate (of reviews)"
+        value={metrics.approvalRate7dPct === null ? null : formatMetricPct(metrics.approvalRate7dPct)}
+        meta={ofReviews(s?.reviewsDecided)}
+        emptyText="No review was decided in the last 7 days."
+      />
+      <MonitoringCard
+        identity={ID.escalationRate}
+        dataKey="Escalation rate (of reviews)"
+        label="Escalation rate (of reviews)"
+        value={metrics.escalationRate7dPct === null ? null : formatMetricPct(metrics.escalationRate7dPct)}
+        meta={
+          s
+            ? `${plural(s.reviewsEscalated, "review", "reviews")} escalated of ${s.reviewsTouched} decided or escalated · 7 days`
+            : "Last 7 days"
+        }
+        emptyText="No review was decided or escalated in the last 7 days."
+      />
+      <MonitoringCard
+        identity={ID.disagreementRate}
+        dataKey="Disagreement rate (of reviews)"
+        label="Disagreement rate (of reviews)"
+        value={metrics.disagreementRate7dPct === null ? null : formatMetricPct(metrics.disagreementRate7dPct)}
+        meta={ofReviews(s?.reviewsDecided)}
+        emptyText="No review was decided in the last 7 days."
+      />
+      <MonitoringCard
+        identity={ID.qcFailureRate}
+        dataKey="QC failure rate (of QC samples)"
+        label="QC failure rate (of QC samples)"
+        value={metrics.qcFailureRate7dPct === null ? null : formatMetricPct(metrics.qcFailureRate7dPct)}
+        meta={typeof s?.qcSamples === "number" ? `Of ${plural(s.qcSamples, "QC sample", "QC samples")} · 7 days` : "Last 7 days"}
+        emptyText="No QC samples yet in the last 7 days."
+      />
+      <MonitoringCard
+        identity={ID.avgDuration}
+        dataKey="Avg review duration"
+        label="Average review duration"
+        value={metrics.avgReviewDurationMs7d === null || metrics.avgReviewDurationMs7d <= 0 ? null : formatMetricDuration(metrics.avgReviewDurationMs7d)}
+        meta={typeof s?.completedWithDuration === "number" ? `Over ${plural(s.completedWithDuration, "completed review", "completed reviews")} · 7 days` : "Last 7 days"}
+        emptyText="No review was completed in the last 7 days."
+      />
     </div>
   );
 }

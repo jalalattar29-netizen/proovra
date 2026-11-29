@@ -1374,6 +1374,17 @@ textarea.app-form-input {
 .app-metric-card[data-app-metric-tone="info"]    { --app-metric-tone: var(--info, #2563EB); }
 .app-metric-card[data-app-metric-tone="accent"]  { --app-metric-tone: var(--accent-600, #6D28D9); }
 .app-metric-card[data-app-metric-tone="neutral"] { --app-metric-tone: var(--app-ink-secondary); }
+/* Closure 2026-11-29 (UX-07/UX-08) — the tone is the figure's CATEGORY (the
+   Workload cards' pattern). A zero keeps the category rail but the number
+   takes the heading ink, so "Overdue 0" never reads as an alarm; a missing
+   figure is a small dash with its reason in __meta, never a fabricated 0. */
+.app-metric-card[data-app-metric-zero] .app-metric-card__value { color: var(--app-ink-heading); }
+.app-metric-card[data-app-metric-empty] .app-metric-card__value {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--app-ink-secondary);
+}
+.app-metric-card__label .app-status-badge { margin-inline-start: 4px; vertical-align: 1px; }
 
 /* ===========================================================================
    COMPACT KEY/VALUE ROWS.

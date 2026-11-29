@@ -362,7 +362,17 @@ export function ReviewerDecisionLineagePanel({
   onAssignSecondReviewer,
   staffingLink = null,
   assessment = null,
+  lifecycle = null,
+  unassigned = false,
 }: {
+  /**
+   * Closure 2026-11-29 (UX-06) — the review's lifecycle and whether anyone
+   * holds it, so lifecycle and decision outcome are presented separately: an
+   * archived review with no decision never reads "First review required" or
+   * "already resolved", and a queued one says how to move it.
+   */
+  lifecycle?: string | null;
+  unassigned?: boolean;
   workflowId: string;
   teamId: string;
   /** Bumped by the host after any action, so the lineage rereads. */
@@ -591,6 +601,12 @@ export function ReviewerDecisionLineagePanel({
           ]
         : [];
   const totalDecisions = rounds.reduce((n, r) => n + r.decisions.length, 0);
+  const closedWithoutDecision = lifecycle === "ARCHIVED" && totalDecisions === 0;
+  const closedReasonShown = closedWithoutDecision
+    ? null
+    : unassigned && nextAction === "submit_first" && !mayDecide
+      ? "Nobody holds this review yet. Claim it, or ask an owner or admin to assign it, to record a decision."
+      : verdictClosedReason;
   const external = data.externalFeedback ?? [];
   const infoRequests = data.informationRequests ?? [];
   const setAsideIds = new Set(infoRequests.map((r) => r.supersededDecisionId).filter((v): v is string => !!v));
@@ -604,7 +620,7 @@ export function ReviewerDecisionLineagePanel({
       style={{ minWidth: 0 }}
       data-section="reviewer-decision-lineage"
       data-decision-panel
-      data-decision-state={data.state}
+      data-decision-state={closedWithoutDecision ? "archived_without_decision" : data.state}
       data-decision-next-action={nextAction}
       data-decision-requires-second={second.required ? "true" : "false"}
       data-decision-caller-is-first-reviewer={data.callerContext.callerIsFirstReviewer ? "true" : "false"}
@@ -615,9 +631,15 @@ export function ReviewerDecisionLineagePanel({
         <h2 id="review-decision-title" className="app-panel__title" style={{ margin: 0 }}>
           {conflict ? "Adjudication" : "Record decision"}
         </h2>
-        <AppStatusText tone={STATE_TONE[data.state] ?? "slate"} data-decision-state-chip={data.state}>
-          {STATE_LABELS[data.state] ?? "Review in progress"}
-        </AppStatusText>
+        {closedWithoutDecision ? (
+          <AppStatusText tone="slate" data-decision-state-chip="archived_without_decision">
+            Archived · no decision
+          </AppStatusText>
+        ) : (
+          <AppStatusText tone={STATE_TONE[data.state] ?? "slate"} data-decision-state-chip={data.state}>
+            {STATE_LABELS[data.state] ?? "Review in progress"}
+          </AppStatusText>
+        )}
       </div>
       <div className="app-panel__body" style={{ display: "grid", gap: 12, minWidth: 0 }}>
         {data.continuedFrom === "unresolved_adjudication" && data.state === "first_required" ? (
@@ -626,7 +648,12 @@ export function ReviewerDecisionLineagePanel({
             the first decision, then a different reviewer confirms it.
           </p>
         ) : null}
-        {conflict ? (
+        {closedWithoutDecision ? (
+          <p className="app-field-help" data-decision-archived-without-decision style={{ margin: 0 }}>
+            This review was archived without a decision: nothing was approved or rejected.
+            {actions.reopen.allowed ? " Reopen it from Next step to record a decision." : ""}
+          </p>
+        ) : conflict ? (
           <p className="app-field-help" data-section="reviewer-adjudication" style={{ margin: 0 }}>
             The first and second reviews disagree. An owner or admin who made neither decision settles it here;
             an approval or rejection cannot settle a disagreement.
@@ -713,7 +740,7 @@ export function ReviewerDecisionLineagePanel({
             onSubmit={submitDecision}
             focusRequest={focusRequest}
           />
-        ) : (
+        ) : closedWithoutDecision ? null : (
           <>
             <p
               className="app-field-help"
@@ -732,7 +759,7 @@ export function ReviewerDecisionLineagePanel({
                   ? "A different reviewer must decide. You made the first decision, so the second review needs another reviewer."
                   : nextAction === "no_action_resolved"
                     ? "Review resolved. No further decisions are accepted for this round."
-                    : verdictClosedReason ?? "No decision is open to you on this review right now."}
+                    : closedReasonShown ?? "No decision is open to you on this review right now."}
             </p>
             {/* F-21 — the refused text survives a refresh that closed the form. */}
             {keptDraft}
@@ -766,7 +793,7 @@ export function ReviewerDecisionLineagePanel({
               </div>
             ))}
           </div>
-        ) : (
+        ) : closedWithoutDecision ? null : (
           <p data-decision-lineage-empty className="app-field-help" style={{ margin: 0 }}>
             No decisions recorded yet for this workflow.
           </p>

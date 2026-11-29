@@ -283,10 +283,7 @@ function DisagreementsShell() {
   if (!teamId) {
     return (
       <PageShell data-disagreements-page>
-        <OperationalEmptyState
-          title="Select a workspace"
-          reason="Choose an active workspace before loading challenged decisions."
-        />
+        <p role="status" className="app-field-help" data-workspace-loading>Loading workspace…</p>
       </PageShell>
     );
   }

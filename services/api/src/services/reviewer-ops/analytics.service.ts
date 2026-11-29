@@ -19,6 +19,7 @@
 import { loadCurrentReviewDecisions } from "../evidence-review/review-outcome.service.js";
 import type { PrismaClient } from "@prisma/client";
 import {
+  REVIEW_ESCALATION_ACTIVE_STATUSES,
   REVIEW_ESCALATION_REASONS,
   type EscalationAnalyticsBucket,
   type EscalationAnalyticsHotspot,
@@ -65,12 +66,20 @@ export async function getEscalationAnalytics(
   const { startUtc, endUtc } = boundRange(input.rangeDays);
   const workflow = { evidence: evidenceVisibleThroughCasesWhere(input.viewerUserId) };
 
-  const [openTotal, inRangeRows, resolvedRows] = await Promise.all([
+  const [openTotal, activeBeforeRange, inRangeRows, resolvedRows] = await Promise.all([
     client.reviewEscalation.count({
       where: {
         teamId: input.teamId,
         workflow,
         ...activeEscalationWhere(),
+      },
+    }),
+    client.reviewEscalation.count({
+      where: {
+        teamId: input.teamId,
+        workflow,
+        ...activeEscalationWhere(),
+        createdAt: { lt: startUtc },
       },
     }),
     client.reviewEscalation.findMany({
@@ -160,11 +169,16 @@ export async function getEscalationAnalytics(
       resolvedCount: 0,
     });
   }
+  let otherReasonActive = 0;
   for (const row of inRangeRows) {
     const r = row.reason as ReviewEscalationReason;
     const slot = hotspotMap.get(r);
-    if (!slot) continue;
-    if (["OPEN", "ACKNOWLEDGED", "REASSIGNED"].includes(row.status)) {
+    const active = (REVIEW_ESCALATION_ACTIVE_STATUSES as readonly string[]).includes(row.status);
+    if (!slot) {
+      if (active) otherReasonActive += 1;
+      continue;
+    }
+    if (active) {
       slot.open += 1;
     }
     if (row.resolvedAtUtc) {
@@ -196,6 +210,8 @@ export async function getEscalationAnalytics(
       endUtc: endUtc.toISOString(),
     },
     totalOpen: openTotal,
+    activeRaisedBeforeRange: activeBeforeRange,
+    activeOtherReasonInRange: otherReasonActive,
     totalOpenedInRange: inRangeRows.length,
     totalResolvedInRange: resolvedRows.length,
     meanResolutionMs,

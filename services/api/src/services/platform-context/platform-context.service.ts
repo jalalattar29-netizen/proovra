@@ -40,6 +40,7 @@ import {
   withholdLapsedOperationsWrites,
 } from "./workspace-capability.service.js";
 import { evaluateMemberAccess } from "../identity/access-policy.service.js";
+import { resolveSoleEntitledSharedTeamWorkspace } from "./sole-team-workspace.service.js";
 import { getPlanCapabilities } from "../plan-catalog.service.js";
 import {
   workspaceIncludesExternalReview,
@@ -162,6 +163,8 @@ function sharedWorkspaceName(ownerName: string | null): string {
 export type BuildPlatformContextInput = {
   userId: string;
   requestId: string;
+  /** Closure 2026-11-29 (UX-12) — set on the one rebuild after the sole-Team-workspace move. */
+  skipSoleTeamResolution?: boolean;
   /**
    * PRO-T1-16 — the workspace THIS client names (x-proovra-workspace-id). The
    * account pointer is one value shared by every tab and device, so a switch in
@@ -485,6 +488,31 @@ export async function buildPlatformContext(
       }
     } catch {
       workspaceStatus = "degraded";
+    }
+  }
+
+  // Closure 2026-11-29 (UX-12) — before falling back to the caller's OWN
+  // Personal Space (an empty or unusable pointer), use the ONE Team workspace
+  // they belong to when the answer is unambiguous (see
+  // sole-team-workspace.service.ts). The pointer is moved to it and the
+  // envelope is rebuilt through the normal selection path once.
+  if (
+    workspace.status !== "active" &&
+    !selectedByRequest &&
+    personalSpaceAllowedFlag &&
+    !input.skipSoleTeamResolution
+  ) {
+    const sole = await resolveSoleEntitledSharedTeamWorkspace({
+      userId: userRow.id,
+      personalTeamId,
+      isDenial: (reason) => SELECTED_CONTEXT_MEMBERSHIP_DENIALS.has(reason),
+    }).catch(() => null);
+    if (sole) {
+      const moved = await prisma.user
+        .update({ where: { id: userRow.id }, data: { currentWorkspaceId: sole } })
+        .then(() => true)
+        .catch(() => false);
+      if (moved) return buildPlatformContext({ ...input, skipSoleTeamResolution: true });
     }
   }
 

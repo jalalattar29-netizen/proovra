@@ -17,6 +17,7 @@
 
 import type { Prisma, PrismaClient } from "@prisma/client";
 import {
+  DISAGREEMENT_OPEN_STATES,
   DISAGREEMENT_STATES,
   isAllowedDisagreementTransition,
   REVIEWER_VERDICTS,
@@ -26,6 +27,7 @@ import {
 } from "@proovra/shared";
 
 import { prisma as defaultPrisma } from "../../db.js";
+import { lockReviewWorkflowRow } from "./coding-value.service.js";
 import { hiddenWorkflowIdsInWorkspace } from "../access/record-reach.js";
 // Phase 4 — wire audit emission via the canonical tenant-audit facade.
 // `.catch(() => {})` keeps emission best-effort so audit failure cannot
@@ -87,17 +89,36 @@ export async function fileDisagreement(
   if (decision.reviewerUserId === input.challengerUserId) {
     return deny("DISAGREEMENT_SELF_FILE");
   }
-  const created = await prisma.reviewerDisagreement.create({
-    data: {
-      teamId: input.teamId,
-      workflowId: input.workflowId,
-      originalDecisionId: input.originalDecisionId,
-      state: "FILED",
-      challengerUserId: input.challengerUserId,
-      challengerRationale: input.rationale,
-    },
-    select: { id: true },
+  // Closure 2026-11-29 (RP-11) — duplicate policy: a decision has at most ONE
+  // open challenge (FILED / UNDER_SECOND_REVIEW / UNDER_SUPERVISOR_REVIEW),
+  // whoever filed it; once it is resolved or withdrawn a new one may be filed.
+  // Race-safe: the check and the insert run under the workflow row lock that
+  // every review transaction takes first (coding-value.service lock order),
+  // so two concurrent submissions serialise and the second sees the first.
+  const created = await prisma.$transaction(async (tx) => {
+    if (!(await lockReviewWorkflowRow(tx, { workflowId: input.workflowId, teamId: input.teamId }))) return null;
+    const open = await tx.reviewerDisagreement.findFirst({
+      where: {
+        teamId: input.teamId,
+        originalDecisionId: input.originalDecisionId,
+        state: { in: [...DISAGREEMENT_OPEN_STATES] },
+      },
+      select: { id: true },
+    });
+    if (open) return null;
+    return tx.reviewerDisagreement.create({
+      data: {
+        teamId: input.teamId,
+        workflowId: input.workflowId,
+        originalDecisionId: input.originalDecisionId,
+        state: "FILED",
+        challengerUserId: input.challengerUserId,
+        challengerRationale: input.rationale,
+      },
+      select: { id: true },
+    });
   });
+  if (!created) return deny("DISAGREEMENT_ALREADY_OPEN");
   // Phase 4 — best-effort audit emission. Bounded metadata: IDs only.
   // Raw rationale text is intentionally NOT included (would leak
   // reviewer commentary into the platform audit chain).

@@ -42,6 +42,8 @@ import { AppStatusText } from "../../../../components/app-primitives/AppStatusTe
 import type { AppTone } from "../../../../components/app-primitives/AppStatusBadge";
 import { reviewerIdentityLabel } from "../../../../lib/reviewer-workspace/reviewer-identity";
 import { useOptionalPlatformContext } from "../../../../lib/platform-context/PlatformContextProvider";
+import { MonitoringCard } from "../../../../components/reviewer-experience/MonitoringCard";
+import { MONITORING_CARD_IDENTITY as ID } from "../../../../lib/reviewer-workspace/monitoring-card-identity";
 import { MultiStageReviewSummaryCard } from "../../../../components/reviewer-experience/MultiStageReviewSummaryCard";
 import { ReviewerRoutingRecommendationsPane } from "../../../../components/hidden-feature-panels/HiddenFeaturePanels";
 import "../../../../components/reviewer-experience/review-surfaces.css";
@@ -59,6 +61,9 @@ import {
 type EscalationAnalytics = {
   range: { startUtc: string; endUtc: string };
   totalOpen: number;
+  /** Closure 2026-11-29 (UX-09) — reconcile Active now with the reason rows. */
+  activeRaisedBeforeRange?: number;
+  activeOtherReasonInRange?: number;
   totalOpenedInRange: number;
   totalResolvedInRange: number;
   meanResolutionMs: number | null;
@@ -226,29 +231,47 @@ export function DeadlinesSection({ teamId }: { teamId: string }) {
           <section className="app-panel app-panel__body review-panel-stack">
             <h2 className="app-panel__title">Workspace pressure</h2>
             <div className="review-metric-grid">
-              <Stat label="Unassigned reviews" value={data.counts.unassigned} tone="" />
-              <Stat label="Reviews due soon" value={data.counts.dueSoon} tone={data.counts.dueSoon > 0 ? "warn" : ""} />
-              <Stat label="Overdue reviews" value={data.counts.overdue} tone={data.counts.overdue > 0 ? "alert" : ""} />
-              <Stat label="Assigned to me" value={data.counts.assignedToMe} tone="" />
+              <MonitoringCard identity={ID.unassigned} label="Unassigned reviews" value={data.counts.unassigned} meta="Open reviews without a reviewer" />
+              <MonitoringCard
+                identity={ID.dueSoon}
+                label="Reviews due soon"
+                value={data.counts.dueSoon}
+                state={data.counts.dueSoon > 0 ? "watch" : null}
+                meta="Inside the due-soon window"
+              />
+              <MonitoringCard
+                identity={ID.overdue}
+                label="Overdue reviews"
+                value={data.counts.overdue}
+                state={data.counts.overdue > 0 ? "attention" : null}
+                meta="Past a review deadline"
+              />
+              <MonitoringCard identity={ID.assignedToMe} label="Assigned to me" value={data.counts.assignedToMe} meta="Open reviews you hold" />
               {typeof data.counts.escalatedReviews === "number" ? (
-                <Stat
+                <MonitoringCard
+                  identity={ID.escalatedReviews}
                   label="Escalated reviews"
                   value={data.counts.escalatedReviews}
-                  tone={data.counts.escalatedReviews > 0 ? "warn" : ""}
+                  state={data.counts.escalatedReviews > 0 ? "watch" : null}
+                  meta="Unit: reviews"
                   title="Open reviews with escalated status or at least one active escalation (unit: reviews)."
                 />
               ) : null}
               {/* T-052 (stage C) — an escalation count, labelled as escalations. */}
-              <Stat
+              <MonitoringCard
+                identity={ID.activeEscalations}
                 label="Active escalations"
                 value={data.openEscalations}
-                tone={data.openEscalations > 0 ? "warn" : ""}
+                state={data.openEscalations > 0 ? "watch" : null}
+                meta="Unit: escalations"
                 title={OPEN_ESCALATION_DEFINITION}
               />
-              <Stat
+              <MonitoringCard
+                identity={ID.criticalEscalations}
                 label="Critical active escalations"
                 value={data.criticalEscalationsOpen}
-                tone={data.criticalEscalationsOpen > 0 ? "alert" : ""}
+                state={data.criticalEscalationsOpen > 0 ? "attention" : null}
+                meta="Severity critical, still active"
               />
             </div>
           </section>
@@ -567,6 +590,16 @@ export function EscalationAnalyticsPanel({ teamId }: { teamId: string }) {
       cancelled = true;
     };
   }, [teamId, rangeDays, attempt]);
+  const rangeLabel = `Last ${rangeDays} days`;
+  // UX-09 — the reason rows count escalations RAISED in the range; Active now
+  // counts every active escalation. The footer reconciles the two exactly
+  // (hotspot active + other reasons + raised before the range = Active now).
+  const reconcile =
+    analytics && (analytics.activeRaisedBeforeRange ?? 0) + (analytics.activeOtherReasonInRange ?? 0) > 0
+      ? { before: analytics.activeRaisedBeforeRange ?? 0, other: analytics.activeOtherReasonInRange ?? 0 }
+      : analytics && analytics.hotspots.length > 0 && analytics.totalOpen > 0
+        ? { before: 0, other: 0 }
+        : null;
   return (
     <section className="app-panel app-panel__body review-panel-stack" data-monitoring-escalation-analytics>
       <div className="app-panel__head-row">
@@ -596,25 +629,41 @@ export function EscalationAnalyticsPanel({ teamId }: { teamId: string }) {
       ) : (
         <>
           <div className="review-metric-grid">
-            <Stat label="Active now" value={analytics.totalOpen} tone="" title={OPEN_ESCALATION_DEFINITION} />
-            <Stat label="Opened in range" value={analytics.totalOpenedInRange} tone="" />
-            <Stat label="Resolved in range" value={analytics.totalResolvedInRange} tone="" />
-            <Stat label="Mean resolution (h)" value={hoursOrNoData(analytics.meanResolutionMs)} tone="" />
+            <MonitoringCard
+              identity={ID.activeNow}
+              label="Active now"
+              value={analytics.totalOpen}
+              meta="Every active escalation, whenever it was raised"
+              title={OPEN_ESCALATION_DEFINITION}
+            />
+            <MonitoringCard identity={ID.openedInRange} label="Opened in range" value={analytics.totalOpenedInRange} meta={rangeLabel} />
+            <MonitoringCard identity={ID.resolvedInRange} label="Resolved in range" value={analytics.totalResolvedInRange} meta={rangeLabel} />
+            <MonitoringCard
+              identity={ID.meanResolution}
+              label="Mean resolution"
+              value={analytics.meanResolutionMs === null ? null : hoursOrNoData(analytics.meanResolutionMs)}
+              meta={`Hours, over ${analytics.totalResolvedInRange} resolved in range`}
+              emptyText="No escalation was resolved in this range."
+            />
           </div>
           <h3 className="app-field-label">Trend (opened vs resolved)</h3>
           <SparkBars buckets={analytics.byDay} />
           <h3 className="app-field-label">Reason hotspots</h3>
-          {analytics.hotspots.length === 0 ? (
+          <p className="app-field-help" data-monitoring-hotspot-scope>
+            Reasons count escalations raised in the selected range. Active now also counts escalations raised earlier
+            that are still active, so the table closes with that difference.
+          </p>
+          {analytics.hotspots.length === 0 && !reconcile ? (
             <p className="app-field-help">No escalations in this range.</p>
           ) : (
             <div className="app-table-surface app-table-surface--scroll">
               <table className="app-table review-count-table" data-monitoring-hotspot-table>
                 <thead>
                   <tr>
-                    <th>Reason</th>
-                    <th>Active</th>
-                    <th>Resolved</th>
-                    <th>Mean resolution (h)</th>
+                    <th scope="col">Reason</th>
+                    <th scope="col">Active (raised in range)</th>
+                    <th scope="col">Resolved</th>
+                    <th scope="col">Mean resolution (h)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -629,6 +678,29 @@ export function EscalationAnalyticsPanel({ teamId }: { teamId: string }) {
                     </tr>
                   ))}
                 </tbody>
+                {reconcile ? (
+                  <tfoot data-monitoring-hotspot-reconcile>
+                    {reconcile.other > 0 ? (
+                      <tr>
+                        <th scope="row">Other reasons</th>
+                        <td>{reconcile.other}</td>
+                        <td colSpan={2} />
+                      </tr>
+                    ) : null}
+                    {reconcile.before > 0 ? (
+                      <tr>
+                        <th scope="row">Raised before this range, still active</th>
+                        <td>{reconcile.before}</td>
+                        <td colSpan={2} />
+                      </tr>
+                    ) : null}
+                    <tr>
+                      <th scope="row">Active now (total)</th>
+                      <td>{analytics.totalOpen}</td>
+                      <td colSpan={2} />
+                    </tr>
+                  </tfoot>
+                ) : null}
               </table>
             </div>
           )}
@@ -686,47 +758,6 @@ function SparkBars({
           />
         </div>
       ))}
-    </div>
-  );
-}
-
-/**
- * A FIGURE, AND WHETHER IT NEEDS ATTENTION.
- *
- * The three tones were a hand-written palette of raw hex — a slate default, an
- * amber, a red — carried in this file beside the second design system. They
- * are the product's semantic warning and danger, so they are drawn from the
- * canonical tokens, and the tone always reaches the reader as a WORD as well
- * as a colour: the label already names what the figure is, and an alert tone
- * adds a marker that survives being printed in grey.
- */
-function Stat({
-  label,
-  value,
-  tone,
-  title,
-}: {
-  label: string;
-  value: number | string;
-  tone: "" | "warn" | "alert";
-  /** Optional definition, shown as a tooltip. */
-  title?: string;
-}) {
-  // TEAM-UI-SPEC §1 — the canonical metric card and its semantic tone; the
-  // tone still reaches the reader as a word, not only a colour.
-  const metricTone = tone === "alert" ? "danger" : tone === "warn" ? "warning" : "neutral";
-  return (
-    <div
-      className="app-metric-card"
-      data-app-metric-tone={metricTone}
-      data-sla-stat-tone={tone === "" ? "neutral" : tone}
-      title={title}
-    >
-      <div className="app-metric-card__value">{value}</div>
-      <div className="app-metric-card__label">
-        {label}
-        {tone === "alert" ? " · needs attention" : tone === "warn" ? " · watch" : ""}
-      </div>
     </div>
   );
 }

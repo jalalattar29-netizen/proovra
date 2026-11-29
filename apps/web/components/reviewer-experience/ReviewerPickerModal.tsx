@@ -69,10 +69,10 @@ export function useReviewerPicker(teamId: string | null) {
 
   const open = useCallback(async () => {
     setState({ kind: "LOADING" });
-    if (!teamId) {
-      setState({ kind: "ERROR", message: "Select a workspace before loading reviewers." });
-      return;
-    }
+    // Closure 2026-11-29 (UX-12) — no workspace yet means the context is still
+    // loading (a loaded context always names one): stay in LOADING, never ask
+    // the user to choose a workspace.
+    if (!teamId) return;
     const requestTeamId = teamId;
     try {
       const res = await apiFetch(

@@ -149,9 +149,15 @@ export async function createReviewerOpsSavedView(
   // Anti-cross-team: filter.teamId must match input.teamId.
   if (input.filter.teamId !== input.teamId) return null;
   // Team experience 2026-11-29 — ONLY the unique (team, creator, name)
-  // violation is a duplicate. Every other failure used to read as
-  // "already exists" too, including an audit write that failed AFTER the
-  // view was created. Other errors now propagate (the route answers 500).
+  // violation of the INSERT is a duplicate (null → the route answers 409).
+  // Every other failure of the insert propagates (the route answers 500)
+  // instead of reading as "already exists".
+  //
+  // Audit contract (D52, unchanged): the tenant-audit row is best effort.
+  // It is written after the view exists and a failed audit write is
+  // swallowed in auditSavedQueueView, so it never fails or rolls back the
+  // saved change. The audit is therefore NOT atomic with the view; the
+  // closure suite (team-closure-2026-11-29) asserts both halves.
   let row: Awaited<ReturnType<typeof client.savedSearchView.create>>;
   try {
     row = await client.savedSearchView.create({
