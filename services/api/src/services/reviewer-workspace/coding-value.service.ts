@@ -67,7 +67,7 @@ export type WriteCodingValueResult =
   | { ok: false; denial: ReviewerDenialReason }
   | CodingValueConflict;
 
-const TERMINAL_WORKFLOW_STATES = new Set<string>([
+export const TERMINAL_WORKFLOW_STATES: ReadonlySet<string> = new Set<string>([
   "CLOSED",
   "APPROVED_INTERNAL",
   "REJECTED_INSUFFICIENT",

@@ -37,7 +37,7 @@ import {
 } from "@proovra/shared";
 
 import { prisma as defaultPrisma } from "../../db.js";
-import { lockReviewWorkflowRow } from "./coding-value.service.js";
+import { lockReviewWorkflowRow, TERMINAL_WORKFLOW_STATES } from "./coding-value.service.js";
 // Phase 4 — wire audit emission via the canonical tenant-audit facade.
 // `.catch(() => {})` keeps emission best-effort so audit failure cannot
 // roll back the primary schema mutation. Bounded metadata only — field
@@ -300,9 +300,17 @@ export async function bindSchemaToWorkflow(input: {
     }
     const wf = await tx.evidenceReviewWorkflow.findFirst({
       where: { id: input.workflowId, teamId: input.teamId },
-      select: { id: true, codingSchemaId: true },
+      select: { id: true, codingSchemaId: true, status: true },
     });
     if (!wf) return null;
+    // Closure 2026-11-29 (RP-10) — a FINISHED review's coding schema is part
+    // of its record: binding is refused on CLOSED / APPROVED_INTERNAL /
+    // REJECTED_INSUFFICIENT (the coding write rule). To code under another
+    // schema, reopen the review (a new, audited round) first. Decided under the
+    // workflow row lock, so a bind racing a final decision either commits
+    // before it (and the decision snapshots the new binding) or sees the
+    // terminal status and is refused.
+    if (TERMINAL_WORKFLOW_STATES.has(String(wf.status))) return "closed" as const;
     await tx.evidenceReviewWorkflow.update({
       where: { id: wf.id },
       data: { codingSchemaId: schema.id, codingSchemaVersion: schema.version },
@@ -314,6 +322,7 @@ export async function bindSchemaToWorkflow(input: {
       ? await prisma.$transaction((tx) => rebind(tx as unknown as PrismaClient))
       : await rebind(prisma);
   if (!workflow) return deny("WORKFLOW_NOT_FOUND");
+  if (workflow === "closed") return deny("WORKFLOW_CLOSED");
   // Binding decides which coded fields a review collects, so it is a
   // material change to the review record and is audited like the schema
   // lifecycle above. Bounded metadata: IDs, slug and version only.

@@ -1234,9 +1234,42 @@ export type CurrentRoundDecisionState = {
   } | null;
   firstReviewerUserId: string | null;
   secondReviewerUserId: string | null;
+  /**
+   * Closure 2026-11-29 (RP-2) — a requirement that appeared AFTER this round
+   * was resolved (legal hold, redaction, forcing escalation, policy). It does
+   * not rewrite the finished round; it governs the next one, if the review is
+   * reopened. Null when nothing has appeared since.
+   */
+  requirementSinceResolution?: string | null;
   /** The previous round finished this way and the next submission opens a new round. */
   continuedFrom?: "request_info" | "unresolved_adjudication" | null;
 };
+
+/**
+ * Closure 2026-11-29 (RP-2) — the outcome the decision transaction recorded
+ * for the workflow's CURRENT round: the newest DECISION_LOGGED event whose
+ * nextValue names that round. Null when none was logged (legacy rows).
+ */
+export async function loggedRoundOutcome(
+  wf: { id: string; decisionRound: number },
+  client: PrismaClient | Prisma.TransactionClient = defaultPrisma,
+): Promise<{ state: string | null; secondReviewCause: string | null } | null> {
+  const events = await client.evidenceReviewWorkflowEvent.findMany({
+    where: { workflowId: wf.id, eventType: "DECISION_LOGGED" },
+    orderBy: { createdAt: "desc" },
+    select: { nextValue: true },
+    take: 20,
+  });
+  for (const e of events) {
+    const v = (e.nextValue ?? {}) as { round?: unknown; state?: unknown; secondReviewCause?: unknown };
+    if (v.round !== wf.decisionRound) continue;
+    return {
+      state: typeof v.state === "string" ? v.state : null,
+      secondReviewCause: typeof v.secondReviewCause === "string" ? v.secondReviewCause : null,
+    };
+  }
+  return null;
+}
 
 /**
  * Read-only mirror of the round rule `recordReviewDecision` applies: a round a
@@ -1282,6 +1315,30 @@ export async function loadCurrentRoundDecisionState(
         secondReviewerUserId: null,
         continuedFrom: continued,
       };
+    }
+    // Closure 2026-11-29 (RP-2) — a FINISHED round keeps its outcome. When the
+    // review is in a terminal stage and the decision transaction logged this
+    // round as resolved (DECISION_LOGGED nextValue, written with the decision),
+    // a requirement that appeared later (hold, redaction, forcing escalation,
+    // policy) no longer turns it back into "second_required": it is reported
+    // as requirementSinceResolution and applies to the next round after a
+    // reopen. The decision write path already refuses a terminal stage
+    // (review_already_resolved), so reads and writes agree.
+    if (DECISION_TERMINAL_STAGES.has(stageNow)) {
+      const logged = await loggedRoundOutcome(wf, client);
+      if (logged?.state === "resolved") {
+        return {
+          state: "resolved",
+          round: wf.decisionRound,
+          secondReviewRequired: logged.secondReviewCause !== null,
+          secondReviewReason: logged.secondReviewCause,
+          secondReviewEscalation: null,
+          firstReviewerUserId: rows.find((r) => r.stage === "FIRST")?.reviewerUserId ?? null,
+          secondReviewerUserId: rows.find((r) => r.stage === "SECOND")?.reviewerUserId ?? null,
+          requirementSinceResolution: live.required && logged.secondReviewCause === null ? live.reason : null,
+          continuedFrom: null,
+        };
+      }
     }
     // The round's own requirement ADDS to the live one: a FIRST decision
     // recorded under an escalation-caused requirement keeps it (never

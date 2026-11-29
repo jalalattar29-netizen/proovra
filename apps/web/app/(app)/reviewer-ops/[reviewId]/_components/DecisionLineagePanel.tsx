@@ -160,6 +160,8 @@ export type DecisionsEnvelope = {
   state: ReviewState;
   round?: number;
   continuedFrom?: "request_info" | "unresolved_adjudication" | null;
+  /** Closure 2026-11-29 (RP-2) — a requirement that appeared after this finished round. */
+  requirementSinceResolution?: string | null;
   secondReviewRequirement: { required: boolean; reason: string | null };
   /** T-015 — optional: an older API omits it. */
   secondReview?: SecondReviewBlock;
@@ -668,6 +670,12 @@ export function ReviewerDecisionLineagePanel({
             {governingSentence ? (
               <p className="app-field-help" data-decision-governing style={{ margin: 0 }}>
                 {governingSentence}
+              </p>
+            ) : null}
+            {data.state === "resolved" && data.requirementSinceResolution ? (
+              <p className="app-field-help" data-decision-requirement-since style={{ margin: 0 }}>
+                Since this decision, {secondReviewCauseLabel(data.requirementSinceResolution) ?? "a new requirement"} applies. It
+                does not change this finished decision; if the review is reopened, the next round follows it.
               </p>
             ) : null}
           </>

@@ -756,3 +756,46 @@
   background: transparent;
 }
 .review-count-table tbody + tbody th[scope="rowgroup"] { border-block-start: 1px solid var(--border-subtle); }
+
+/* Closure 2026-11-29 (UX-02) — a quiet disclosure for exact rule details. */
+.review-disclosure > summary {
+  cursor: pointer;
+  width: fit-content;
+  color: var(--app-ink-secondary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.review-disclosure > summary:focus-visible {
+  outline: 2px solid var(--accent-600, #6d28d9);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.review-disclosure[open] > summary { margin-bottom: 4px; }
+
+/* Closure 2026-11-29 (UX-03) — one criterion = one bordered group. */
+.review-criteria-rows { display: grid; gap: 10px; min-width: 0; }
+.review-criterion-row {
+  margin: 0;
+  padding: 10px 12px 8px;
+  border: 1px solid var(--app-border, rgba(15, 23, 42, 0.12));
+  border-radius: 10px;
+  min-width: 0;
+}
+.review-criterion-row > legend { padding: 0 4px; margin: 0; }
+.review-criterion-row__fields {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) minmax(220px, 3fr);
+  gap: 10px;
+  min-width: 0;
+}
+.review-criterion-row__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+}
+@media (max-width: 640px) {
+  .review-criterion-row__fields { grid-template-columns: 1fr; }
+}

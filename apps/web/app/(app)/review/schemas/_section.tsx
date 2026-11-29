@@ -20,6 +20,9 @@
 
 import { PLAN_REFUSAL_COPY, isPlanRefusal } from "../../../../lib/feedback/plan-refusal";
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { safeReturnPath } from "../../../../lib/navigation/safe-return-path";
 
 import { CODING_SCHEMA_DEFAULT_SLUGS, identifierLabel, type ReviewerCapability } from "@proovra/shared";
 
@@ -69,6 +72,12 @@ function statusOf(err: unknown): number {
 
 function SchemasWorkspace({ teamId }: { teamId: string }) {
   const { confirm } = useConfirmAction();
+  // Closure 2026-11-29 (UX-04) — "Set up coding schemas" on a review sends the
+  // user here with returnTo; only a review page is accepted as the way back.
+  const searchParams = useSearchParams();
+  const rawReturn = searchParams?.get("returnTo") ?? null;
+  const safeBack = rawReturn ? safeReturnPath(rawReturn, "") : "";
+  const returnTo = safeBack.startsWith("/reviewer-ops/") ? safeBack : null;
   const [list, setList] = useState<ListState>({ kind: "loading" });
   const [caps, setCaps] = useState<CapabilityState>({ kind: "loading" });
   const [seeding, setSeeding] = useState(false);
@@ -236,6 +245,15 @@ function SchemasWorkspace({ teamId }: { teamId: string }) {
 
   return (
     <div className="review-monitoring-section" data-coding-schemas-page>
+      {returnTo ? (
+        <p className="app-field-help" data-coding-schemas-return style={{ margin: 0 }}>
+          Install the default schemas below, then go{" "}
+          <Link href={returnTo} className="app-ghost-action" data-coding-schemas-return-link>
+            back to the review
+          </Link>{" "}
+          and choose one there.
+        </p>
+      ) : null}
       <div className="review-toolbar review-monitoring-section__head">
         <p className="app-field-help" style={{ margin: 0 }}>Structured review templates. Reviewers code against published schemas; legacy free-form notes remain available under the generic schema.</p>
         <span className="review-toolbar__spacer" />

@@ -175,6 +175,7 @@ import { buildReviewerOpsRuntimeProbe } from "../services/reviewer-ops/reviewer-
 // inline: the canonical service appends the immutable row AND derives
 // the workflow.status projection in ONE transaction. The GET route
 // shares the same derivation helpers so read + write cannot drift.
+import { callerHasCapability, resolveReviewerRole } from "../services/reviewer-workspace/reviewer-roles.js";
 import {
   ReviewDecisionAuthorityError,
   loadCurrentRoundDecisionState,
@@ -469,6 +470,23 @@ function requireReviewAssigner(
  * consistent, which is the one thing a consumer of a handed-in context cannot
  * take on trust.
  */
+/**
+ * Closure 2026-11-29 (RP-11) — the challenge write route's capability check
+ * (reviewer-workspace.routes requireCap(ctx, "review.disagree")), from the
+ * same stored workspace role it resolves.
+ */
+async function teamRoleMayDisagree(ctx: ReviewerActorContext): Promise<boolean> {
+  const m = await prisma.teamMember.findUnique({
+    where: { teamId_userId: { teamId: ctx.teamId, userId: ctx.actorUserId } },
+    select: { role: true, status: true },
+  });
+  if (!m || m.status !== "ACTIVE") return false;
+  return callerHasCapability(
+    resolveReviewerRole({ workspaceRole: m.role as "OWNER" | "ADMIN" | "MEMBER" | "VIEWER", isPlatformAdmin: false }),
+    "review.disagree",
+  );
+}
+
 function provenRole(ctx: ReviewerActorContext) {
   return assertMintedAuthorizedWorkspaceContext(ctx.authorized, {
     workspaceId: ctx.teamId,
@@ -1062,7 +1080,9 @@ export async function reviewerOpsRoutes(app: FastifyInstance) {
             isReviewerCapable: ctx.isReviewerCapable,
             mayAssign: contextHasCapability(ctx.authorized, "review.assign"),
             role: provenRole(ctx),
-            mayDisagree: contextHasCapability(ctx.authorized, "review.disagree"),
+            // The challenge write route's check (requireCap(ctx, "review.disagree")):
+            // the reviewer role resolved from the PROVEN workspace role.
+            mayDisagree: await teamRoleMayDisagree(ctx),
           },
         });
         // Phase B-2 — surface real governance signals the engine
@@ -3401,6 +3421,9 @@ export async function reviewerOpsRoutes(app: FastifyInstance) {
         state: current.state,
         round: current.round,
         continuedFrom: current.continuedFrom ?? null,
+        // Closure 2026-11-29 (RP-2) — a requirement that appeared after this
+        // finished round; it governs the next round, never this one.
+        requirementSinceResolution: current.requirementSinceResolution ?? null,
         informationRequests,
         independentReviewerCount,
         secondReviewRequirement: {

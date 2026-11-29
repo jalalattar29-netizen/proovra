@@ -240,6 +240,21 @@ export type HandoffWorkflowRef = {
  *     falls back to the per-row reader, so the answer is exactly its answer.
  * Proven equal on seeded data in test/team-review-handoff.integration.test.ts.
  */
+function loggedResolvedInRound(
+  events: ReadonlyArray<{ workflowId: string; nextValue: unknown }>,
+  workflowId: string,
+  round: number,
+): boolean {
+  // events are newest first: the first one naming this round is the outcome.
+  for (const e of events) {
+    if (e.workflowId !== workflowId) continue;
+    const v = (e.nextValue ?? {}) as { round?: unknown; state?: unknown };
+    if (v.round !== round) continue;
+    return v.state === "resolved";
+  }
+  return false;
+}
+
 export async function classifyCurrentRounds(
   workflows: ReadonlyArray<HandoffWorkflowRef>,
   client: PrismaClient = defaultPrisma,
@@ -283,6 +298,13 @@ export async function classifyCurrentRounds(
       stageNow !== "NEEDS_MORE_INFO"
     ) {
       out.set(w.id, "first_required");
+      continue;
+    }
+    // Closure 2026-11-29 (RP-2) — the per-row reader's rule: a finished
+    // review whose round was logged resolved stays resolved, whatever
+    // requirement appeared since (it governs the next round).
+    if (DECISION_TERMINAL_STAGES.has(stageNow) && loggedResolvedInRound(events, w.id, w.decisionRound)) {
+      out.set(w.id, "resolved");
       continue;
     }
     const firstOnly = list.some((d) => d.stage === "FIRST") && !list.some((d) => d.stage !== "FIRST");

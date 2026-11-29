@@ -324,6 +324,7 @@ function DraftEditor({ teamId, setId, onSaved }: { teamId: string; setId: string
   const [showCompare, setShowCompare] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [draftTried, setDraftTried] = useState(false);
 
   const loadServer = useCallback(async (): Promise<DraftServerState | null> => {
     const res = (await apiFetch(`/v1/reviewer-criteria/${setId}?teamId=${teamId}`)) as {
@@ -479,24 +480,146 @@ function DraftEditor({ teamId, setId, onSaved }: { teamId: string; setId: string
           ) : null}
         </div>
       ) : null}
-      <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={160} aria-label="Draft version title" />
-      {rows.map((r, i) => (
-        <div key={i} style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-          <input value={r.key} onChange={(e) => updateRow(i, { key: e.target.value })} placeholder="key" maxLength={60} style={{ width: 140 }} aria-label={`Draft criterion ${i + 1} key`} />
-          <input value={r.title} onChange={(e) => updateRow(i, { title: e.target.value })} placeholder="What the reviewer should inspect" maxLength={200} style={{ flex: 1, minWidth: 200 }} aria-label={`Draft criterion ${i + 1} title`} />
-          <label style={{ fontSize: 12, display: "flex", gap: 4, alignItems: "center" }}>
-            <input type="checkbox" checked={r.required} onChange={(e) => updateRow(i, { required: e.target.checked })} /> required
-          </label>
-          <button className="app-secondary-action" onClick={() => setRows((prev) => (prev ? prev.filter((_, idx) => idx !== i) : prev))} disabled={rows.length === 1} aria-label={`Remove draft criterion ${i + 1}`}>✕</button>
-        </div>
-      ))}
-      <div style={{ display: "flex", gap: 8 }}>
-        <button className="app-secondary-action" onClick={() => setRows((prev) => (prev ? [...prev, { key: "", title: "", required: false }] : prev))} disabled={rows.length >= 50}>Add criterion</button>
-        <button className="app-primary-action" onClick={() => void save(baseUpdatedAt)} disabled={busy} aria-busy={busy}>{busy ? "Saving…" : "Save draft"}</button>
+      <div>
+        <label className="app-field-label" htmlFor="criteria-draft-version">Version title</label>
+        <input id="criteria-draft-version" className="app-input" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={160} />
+      </div>
+      <CriterionRowsEditor
+        idPrefix="criteria-draft"
+        rows={rows}
+        showErrors={draftTried}
+        onChange={updateRow}
+        onRemove={(i) => setRows((prev) => (prev ? prev.filter((_, idx) => idx !== i) : prev))}
+      />
+      <div className="review-panel__actions">
+        <button type="button" className="app-secondary-action" onClick={() => setRows((prev) => (prev ? [...prev, { key: "", title: "", required: false }] : prev))} disabled={rows.length >= 50}>Add criterion</button>
+        <button
+          type="button"
+          className="app-primary-action"
+          onClick={() => {
+            setDraftTried(true);
+            if (!title.trim() || !rowsValid(rows)) return;
+            void save(baseUpdatedAt);
+          }}
+          disabled={busy}
+          aria-busy={busy || undefined}
+        >
+          {busy ? "Saving…" : "Save draft"}
+        </button>
       </div>
     </div>
   );
 }
+
+/**
+ * Closure 2026-11-29 (UX-03) — ONE criterion editor for "create" and "edit
+ * draft": each criterion is a labelled group (key, what to check, required,
+ * remove) on the established form classes (.app-field-label / .app-input /
+ * .app-checkbox / .app-field-error), with persistent labels distinct from the
+ * examples, and inline errors once the person tries to save.
+ */
+function criterionErrors(r: CriterionRow): { key?: string; title?: string } {
+  return {
+    ...(!r.key.trim() ? { key: "Enter a short key." } : /\s/.test(r.key.trim()) ? { key: "Use one word, without spaces." } : {}),
+    ...(!r.title.trim() ? { title: "Say what the reviewer should check." } : {}),
+  };
+}
+
+function CriterionRowsEditor({
+  idPrefix,
+  rows,
+  showErrors,
+  onChange,
+  onRemove,
+}: {
+  idPrefix: string;
+  rows: CriterionRow[];
+  showErrors: boolean;
+  onChange: (i: number, patch: Partial<CriterionRow>) => void;
+  onRemove: (i: number) => void;
+}) {
+  const keys = rows.map((r) => r.key.trim().toLowerCase());
+  return (
+    <div className="review-criteria-rows" data-criteria-rows>
+      {rows.map((r, i) => {
+        const errs = criterionErrors(r);
+        const dup = !errs.key && r.key.trim() !== "" && keys.indexOf(r.key.trim().toLowerCase()) !== i;
+        const keyErr = showErrors ? errs.key ?? (dup ? "Each key must be different." : undefined) : undefined;
+        const titleErr = showErrors ? errs.title : undefined;
+        const id = `${idPrefix}-${i}`;
+        return (
+          <fieldset key={i} className="review-criterion-row" data-criterion-row={i}>
+            <legend className="app-field-label">Criterion {i + 1}</legend>
+            <div className="review-criterion-row__fields">
+              <div>
+                <label className="app-field-label" htmlFor={`${id}-key`}>Key</label>
+                <input
+                  id={`${id}-key`}
+                  className="app-input"
+                  value={r.key}
+                  onChange={(e) => onChange(i, { key: e.target.value })}
+                  maxLength={60}
+                  placeholder="completeness"
+                  aria-invalid={keyErr ? true : undefined}
+                  aria-describedby={`${id}-key-help`}
+                />
+                {keyErr ? (
+                  <p className="app-field-error" id={`${id}-key-help`} data-criterion-error="key">{keyErr}</p>
+                ) : (
+                  <p className="app-field-help" id={`${id}-key-help`}>One word, for example completeness.</p>
+                )}
+              </div>
+              <div>
+                <label className="app-field-label" htmlFor={`${id}-title`}>What the reviewer checks</label>
+                <input
+                  id={`${id}-title`}
+                  className="app-input"
+                  value={r.title}
+                  onChange={(e) => onChange(i, { title: e.target.value })}
+                  maxLength={200}
+                  placeholder="Required context is present"
+                  aria-invalid={titleErr ? true : undefined}
+                  aria-describedby={`${id}-title-help`}
+                />
+                {titleErr ? (
+                  <p className="app-field-error" id={`${id}-title-help`} data-criterion-error="title">{titleErr}</p>
+                ) : (
+                  <p className="app-field-help" id={`${id}-title-help`}>One sentence a reviewer can answer yes or no.</p>
+                )}
+              </div>
+            </div>
+            <div className="review-criterion-row__foot">
+              <label className="review-check-row">
+                <input
+                  type="checkbox"
+                  className="app-checkbox"
+                  checked={r.required}
+                  onChange={(e) => onChange(i, { required: e.target.checked })}
+                />
+                <span>Required</span>
+              </label>
+              <button
+                type="button"
+                className="app-ghost-action"
+                onClick={() => onRemove(i)}
+                disabled={rows.length === 1}
+                title={rows.length === 1 ? "A criteria set needs at least one criterion." : undefined}
+                data-criterion-remove={i}
+              >
+                Remove criterion {i + 1}
+              </button>
+            </div>
+          </fieldset>
+        );
+      })}
+    </div>
+  );
+}
+
+const rowsValid = (rows: CriterionRow[]) => {
+  const keys = rows.map((r) => r.key.trim().toLowerCase());
+  return rows.every((r) => Object.keys(criterionErrors(r)).length === 0) && new Set(keys).size === keys.length;
+};
 
 function CreateForm({ teamId, onCreated }: { teamId: string; onCreated: () => void }) {
   const [name, setName] = useState("");
@@ -504,14 +627,17 @@ function CreateForm({ teamId, onCreated }: { teamId: string; onCreated: () => vo
   const [rows, setRows] = useState<CriterionRow[]>([{ key: "completeness", title: "Required context is present", required: true }]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [tried, setTried] = useState(false);
 
   function updateRow(i: number, patch: Partial<CriterionRow>) {
     setRows((prev) => prev.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
   }
 
   async function submit() {
-    if (busy || !name.trim() || !title.trim() || rows.some((r) => !r.key.trim() || !r.title.trim())) {
-      setErr("Name, version title, and every criterion key/title are required.");
+    setTried(true);
+    if (busy) return;
+    if (!name.trim() || !title.trim() || !rowsValid(rows)) {
+      setErr("Some fields need attention. Fix the highlighted fields, then create the draft.");
       return;
     }
     setBusy(true);
@@ -534,27 +660,46 @@ function CreateForm({ teamId, onCreated }: { teamId: string; onCreated: () => vo
   }
 
   return (
-    <section className="app-panel app-panel__body" style={{ marginTop: 12 }}>
-      <strong>New criteria set (draft)</strong>
-      {err ? <div className="app-alert app-alert--warn">{err}</div> : null}
-      <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Set name (e.g. Insurance intake review)" maxLength={160} aria-label="Criteria set name" />
-        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Version title (e.g. Baseline v1)" maxLength={160} aria-label="Version title" />
-        {rows.map((r, i) => (
-          <div key={i} style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-            <input value={r.key} onChange={(e) => updateRow(i, { key: e.target.value })} placeholder="key" maxLength={60} style={{ width: 140 }} aria-label={`Criterion ${i + 1} key`} />
-            <input value={r.title} onChange={(e) => updateRow(i, { title: e.target.value })} placeholder="What the reviewer should inspect" maxLength={200} style={{ flex: 1, minWidth: 200 }} aria-label={`Criterion ${i + 1} title`} />
-            <label style={{ fontSize: 12, display: "flex", gap: 4, alignItems: "center" }}>
-              <input type="checkbox" checked={r.required} onChange={(e) => updateRow(i, { required: e.target.checked })} /> required
-            </label>
-            <button className="app-secondary-action" onClick={() => setRows((prev) => prev.filter((_, idx) => idx !== i))} disabled={rows.length === 1} aria-label={`Remove criterion ${i + 1}`}>✕</button>
-          </div>
-        ))}
-        <div style={{ display: "flex", gap: 8 }}>
-          <button className="app-secondary-action" onClick={() => setRows((prev) => [...prev, { key: "", title: "", required: false }])} disabled={rows.length >= 50}>Add criterion</button>
-          <button className="app-primary-action" onClick={() => void submit()} disabled={busy}>{busy ? "Creating…" : "Create draft"}</button>
-        </div>
+    <section className="app-panel" style={{ marginTop: 12 }} aria-labelledby="criteria-create-title" data-criteria-create>
+      <div className="app-panel__head">
+        <h3 className="app-panel__title" id="criteria-create-title">New criteria set</h3>
       </div>
+      <form
+        className="app-panel__body review-panel-stack"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+      >
+        <p className="app-field-help" style={{ margin: 0 }}>
+          A criteria set starts as a draft. You can edit it until you publish it; a published version never changes.
+        </p>
+        {err ? <div className="app-alert app-alert--warn" role="alert">{err}</div> : null}
+        <div className="review-field-grid">
+          <div>
+            <label className="app-field-label" htmlFor="criteria-create-name">Set name</label>
+            <input id="criteria-create-name" className="app-input" value={name} onChange={(e) => setName(e.target.value)} maxLength={160} placeholder="Insurance intake review" aria-invalid={tried && !name.trim() ? true : undefined} />
+            {tried && !name.trim() ? <p className="app-field-error" data-criterion-error="name">Enter a name for the set.</p> : <p className="app-field-help">What these criteria are for.</p>}
+          </div>
+          <div>
+            <label className="app-field-label" htmlFor="criteria-create-version">Version title</label>
+            <input id="criteria-create-version" className="app-input" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={160} placeholder="Baseline v1" aria-invalid={tried && !title.trim() ? true : undefined} />
+            {tried && !title.trim() ? <p className="app-field-error" data-criterion-error="version">Enter a version title.</p> : <p className="app-field-help">Shown in the version history.</p>}
+          </div>
+        </div>
+        <CriterionRowsEditor
+          idPrefix="criteria-create"
+          rows={rows}
+          showErrors={tried}
+          onChange={updateRow}
+          onRemove={(i) => setRows((prev) => prev.filter((_, idx) => idx !== i))}
+        />
+        <div className="review-panel__actions">
+          <button type="button" className="app-secondary-action" onClick={() => setRows((prev) => [...prev, { key: "", title: "", required: false }])} disabled={rows.length >= 50}>Add criterion</button>
+          <button type="submit" className="app-primary-action" disabled={busy} aria-busy={busy || undefined}>{busy ? "Creating…" : "Create draft"}</button>
+        </div>
+      </form>
     </section>
   );
 }

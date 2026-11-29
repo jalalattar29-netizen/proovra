@@ -91,6 +91,8 @@ function BindingWorkspace({
   const q = `teamId=${encodeURIComponent(teamId)}`;
   const codingUrl = `/v1/reviewer/work/${encodeURIComponent(workflowId)}/coding?${q}`;
   const [binding, setBinding] = useState<Load<SchemaBinding>>({ kind: "loading" });
+  // Closure 2026-11-29 (UX-04 / RP-10) — a finished review keeps its schema.
+  const [closed, setClosed] = useState(false);
   const [caps, setCaps] = useState<ReadonlyArray<ReviewerCapability> | "loading" | "failed">("loading");
   const [open, setOpen] = useState(false);
   const [choices, setChoices] = useState<Load<PublishedSchema[]>>({ kind: "loading" });
@@ -112,7 +114,10 @@ function BindingWorkspace({
     try {
       const res = await apiFetch(codingUrl, { method: "GET" });
       const value = (res?.schemaBinding ?? null) as SchemaBinding;
-      if (alive.current) setBinding({ kind: "ready", value });
+      if (alive.current) {
+        setBinding({ kind: "ready", value });
+        setClosed((res?.writable?.reason ?? null) === "workflow_closed");
+      }
       return value;
     } catch (err) {
       if (alive.current) {
@@ -143,8 +148,10 @@ function BindingWorkspace({
       });
   }, [readBinding, teamId]);
 
+  // Closure 2026-11-29 (UX-04) — the published choices are read up front, so
+  // the card can say "nothing is published yet" (with a setup path for whoever
+  // may install schemas) instead of opening a form whose Bind can never work.
   useEffect(() => {
-    if (!open) return;
     let current = true;
     setChoices({ kind: "loading" });
     apiFetch(`/v1/coding/schemas?${q}&status=PUBLISHED`, { method: "GET" })
@@ -168,13 +175,16 @@ function BindingWorkspace({
     return () => {
       current = false;
     };
-  }, [open, q]);
+  }, [q]);
 
   useEffect(() => {
     if (open && choices.kind === "ready") selectRef.current?.focus();
   }, [open, choices.kind]);
 
   const canBind = Array.isArray(caps) && caps.includes("review.assign");
+  const canAuthorSchemas = Array.isArray(caps) && caps.includes("review.schema.author");
+  const nonePublished = choices.kind === "ready" && choices.value.length === 0;
+  const setupHref = `/review/settings?section=schemas&returnTo=${encodeURIComponent(`/reviewer-ops/${workflowId}`)}`;
   const permissionReason =
     caps === "loading"
       ? "Checking your reviewer permissions…"
@@ -234,6 +244,8 @@ function BindingWorkspace({
             ? "That schema is no longer published in this workspace. Choose another."
             : code === "WORKFLOW_NOT_FOUND"
               ? "This review no longer exists in this workspace."
+              : code === "WORKFLOW_CLOSED"
+                ? "This review is finished, so its coding schema can no longer be changed. Reopen it first."
               : status === 403
                 ? "Only reviewers who can assign reviews can change the coding schema."
                 : toSafeUserError(err, {
@@ -285,6 +297,30 @@ function BindingWorkspace({
               : "No coding schema is bound, so reviewers see no coding fields for this review."}
           </p>
         ) : null}
+        {binding.kind === "ready" && closed ? (
+          <p className="app-field-help" data-coding-schema-closed style={{ margin: 0 }}>
+            This review is finished, so its coding schema is part of its record and cannot be changed. Reopen the
+            review to code it under another schema.
+          </p>
+        ) : null}
+        {binding.kind === "ready" && !closed && !current && nonePublished ? (
+          <div className="app-field-help" data-coding-schema-none-published style={{ margin: 0, display: "grid", gap: 6 }}>
+            <span>
+              Coding is optional: this review can be decided without it.{" "}
+              {canAuthorSchemas
+                ? "No coding schema is installed in this workspace yet."
+                : "No coding schema is installed in this workspace yet; a workspace owner or admin can set one up."}
+            </span>
+            {canAuthorSchemas ? (
+              <span>
+                <Link href={setupHref} className="app-secondary-action" data-coding-schema-setup>
+                  Set up coding schemas
+                </Link>
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+        {binding.kind === "ready" && !closed && !(nonePublished && !current) ? (
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, minWidth: 0 }}>
           <button
             type="button"
@@ -307,7 +343,8 @@ function BindingWorkspace({
             </span>
           ) : null}
         </div>
-        {open ? (
+        ) : null}
+        {open && !closed ? (
           <form
             id={`${formId}-form`}
             aria-busy={busy}
@@ -324,8 +361,8 @@ function BindingWorkspace({
             {choices.kind === "failed" ? <p role="alert">{choices.message}</p> : null}
             {choices.kind === "ready" && choices.value.length === 0 ? (
               <p>
-                No schema is published in this workspace yet. Install the defaults on{" "}
-                <Link href="/review/schemas">Coding schemas</Link>.
+                No schema is installed in this workspace yet.{" "}
+                {canAuthorSchemas ? <Link href={setupHref}>Set up coding schemas</Link> : "A workspace owner or admin can set one up."}
               </p>
             ) : null}
             {choices.kind === "ready" && choices.value.length > 0 ? (

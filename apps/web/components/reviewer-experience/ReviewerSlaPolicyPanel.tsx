@@ -127,15 +127,49 @@ const HOUR_FIELDS: ReadonlyArray<{ key: keyof PolicyHours; label: string; help: 
  * the same shared table the server gate reads (`reviewStepUpFlagGoverns`), so
  * the copy cannot drift from enforcement.
  */
+// Closure 2026-11-29 (UX-02) — short labels under one lead sentence ("Ask for
+// a second factor when someone is …"); the exact governed actions stay one
+// click away in a disclosure, generated from the same shared table.
 const FLAG_FIELDS: ReadonlyArray<{ key: StepUpFlagKey; label: string }> = [
-  { key: "requireStepUpForApprove", label: "Ask for a second factor to approve" },
-  { key: "requireStepUpForReject", label: "Ask for a second factor to reject, close, reopen or archive" },
-  { key: "requireStepUpForEscalationResolve", label: "Ask for a second factor to resolve or suppress an escalation" },
-  { key: "requireStepUpForBulk", label: "Ask for a second factor for bulk actions" },
+  { key: "requireStepUpForApprove", label: "Approving" },
+  { key: "requireStepUpForReject", label: "Rejecting, closing, reopening or archiving" },
+  { key: "requireStepUpForEscalationResolve", label: "Resolving or suppressing an escalation" },
+  { key: "requireStepUpForBulk", label: "Bulk actions" },
 ];
 
 const SAVE_NEEDS_FACTOR_REASON =
-  "Saving review settings needs a second factor, and this account has none yet. Set one up under Settings → Security.";
+  "Saving review settings needs a second factor on your account. Your changes here are kept while you set one up.";
+
+/** Closure 2026-11-29 (S-2) — the server accepts whole hours from 1 to 720. */
+const HOURS_MIN = 1;
+const HOURS_MAX = 720;
+const hoursInvalid = (v: unknown): boolean =>
+  v !== undefined && v !== null && !(typeof v === "number" && Number.isInteger(v) && v >= HOURS_MIN && v <= HOURS_MAX);
+
+/**
+ * Closure 2026-11-29 (UX-01) — an unsaved policy draft survives the trip to
+ * Settings → Security and back (same tab): kept in sessionStorage per
+ * workspace, with the policy version it was made against. It is restored only
+ * onto that same version; a policy changed meanwhile is never overwritten.
+ */
+type PolicyDraft = { version: number | null; overrides: Partial<PolicyHours>; flagDraft: Partial<Flags> };
+const draftKey = (teamId: string) => `proovra:review-policy-draft:${teamId}`;
+function readDraft(teamId: string): PolicyDraft | null {
+  try {
+    const raw = window.sessionStorage.getItem(draftKey(teamId));
+    return raw ? (JSON.parse(raw) as PolicyDraft) : null;
+  } catch {
+    return null;
+  }
+}
+function writeDraft(teamId: string, draft: PolicyDraft | null) {
+  try {
+    if (draft) window.sessionStorage.setItem(draftKey(teamId), JSON.stringify(draft));
+    else window.sessionStorage.removeItem(draftKey(teamId));
+  } catch {
+    // Storage unavailable: the draft simply is not kept across navigation.
+  }
+}
 
 export function ReviewerSlaPolicyPanel({
   teamId,
@@ -188,7 +222,18 @@ export function ReviewerSlaPolicyPanel({
     apiFetch(`/v1/reviewer-ops/sla-policy?teamId=${encodeURIComponent(teamId)}`, { method: "GET" })
       .then((r: ApiResponse) => {
         if (cancelled) return;
-        setLoaded({ teamId, data: r, overrides: r.policy.sources.workspace ?? {}, flagDraft: {} });
+        const kept = readDraft(teamId);
+        const version = typeof r.version === "number" ? r.version : null;
+        if (kept && kept.version === version) {
+          setLoaded({ teamId, data: r, overrides: kept.overrides ?? {}, flagDraft: kept.flagDraft ?? {} });
+          setNotice("Your unsaved changes were kept. Review them and save.");
+        } else {
+          if (kept) {
+            writeDraft(teamId, null);
+            setNotice("The policy changed while you were away, so your unsaved changes were not applied.");
+          }
+          setLoaded({ teamId, data: r, overrides: r.policy.sources.workspace ?? {}, flagDraft: {} });
+        }
       })
       .catch((err: unknown) => {
         if (cancelled) return;
@@ -202,16 +247,27 @@ export function ReviewerSlaPolicyPanel({
   useEffect(() => {
     if (!canEdit) return;
     let cancelled = false;
-    apiFetch("/v1/identity/mfa/factors")
-      .then((r: { hasMfa?: boolean } | null) => {
-        if (!cancelled) setHasFactor(r ? Boolean(r.hasMfa) : null);
-      })
-      .catch(() => {
-        // Unknown: the server still decides; nothing is disabled on a guess.
-        if (!cancelled) setHasFactor(null);
-      });
+    const read = () =>
+      apiFetch("/v1/identity/mfa/factors")
+        .then((r: { hasMfa?: boolean } | null) => {
+          if (!cancelled) setHasFactor(r ? Boolean(r.hasMfa) : null);
+        })
+        .catch(() => {
+          // Unknown: the server still decides; nothing is disabled on a guess.
+          if (!cancelled) setHasFactor(null);
+        });
+    void read();
+    // Closure 2026-11-29 (UX-01) — a factor set up in another tab (or on the
+    // way back from Settings) is noticed when this page is shown again.
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void read();
+    };
+    window.addEventListener("focus", onVisible);
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       cancelled = true;
+      window.removeEventListener("focus", onVisible);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [canEdit]);
 
@@ -219,6 +275,7 @@ export function ReviewerSlaPolicyPanel({
 
   const save = useCallback(async () => {
     if (!canEdit || !current || needsFactor) return;
+    if (HOUR_FIELDS.some((f) => hoursInvalid((current.overrides as Record<string, unknown>)[f.key]))) return;
     const boundTeamId = current.teamId;
     setBusy(true);
     setNotice(null);
@@ -258,7 +315,8 @@ export function ReviewerSlaPolicyPanel({
           ? { teamId: boundTeamId, data: res, overrides: res.policy.sources.workspace ?? {}, flagDraft: {} }
           : l,
       );
-      setNotice("Review SLA policy saved.");
+      writeDraft(boundTeamId, null);
+      setNotice("Review settings saved.");
     } catch (err) {
       if (isStepUpCancelled(err)) {
         const text = stepUpCancelMessage(err, "");
@@ -287,9 +345,25 @@ export function ReviewerSlaPolicyPanel({
     if (!data) return;
     setOverrides(() => data.policy.sources.workspace ?? {});
     setFlagDraft(() => ({}));
+    writeDraft(teamId, null);
     setError(null);
     setNotice(null);
-  }, [data, setFlagDraft, setOverrides]);
+  }, [data, setFlagDraft, setOverrides, teamId]);
+
+  // Closure 2026-11-29 (UX-01) — keep the unsaved draft for the trip to
+  // Settings → Security; nothing is kept when there is nothing unsaved.
+  useEffect(() => {
+    if (!current || !canEdit) return;
+    const changed =
+      Object.keys(current.flagDraft).length > 0 ||
+      JSON.stringify(current.overrides) !== JSON.stringify(current.data.policy.sources.workspace ?? {});
+    writeDraft(
+      current.teamId,
+      changed
+        ? { version: typeof current.data.version === "number" ? current.data.version : null, overrides: current.overrides, flagDraft: current.flagDraft }
+        : null,
+    );
+  }, [current, canEdit]);
 
   if (!data) {
     return (
@@ -321,6 +395,17 @@ export function ReviewerSlaPolicyPanel({
   const flags = data.flags;
   const dirty = Object.keys(flagDraft).length > 0 ||
     JSON.stringify(overrides) !== JSON.stringify(data.policy.sources.workspace ?? {});
+  const invalidHours = HOUR_FIELDS.filter((f) => hoursInvalid(overrides[f.key])).map((f) => f.key as string);
+  const inactivityInvalid = hoursInvalid(flagDraft.reviewerInactivityHours);
+  const enrollHref = stepUpEnrollmentHref("/review/settings?section=policy");
+  // Closure 2026-11-29 (S-3, S-2, UX-01) — Save says why it cannot run now.
+  const saveBlockedReason = busy
+    ? null
+    : !dirty
+      ? "No changes to save."
+      : invalidHours.length > 0 || inactivityInvalid
+        ? `Hours must be whole numbers from ${HOURS_MIN} to ${HOURS_MAX}.`
+        : null;
 
   return (
     <>
@@ -348,11 +433,10 @@ export function ReviewerSlaPolicyPanel({
       ) : null}
       {needsFactor ? (
         <div className="app-alert app-alert--warning" role="status" data-review-sla-policy-needs-factor id="review-sla-needs-factor">
-          {SAVE_NEEDS_FACTOR_REASON}{" "}
-          <a href={stepUpEnrollmentHref("/review/settings")} data-review-sla-policy-enroll-link>
+          <span>{SAVE_NEEDS_FACTOR_REASON}</span>{" "}
+          <a href={enrollHref} className="app-secondary-action" data-review-sla-policy-enroll-link>
             Set up two-factor
           </a>
-          , then come back here to save.
         </div>
       ) : null}
       {notice ? (
@@ -394,9 +478,16 @@ export function ReviewerSlaPolicyPanel({
                         return;
                       }
                       const n = Number(raw);
-                      if (Number.isFinite(n) && n > 0) setOverrides((p) => ({ ...p, [f.key]: n }));
+                      if (Number.isFinite(n)) setOverrides((p) => ({ ...p, [f.key]: n }));
                     }}
+                    aria-invalid={invalidHours.includes(f.key) || undefined}
+                    aria-describedby={invalidHours.includes(f.key) ? `review-sla-${f.key}-error` : undefined}
                   />
+                  {invalidHours.includes(f.key) ? (
+                    <p className="app-field-error" id={`review-sla-${f.key}-error`} data-review-sla-policy-field-error={f.key}>
+                      Enter whole hours from {HOURS_MIN} to {HOURS_MAX}, or leave it blank for the default.
+                    </p>
+                  ) : null}
                   <p className="app-field-help">
                     {f.help} Now {eff[f.key]} h.
                   </p>
@@ -418,20 +509,19 @@ export function ReviewerSlaPolicyPanel({
           <h2 className="app-panel__title" id="review-sla-stepup-title">Step-up rules</h2>
         </div>
         <div className="app-panel__body">
-          <p className="app-field-help">
-            When a rule is on, the actions it lists ask for a second factor — a passkey or security key, an
-            authenticator app, your organization&apos;s sign-in or (where allowed) a verified phone. A password
-            is not accepted instead.
-          </p>
+          <p className="app-field-help">Ask for a second factor when someone is:</p>
           {FLAG_FIELDS.map((f) => {
             const value = flagDraft[f.key] ?? flags[f.key];
             const governs = reviewStepUpFlagGoverns(f.key);
             const governsList = (
-              <ul className="app-field-help" data-review-sla-policy-governs={f.key} style={{ margin: "2px 0 8px 1.5rem" }}>
-                {governs.map((g) => (
-                  <li key={g}>{g}</li>
-                ))}
-              </ul>
+              <details className="review-disclosure" style={{ margin: "2px 0 8px 1.75rem" }}>
+                <summary className="app-field-help">Exactly which actions</summary>
+                <ul className="app-field-help" data-review-sla-policy-governs={f.key} style={{ margin: "4px 0 0 1.25rem" }}>
+                  {governs.map((g) => (
+                    <li key={g}>{g}</li>
+                  ))}
+                </ul>
+              </details>
             );
             return canEdit ? (
               <div key={f.key}>
@@ -440,12 +530,9 @@ export function ReviewerSlaPolicyPanel({
                     type="checkbox"
                     className="app-checkbox"
                     checked={value}
-                    // T-034 — a rule that would ask for a second factor cannot
-                    // be turned on by an account that has none (Save needs one
-                    // too); the reason is stated above and here.
-                    disabled={needsFactor && !value}
-                    title={needsFactor && !value ? SAVE_NEEDS_FACTOR_REASON : undefined}
-                    aria-describedby={needsFactor && !value ? "review-sla-needs-factor" : undefined}
+                    // Closure 2026-11-29 (UX-01) — editable without a factor:
+                    // saving asks for one, and the draft is kept while the
+                    // person sets it up (the server still requires step-up).
                     data-review-sla-policy-flag-input={f.key}
                     onChange={(e) => {
                       const checked = e.target.checked;
@@ -466,7 +553,12 @@ export function ReviewerSlaPolicyPanel({
               </div>
             );
           })}
-          <div data-review-sla-policy-always-on>
+          <p className="app-field-help" style={{ margin: "8px 0 4px" }}>
+            A second factor is a passkey or security key, an authenticator app, your organization&apos;s sign-in or
+            (where allowed) a verified phone. A password is not accepted instead.
+          </p>
+          <details className="review-disclosure" data-review-sla-policy-always-on>
+            <summary className="app-field-help">Rules that always apply, and actions that never ask</summary>
             <p className="app-field-help" style={{ marginBottom: 2 }}>
               These always apply, whatever is selected here:
             </p>
@@ -483,7 +575,7 @@ export function ReviewerSlaPolicyPanel({
                 <li key={line}>{line}</li>
               ))}
             </ul>
-          </div>
+          </details>
         </div>
       </section>
 
@@ -563,11 +655,16 @@ export function ReviewerSlaPolicyPanel({
                     const n = e.target.value === "" ? null : Number(e.target.value);
                     setFlagDraft((p: Partial<Flags>) => ({
                       ...p,
-                      reviewerInactivityHours:
-                        n === null || (Number.isFinite(n) && n > 0) ? n : undefined,
+                      reviewerInactivityHours: n === null || Number.isFinite(n) ? n : undefined,
                     }));
                   }}
+                  aria-invalid={inactivityInvalid || undefined}
                 />
+                {inactivityInvalid ? (
+                  <p className="app-field-error" data-review-sla-policy-field-error="reviewerInactivityHours">
+                    Enter whole hours from {HOURS_MIN} to {HOURS_MAX}, or leave it blank to turn reminders off.
+                  </p>
+                ) : null}
                 <p className="app-field-help">
                   When set, a reminder is raised if an assigned reviewer has not touched a review for this long.
                 </p>
@@ -594,19 +691,31 @@ export function ReviewerSlaPolicyPanel({
           >
             Reset
           </button>
-          <button
-            type="submit"
-            className="app-primary-action"
-            disabled={busy || needsFactor}
-            aria-busy={busy || undefined}
-            // T-033 — the requirement is stated before the person acts.
-            title={needsFactor ? SAVE_NEEDS_FACTOR_REASON : undefined}
-            aria-describedby={needsFactor ? "review-sla-needs-factor" : undefined}
-            data-disabled-reason={needsFactor ? SAVE_NEEDS_FACTOR_REASON : undefined}
-            data-review-sla-policy-save
-          >
-            {busy ? "Saving…" : "Save policy"}
-          </button>
+          {needsFactor && dirty && !saveBlockedReason ? (
+            // Closure 2026-11-29 (UX-01) — the continuation, not a dead Save:
+            // the draft is kept, the person sets up a factor and comes back.
+            <a href={enrollHref} className="app-primary-action" data-review-sla-policy-save data-review-sla-policy-save-needs-factor>
+              Set up two-factor to save
+            </a>
+          ) : (
+            <button
+              type="submit"
+              className="app-primary-action"
+              disabled={busy || saveBlockedReason !== null}
+              aria-busy={busy || undefined}
+              title={saveBlockedReason ?? undefined}
+              aria-describedby={saveBlockedReason ? "review-sla-save-reason" : undefined}
+              data-disabled-reason={saveBlockedReason ?? undefined}
+              data-review-sla-policy-save
+            >
+              {busy ? "Saving…" : "Save policy"}
+            </button>
+          )}
+          {saveBlockedReason ? (
+            <span id="review-sla-save-reason" className="app-field-help" data-review-sla-policy-save-reason style={{ margin: 0 }}>
+              {saveBlockedReason}
+            </span>
+          ) : null}
         </div>
       ) : null}
     </form>
