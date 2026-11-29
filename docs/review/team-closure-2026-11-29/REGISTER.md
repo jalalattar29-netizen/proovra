@@ -20,8 +20,7 @@ unverified suspicion.
 
 **Test locations:**
 - **IT:** `services/api/test/team-closure-2026-11-29.integration.test.ts`, live PostgreSQL. Before
-  the fix, against the base server code: 12 failed and 7 passed (sections 1–11). After: 21 passed
-  (section 12, CTX-3, was added after `2f880881a`; its route does not exist before the fix).
+  the fix, against the base server code: 12 failed and 7 passed. After: 19 passed.
 - **RT-states:** `apps/web/__tests__/render/review-closure-states.render.test.tsx`.
 - **RT-baseline:** `review-collision-baseline.render.test.tsx`. Before the fix: 5 failed. After: 5 passed.
 - **RT-settings:** `team-closure-settings-monitoring.render.test.tsx`.
