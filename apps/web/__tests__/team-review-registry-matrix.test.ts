@@ -93,9 +93,14 @@ const EXPECTED_ALLOWED: Record<string, ReadonlyArray<RouteId>> = {
   "TEAM personal Member": ALL_TEAM.filter((r) => r !== "workspace.review_metrics"),
   // §1 defaults — a Viewer is not offered pages whose API refuses Viewers:
   // review operations (evidence_request.review), metrics (review.assign),
-  // external review (audit.read).
+  // external review (audit.read), and — closure 2026-11-29 (D-17) — Challenged
+  // decisions (GET /v1/reviewer/disagreements requires a reviewer role).
   "TEAM personal Viewer": ALL_TEAM.filter(
-    (r) => r !== "workspace.review_metrics" && r !== "review.operations" && r !== "workspace.review_external",
+    (r) =>
+      r !== "workspace.review_metrics" &&
+      r !== "review.operations" &&
+      r !== "workspace.review_external" &&
+      r !== "workspace.review_disagreements",
   ),
   // Enterprise keeps everything, including the Enterprise policy page.
   "ENTERPRISE org Owner": ROUTES,

@@ -524,7 +524,7 @@ function ReviewWorkspacePageInner() {
           actions: data.viewer.actions.map((a) => ({ action: a.action, allowed: false as const, reason: ACCESS_ENDED_REASON })),
         }
       : data?.viewer;
-  const actions: ActionMap | null = data
+  const derivedActions: ActionMap | null = data
     ? deriveActions({
         viewer: effectiveViewer,
         lifecycleState: data.projection.lifecycleState,
@@ -532,6 +532,22 @@ function ReviewWorkspacePageInner() {
         assigned: Boolean(data.projection.assignedToUserId),
       })
     : null;
+  // Closure 2026-11-29 (RP-5) — "reassign it" is only advice when someone else
+  // could take it: with nobody eligible the sentence says so and how to fix it.
+  const nobodyToReassign =
+    data?.handoff?.staffing === "no_eligible_reviewer" || data?.handoff?.eligibleReviewerCount === 0;
+  const REASSIGN_SENTENCE = "A different reviewer must make the second decision — reassign it.";
+  const actions: ActionMap | null =
+    derivedActions && nobodyToReassign
+      ? (Object.fromEntries(
+          Object.entries(derivedActions).map(([k, v]) => [
+            k,
+            v.reason === REASSIGN_SENTENCE
+              ? { ...v, reason: "A different reviewer must make the second decision, and nobody else is eligible yet. Invite a member with review permission, then assign it." }
+              : v,
+          ]),
+        ) as ActionMap)
+      : derivedActions;
 
   const nextAction = decisions?.nextAction ?? null;
   const inConflict =

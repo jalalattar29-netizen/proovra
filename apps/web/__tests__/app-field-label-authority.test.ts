@@ -203,6 +203,10 @@ const EXPECTED_CONSUMERS = [
   "components/reviewer-experience/ChallengeDecision.tsx",
   "components/reviewer-experience/ReviewerPickerModal.tsx",
   "components/reviewer-experience/ReviewerSlaPolicyPanel.tsx",
+  // Closure 2026-11-29 (UX-03) — the reviewer criteria editor (Review settings
+  // → Reviewer criteria) labels every field with the one authority; the
+  // closure browser journey opens it and screenshots it at 1440/390.
+  "app/(app)/settings/reviewer-criteria/_panel.tsx",
 ];
 
 test("the consumer inventory is exactly what the browser gates cover", () => {

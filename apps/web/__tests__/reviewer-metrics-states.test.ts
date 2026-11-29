@@ -131,7 +131,9 @@ test("EMPTY renders the required bounded copy", () => {
   );
   assert.match(
     PAGE_SOURCE,
-    /No reviewer activity in the last 7 days for this workspace\./,
+    // Closure 2026-11-29 (UX-08) — the shortened brief: what is missing and
+    // when figures appear; each card says its own reason.
+    /No reviewer activity in the last 7 days\. Rates appear once reviews are decided\./,
     "EMPTY copy must match the brief verbatim.",
   );
 });

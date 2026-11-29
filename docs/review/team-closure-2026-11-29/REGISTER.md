@@ -1,0 +1,599 @@
+# Team Review closure register (2026-11-29)
+
+This register continues from deployed PR #14 (`b1e67b6ab`). It is not a restarted audit. It carries
+forward:
+- every row of the PR #14 disposition register;
+- every concern in the independent review of that package (IR, IR-E1…IR-E6);
+- the owner's observations UX-01…UX-13 with their six production screenshots.
+
+Overlapping causes are merged, and every source id is kept in the "Provenance" column.
+
+**Classification:** defect · setup prerequisite · product-rule conflict · misleading presentation ·
+unverified suspicion.
+
+**Status:**
+- **FIXED:** implemented on `team/closure-2026-11-29`, with the test named.
+- **RULE:** resolved by a stated product rule, implemented and tested.
+- **OPEN-DECISION:** needs the owner's decision or approval; the consequence is stated.
+- **FOLLOW-UP:** real, outside the Review surfaces; the consequence is stated.
+- **UNVERIFIED:** suspicion only; why it stays unverified is stated.
+
+**Test locations:**
+- **IT:** `services/api/test/team-closure-2026-11-29.integration.test.ts`, live PostgreSQL. Before
+  the fix, against the base server code: 12 failed and 7 passed. After: 19 passed.
+- **RT-states:** `apps/web/__tests__/render/review-closure-states.render.test.tsx`.
+- **RT-baseline:** `review-collision-baseline.render.test.tsx`. Before the fix: 5 failed. After: 5 passed.
+- **RT-settings:** `team-closure-settings-monitoring.render.test.tsx`.
+- **RT-inbox:** the "Closure" block in `review-remediation-inbox.render.test.tsx`.
+- **RT-esc:** `review-remediation-2026-11-27.render.test.tsx` (E-2 block), with
+  `team-review-monitoring.render.test.tsx`.
+- **E2E:** `e2e/team-closure-2026-11-29.spec.ts`, on the isolated real API and database stack.
+
+---
+
+## A. Review page: state, lifecycle and concurrency
+
+### UX-05: false collision warning after the viewer's own action
+
+- **Provenance:** UX-05 (owner screenshot "Review archived" + "Another operator updated…").
+- **Class:** defect.
+- **Root cause:** `page.tsx` captured the signature once, with `prev ?? sig`. `reloadAll` never
+  advanced it, and Reload called the same `reloadAll`. There was no guard against late responses.
+- **Intended behaviour:**
+  - the viewer's own successful action is acknowledged;
+  - an explicit Reload acknowledges only after a successful read;
+  - another operator's change still warns;
+  - a failed read acknowledges nothing;
+  - a new review or workspace starts a clean baseline, and late responses are dropped.
+- **Implementation:**
+  - `load({acknowledge})`, a `loadSeq` sequence guard and `ackFromSeq`. A pending acknowledgement
+    is dropped on a failed read.
+  - `reloadAll({acknowledge})` on every own success: start, pause, resume, decision, reassign,
+    escalate, independence request, archive, reopen, claim, challenge filed.
+  - The Reload button uses `reloadAcknowledged`.
+  - The baseline is reset per review.
+  - Focus mode now also shows the warning.
+  - The server's concurrency checks are unchanged.
+- **Acceptance test:** RT-baseline covers own archive, repeated own actions (reassign then archive),
+  an external change that warns and is then acknowledged, a failed Reload that keeps the warning,
+  and a review switch with a late response.
+- **Status: FIXED.**
+
+### UX-06: archived or queued reviews show contradictory guidance
+
+- **Provenance:** UX-06 (archived and queued screenshots), D-09, R-2.
+- **Class:** misleading presentation + defect.
+- **Root cause:**
+  - `deriveReviewState` returns `first_required` with no decision rows, whatever the lifecycle.
+  - The panel and Next step mixed that state with "already resolved".
+  - A queued review had no claim action: the self-claim door existed but was not projected.
+- **Intended behaviour:**
+  - lifecycle and decision outcome are presented separately;
+  - archived without a decision reads "Archived · no decision";
+  - a queued review offers Claim (reviewer-capable) or Assign (assigner), or says who can.
+- **Implementation:**
+  - New viewer action `claim` in `computeViewerActions`, matching the door's conditions:
+    reviewer-capable, unassigned, QUEUED, open.
+  - `postClaim` posts the existing door.
+  - Next step primaries `claim` / `assign_reviewer`, plus `lifecycleNextStepNote`.
+  - `DecisionLineagePanel` takes `lifecycle` and `unassigned`.
+- **Acceptance test:**
+  - IT §4: the MEMBER is offered Claim, claims, then sees `already_assigned_to_you`; the VIEWER
+    is not offered Claim.
+  - RT-states: archived; queued with Claim (posts the door); queued with nobody permitted.
+  - E2E.
+- **Status: FIXED.**
+
+### RP-2: a later trigger rewrites a finished round
+
+- **Provenance:** RP-2, IR P1.
+- **Class:** defect.
+- **Root cause:** `loadCurrentRoundDecisionState` and `classifyCurrentRounds` recomputed the live
+  requirement for any round with decisions, including finished ones.
+- **Rule:** a round the decision transaction logged as resolved, on a terminal stage
+  (APPROVED_INTERNAL / REJECTED_INSUFFICIENT / CLOSED), keeps its outcome. A requirement that
+  appears later is reported as `requirementSinceResolution` and governs the next round after a
+  reopen. Writes already refuse a terminal stage (`review_already_resolved`).
+- **Implementation:**
+  - `loggedRoundOutcome` reads the DECISION_LOGGED `nextValue` for the current round.
+  - Applied in both the per-row reader and the batched classifier, so queues, counts, Close and
+    the projections agree.
+  - The decisions GET returns the field and the panel explains it.
+- **Acceptance test:** IT §1. A single-reviewer approval, then the workspace policy requires a
+  second decision: state stays `resolved`, `requirementSinceResolution` is set, and approve
+  stays refused as `review_already_resolved`.
+- **Status: FIXED.**
+- **Limitation:** legacy rounds without a DECISION_LOGGED event keep the previous derivation.
+
+### RP-10: schema rebinding on a finished review
+
+- **Provenance:** RP-10, IR P1/P2.
+- **Class:** defect.
+- **Root cause:** `bindSchemaToWorkflow` checked only that the schema was published.
+- **Rule:** a finished review's coding schema is part of its record. To change it, reopen the
+  review (a new, audited round).
+- **Implementation:** the refusal `WORKFLOW_CLOSED` is decided under the workflow row lock, the
+  same lock decisions, coding writes and Close take. The UI shows the closed state and refusal text.
+- **Acceptance test:** IT §2:
+  - bind on an open review succeeds;
+  - bind on a finished review is refused (409 `WORKFLOW_CLOSED`, binding unchanged);
+  - a bind racing the final decision either lands before it or is refused, never after.
+
+  Also RT-settings ("finished review is closed").
+- **Status: FIXED.**
+
+### RP-5: "reassign it" with nobody to reassign to
+
+- **Provenance:** RP-5.
+- **Class:** misleading presentation.
+- **Root cause:** a fixed sentence, regardless of staffing.
+- **Implementation:** with `handoff.staffing = no_eligible_reviewer` or 0 eligible, the sentence
+  says nobody else is eligible yet and how to fix it.
+- **Acceptance test:** E2E (one-member workspace); `tsc`.
+- **Status: FIXED.**
+
+### RP-1: one-member dead ends from explicit rules
+
+- **Provenance:** RP-1.
+- **Class:** product-rule conflict.
+- **Rule:**
+  - explicit independence rules (an escalation that requires it, a legal hold, redaction, or the
+    workspace policy) are kept;
+  - ordinary reviewing needs only one reviewer;
+  - every rule names its cause and the next action, and the handoff banner covers no eligible
+    reviewer or adjudicator (PR #14);
+  - RP-5 removes the misleading "reassign it".
+- **Acceptance test:** the PR #14 handoff render tests; E2E one-member journey.
+- **Status: RULE.**
+
+### RP-7: historical review 8e8db933 blocked by its preserved legacy rule
+
+- **Provenance:** RP-7, appendix "Historical review".
+- **Class:** product-rule conflict.
+- **Rule:** the historical record is not changed silently.
+- **Prepared:** an exact-ID, **read-only** plan command for the owner (below). It is not run
+  against production from here, and nothing is applied.
+- **Status: OPEN-DECISION.** It needs the owner's approval of the listed record ids.
+- **Consequence until approved:** that one review still needs an independent second decision.
+
+### RP-16: Copilot offered when the AI-policy read fails
+
+- **Provenance:** RP-16.
+- **Class:** defect.
+- **Root cause:** `aiEnabled={copilots?.reviewer !== false}` treated an unknown policy as allowed.
+- **Implementation:** fails closed. The panel says "checking" while the read is pending and
+  "could not be checked" after a failure.
+- **Acceptance test:** RT-states.
+- **Status: FIXED.**
+
+---
+
+## B. Challenge eligibility
+
+### RP-11 / D-17: challenge offered beyond the server rule; duplicates; focus mode; VIEWER link
+
+- **Provenance:** RP-11, D-17, IR P2.
+- **Class:** defect.
+- **Root cause:**
+  - the projection checked only reviewer capability;
+  - the write route also requires the plan (REVIEW_TASKS_AND_QUEUES) and `review.disagree`;
+  - `fileDisagreement` had no duplicate rule;
+  - the Challenged decisions route registry required only REVIEWER_OPS_VIEW;
+  - focus mode omitted the challenge entry.
+- **Rule:** a decision has at most ONE open challenge (FILED / UNDER_SECOND_REVIEW /
+  UNDER_SUPERVISOR_REVIEW), whoever filed it. A new one may be filed after it is resolved or
+  withdrawn.
+- **Implementation:**
+  - the check and insert run under the workflow row lock, with denial `DISAGREEMENT_ALREADY_OPEN`;
+  - the projection applies the plan, `review.disagree` (from the same stored role) and the
+    open-challenge exclusion;
+  - the registry requires REVIEWER_OPS_ACT (VIEWER refused by the API);
+  - focus mode shows the challenge entry and "Leave focus mode" for notes.
+- **Acceptance test:**
+  - IT §3: sequential duplicate refused and the projection says `challenge_already_open`;
+    concurrent filing records exactly one; the VIEWER is refused and not offered.
+  - RT-states: focus mode.
+- **Status: FIXED.**
+
+---
+
+## C. Coding, notes and setup
+
+### UX-04 / D-13 / RP-15 / RP-14: coding setup and limits
+
+- **Provenance:** UX-04, D-13, RP-15, RP-14.
+- **Class:** misleading presentation + defect.
+- **Root cause:**
+  - the empty state opened an unusable Bind form, with a link to a retired route and no way back;
+  - `writable` ignored the plan;
+  - bulk tagging was offered without schemas;
+  - limits were enforced only on the server;
+  - raw enum labels were shown.
+- **Intended behaviour:**
+  - states are distinguished: not included / no permission / none published (setup path for a
+    schema author; explanation otherwise) / unbound (inline picker) / loading / failed / closed;
+  - coding stays optional.
+- **Implementation:**
+  - the card loads the published schemas up front;
+  - "Set up coding schemas" goes to `/review/settings?section=schemas&returnTo=/reviewer-ops/<id>`,
+    and the schemas section shows "back to the review";
+  - `writable.reason = not_included` (plan gate);
+  - the queue projection gains `codingSchemaBound`, so bulk tag says how many selected reviews it
+    cannot change and is disabled when none can be;
+  - TEXT max length (counter) and NUMERIC bounds are checked before sending;
+  - enum values are shown as words.
+- **Acceptance test:** RT-settings (three coding-card states); RT-inbox (D-13); E2E (no schema →
+  install → back → bind).
+- **Status: FIXED.**
+- **Limitation:** custom schema authoring and publishing stay retired on the server (410). Setup
+  means installing the six published defaults.
+
+### RP-12: notes composer for non-reviewers; notes capped at 50
+
+- **Provenance:** RP-12, IR.
+- **Class:** defect.
+- **Root cause:** the composer was always shown, `take 50` had no cursor, and
+  `total = items.length`.
+- **Implementation:** cursor paging, the true `total`, and `viewerMayAdd` from the POST's rule.
+  The panel offers "Load older notes (n of N)" and shows a read-only notice.
+- **Acceptance test:** IT §7; RT-states.
+- **Status: FIXED.**
+
+### UX-03 / UX-11: criteria form affordances; settings section tabs
+
+- **Provenance:** UX-03, UX-11.
+- **Class:** misleading presentation.
+- **Root cause:** raw `<input>` elements with placeholders as labels and a disconnected checkbox
+  and remove control; the section tabs had no hover affordance.
+- **Implementation:**
+  - one `CriterionRowsEditor` (fieldset per criterion) on the established `app-*` form classes,
+    with persistent labels, examples, required checkbox, labelled remove and inline errors;
+  - the same editor in the draft editor;
+  - tabs get a pointer, a hover surface and the accent.
+- **Acceptance test:** RT-settings (labels, inline errors, create posts every criterion); E2E
+  (fresh workspace: create, edit, publish, published immutable).
+- **Status: FIXED.**
+
+---
+
+## D. Inbox: paging, bulk actions and saved views
+
+### D-04: load-more failure discarded the cursor
+
+- **Class:** defect.
+- **Implementation:** the cursor is kept and the button becomes "Retry loading more".
+- **Acceptance test:** RT-inbox.
+- **Status: FIXED.**
+
+### D-03: mutations reloaded page one and blanked the list
+
+- **Class:** defect.
+- **Implementation:** `refreshLoaded` re-reads as many rows as were loaded, in pages of 100, and
+  keeps the still-existing selection. A failed refresh keeps the list with a note.
+- **Acceptance test:** E2E (assignment after paging); `tsc`.
+- **Status: FIXED.**
+
+### D-06 / RP-13: Previous / Next limited to the first 100
+
+- **Class:** defect.
+- **Implementation:** a cursor-aware walk until the review and its neighbour are known.
+  "No longer in that view" is said instead of jumping to the first item.
+- **Acceptance test:** E2E (more than 100 reviews).
+- **Status: FIXED.**
+- **Limitation:** the walk stops at 2,000 rows (20 pages); past that it reports the end.
+
+### D-07: saved-views load failure hid the panel
+
+- **Class:** misleading presentation.
+- **Implementation:** a "failed" state with Retry.
+- **Acceptance test:** RT-inbox.
+- **Status: FIXED.**
+
+### D-08: shared All open view, 403 for non-assigners
+
+- **Class:** defect.
+- **Rule:** the view stays visible but is not offered as a link to someone who cannot assign.
+  Saving one for the workspace warns who can open it.
+- **Acceptance test:** RT-inbox.
+- **Status: FIXED.**
+
+### D-14: Save silently missing on the second-review views
+
+- **Class:** misleading presentation.
+- **Implementation:** a one-line reason replaces the missing button.
+- **Acceptance test:** `tsc`; E2E screenshot.
+- **Status: FIXED.**
+
+### D-11 / D-12: row-assign banner; bulk assign confirmation
+
+- **Class:** misleading presentation.
+- **Implementation:** the banner is styled as success or refusal and can be dismissed; a view
+  change clears it. The bulk confirmation names the reviewer.
+- **Acceptance test:** `tsc`; E2E.
+- **Status: FIXED.**
+
+### D-18: `/reviewer-ops/queue?view=X` lost the view
+
+- **Class:** defect.
+- **Implementation:** known view names are carried through the redirect.
+- **Acceptance test:** E2E.
+- **Status: FIXED.**
+
+### D-05 / IR-E3: saved-view error contract
+
+- **Class:** test gap + inaccurate comment.
+- **Implementation:**
+  - a non-P2002 insert failure propagates (500); P2002 means duplicate (409);
+  - the audit is best effort (D52), not atomic, and the comment now says so.
+- **Acceptance test:** IT §10 (fault-injected P1017 propagates; real duplicate gives null and 409).
+- **Status: FIXED.**
+- **Limitation:** the swallowed audit failure is not fault-injected: `appendPlatformAuditLog` uses
+  its own client.
+
+### D-15: bulk eligibility flag vs server
+
+- **Class:** unverified suspicion.
+- **Status: UNVERIFIED.** The two are equal in every current plan, so no fixture can make them
+  differ.
+
+### D-16: overdue membership vs display rollup
+
+- **Class:** unverified suspicion.
+- **Status: UNVERIFIED.** It needs drifted SLA data that the current sweep does not produce.
+
+---
+
+## E. Monitoring and escalations
+
+### UX-07 / IR-E4: KPI colours; unsupported thresholds
+
+- **Class:** misleading presentation + product-rule conflict.
+- **Root cause:** the cards were mostly neutral, and the Metrics thresholds (20/50, 10/30, 5/20)
+  had no approved basis.
+- **Rule:**
+  - `MONITORING_CARD_IDENTITY` maps a fixed category colour per figure, after the Workload cards;
+  - severity is a worded badge only where an objective rule exists (deadline passed, due-soon
+    window, critical escalation active);
+  - a zero keeps its rail but shows the figure in heading ink.
+- **Implementation:** a shared `MonitoringCard` for Deadlines, Metrics and Escalation analytics.
+  The thresholds are **removed**.
+- **Acceptance test:** RT (`team-review-tools-canonical-controls`, RT-settings tones); screenshots.
+- **Status: FIXED.**
+
+### UX-08: empty metrics dominate the page
+
+- **Class:** misleading presentation.
+- **Implementation:**
+  - the API returns `samples` (decided, approved, touched, escalated, challenged, QC samples and
+    failures, completed with a duration) and `windowDays`;
+  - a missing figure is a small dash with its reason;
+  - rates show their sample size.
+- **Acceptance test:** IT §6; RT (`team-rem-c-sla-truth`).
+- **Status: FIXED.**
+
+### UX-09: Active now = 2 but the reason rows total 1
+
+- **Class:** misleading presentation (not data corruption).
+- **Root cause:** Active now counts every active escalation; the reason rows count escalations
+  created in the range. Off-list reasons were also skipped.
+- **Implementation:** the API adds `activeRaisedBeforeRange` and `activeOtherReasonInRange`. The
+  table footer reconciles exactly, and the column reads "Active (raised in range)".
+- **Acceptance test:** IT §5 (exact sum); RT-settings.
+- **Status: FIXED.**
+
+### UX-10 / E-2 / E-4: escalation table; raw-id reassign; no success feedback
+
+- **Class:** misleading presentation + defect.
+- **Implementation:**
+  - one concise row (review, severity and status, reason, raised, actions);
+  - only allowed moves are buttons, with one explanation per distinct refusal;
+  - a Details disclosure holds summary, origin, independence and incident;
+  - Reassign uses the member picker;
+  - a confirmation follows each move;
+  - narrow widths use a stacked layout.
+- **Acceptance test:** RT-esc (picker posts the member id, one refusal line, details); E2E
+  screenshots.
+- **Status: FIXED.**
+
+### E-3: deep link beyond the first 100
+
+- **Class:** defect.
+- **Implementation:** an `id` filter on the list API. The page loads the linked escalation by id
+  and shows it first.
+- **Acceptance test:** IT §8.
+- **Status: FIXED.**
+
+### M-R1: reminders read failure shown as "no reminders"
+
+- **Class:** misleading presentation.
+- **Implementation:** a failed state with Retry.
+- **Acceptance test:** `tsc`; E2E.
+- **Status: FIXED.**
+
+### R-2 / D-2: "Select a workspace" while the context loads
+
+- **Class:** misleading presentation.
+- **Implementation:** "Loading workspace…" on every Review surface (8 places).
+- **Acceptance test:** `tsc`; RT suites.
+- **Status: FIXED.**
+
+---
+
+## F. Settings
+
+### UX-01: policy save blocked by the missing second factor
+
+- **Class:** setup prerequisite (presented as a dead end).
+- **Root cause:** Save was disabled with no continuation, drafts were lost on navigation, and the
+  factor was read only once.
+- **Implementation:**
+  - one concise notice with "Set up two-factor";
+  - the button becomes "Set up two-factor to save", a link carrying `returnTo`;
+  - the draft is kept in sessionStorage per workspace and version, restored only onto the same
+    version;
+  - the factor is re-read on focus and visibility;
+  - server step-up is kept.
+- **Acceptance test:** RT-settings (continuation, draft kept, restored and saved, not applied onto
+  a changed version); IT §9 (owner without a factor: STEP_UP_ENROLLMENT_REQUIRED); E2E.
+- **Status: FIXED.**
+
+### UX-02: step-up copy excessive
+
+- **Class:** misleading presentation.
+- **Implementation:** short labels under one lead sentence. The exact governed actions, and the
+  always-on and never-ask lists, are in disclosures. Enforcement is unchanged.
+- **Acceptance test:** RT-settings.
+- **Status: FIXED.**
+
+### S-1 / IR-E2: SLA clear only mapping-tested
+
+- **Class:** test gap.
+- **Implementation:** none needed beyond tests.
+- **Acceptance test:** IT §9, the real POST:
+  - set, then database readback;
+  - clear one override while the other override and the flag are kept;
+  - GET readback;
+  - stale version gives 409 `POLICY_VERSION_CONFLICT` and changes nothing;
+  - no step-up (as after a cancel) gives 401 `STEP_UP_REQUIRED`.
+- **Status: FIXED (test).**
+
+### S-2: hours over 720 accepted by the client
+
+- **Class:** defect.
+- **Implementation:** inline errors and Save blocked with a reason.
+- **Acceptance test:** RT-settings.
+- **Status: FIXED.**
+
+### S-3: Save enabled with no changes
+
+- **Class:** defect.
+- **Implementation:** "No changes to save."
+- **Acceptance test:** RT-settings.
+- **Status: FIXED.**
+
+### §2.1: role-only `canEdit` vs grant-aware server
+
+- **Class:** unverified suspicion.
+- **Status: UNVERIFIED.** No custom grant fixture exists for `governance.policy.manage`; the
+  server still decides every save.
+
+### §2.2: governed-action label vs resolutions
+
+- **Class:** unverified suspicion.
+- **Status: UNVERIFIED.** The labels are generated from the shared table the gate reads
+  (`reviewStepUpFlagGoverns`).
+
+---
+
+## G. External review
+
+### X-1: Resend / End sessions use a page-wide flag
+
+- **Class:** defect.
+- **Implementation:** the row's `viewerCanRevoke` (the server's per-grant answer) decides Revoke,
+  Resend, End sessions and token reveal.
+- **Acceptance test:** existing external render suites; `tsc`.
+- **Status: FIXED.**
+
+### X-2: revoke banner shows a grant-id fragment
+
+- **Class:** misleading presentation.
+- **Implementation:** names the address instead; the bulk outcome no longer shows the fragment.
+- **Acceptance test:** `tsc`.
+- **Status: FIXED.**
+
+### X-3: record-level external review on Personal evidence with a null `teamId`
+
+- **Class:** unverified suspicion.
+- **Status: UNVERIFIED.** No production path creates such a row.
+
+### IR-E6: invite → portal → revocation tested from source only
+
+- **Class:** test gap.
+- **Status: FOLLOW-UP.** The portal journey needs the external portal origin and e-mail capture on
+  the isolated stack. It was not run in this closure.
+
+---
+
+## H. Context
+
+### UX-12: Team context vs internal workspace architecture
+
+- **Class:** product-rule conflict + defect.
+- **Implementation:** see `TEAM-CONTEXT-CONTRACT.md`.
+  - the server resolves the one entitled Team workspace when the pointer is empty or stale;
+  - SurfaceGate offers the switch instead of an upgrade prompt;
+  - no Review surface asks the user to select a workspace while the context loads;
+  - the stale runbook is corrected.
+- **Acceptance test:** IT §11: single candidate, two candidates, own Team plan, explicit own space.
+- **Status: FIXED.**
+
+### CTX-2: `useTeamId` null for a Team Personal workspace (`investigation/reviewers`)
+
+- **Class:** defect, outside Review.
+- **Status: FOLLOW-UP.** That page stays on "loading workspace…" for Team-on-Personal.
+
+### CTX-3: direct `/reviewer-ops/:id` links never switch workspace
+
+- **Class:** defect.
+- **Status: FOLLOW-UP.** It needs a review-to-workspace resolver with its own authorization
+  review. Consequence: from the wrong context, the page shows a load error and the person switches
+  from the account menu.
+
+---
+
+## I. Evidence quality
+
+### IR-E1: "200 % zoom" was simulated
+
+- **Class:** evidence error.
+- **Implementation:** this closure labels its run exactly: Chromium at device scale factor 2 in a
+  1440 × 900 window (OS-style 200 % scaling: 720 CSS px wide, DPR 2). This is how 200 % zoom
+  changes layout.
+- **Status: FIXED (labelling).**
+- **Limitation:** the browser's own zoom control cannot be operated by automation here (the
+  extension refuses zoom shortcuts, and Playwright key events do not reach the browser UI).
+
+### IR-E5: AUDIT.md omitted deferrals
+
+- **Class:** evidence error.
+- **Implementation:** this register is the primary report and lists every item. The PR #14
+  AUDIT.md is historical and unchanged.
+- **Status: FIXED.**
+
+### UX-13: skip link visible in screenshots; header position
+
+- **Class:** unverified suspicion → refuted.
+- **Evidence:**
+  - `.app-skip-link` is translated off screen and shown only on `:focus` / `:focus-visible`
+    (`app-shell-v2.css:2327-2357`);
+  - the screenshots were full-page captures that focus the page and stitch fixed and sticky
+    elements, which is why the header appears mid-page;
+  - E2E checks that the skip link is off screen when not focused, visible when focused, and that
+    the header stays at the top while scrolling.
+- **Status: FIXED (refuted with evidence).**
+
+### IR-E6b: bulk partial failure not exercised in the browser
+
+- **Class:** test gap.
+- **Implementation:** E2E bulk action with one refused row: failed rows stay selected, "Retry
+  failed" is offered.
+- **Status: FIXED (test).**
+
+---
+
+## The owner's read-only reconciliation plan (RP-7)
+
+Run on the production host, inside the API container. The plan step writes a file and changes
+nothing:
+
+```
+pnpm --filter proovra-api ops:review-remediation-reconcile plan --out /tmp/review-plan.json --team <owner workspace id>
+```
+
+The plan lists every affected record by id: the escalation(s) of review
+`8e8db933-f972-4423-98b0-11f7eb0096ed` appear under the legacy categories. It also prints its
+SHA-256 `planHash`.
+
+Applying needs that hash and an explicit category list, and is **not** done without the owner's
+specific approval.
