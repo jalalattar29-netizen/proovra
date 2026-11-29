@@ -1,6 +1,6 @@
 {
   "contractVersion": 1,
-  "routeEpoch": 7,
+  "routeEpoch": 8,
   "routes": [
     "DELETE /v1/admin/identity/scim/groups/projections/:id",
     "DELETE /v1/auth/saml/:connectionId/certificate-next",
@@ -484,6 +484,7 @@
     "GET /v1/reviewer-ops/qc/pending-count",
     "GET /v1/reviewer-ops/queue",
     "GET /v1/reviewer-ops/reminders",
+    "GET /v1/reviewer-ops/reviews/:workflowId/location",
     "GET /v1/reviewer-ops/runtime-probe",
     "GET /v1/reviewer-ops/saved-views",
     "GET /v1/reviewer-ops/sla-policy",

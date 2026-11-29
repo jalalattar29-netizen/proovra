@@ -34,6 +34,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { apiFetch } from "../../../../lib/api";
 import { formatUserDateTime } from "../../../../lib/date";
 import { useActiveSpaceId, useOptionalPlatformContext } from "../../../../lib/platform-context";
+import { reviewLocationOffer } from "../../../../lib/reviewer-workspace/review-location-offer";
 import { PageRouteGate } from "../../../../components/navigation/PageRouteGate";
 // Phase G3.2 — Presence + collision wiring for the reviewer
 // inspector. Mirrors the evidence detail page's presence surfacing
@@ -404,8 +405,24 @@ function ReviewWorkspacePageInner() {
         ackFromSeq.current = null;
         if (err?.statusCode === 403) setAccessEnded(true);
         setLoadError(toSafeUserError(err, { message: "Could not load workspace." }).message);
+        // Closure 2026-11-29 (CTX-3) — a direct link into another workspace:
+        // ask where the review lives (answered only if the viewer could open
+        // it there) and offer the switch. Nothing moves until they choose.
+        if (err?.statusCode === 403 || err?.statusCode === 404) {
+          apiFetch(`/v1/reviewer-ops/reviews/${encodeURIComponent(workflowId)}/location`, { method: "GET" })
+            .then((loc: { workspaceId?: string }) => {
+              if (seq !== loadSeq.current) return;
+              setLocatedWorkspaceId(typeof loc?.workspaceId === "string" ? loc.workspaceId : null);
+            })
+            .catch(() => {
+              if (seq === loadSeq.current) setLocatedWorkspaceId(null);
+            });
+        }
       });
   }, [teamId, workflowId]);
+  const [locatedWorkspaceId, setLocatedWorkspaceId] = useState<string | null>(null);
+  const locationOffer = reviewLocationOffer(platform?.envelope?.contextOptions, locatedWorkspaceId, teamId);
+  const [switchingTo, setSwitchingTo] = useState(false);
 
   // Another review (or workspace) on the same page instance starts from a clean
   // baseline; in-flight reads of the previous one are invalidated by `loadSeq`.
@@ -414,6 +431,7 @@ function ReviewWorkspacePageInner() {
     setInitialSignature(null);
     setLoadError(null);
     setAccessEnded(false);
+    setLocatedWorkspaceId(null);
     ackFromSeq.current = null;
     load();
   }, [load]);
@@ -949,7 +967,28 @@ function ReviewWorkspacePageInner() {
           <ReviewPageHeader back={back} title="Review" />
         }
       >
-        {loadError ? (
+        {loadError && locationOffer ? (
+          /* Closure 2026-11-29 (CTX-3) — the review is in another workspace the
+             viewer belongs to: say where, and offer the switch they choose. */
+          <div role="alert" className="app-alert app-alert--warn" data-review-location-offer={locationOffer.workspaceId}>
+            <p style={{ margin: 0 }}>
+              This review is in {locationOffer.name}, not in the workspace you have open. Switch to it to continue.
+            </p>
+            <button
+              type="button"
+              className="app-primary-action"
+              data-review-location-switch
+              disabled={switchingTo}
+              style={{ marginTop: 8 }}
+              onClick={() => {
+                setSwitchingTo(true);
+                void Promise.resolve(platform?.switchWorkspace(locationOffer.workspaceId)).finally(() => setSwitchingTo(false));
+              }}
+            >
+              {switchingTo ? "Switching…" : `Switch to ${locationOffer.name}`}
+            </button>
+          </div>
+        ) : loadError ? (
           <p role="alert" className="app-alert app-alert--danger" data-reviewer-load-error>
             {loadError}{" "}
             <button type="button" className="app-secondary-action" onClick={() => load()} data-reviewer-load-retry>

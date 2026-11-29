@@ -667,3 +667,52 @@ describe("11. UX-12 — the one Team workspace is selected automatically", () =>
     expect(activeId(res.body)).toBe(own.teamId);
   });
 });
+
+describe("12. CTX-3 — a direct link names the review's workspace, only to someone who could open it", () => {
+  const loc = (u: Actor, id: string, active?: string) =>
+    call(u.token, "GET", `/v1/reviewer-ops/reviews/${id}/location`, undefined, active ? { "x-proovra-workspace-id": active } : {});
+
+  it("a member of two Teams, with the other one active, learns where the review is; nothing moves", async () => {
+    const a = await newUser("loc-a");
+    const b = await newUser("loc-b");
+    const ta = await teamOnPersonal(a);
+    const tb = await teamOnPersonal(b);
+    const member = await newUser("loc-member");
+    for (const t of [ta, tb]) await prisma.teamMember.create({ data: { teamId: t, userId: member.userId, role: "MEMBER", status: "ACTIVE" } });
+    await prisma.user.update({ where: { id: member.userId }, data: { currentWorkspaceId: ta } });
+    const { workflowId } = await review(tb, b.userId, null);
+    const res = await loc(member, workflowId, ta);
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body).toEqual({ workspaceId: tb });
+    // The answer moves nothing: the member's active workspace is unchanged.
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: member.userId }, select: { currentWorkspaceId: true } })).currentWorkspaceId).toBe(ta);
+  });
+
+  it("a non-member, an unknown id and a member whose plan lacks review all get the same 404", async () => {
+    const b = await newUser("loc-owner");
+    const tb = await teamOnPersonal(b);
+    const { workflowId } = await review(tb, b.userId, null);
+    const stranger = await newUser("loc-stranger");
+    await ensurePersonalWorkspace({ userId: stranger.userId });
+    const outsider = await loc(stranger, workflowId);
+    const unknown = await loc(stranger, randomUUID());
+    expect(outsider.status).toBe(404);
+    expect(unknown.status).toBe(404);
+    expect(outsider.body).toEqual(unknown.body);
+
+    // A FREE owner's own (personal) workspace has no record review: 404 too.
+    const free = await newUser("loc-free");
+    const fs = await ensurePersonalWorkspace({ userId: free.userId });
+    const own = await review(fs.teamId, free.userId, null);
+    const freeRes = await loc(free, own.workflowId);
+    expect(freeRes.status).toBe(404);
+    expect(freeRes.body).toEqual(unknown.body);
+
+    // A removed member is refused like a stranger.
+    const gone = await newUser("loc-gone");
+    await prisma.teamMember.create({ data: { teamId: tb, userId: gone.userId, role: "MEMBER", status: "REVOKED" } });
+    const goneRes = await loc(gone, workflowId);
+    expect(goneRes.status).toBe(404);
+    expect(goneRes.body).toEqual(unknown.body);
+  });
+});

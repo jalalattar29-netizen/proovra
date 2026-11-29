@@ -1135,6 +1135,33 @@ test("J12 — Team Personal workspace: External Review invitation and renewal in
   expect((await renewed).status()).toBeLessThan(300);
   await expect.poll(() => new Date(String(one(`SELECT expires_at_utc FROM external_review_grants WHERE id = $1`, [grantId]).expires_at_utc)).getTime()).toBeGreaterThan(expiresBefore);
   await shot(page, "j12-renewed");
+
+  // Closure 2026-11-29 (IR-E6) — revocation in the UI ends the portal access:
+  // the confirmed Revoke records REVOKED, the success notice names the address,
+  // and the same recorded invitation link is refused by the portal afterwards.
+  await page.goto("/review/external");
+  await page.getByRole("tab", { name: /^Pending/ }).click({ timeout: 45_000 });
+  await page.locator(`[data-invitation-open="${grantId}"]`).click();
+  const revoke = page.locator(`[data-invitation-revoke="${grantId}"]`);
+  await expect(revoke).toBeEnabled({ timeout: 20_000 });
+  await revoke.click();
+  await page.getByRole("dialog").last().getByRole("button", { name: "Revoke access" }).click();
+  const stepUp = page.locator("[data-step-up-modal]");
+  if (await stepUp.isVisible({ timeout: 5_000 }).catch(() => false)) await answerStepUp(page, next);
+  await expect.poll(() => String(one(`SELECT state::text AS state FROM external_review_grants WHERE id = $1`, [grantId]).state), { timeout: 30_000 }).toBe("REVOKED");
+  await expect(page.getByText(`Invitation for ${ext} revoked.`)).toBeVisible({ timeout: 20_000 });
+  await shot(page, "j12-revoked");
+  if (MAILBOX) {
+    const link = String(mails(ext).filter((m) => m.actionableLink).pop()!.actionableLink);
+    const rctx = await browser.newContext({ baseURL: WEB });
+    const rp = await rctx.newPage();
+    await answerCookieBanner(rp);
+    await rp.goto(link.replace(/^https?:\/\/[^/]+/, WEB));
+    await expect(rp.locator("[data-portal-denied]")).toBeVisible({ timeout: 30_000 });
+    await expect(rp.locator("[data-portal-dashboard]")).toHaveCount(0);
+    await shot(rp, "j12-portal-after-revoke");
+    await rctx.close();
+  }
 });
 
 // ============================================================================

@@ -20,14 +20,17 @@ unverified suspicion.
 
 **Test locations:**
 - **IT:** `services/api/test/team-closure-2026-11-29.integration.test.ts`, live PostgreSQL. Before
-  the fix, against the base server code: 12 failed and 7 passed. After: 19 passed.
+  the fix, against the base server code: 12 failed and 7 passed (sections 1–11). After: 21 passed
+  (section 12, CTX-3, was added after `2f880881a`; its route does not exist before the fix).
 - **RT-states:** `apps/web/__tests__/render/review-closure-states.render.test.tsx`.
 - **RT-baseline:** `review-collision-baseline.render.test.tsx`. Before the fix: 5 failed. After: 5 passed.
 - **RT-settings:** `team-closure-settings-monitoring.render.test.tsx`.
 - **RT-inbox:** the "Closure" block in `review-remediation-inbox.render.test.tsx`.
 - **RT-esc:** `review-remediation-2026-11-27.render.test.tsx` (E-2 block), with
   `team-review-monitoring.render.test.tsx`.
-- **E2E:** `e2e/team-closure-2026-11-29.spec.ts`, on the isolated real API and database stack.
+- **RT-location:** `review-location-offer.render.test.tsx` (CTX-3).
+- **E2E:** `e2e/team-closure-2026-11-29.spec.ts` (C1–C6), on the isolated real API and database stack; J12
+  in `e2e/review-remediation-journeys.spec.ts` for the external portal (IR-E6).
 
 ---
 
@@ -521,8 +524,17 @@ unverified suspicion.
 ### IR-E6: invite → portal → revocation tested from source only
 
 - **Class:** test gap.
-- **Status: FOLLOW-UP.** The portal journey needs the external portal origin and e-mail capture on
-  the isolated stack. It was not run in this closure.
+- **Already covered:** journey J12 (`e2e/review-remediation-journeys.spec.ts`) on the isolated stack
+  runs the invitation in the UI with step-up, the recorded invitation e-mail opening the portal, and
+  renewal.
+- **Added:** the revocation leg in J12:
+  - a confirmed Revoke in the invitation drawer;
+  - the database reads `REVOKED`;
+  - the notice names the address (X-2);
+  - the same recorded link is then refused by the portal (`data-portal-denied`, no dashboard).
+- **Limitation:** the portal runs on the web origin of the isolated stack, not on a separate portal
+  host.
+- **Status: FIXED (test gap closed).**
 
 ---
 
@@ -539,17 +551,53 @@ unverified suspicion.
 - **Acceptance test:** IT §11: single candidate, two candidates, own Team plan, explicit own space.
 - **Status: FIXED.**
 
-### CTX-2: `useTeamId` null for a Team Personal workspace (`investigation/reviewers`)
+### CTX-2: reviewer-intelligence console (`/investigation/reviewers`) for a Team user
 
-- **Class:** defect, outside Review.
-- **Status: FOLLOW-UP.** That page stays on "loading workspace…" for Team-on-Personal.
+- **Evidence:** reproduced on the isolated stack, with a Team owner on their Personal workspace. The
+  page did **not** stay on "loading workspace…" as first recorded. It shows the not-found page. The
+  web route is in `ENTERPRISE_ONLY_ROUTE_IDS` (`routeRegistry.ts`), and the API refuses with
+  `refuseUnlessEnterpriseOrganization` (product decision DEC-11: the console is an Enterprise
+  organization tool).
+- **Root cause:** the first record inferred the symptom from `useTeamId` without reproducing it. The
+  route gate answers first.
+- **Class:** misleading record, now corrected. It is not a Team defect.
+- **Rule:** the console stays Enterprise-only. This closure grants no new permission.
+- **Acceptance test:** E2E C6 checks that the Team review surfaces (Inbox, Monitoring, Review
+  settings) contain no link to `/investigation/reviewers`.
+- **Status: RULE.**
 
-### CTX-3: direct `/reviewer-ops/:id` links never switch workspace
+### CTX-3: direct `/reviewer-ops/:id` links into another workspace
 
+- **Evidence:** reproduced on the isolated stack. A member of two Teams, with Team A active, opened a
+  review of Team B and saw "This is not available. It may have moved, or your role may not include
+  it. Retry". Retry could never succeed.
+- **Root cause:** the review page reads only in the active workspace, and nothing could say where a
+  review lives.
 - **Class:** defect.
-- **Status: FOLLOW-UP.** It needs a review-to-workspace resolver with its own authorization
-  review. Consequence: from the wrong context, the page shows a load error and the person switches
-  from the account menu.
+- **Intended behaviour:** the page names the workspace that holds the review and offers the switch.
+  Nothing moves until the person chooses.
+- **Implementation:**
+  - `GET /v1/reviewer-ops/reviews/:id/location` answers `{ workspaceId }` only to someone who could
+    open the review there. That means an ACTIVE member (the same `evidence.read` admission as the
+    review read), whose plan includes record review, with the record in reach.
+  - Every other case (unknown id, non-member, revoked member, a plan without review, a record closed
+    by a restricted case) gets the same 404 body.
+  - The route moves nothing.
+  - The page (`reviewLocationOffer`) offers the switch only for a workspace among the viewer's own
+    server-authorized context options. The switch goes through the existing context-switch route
+    and its own authorization.
+- **Acceptance tests:**
+  - IT §12 covers the member answer, the pointer left unchanged, and identical 404s for an unknown
+    id, a non-member, a FREE workspace and a revoked member.
+  - `review-location-offer.render.test.tsx` checks:
+    - the offer and its switch, with nothing moving before the click;
+    - a 404 leaves the ordinary error;
+    - no offer outside the viewer's options.
+  - E2E C6 runs the full journey on the real stack: the offer, the pointer unchanged until the
+    click, the switch, and the review opening.
+- **Before the fix:** the location route does not exist at `2f880881a`, so the member's request is
+  404 and the page has only the dead-end error. Probe evidence was captured on the `2f880881a` build.
+- **Status: FIXED.**
 
 ---
 

@@ -1058,6 +1058,57 @@ export async function reviewerOpsRoutes(app: FastifyInstance) {
   );
 
   // ===========================================================================
+  // GET /v1/reviewer-ops/reviews/:workflowId/location
+  //
+  // Closure 2026-11-29 (CTX-3) — a direct link to a review opened while another
+  // workspace is active. Answers WHICH workspace holds the review, and only to
+  // a caller who could open it there: an ACTIVE member of that workspace (the
+  // same `evidence.read` admission as the review read), whose plan includes
+  // record review, with the record in reach. Every other case — no such review,
+  // not a member, plan without review, a record closed to the caller — is the
+  // same 404, so the answer discloses nothing a member could not already see.
+  // It moves nothing: switching remains the caller's own choice, through the
+  // context switch route and its own authorization.
+  // ===========================================================================
+
+  app.get(
+    "/v1/reviewer-ops/reviews/:workflowId/location",
+    { preHandler: requireAuth },
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      const { workflowId } = ParamsWorkflowId.parse(req.params);
+      const notFound = () =>
+        reply.code(404).send({ error: { code: "REVIEW_WORKFLOW_NOT_FOUND", details: null } });
+      const wf = await prisma.evidenceReviewWorkflow.findUnique({
+        where: { id: workflowId },
+        select: { teamId: true },
+      });
+      if (!wf?.teamId) return notFound();
+      const outcome = await evaluateAuthorizedWorkspace(req, {
+        workspaceId: wf.teamId,
+        permission: "evidence.read",
+        antiEnumeration: false,
+      });
+      if (!outcome.allowed) return notFound();
+      if (!(await workspaceIncludesReviewCapability(outcome.context.workspaceId, "BASIC_RECORD_REVIEW"))) {
+        return notFound();
+      }
+      const authorized = outcome.context;
+      // The same actor context the review read builds, so reach is asked
+      // through the one canonical door (its 404 is the body above).
+      const ctx: ReviewerActorContext = {
+        teamId: authorized.workspaceId,
+        actorUserId: authorized.userId,
+        isReviewerCapable: contextHasCapability(authorized, "evidence_request.review"),
+        mayActOnOthersReviews: contextHasCapability(authorized, "review.assign"),
+        isServiceAccount: false,
+        authorized,
+      };
+      if (!(await requireWorkflowInReach(ctx, reply, workflowId))) return;
+      return reply.send({ workspaceId: authorized.workspaceId });
+    },
+  );
+
+  // ===========================================================================
   // GET /v1/reviewer-ops/workspace/:workflowId
   // ===========================================================================
 

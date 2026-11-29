@@ -503,3 +503,43 @@ test("C5 — every surface at 1440 / 390, 200 % scale, skip link and header", as
     }
   }
 });
+
+// -----------------------------------------------------------------------------
+// C6 (CTX-3) — a member of two Teams follows a direct link to a review of the
+// Team that is NOT active: the page names that workspace, the member chooses to
+// switch, and the review opens there. Before: "This is not available… Retry".
+// CTX-2 evidence: the Enterprise-only reviewer-intelligence console is not
+// linked from the Team review surfaces.
+test("C6 — a direct link into the other Team offers the switch, then opens the review", async ({ browser }) => {
+  const a = await makeTeam(["MEMBER"]);
+  const m = a.members[0]!;
+  await clearTestRateLimits();
+  const ownerB = await createGuestSession({ plan: "TEAM" });
+  const teamB = await personalWorkspaceId(ownerB.api);
+  sql(`INSERT INTO team_members (team_id, user_id, role, status) VALUES ($1, $2, 'MEMBER', 'ACTIVE') ON CONFLICT DO NOTHING`, [teamB, m.userId]); // fixture
+  const wfB = seedReview(teamB, ownerB.userId, "C6 review in the other Team");
+  const back = await m.api.post("/v1/platform/context/switch-workspace", { data: { workspaceId: a.teamId } });
+  expect(back.ok()).toBe(true);
+
+  const { ctx, page } = await signedInPage(browser, m);
+  await page.goto(`/reviewer-ops/${wfB}`);
+  const offer = page.locator(`[data-review-location-offer="${teamB}"]`);
+  await expect(offer).toBeVisible({ timeout: 45_000 });
+  await expect(offer).toContainText("This review is in");
+  await shot(page, "c6-location-offer-1440");
+  // Nothing moved yet.
+  const before = sql(`SELECT current_workspace_id::text AS w FROM users WHERE id = $1`, [m.userId])[0]?.w;
+  expect(before).toBe(a.teamId);
+  await page.locator("[data-review-location-switch]").click();
+  await expect(page.locator("[data-decision-panel]")).toBeVisible({ timeout: 45_000 });
+  expect(sql(`SELECT current_workspace_id::text AS w FROM users WHERE id = $1`, [m.userId])[0]?.w).toBe(teamB);
+  await shot(page, "c6-review-opened-after-switch-1440");
+
+  // CTX-2: the Team review surfaces never link the Enterprise-only console.
+  for (const url of ["/review", "/reviewer-ops/sla", "/review/settings?section=policy"]) {
+    await page.goto(url);
+    await page.waitForLoadState("networkidle").catch(() => undefined);
+    expect(await page.locator('a[href^="/investigation/reviewers"]').count(), url).toBe(0);
+  }
+  await ctx.close();
+});

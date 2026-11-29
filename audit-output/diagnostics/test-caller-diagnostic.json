@@ -5,9 +5,9 @@
   "supersedes": "audit-output/phase12-final-remediation/route-consumers/route-consumers.json",
   "schemaVersion": "test-caller-diagnostic@1",
   "analyzerHash": "20982627ed761fe269f015163b836b3b9fe3fbf295d59b936be52fcf3494ab2c",
-  "capabilityRouteInventoryHash": "3ec8d4aa2d9f8dfbc5182e2a95e1cc01ccb639be6bf6d5ea953fdf27a7f29538",
+  "capabilityRouteInventoryHash": "58643c5b251f75427300ab8f84ed9b4f794db74af93384f8c974b7ffb1a5e75a",
   "totals": {
-    "routes": 1278,
+    "routes": 1279,
     "routesWithAnyTestCaller": 59,
     "testOnlyRoutes": 8,
     "testCallSites": 156,
@@ -3084,6 +3084,12 @@
     },
     {
       "routeId": "GET /v1/reviewer-ops/reminders",
+      "testCallerCount": 0,
+      "testOnly": false,
+      "testCallerFiles": []
+    },
+    {
+      "routeId": "GET /v1/reviewer-ops/reviews/:workflowId/location",
       "testCallerCount": 0,
       "testOnly": false,
       "testCallerFiles": []
@@ -7815,5 +7821,5 @@
       "testCallerFiles": []
     }
   ],
-  "contentHash": "86d90382f45853b1c582c1b68d2437feff36e0871c209f73902a1be5cb64dd11"
+  "contentHash": "28c07ad48c3242d091c7b000025974c062d17b55d25c0b5e936f0b813cc7658a"
 }

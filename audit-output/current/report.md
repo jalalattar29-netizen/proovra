@@ -21,16 +21,16 @@ Every number below is produced by an analyzer executed at generation time and re
 | field         | value                                                            |
 | ------------- | ---------------------------------------------------------------- |
 | engineVersion | audit-engine@1.0.0                                               |
-| engineHash    | 3d1d65a19ee2990ccfeb3c10f55de63f017fdcf887f4689c6a5f8fd77d7c2f15 |
+| engineHash    | 4e45829906dec2e2c2eb24e60abed16ce3667540888c3d5b1417c96539665768 |
 | schemaVersion | architecture-facts@1                                             |
 
 ## Measured surface
 
 | counter                       | value |
 | ----------------------------- | ----- |
-| registeredRoutes              | 1278  |
+| registeredRoutes              | 1279  |
 | developmentOnlyRoutes         | 1     |
-| productConsumerRoutes         | 1062  |
+| productConsumerRoutes         | 1063  |
 | machineOnlyConsumerRoutes     | 7     |
 | noConsumerRoutes              | 209   |
 | dispositionedNonProductRoutes | 189   |

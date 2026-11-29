@@ -55,8 +55,8 @@ the canonical model (`docs/architecture/proovra-domain-model.md` §1 and the mod
 | `docs/operations/workspace-operating-model-runbook.md:40` described "Team Workspaces" and a switcher between them: the retired model. | Corrected in place. |
 | `platform-context.service.ts` fell back to the person's **own** Personal Space on every empty or stale pointer. A FREE member of one Team was put in a space where every Review page reads as an upgrade. | Sole-entitled-workspace resolution (above). It is covered by the closure integration suite §11: one candidate, two candidates, own Team plan, and an explicit own-space choice. |
 | `SurfaceGate` offered only "Switch to your Personal Space". | It also offers the single shared workspace (the mirror case). |
-| `useTeamId` / `useTeamWorkspaceGate` read every PERSONAL scope as "no team workspace", so `investigation/reviewers` never loads in a Team Personal Workspace. | **Not changed in this closure.** The page is outside the Review surfaces. It is recorded in the register as a follow-up (CTX-2). |
-| Direct `/reviewer-ops/:id` links (for example from e-mail) never switch workspace. | **Not changed.** Resolving a review id to its workspace needs a new record resolver with its own authorization review. Recorded as CTX-3, with the consequence: a person in the wrong context sees a load error and must switch from the account menu. |
+| `investigation/reviewers` for a Team user (first recorded as stuck on "loading workspace…"). | **Reproduced and corrected (CTX-2):** the page is Enterprise-only by rule (DEC-11; `ENTERPRISE_ONLY_ROUTE_IDS` plus the API's Enterprise refusal), so a Team user gets the not-found page. The Team review surfaces do not link it (E2E C6). |
+| Direct `/reviewer-ops/:id` links (for example from e-mail) into a workspace that is not active. | **Fixed (CTX-3):** `GET /v1/reviewer-ops/reviews/:id/location` names the workspace only to someone who could open the review there (otherwise the same 404). The page offers "Switch to <workspace>" for a workspace among the viewer's own context options, and nothing moves until they choose. |
 
 ## 4. Ordinary reviewing stays simple
 
