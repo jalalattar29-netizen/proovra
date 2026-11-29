@@ -1157,7 +1157,10 @@ test("J12 — Team Personal workspace: External Review invitation and renewal in
     const rp = await rctx.newPage();
     await answerCookieBanner(rp);
     await rp.goto(link.replace(/^https?:\/\/[^/]+/, WEB));
-    await expect(rp.locator("[data-portal-denied]")).toBeVisible({ timeout: 30_000 });
+    // The landing page validates nothing until the reviewer opens the link;
+    // opening it after the revocation is refused.
+    await rp.getByRole("button", { name: "Open with invitation link" }).click({ timeout: 30_000 });
+    await expect(rp.getByRole("alert").filter({ hasText: "This invitation was withdrawn" })).toBeVisible({ timeout: 30_000 });
     await expect(rp.locator("[data-portal-dashboard]")).toHaveCount(0);
     await shot(rp, "j12-portal-after-revoke");
     await rctx.close();

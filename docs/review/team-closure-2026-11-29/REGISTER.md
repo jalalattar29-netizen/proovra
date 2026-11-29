@@ -531,7 +531,8 @@ unverified suspicion.
   - a confirmed Revoke in the invitation drawer;
   - the database reads `REVOKED`;
   - the notice names the address (X-2);
-  - the same recorded link is then refused by the portal (`data-portal-denied`, no dashboard).
+  - opening the same recorded link afterwards is refused: the portal says "This invitation was withdrawn"
+    and shows no dashboard.
 - **Limitation:** the portal runs on the web origin of the isolated stack, not on a separate portal
   host.
 - **Status: FIXED (test gap closed).**
