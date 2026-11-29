@@ -12,7 +12,7 @@
  *     enabled, and Save sent no expectedVersion.
  */
 import React from "react";
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../lib/sentry", () => ({ captureException: () => {} }));
@@ -106,27 +106,40 @@ describe("T-031 / T-035 the settings copy names every governed action and the al
 });
 
 describe("T-033 / T-034 an owner without a second factor is told before acting", () => {
-  it("Save is disabled with the reason, links to enrolment with a way back, and step-up rules cannot be switched on", async () => {
+  // Closure 2026-11-29 (UX-01) — no dead end: the requirement is stated, the
+  // options stay editable (the draft is kept while a factor is set up), and Save
+  // becomes "Set up two-factor to save" (enrolment with a way back). Nothing is
+  // posted: the server's step-up requirement is unchanged.
+  it("states the requirement, keeps options editable, and turns Save into the enrolment continuation", async () => {
     hasMfa = false;
     render(<ReviewerSlaPolicyPanel teamId={A} canEdit />);
     await settle();
     const note = document.querySelector("[data-review-sla-policy-needs-factor]")!;
     expect(note.textContent).toMatch(/needs a second factor/);
     const link = document.querySelector("[data-review-sla-policy-enroll-link]") as HTMLAnchorElement;
-    expect(link.getAttribute("href")).toBe("/settings?returnTo=%2Freview%2Fsettings#security");
-    const save = document.querySelector("[data-review-sla-policy-save]") as HTMLButtonElement;
-    expect(save.disabled).toBe(true);
-    expect(save.getAttribute("data-disabled-reason")).toMatch(/second factor/);
-    expect(save.getAttribute("aria-describedby")).toBe("review-sla-needs-factor");
+    expect(link.getAttribute("href")).toBe("/settings?returnTo=%2Freview%2Fsettings%3Fsection%3Dpolicy#security");
     const flag = document.querySelector('[data-review-sla-policy-flag-input="requireStepUpForApprove"]') as HTMLInputElement;
-    expect(flag.disabled).toBe(true);
+    expect(flag.disabled).toBe(false);
+    await act(async () => {
+      fireEvent.click(flag);
+    });
+    await settle();
+    const cont = document.querySelector("[data-review-sla-policy-save-needs-factor]") as HTMLAnchorElement;
+    expect(cont.tagName).toBe("A");
+    expect(cont.textContent).toBe("Set up two-factor to save");
     expect(calls.filter((c) => c.method === "POST")).toHaveLength(0);
   });
 
-  it("an owner with a factor keeps an enabled Save and sends the version it read", async () => {
+  it("an owner with a factor saves a change and sends the version it read (S-3: unchanged = nothing to save)", async () => {
     render(<ReviewerSlaPolicyPanel teamId={A} canEdit />);
     await settle();
     const save = document.querySelector("[data-review-sla-policy-save]") as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    expect(save.getAttribute("data-disabled-reason")).toBe("No changes to save.");
+    await act(async () => {
+      fireEvent.change(document.querySelector('[data-review-sla-policy-field="firstReviewHours"]')!, { target: { value: "30" } });
+    });
+    await settle();
     expect(save.disabled).toBe(false);
     await act(async () => {
       save.click();

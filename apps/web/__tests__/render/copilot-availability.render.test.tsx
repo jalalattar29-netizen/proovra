@@ -40,7 +40,9 @@ function Page() {
   return (
     <ReviewerCopilotPanel
       reviewId="22222222-2222-4222-8222-222222222222"
-      aiEnabled={copilots?.reviewer !== false}
+      // Closure 2026-11-29 (RP-16) — the page's wiring: offered only when known on.
+      aiEnabled={copilots?.reviewer === true}
+      aiStatus={copilots === null ? "checking" : copilots.unknown ? "unknown" : "known"}
       evidence={[{ id: "e1000000-0000-4000-8000-0000000000c1", title: "Evidence ref 0000C1", analysisRevision: "rev-1", status: "IN_REVIEW" }]}
     />
   );
@@ -78,10 +80,13 @@ describe("T-091 — the Reviewer Copilot follows the workspace AI policy", () =>
     expect(screen.queryByText(OFF)).toBeNull();
   });
 
-  it("the status cannot be read: the panel stays offered and the server answers a run", async () => {
+  // Closure 2026-11-29 (RP-16) — an unreadable policy is UNKNOWN, not "on":
+  // the copilot is not offered and the page says it could not be checked.
+  it("the status cannot be read: the copilot is not offered and the page says why", async () => {
     stubStatus(() => json(500, { error: { code: "INTERNAL" } }));
     render(<Page />);
     await settle();
+    expect(document.querySelector('[data-copilot-unavailable="unknown"]')).not.toBeNull();
     expect(screen.queryByText(OFF)).toBeNull();
   });
 });
