@@ -270,7 +270,8 @@ async function inboxViewNav(page: Page) {
       return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden";
     };
     const row = document.querySelector("[data-inbox-view-tabs]");
-    const menu = document.querySelector("[data-inbox-view-menu]");
+    // Team experience 2026-11-29 — "More views" sits beside the tabs at every width.
+    const menu = document.querySelector("[data-inbox-more-views]");
     const out = {
       rowVisible: shown(row),
       menuVisible: shown(menu),
@@ -441,9 +442,10 @@ for (const layout of LAYOUTS) {
 
         if (p.name === "inbox") {
           const nav = await inboxViewNav(page);
-          // One control at a time: the row at ≥ 1024 CSS px, the menu below.
-          expect(nav.rowVisible !== nav.menuVisible, "exactly one view control").toBe(true);
-          expect(nav.rowVisible).toBe(layout.viewport.width >= 1024);
+          // Team experience 2026-11-29 — ONE control at every width: the primary
+          // tabs and "More views" are both shown; nothing swaps at a breakpoint.
+          expect(nav.rowVisible, "primary view tabs").toBe(true);
+          expect(nav.menuVisible, "More views").toBe(true);
           expect(nav.rowHiddenPx).toBeLessThanOrEqual(0);
           expect(nav.clipped, "clipped view labels").toEqual([]);
           expect(nav.menuValueClipped).toBe(false);
@@ -464,9 +466,12 @@ for (const layout of LAYOUTS) {
           if (count > 0 && layout.label === "desktop-1440") {
             const card = cards.first();
             await card.scrollIntoViewIfNeeded();
-            const before = await card.evaluate((a) => getComputedStyle(a).backgroundColor);
+            // Team experience 2026-11-29 — the tool TILE answers hover with the
+            // interactive-card lift (border, elevated shadow), not a wash.
+            const look = () => card.evaluate((a) => { const cs = getComputedStyle(a); return `${cs.boxShadow}|${cs.borderColor}|${cs.transform}`; });
+            const before = await look();
             await card.hover();
-            await expect.poll(() => card.evaluate((a) => getComputedStyle(a).backgroundColor)).not.toBe(before);
+            await expect.poll(look).not.toBe(before);
             await page.mouse.move(0, 0);
             await page.locator("body").focus();
             await tabUntil(page, "[data-review-tool-link]");

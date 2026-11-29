@@ -371,7 +371,9 @@ describe("IR-02 — flushPendingCoding saves what is entered and reports what is
 
   it("a debounced confidence change is sent at once, not after the debounce", async () => {
     await mount();
-    const slider = screen.getByLabelText("Confidence") as HTMLInputElement;
+    // Team experience 2026-11-29 — with nothing stored the number field is the
+    // entry (no slider); it shares the same debounced write.
+    const slider = screen.getByLabelText("Confidence (0–100)") as HTMLInputElement;
     fireEvent.change(slider, { target: { value: "80" } });
     expect(writes).toHaveLength(0);
     const p = flushPendingCoding();

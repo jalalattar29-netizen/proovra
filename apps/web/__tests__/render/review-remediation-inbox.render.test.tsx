@@ -216,18 +216,32 @@ function ruleBody(selectorStart: string): string {
 
 // ---------------------------------------------------------------------------
 describe("F-10 — view navigation", () => {
-  it("≥ 1024 px: a wrapping row of view links (aria-current on the active one) and More views in the same group; the View menu is hidden", async () => {
+  // Team experience 2026-11-29 — ONE control at every width: the primary
+  // tabs (two, three for an assigner) and one "More views" menu holding every
+  // other view with a one-line explanation. No breakpoint swaps controls.
+  for (const width of [1440, 768, 390]) {
+    it(`at ${width} px: the same control — primary tabs plus More views; a secondary view is current only in the menu`, async () => {
+      mockWidth(width);
+      nav.search = "view=OVERDUE";
+      await mount();
+      const navEl = $("[data-inbox-views]")!;
+      const tabs = Array.from(navEl.querySelectorAll("[data-inbox-view-tab]")).map((t) => t.getAttribute("data-inbox-view-tab"));
+      expect(tabs).toEqual(["MY_REVIEWS", "UNASSIGNED", "ALL_OPEN"]);
+      expect(navEl.querySelectorAll('[data-inbox-view-tabs] [aria-current="page"]')).toHaveLength(0);
+      expect(navEl.querySelector("[data-inbox-view-menu]")).toBeNull();
+      const more = navEl.querySelector("[data-inbox-more-views]") as HTMLElement;
+      expect(more.getAttribute("data-inbox-more-views-active")).toBe("true");
+      expect(more.textContent).toContain("Overdue");
+    });
+  }
+
+  it("a primary view that is current is the tab with aria-current; More views is its placeholder", async () => {
     mockWidth(1440);
-    nav.search = "view=OVERDUE";
+    nav.search = "view=UNASSIGNED";
     await mount();
-    const navEl = $("[data-inbox-views]")!;
-    expect(navEl.getAttribute("data-inbox-view-layout")).toBe("row");
-    const rowGroup = navEl.querySelector(".review-view-nav__row") as HTMLElement;
-    expect(rowGroup.hidden).toBe(false);
-    expect(rowGroup.querySelector("[data-inbox-more-views]")).not.toBeNull();
-    const current = Array.from(navEl.querySelectorAll('[data-inbox-view-tabs] [aria-current="page"]'));
-    expect(current.map((c) => c.getAttribute("data-inbox-view-tab"))).toEqual(["OVERDUE"]);
-    expect((navEl.querySelector(".review-view-nav__menu") as HTMLElement).hidden).toBe(true);
+    const current = Array.from(document.querySelectorAll('[data-inbox-view-tabs] [aria-current="page"]'));
+    expect(current.map((c) => c.getAttribute("data-inbox-view-tab"))).toEqual(["UNASSIGNED"]);
+    expect($("[data-inbox-more-views]")!.getAttribute("data-inbox-more-views-active")).toBe("false");
   });
 
   it("a secondary view that is current reads as the selected value of More views, not its placeholder", async () => {
@@ -240,34 +254,30 @@ describe("F-10 — view navigation", () => {
     expect(more.textContent).toContain("Legal hold");
   });
 
-  it("< 1024 px: one labelled View control listing every view, grouped; the link row is hidden", async () => {
-    mockWidth(390);
+  it("More views lists every non-primary view once, grouped and explained, and choosing one writes ?view=", async () => {
+    mockWidth(1440);
     await mount();
-    const navEl = $("[data-inbox-views]")!;
-    expect(navEl.getAttribute("data-inbox-view-layout")).toBe("menu");
-    expect((navEl.querySelector(".review-view-nav__row") as HTMLElement).hidden).toBe(true);
-    const trigger = $("[data-inbox-view-menu]")!;
-    const labelId = trigger.getAttribute("aria-labelledby")!;
-    expect(document.getElementById(labelId)!.textContent).toBe("View");
-    expect(trigger.textContent).toContain("Assigned to me");
-    await click(trigger);
+    await click($("[data-inbox-more-views]")!);
     const options = Array.from(document.querySelectorAll('[role="option"]')).map((o) => o.getAttribute("data-value"));
-    const all = inboxViewGroupsFor(true).flatMap((g) => g.views);
-    expect(options).toEqual(all);
+    const groups = inboxViewGroupsFor(true);
+    expect(groups.map((g) => g.label)).toEqual(["Your work", "Needs attention", "Second review", "Risk and holds", "Other"]);
+    const all = groups.flatMap((g) => g.views);
     expect(new Set(all).size).toBe(14);
-    expect(inboxViewGroupsFor(true).map((g) => g.label)).toEqual(["Mine", "Team", "Attention", "Second review", "More"]);
-    await click(document.querySelector('[role="option"][data-value="ESCALATED"]') as HTMLElement);
+    expect(options).toEqual(groups.slice(1).flatMap((g) => g.views));
+    const escalated = document.querySelector('[role="option"][data-value="ESCALATED"]') as HTMLElement;
+    expect(escalated.textContent).toContain("With an active escalation.");
+    await click(escalated);
     expect(nav.push).toHaveBeenCalledWith("/review?view=ESCALATED");
   });
 
-  it("CSS contract: the view and hub rows wrap — no horizontal scroll, no mask; the breakpoint is 1024 px", () => {
+  it("CSS contract: the view and hub rows wrap — no horizontal scroll, no mask, no breakpoint swap", () => {
     const tabs = ruleBody(".review-hub-tabs,\n.review-view-tabs {");
     expect(tabs).toMatch(/flex-wrap:\s*wrap/);
     expect(tabs).toMatch(/overflow:\s*visible/);
     expect(tabs).toMatch(/mask-image:\s*none/);
     expect(tabs).not.toMatch(/overflow-x:\s*auto/);
-    expect(CSS).toMatch(/@media \(min-width: 1024px\) \{\s*\.review-view-nav__menu \{ display: none; \}/);
-    expect(CSS).toMatch(/@media \(max-width: 1023\.98px\) \{\s*\.review-view-nav__row \{ display: none; \}/);
+    expect(ruleBody(".review-view-nav {")).toMatch(/flex-wrap:\s*wrap/);
+    expect(CSS).not.toMatch(/review-view-nav__menu|review-view-nav__row/);
     expect(CSS).not.toMatch(/scroll-snap-type/);
   });
 
@@ -516,7 +526,7 @@ describe("F-35 / F-36 — saved views", () => {
     });
     await settle();
     expect($("[data-reviewer-saved-view-error]")!.textContent).toBe(
-      "A view named “Morning triage” already exists. Choose another name.",
+      "You already have a saved view or saved evidence search named “Morning triage”. Choose another name.",
     );
     expect($("[data-reviewer-saved-view-form]")).not.toBeNull();
     expect(($("[data-reviewer-saved-view-name]") as HTMLInputElement).value).toBe("Morning triage");

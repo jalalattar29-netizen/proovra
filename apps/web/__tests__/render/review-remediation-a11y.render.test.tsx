@@ -527,12 +527,20 @@ describe("Review surfaces CSS — tabs, tool cards, dialogs", () => {
     expect(tab).toMatch(/white-space:\s*normal/);
   });
 
-  it("a Review tool card is a clickable destination: pointer, border, hover and focus-visible states", () => {
-    const card = body(CSS, ".review-tool-card {");
-    expect(card).toMatch(/cursor:\s*pointer/);
-    expect(card).toMatch(/border:\s*1px solid/);
-    expect(CSS).toMatch(/\.review-tool-card:hover,\s*\.review-tool-card:focus-visible \{/);
-    expect(CSS).toMatch(/\n\.review-tool-card:focus-visible \{\s*outline:\s*2px solid/);
+  // Team experience 2026-11-29 — Review tools are navigation TILES (the
+  // heading-and-divider rows were rejected): a responsive grid; each tile is
+  // one link with pointer, border, the interactive-card hover lift and a 2 px
+  // focus ring; no motion under prefers-reduced-motion.
+  it("a Review tool is a navigation tile: grid, pointer, border, hover lift, focus ring, reduced motion", () => {
+    expect(body(CSS, ".review-tool-grid {")).toMatch(/grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(min\(100%,\s*240px\),\s*1fr\)\)/);
+    const tile = body(CSS, ".review-tool-tile {");
+    expect(tile).toMatch(/cursor:\s*pointer/);
+    expect(tile).toMatch(/border:\s*1px solid/);
+    expect(tile).toMatch(/min-block-size:\s*44px/);
+    expect(body(CSS, ".review-tool-tile:hover {")).toMatch(/transform:\s*translateY\(-1px\)/);
+    expect(body(CSS, ".review-tool-tile:focus-visible {")).toMatch(/outline:\s*2px solid/);
+    expect(CSS).toMatch(/prefers-reduced-motion: reduce\) \{\s*\.review-tool-tile, \.review-tool-tile__arrow \{ transition: none; \}/);
+    expect(CSS).not.toMatch(/\.review-tool-card\b/);
   });
 
   it("Review dialogs wrap long titles, errors and confirm labels", () => {

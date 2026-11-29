@@ -1491,25 +1491,26 @@ function ConfidenceWidget({ field, v, labelId, status, sync, canClear, send, que
   return (
     <div data-coding-confidence data-coding-confidence-unset={unset ? "true" : "false"} style={{ display: "grid", gap: 6 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-        <input
-          aria-labelledby={labelId}
-          type="range"
-          min={CONFIDENCE_SCORE_RANGE.min}
-          max={CONFIDENCE_SCORE_RANGE.max}
-          step={1}
-          // The thumb needs a position; "Not set" is stated in text and in
-          // aria-valuetext, and nothing is sent until the reviewer moves it.
-          value={draft ?? Math.round((CONFIDENCE_SCORE_RANGE.min + CONFIDENCE_SCORE_RANGE.max) / 2)}
-          aria-valuetext={unset ? "Not set" : String(draft)}
-          onChange={(e) => change(e.target.value)}
-          onPointerUp={(e) => {
-            // A click on the thumb's resting spot sets that value too.
-            if (unset) change((e.target as HTMLInputElement).value);
-            flush();
-          }}
-          onBlur={flush}
-          style={{ flex: "1 1 160px", opacity: unset ? 0.55 : 1 }}
-        />
+        {/* Team experience 2026-11-29 — a range input always has a thumb, so
+            with nothing stored it showed (and recorded, on a click or an arrow
+            key) a midpoint the reviewer never chose. With no stored value only
+            the number field is offered; the slider appears once a value exists. */}
+        {unset ? null : (
+          <input
+            aria-labelledby={labelId}
+            type="range"
+            min={CONFIDENCE_SCORE_RANGE.min}
+            max={CONFIDENCE_SCORE_RANGE.max}
+            step={1}
+            value={draft ?? CONFIDENCE_SCORE_RANGE.min}
+            aria-valuetext={String(draft)}
+            onChange={(e) => change(e.target.value)}
+            onPointerUp={flush}
+            onBlur={flush}
+            data-coding-confidence-range
+            style={{ flex: "1 1 160px" }}
+          />
+        )}
         <input
           id={numberId}
           aria-label={`${field.label} (0–100)`}
@@ -1530,7 +1531,7 @@ function ConfidenceWidget({ field, v, labelId, status, sync, canClear, send, que
           style={{ ...widgetStyle, width: 72 }}
         />
         <span data-coding-confidence-display style={{ fontSize: 12, color: "#334155" }}>
-          {unset ? "Not set" : `${draft}`}
+          {unset ? "Not set — type a value from 0 to 100" : `${draft}`}
         </span>
         {canClear && !unset ? (
           <button type="button" data-coding-field-clear onClick={clear} style={clearButtonStyle}>

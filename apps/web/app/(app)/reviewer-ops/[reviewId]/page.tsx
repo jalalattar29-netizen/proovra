@@ -339,6 +339,32 @@ function ReviewWorkspacePageInner() {
     if (hasUnsavedCoding()) setLeaveTarget(() => go);
     else go();
   }, []);
+  // Team experience 2026-11-29 — the guard covers EVERY in-app link on this
+  // page (Open evidence, the escalation link, Members & access, Challenged
+  // decisions…), not only Back and Previous/Next: a same-origin link to a
+  // different path asks first while coding is unsaved. Modified clicks and
+  // new-tab links are left alone (they do not leave this page).
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const link = (e.target as HTMLElement | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!link || (link.target && link.target !== "_self") || link.hasAttribute("download")) return;
+      let url: URL;
+      try {
+        url = new URL(link.href, window.location.href);
+      } catch {
+        return;
+      }
+      if (url.origin !== window.location.origin || url.pathname === window.location.pathname) return;
+      if (!hasUnsavedCoding()) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const href = url.pathname + url.search + url.hash;
+      setLeaveTarget(() => () => router.push(href));
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, [router]);
   // F-18 — the coded REVIEWER_VERDICT assessments on this review (value
   // `{ verdict }`), compared with the chosen decision. Advisory only.
   const [codedVerdicts, setCodedVerdicts] = useState<Array<{ verdict: string; authorUserId: string; updatedAt: string }>>([]);
@@ -668,7 +694,7 @@ function ReviewWorkspacePageInner() {
       try {
         // T-037 (stage B) — raising an escalation is never step-up gated, so
         // it is not wrapped (the wrapper was a no-op that implied otherwise).
-        await apiFetch("/v1/reviewer-ops/escalations", {
+        const res = (await apiFetch("/v1/reviewer-ops/escalations", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -681,9 +707,21 @@ function ReviewWorkspacePageInner() {
             requireIndependentReview: input.requireIndependentReview,
             ...(input.independenceNote ? { independenceNote: input.independenceNote } : {}),
           }),
-        });
+        })) as { created?: boolean; escalation?: { forcesIndependentReview?: boolean } } | null;
         setError(null);
-        setNotice("Escalation raised.");
+        // Team experience 2026-11-29 — a same-day repeat of an open escalation
+        // is answered with the existing row (created: false): say so, and
+        // never claim a requirement the existing escalation does not carry.
+        if (res?.created === false) {
+          const dropped = input.requireIndependentReview && res.escalation?.forcesIndependentReview !== true;
+          setNotice(
+            dropped
+              ? "This review already has an open escalation for that reason, so nothing new was raised and no independent second decision was added. To require one, use \"Request independent review\"."
+              : "This review already has an open escalation for that reason, so nothing new was raised.",
+          );
+        } else {
+          setNotice("Escalation raised.");
+        }
         setDialog(null);
         reloadAll();
         return null;
@@ -971,17 +1009,10 @@ function ReviewWorkspacePageInner() {
       data-review-page
       data-review-mode={focusMode ? "focus" : "standard"}
       header={
-        /* F-16 — the back link to the Inbox asks first while coding is unsaved. */
+        /* F-16 — leaving with unsaved coding asks first (document-level guard above). */
         <div
           style={{ display: "contents" }}
-          onClickCapture={(e) => {
-            const link = (e.target as HTMLElement | null)?.closest?.("a[data-review-back-link]");
-            if (!link || !hasUnsavedCoding()) return;
-            e.preventDefault();
-            e.stopPropagation();
-            const href = link.getAttribute("href");
-            if (href) setLeaveTarget(() => () => router.push(href));
-          }}
+
         >
         {/* T-072 (stage D) — the compact header: the evidence reference, the
            lifecycle word, the governing deadline, the assignee, the active
@@ -1175,25 +1206,28 @@ function ReviewWorkspacePageInner() {
           {/* Two columns: the ONE decision-entry panel | the inline evidence
               preview (T-076) and coding (T-082). One column below 1100 px. */}
           <div className="review-inspector-columns" data-reviewer-inspector-grid>
-            <div className="review-inspector-columns__main">{decisionPanel}</div>
+            {/* Team experience 2026-11-29 — the main column carries the
+                decision, the reviewer notes and the challenge entry, so it no
+                longer stops after the decision card beside the taller
+                evidence + coding column (a large empty area at desktop). */}
+            <div className="review-inspector-columns__main">
+              {decisionPanel}
+              <ReviewerNotesPanel workflowId={workflowId} teamId={teamId} refreshKey={panelsVersion} />
+              {mayChallenge ? (
+                <ChallengeDecision
+                  teamId={teamId}
+                  workflowId={workflowId}
+                  viewerUserId={viewerUserId}
+                  challengeableDecisionIds={data.viewer?.challengeableDecisionIds ?? []}
+                  onFiled={() => reloadAll()}
+                />
+              ) : null}
+            </div>
             <div className="review-inspector-columns__side">
               <ReviewEvidencePreview evidenceId={p.evidenceId} />
               <ReviewCodingSection teamId={teamId} workflowId={workflowId} refreshKey={panelsVersion} />
             </div>
           </div>
-
-          {/* Phase B.1-1 — structured reviewer notes. */}
-          <ReviewerNotesPanel workflowId={workflowId} teamId={teamId} refreshKey={panelsVersion} />
-
-          {mayChallenge ? (
-            <ChallengeDecision
-              teamId={teamId}
-              workflowId={workflowId}
-              viewerUserId={viewerUserId}
-              challengeableDecisionIds={data.viewer?.challengeableDecisionIds ?? []}
-              onFiled={() => reloadAll()}
-            />
-          ) : null}
 
           {/* Phase D3 — Reviewer Copilot (advisory only; final decision stays human). */}
           <div style={{ marginBottom: 12, minWidth: 0 }}>

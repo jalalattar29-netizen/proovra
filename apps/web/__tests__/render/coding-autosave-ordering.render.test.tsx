@@ -394,7 +394,8 @@ describe("CodingPanel autosave — direct (review remediation A)", () => {
       return { ok: true } as CodingWriteOutcome;
     });
     const view = render(<CodingPanel fields={[CONF]} values={[]} unfulfilledFieldIds={new Set()} onWrite={onWrite} onClear={vi.fn()} revisions={{}} />);
-    fireEvent.change(screen.getByRole("slider"), { target: { value: "73" } });
+    // Team experience 2026-11-29 — nothing stored: the number field is the entry.
+    fireEvent.change(screen.getByLabelText("Confidence (0–100)"), { target: { value: "73" } });
     expect(hasUnsavedCoding()).toBe(true);
     const evt = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(evt);
@@ -416,7 +417,8 @@ describe("CodingPanel autosave — direct (review remediation A)", () => {
         }),
     );
     const view = render(<CodingPanel fields={[CONF]} values={[]} unfulfilledFieldIds={new Set()} onWrite={onWrite} onClear={vi.fn()} revisions={{}} />);
-    const slider = screen.getByRole("slider");
+    // Team experience 2026-11-29 — nothing stored: the number field is the entry.
+    const slider = screen.getByLabelText("Confidence (0–100)");
     fireEvent.change(slider, { target: { value: "40" } });
     await act(async () => {
       vi.advanceTimersByTime(400);

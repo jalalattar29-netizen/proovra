@@ -63,6 +63,25 @@ export function slaOverridesToPolicyPatch(overrides: ReviewerOpsSlaPolicyOverrid
   };
 }
 
+/**
+ * Team experience 2026-11-29 — the columns to RESET to the default (NULL) for
+ * the override keys a reviewer blanked. A key the caller also sent a value for
+ * is the caller's value, filtered out by the route.
+ */
+const SLA_OVERRIDE_COLUMN = {
+  assignmentHours: "defaultAssignmentDueHours",
+  firstReviewHours: "defaultFirstResponseDueHours",
+  completionHours: "defaultCompletionDueHours",
+  escalationHours: "defaultEscalationDueHours",
+  dueSoonHours: "defaultDueSoonHours",
+} as const;
+
+export function slaClearsToPolicyPatch(keys: ReadonlyArray<keyof typeof SLA_OVERRIDE_COLUMN>) {
+  const patch: Partial<Record<(typeof SLA_OVERRIDE_COLUMN)[keyof typeof SLA_OVERRIDE_COLUMN], null>> = {};
+  for (const k of keys) patch[SLA_OVERRIDE_COLUMN[k]] = null;
+  return patch;
+}
+
 // -----------------------------------------------------------------------------
 // Public — workspace step-up + inactivity flag accessors.
 // -----------------------------------------------------------------------------

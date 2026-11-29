@@ -49,19 +49,35 @@ const statusOf = (fieldId: string) =>
 describe("CodingPanel — confidence (F-14, F-25)", () => {
   const CONF = field("f-conf", "CONFIDENCE_SCORE", "Confidence");
 
-  it("shows Not set until chosen and writes nothing on render", () => {
+  // Team experience 2026-11-29 — with nothing stored there is NO slider: a
+  // range input always shows a thumb, which displayed (and, on a click or an
+  // arrow key, recorded) a midpoint the reviewer never chose.
+  it("shows Not set with no slider until a value exists, and writes nothing on render", () => {
     const onWrite = vi.fn();
     render(<CodingPanel fields={[CONF]} values={[]} unfulfilledFieldIds={new Set()} onWrite={onWrite} onClear={vi.fn()} />);
-    expect(document.querySelector("[data-coding-confidence-display]")!.textContent).toBe("Not set");
-    expect(screen.getByRole("slider").getAttribute("aria-valuetext")).toBe("Not set");
+    expect(document.querySelector("[data-coding-confidence-display]")!.textContent).toBe("Not set — type a value from 0 to 100");
+    expect(screen.queryByRole("slider")).toBeNull();
     expect((screen.getByLabelText("Confidence (0–100)") as HTMLInputElement).value).toBe("");
     expect(onWrite).not.toHaveBeenCalled();
+  });
+
+  it("typing the first value writes exactly that value, then the slider appears at it", async () => {
+    vi.useFakeTimers();
+    const onWrite = vi.fn(async () => ({ ok: true }) as CodingWriteOutcome);
+    render(<CodingPanel fields={[CONF]} values={[]} unfulfilledFieldIds={new Set()} onWrite={onWrite} onClear={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Confidence (0–100)"), { target: { value: "35" } });
+    await act(async () => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(onWrite).toHaveBeenCalledTimes(1);
+    expect(onWrite).toHaveBeenCalledWith({ fieldId: "f-conf", value: { confidence: 35 } });
+    expect((screen.getByRole("slider") as HTMLInputElement).value).toBe("35");
   });
 
   it("debounces ten keyboard steps into one write of the final value; never disabled while pending", async () => {
     vi.useFakeTimers();
     const onWrite = vi.fn(async () => ({ ok: true }) as CodingWriteOutcome);
-    render(<CodingPanel fields={[CONF]} values={[]} unfulfilledFieldIds={new Set()} onWrite={onWrite} onClear={vi.fn()} />);
+    render(<CodingPanel fields={[CONF]} values={[value("f-conf", { confidence: 50 })]} unfulfilledFieldIds={new Set()} onWrite={onWrite} onClear={vi.fn()} />);
     const slider = screen.getByRole("slider") as HTMLInputElement;
     for (let n = 51; n <= 60; n++) fireEvent.change(slider, { target: { value: String(n) } });
     expect(onWrite).not.toHaveBeenCalled();
@@ -82,7 +98,8 @@ describe("CodingPanel — confidence (F-14, F-25)", () => {
     expect(document.querySelector("[data-coding-confidence-display]")!.textContent).toBe("70");
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
     expect(onClear).toHaveBeenCalledWith({ fieldId: "f-conf" });
-    expect(document.querySelector("[data-coding-confidence-display]")!.textContent).toBe("Not set");
+    expect(document.querySelector("[data-coding-confidence-display]")!.textContent).toBe("Not set — type a value from 0 to 100");
+    expect(screen.queryByRole("slider")).toBeNull();
   });
 });
 

@@ -225,8 +225,14 @@ export function ReviewerSlaPolicyPanel({
     setError(null);
     try {
       const clean: Record<string, number> = {};
-      for (const [k, v] of Object.entries(current.overrides)) {
-        if (typeof v === "number" && Number.isFinite(v) && v > 0) clean[k] = Math.floor(v);
+      // Team experience 2026-11-29 — a blank field goes back to the default:
+      // it is named in clearOverrides so a stored override is removed (it used
+      // to be dropped, and the saved value came back after "saved").
+      const cleared: string[] = [];
+      for (const f of HOUR_FIELDS) {
+        const v = (current.overrides as Record<string, unknown>)[f.key];
+        if (typeof v === "number" && Number.isFinite(v) && v > 0) clean[f.key] = Math.floor(v);
+        else cleared.push(f.key);
       }
       const res = (await stepUp.runStepUpAction((stepUpHeaders) =>
         apiFetch("/v1/reviewer-ops/sla-policy", {
@@ -242,6 +248,7 @@ export function ReviewerSlaPolicyPanel({
             teamId: boundTeamId,
             ...(typeof current.data.version === "number" ? { expectedVersion: current.data.version } : {}),
             overrides: Object.keys(clean).length > 0 ? clean : undefined,
+            clearOverrides: cleared.length > 0 ? cleared : undefined,
             flags: Object.keys(current.flagDraft).length > 0 ? current.flagDraft : undefined,
           }),
         }),

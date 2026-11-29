@@ -1163,7 +1163,7 @@ test("J13 — ten-person Team: the owner saves a view, a duplicate name is refus
 
   const dup = await save();
   expect(dup.status()).toBeGreaterThanOrEqual(400);
-  await expect(page.locator("[data-reviewer-saved-view-error]")).toContainText(`A view named “${name}” already exists`);
+  await expect(page.locator("[data-reviewer-saved-view-error]")).toContainText(`You already have a saved view or saved evidence search named “${name}”`);
   expect(sql(`SELECT name FROM saved_search_views WHERE team_id = $1 AND name = $2`, [t.teamId, name])).toHaveLength(1);
   await shot(page, "j13-duplicate-name");
 

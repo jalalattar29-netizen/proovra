@@ -42,6 +42,8 @@ export const HANDOFF_COPY = {
   noEligibleReviewer:
     "A second, independent reviewer is required. Invite a member with review permission to this workspace (Members & access) — the requirement can't be waived.",
   waiting: "Waiting for an independent second reviewer.",
+  noEligibleAdjudicator:
+    "The first and second decisions differ, so a workspace owner or admin who made neither decision must adjudicate. Nobody in this workspace can do that yet: invite another owner or admin (Members & access), then they adjudicate from this page.",
 } as const;
 
 /** The Members & access link, only where that page opens for the viewer. */
@@ -70,6 +72,18 @@ export function HandoffBanner({
   /** The server offers this viewer the `reassign` action. */
   mayReassign: boolean;
 }) {
+  // Team experience 2026-11-29 — a conflict nobody may adjudicate (both
+  // reviewers excluded, no other owner/admin) was a silent dead end.
+  if (handoff && handoff.requirement === "adjudication" && handoff.staffing === "no_eligible_adjudicator") {
+    return (
+      <section role="status" className="app-alert app-alert--warn" data-review-handoff="no_eligible_adjudicator" style={{ marginBottom: 12, display: "grid", gap: 8, minWidth: 0 }}>
+        <p style={{ margin: 0, overflowWrap: "anywhere" }} data-review-handoff-message>
+          {HANDOFF_COPY.noEligibleAdjudicator}
+        </p>
+        {mayReassign ? <MembersAccessLink /> : null}
+      </section>
+    );
+  }
   if (!handoff || handoff.requirement !== "second_review" || !handoff.awaitingAssignment) return null;
   // T-086 / E2E-08 — the one way Review names a person (display name, else the
   // masked e-mail); never an id reference such as "Reviewer ref 2C82A9".

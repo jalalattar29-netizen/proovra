@@ -122,6 +122,7 @@ const ESCALATION_MOVE_REASONS: Readonly<Record<string, string>> = {
   escalation_not_active: "This escalation is no longer active.",
   owner_or_admin_required: "Only a workspace owner or admin can suppress an escalation.",
   review_assign_required: "Reassigning an escalation needs assignment permission (owner, admin or assignment manager).",
+  reviewer_required: "Your workspace role can view escalations but not act on them. An owner, admin or member with review permission can.",
 };
 
 export function escalationMoveReason(reason: string | null | undefined): string {
@@ -138,6 +139,15 @@ export function escalationMoveReason(reason: string | null | undefined): string 
  * the server decides; without it (older API) the old status rule applies.
  * "hidden" for a move that does not apply to the escalation's state at all.
  */
+/** Every move on this row is refused only because the viewer may not act on escalations. */
+function viewOnlyEscalation(e: EscalationProjection): boolean {
+  return (
+    Array.isArray(e.viewerActions) &&
+    e.viewerActions.length > 0 &&
+    e.viewerActions.every((a) => !a.allowed && (a.reason === "reviewer_required" || a.reason === "escalation_not_active"))
+  );
+}
+
 function moveState(
   e: EscalationProjection,
   move: EscalationMove,
@@ -466,35 +476,46 @@ export function EscalationsSection() {
                             Open
                           </Link>
                         ) : null}
-                        <EscalationMoveButton
-                          e={e}
-                          move="acknowledge"
-                          label="Acknowledge"
-                          disabledByBusy={busy !== null}
-                          onClick={() => act("acknowledge", e.id, "acknowledge", {})}
-                        />
-                        <EscalationMoveButton
-                          e={e}
-                          move="reassign"
-                          label="Reassign"
-                          disabledByBusy={busy !== null}
-                          onClick={() => setReasonModal({ kind: "ESCALATION_REASSIGN", escalationId: e.id })}
-                        />
-                        <EscalationMoveButton
-                          e={e}
-                          move="resolve"
-                          label="Resolve"
-                          disabledByBusy={busy !== null}
-                          onClick={() => setReasonModal({ kind: "ESCALATION_RESOLVE", escalationId: e.id })}
-                        />
-                        <EscalationMoveButton
-                          e={e}
-                          move="suppress"
-                          label="Suppress"
-                          danger
-                          disabledByBusy={busy !== null}
-                          onClick={() => setReasonModal({ kind: "ESCALATION_SUPPRESS", escalationId: e.id })}
-                        />
+                        {/* Team experience 2026-11-29 — a role that may read escalations
+                            but act on none (reviewer_required on every move) gets ONE
+                            line, not four disabled buttons each repeating it. */}
+                        {viewOnlyEscalation(e) ? (
+                          <span className="app-field-help" data-escalation-view-only style={{ margin: 0, maxWidth: 320 }}>
+                            {escalationMoveReason("reviewer_required")}
+                          </span>
+                        ) : (
+                          <>
+                            <EscalationMoveButton
+                              e={e}
+                              move="acknowledge"
+                              label="Acknowledge"
+                              disabledByBusy={busy !== null}
+                              onClick={() => act("acknowledge", e.id, "acknowledge", {})}
+                            />
+                            <EscalationMoveButton
+                              e={e}
+                              move="reassign"
+                              label="Reassign"
+                              disabledByBusy={busy !== null}
+                              onClick={() => setReasonModal({ kind: "ESCALATION_REASSIGN", escalationId: e.id })}
+                            />
+                            <EscalationMoveButton
+                              e={e}
+                              move="resolve"
+                              label="Resolve"
+                              disabledByBusy={busy !== null}
+                              onClick={() => setReasonModal({ kind: "ESCALATION_RESOLVE", escalationId: e.id })}
+                            />
+                            <EscalationMoveButton
+                              e={e}
+                              move="suppress"
+                              label="Suppress"
+                              danger
+                              disabledByBusy={busy !== null}
+                              onClick={() => setReasonModal({ kind: "ESCALATION_SUPPRESS", escalationId: e.id })}
+                            />
+                              </>
+                        )}
                       </div>
                     </td>
                   </tr>

@@ -195,14 +195,7 @@ export function MetricsSection() {
               </p>
             </section>
           ) : null}
-          <div
-            data-reviewer-metrics-grid
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(min(180px, 100%), 1fr))",
-              gap: 12,
-            }}
-          >
+          <div className="review-metric-grid" data-reviewer-metrics-grid>
             <MetricCard label="Reviews decided" value={state.metrics.throughput7d} />
             <MetricCard
               label="Approval rate (of reviews)"
@@ -211,14 +204,17 @@ export function MetricsSection() {
             <MetricCard
               label="Escalation rate (of reviews)"
               value={formatMetricPct(state.metrics.escalationRate7dPct)}
+              tone={rateTone(state.metrics.escalationRate7dPct, 20, 50)}
             />
             <MetricCard
               label="Disagreement rate (of reviews)"
               value={formatMetricPct(state.metrics.disagreementRate7dPct)}
+              tone={rateTone(state.metrics.disagreementRate7dPct, 10, 30)}
             />
             <MetricCard
               label="QC failure rate (of QC samples)"
               value={formatMetricPct(state.metrics.qcFailureRate7dPct)}
+              tone={rateTone(state.metrics.qcFailureRate7dPct, 5, 20)}
             />
             <MetricCard
               label="Avg review duration"
@@ -231,21 +227,38 @@ export function MetricsSection() {
   );
 }
 
+/**
+ * Team experience 2026-11-29 — the canonical metric card (.app-metric-card,
+ * the Deadlines cards' card) with the app-wide semantic tone. A rate at or
+ * above its watch line is "warning", at or above its attention line "danger";
+ * the tone also reaches the reader as a word, never colour alone. No data is
+ * neutral.
+ */
+type MetricTone = "neutral" | "warning" | "danger";
+
+function rateTone(pct: number | null | undefined, watch: number, attention: number): MetricTone {
+  if (typeof pct !== "number" || !Number.isFinite(pct)) return "neutral";
+  if (pct >= attention) return "danger";
+  if (pct >= watch) return "warning";
+  return "neutral";
+}
+
 function MetricCard({
   label,
   value,
+  tone = "neutral",
 }: {
   label: string;
   value: string | number;
+  tone?: MetricTone;
 }) {
   return (
-    <section className="app-panel" data-reviewer-metric-card={label}>
-      <div className="app-panel__body">
-        <div className="app-field-help" style={{ margin: 0 }}>
-          {label}
-        </div>
-        <div className="app-table__primary" style={{ fontSize: 22, marginTop: 4 }}>{value}</div>
+    <div className="app-metric-card" data-app-metric-tone={tone} data-reviewer-metric-card={label}>
+      <div className="app-metric-card__value">{value}</div>
+      <div className="app-metric-card__label">
+        {label}
+        {tone === "danger" ? " · needs attention" : tone === "warning" ? " · watch" : ""}
       </div>
-    </section>
+    </div>
   );
 }

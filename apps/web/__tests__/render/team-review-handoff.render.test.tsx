@@ -265,3 +265,42 @@ describe("inspector handoff banner", () => {
 // Stage D (T-065) — the handoff slices are Inbox views now ("Awaiting second
 // review", "Conflicts"): proven in review-inbox-views.render.test.tsx.
 
+
+// Team experience 2026-11-29 — a conflict NOBODY may adjudicate (both
+// reviewers excluded, no other owner/admin) was a silent dead end: the server
+// reported `staffing: "no_eligible_adjudicator"` and the page showed nothing.
+describe("handoff banner — nobody can adjudicate", () => {
+  it("says what is blocked, who may unblock it and the next step, with the Members & access link for a manager", async () => {
+    mocks.peopleDestination = { kind: "link", routeId: "workspace.people", href: "/settings/members", label: "Members & access" };
+    const { HandoffBanner } = await import("../../app/(app)/reviewer-ops/[reviewId]/_components/HandoffBanner");
+    render(
+      <HandoffBanner
+        mayReassign
+        handoff={{
+          requirement: "adjudication",
+          firstReviewerUserId: "u1",
+          secondReviewerUserId: "u2",
+          awaitingAssignment: true,
+          eligibleReviewerCount: 0,
+          staffing: "no_eligible_adjudicator",
+        }}
+      />,
+    );
+    const banner = document.querySelector('[data-review-handoff="no_eligible_adjudicator"]') as HTMLElement;
+    expect(banner).not.toBeNull();
+    expect(banner.getAttribute("role")).toBe("status");
+    expect(banner.textContent).toContain(HANDOFF_COPY.noEligibleAdjudicator);
+    expect(banner.querySelector('a[href="/settings/members"]')).not.toBeNull();
+  });
+
+  it("renders nothing for an adjudication that someone can take", async () => {
+    const { HandoffBanner } = await import("../../app/(app)/reviewer-ops/[reviewId]/_components/HandoffBanner");
+    const { container } = render(
+      <HandoffBanner
+        mayReassign
+        handoff={{ requirement: "adjudication", firstReviewerUserId: "u1", awaitingAssignment: true, eligibleReviewerCount: 1, staffing: "ok" }}
+      />,
+    );
+    expect(container.querySelector("[data-review-handoff]")).toBeNull();
+  });
+});

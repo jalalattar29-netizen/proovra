@@ -52,8 +52,8 @@ import {
   INBOX_EMPTY_COPY,
   INBOX_TITLE,
   INBOX_VIEW_LABELS,
-  MORE_INBOX_VIEWS,
-  inboxViewGroupsFor,
+  MORE_INBOX_VIEW_GROUPS,
+  INBOX_VIEW_HINTS,
   inboxViewParamIsUnknown,
   primaryInboxViewsFor,
   inboxHref,
@@ -103,6 +103,11 @@ const EMPTY_ROWS: QueueRow[] = [];
 /** Bulk server cap. */
 const BULK_ACTION_CAP = 100;
 
+/** Team experience 2026-11-29 — why a bulk action over the cap sent nothing. */
+export function bulkCapMessage(selected: number): string {
+  return `Nothing was changed: bulk actions apply to at most ${BULK_ACTION_CAP} reviews at a time, and ${selected} are selected. Clear some of the selection and apply it again.`;
+}
+
 export const INBOX_SUBTITLE = "Reviews in this workspace, one view at a time.";
 
 type LoadState =
@@ -144,7 +149,9 @@ export const BULK_ASSESSMENT_TAG_HELP = "Tags the coded assessment only — it d
 
 /** F-36 — the saved-view duplicate-name refusal, in the person's words. */
 export function duplicateSavedViewMessage(name: string): string {
-  return `A view named “${name}” already exists. Choose another name.`;
+  // Team experience 2026-11-29 — the name is unique per person across saved
+  // Inbox views AND saved evidence searches (one table), so say both.
+  return `You already have a saved view or saved evidence search named “${name}”. Choose another name.`;
 }
 
 /** A bulk refusal as a person reads it. */
@@ -446,8 +453,16 @@ export function ReviewInbox() {
   const selectionRef = useRef(selection);
   selectionRef.current = selection;
   async function runBulk(confirmation: NonNullable<typeof pendingConfirm>, onlyIds?: ReadonlyArray<string>) {
-    const ids = (onlyIds ? Array.from(onlyIds) : Array.from(selectionRef.current)).slice(0, BULK_ACTION_CAP);
+    const ids = onlyIds ? Array.from(onlyIds) : Array.from(selectionRef.current);
     if (ids.length === 0) return;
+    // Team experience 2026-11-29 — the server takes at most 100 reviews per
+    // bulk request. Sending only the first 100 silently left the rest
+    // undone; the reviewer is told instead, and nothing is sent.
+    if (ids.length > BULK_ACTION_CAP) {
+      setPendingConfirm(null);
+      setBulkError(bulkCapMessage(ids.length));
+      return;
+    }
     const label =
       confirmation.kind === "TAG" ? `${BULK_ASSESSMENT_TAG_LABEL} (${BULK_TAG_LABELS[confirmation.tag]})` : "Assign";
     setBulkError(null);
@@ -871,7 +886,7 @@ export function ReviewInbox() {
       {pendingConfirm ? (
         <BulkConfirmModal
           confirmation={pendingConfirm}
-          count={Math.min(selection.size, BULK_ACTION_CAP)}
+          count={selection.size}
           onCancel={() => setPendingConfirm(null)}
           onConfirm={() => runBulk(pendingConfirm)}
         />
@@ -884,40 +899,15 @@ export function ReviewInbox() {
 
 
 /**
- * F-10 / F-28 (Review remediation 2026-11-27, BEHAVIOUR-SPEC §9) — the Inbox
- * view control. No horizontal scrolling and no clipped labels:
- *
- *   ≥ 1024 px  the primary views as a WRAPPING row of links (aria-current on
- *              the active one) and, in the same group, "More views" for the
- *              secondary views — a secondary view that is active reads as the
- *              selected value, not the placeholder;
- *   < 1024 px  ONE labelled "View" menu listing every view, grouped
- *              Mine / Team / Attention / Second review / More.
- *
- * Both are rendered so the first paint is right at any width (the CSS
- * breakpoint in review-surfaces.css decides); once `matchMedia` answers,
- * the inactive one is also `hidden`, so assistive technology meets one
- * control only.
+ * Team experience 2026-11-29 — the Inbox view control, ONE control at every
+ * width: the primary views as tabs (two, or three for a member who may act on
+ * others' reviews — they fit at 390 px and wrap at 200 % zoom) and a single
+ * "More views" menu holding every other view, each with a one-line
+ * explanation. The active view is always visible: a primary tab carries
+ * aria-current and the accent rule; a secondary view turns the menu trigger
+ * into "More views · <view>" with the same rule. Every view is still a URL
+ * (`?view=`), so refresh and Back/Forward keep it.
  */
-export const INBOX_VIEW_NAV_QUERY = "(min-width: 1024px)";
-
-function useWideViewNav(): boolean | null {
-  const [wide, setWide] = useState<boolean | null>(null);
-  useEffect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-    const mq = window.matchMedia(INBOX_VIEW_NAV_QUERY);
-    const sync = () => setWide(mq.matches);
-    sync();
-    if (typeof mq.addEventListener === "function") {
-      mq.addEventListener("change", sync);
-      return () => mq.removeEventListener("change", sync);
-    }
-    mq.addListener?.(sync);
-    return () => mq.removeListener?.(sync);
-  }, []);
-  return wide;
-}
-
 export function InboxViewNav({
   view,
   canAssign,
@@ -927,57 +917,42 @@ export function InboxViewNav({
   canAssign: boolean;
   onChoose: (view: InboxView) => void;
 }) {
-  const wide = useWideViewNav();
-  const groups = inboxViewGroupsFor(canAssign);
-  const menuOptions = groups.flatMap((g) =>
-    g.views.map((v) => ({ value: v, label: INBOX_VIEW_LABELS[v], description: g.label })),
+  const primary = primaryInboxViewsFor(canAssign);
+  const secondaryActive = !primary.includes(view);
+  const options = MORE_INBOX_VIEW_GROUPS.flatMap((g) =>
+    g.views.map((v) => ({ value: v, label: INBOX_VIEW_LABELS[v], description: `${g.label} · ${INBOX_VIEW_HINTS[v]}` })),
   );
-  const secondaryActive = MORE_INBOX_VIEWS.includes(view);
   return (
-    <div className="review-view-nav" data-inbox-views data-inbox-view-layout={wide === null ? "css" : wide ? "row" : "menu"}>
-      <div className="review-view-nav__row" hidden={wide === false || undefined}>
-        <nav className="app-tabs review-view-tabs" aria-label="Inbox views" data-inbox-view-tabs>
-          {primaryInboxViewsFor(canAssign).map((v) => {
-            const active = v === view;
-            return (
-              <Link
-                key={v}
-                href={inboxHref(v)}
-                className={active ? "app-tab is-active" : "app-tab"}
-                aria-current={active ? "page" : undefined}
-                data-inbox-view-tab={v}
-              >
-                {INBOX_VIEW_LABELS[v]}
-              </Link>
-            );
-          })}
-        </nav>
-        <AppListbox<InboxView>
-          className={secondaryActive ? "review-view-nav__more is-active" : "review-view-nav__more"}
-          value={secondaryActive ? view : null}
-          ariaLabel={secondaryActive ? `More views: ${INBOX_VIEW_LABELS[view]} (current)` : "More views"}
-          placeholder="More views"
-          options={MORE_INBOX_VIEWS.map((v) => ({ value: v, label: INBOX_VIEW_LABELS[v] }))}
-          onChange={(v) => onChoose(v)}
-          triggerProps={{
-            "data-inbox-more-views": "",
-            "data-inbox-more-views-active": secondaryActive ? "true" : "false",
-          }}
-        />
-      </div>
-      <div className="review-view-nav__menu" hidden={wide === true || undefined} data-inbox-view-menu-wrap>
-        <span className="app-field-label review-view-nav__label" id="inbox-view-menu-label">
-          View
-        </span>
-        <AppListbox<InboxView>
-          value={view}
-          ariaLabelledby="inbox-view-menu-label"
-          options={menuOptions}
-          onChange={(v) => onChoose(v)}
-          wrapValue
-          triggerProps={{ "data-inbox-view-menu": "" }}
-        />
-      </div>
+    <div className="review-view-nav" data-inbox-views>
+      <nav className="app-tabs review-view-tabs" aria-label="Inbox views" data-inbox-view-tabs>
+        {primary.map((v) => {
+          const active = v === view;
+          return (
+            <Link
+              key={v}
+              href={inboxHref(v)}
+              className={active ? "app-tab is-active" : "app-tab"}
+              aria-current={active ? "page" : undefined}
+              data-inbox-view-tab={v}
+            >
+              {INBOX_VIEW_LABELS[v]}
+            </Link>
+          );
+        })}
+      </nav>
+      <AppListbox<InboxView>
+        className={secondaryActive ? "review-view-nav__more is-active" : "review-view-nav__more"}
+        value={secondaryActive ? view : null}
+        ariaLabel={secondaryActive ? `More views: ${INBOX_VIEW_LABELS[view]} (current view)` : "More views"}
+        placeholder="More views"
+        options={options}
+        renderValue={(opt) => (opt ? <>More views · <strong>{opt.label}</strong></> : "More views")}
+        onChange={(v) => onChoose(v)}
+        triggerProps={{
+          "data-inbox-more-views": "",
+          "data-inbox-more-views-active": secondaryActive ? "true" : "false",
+        }}
+      />
     </div>
   );
 }

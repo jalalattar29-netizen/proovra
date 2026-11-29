@@ -26,7 +26,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ChevronRight } from "lucide-react";
+import { ArrowRight, FileSearch, Scale, UserPlus, type LucideIcon } from "lucide-react";
 
 import { useReviewDestinationResolver, type ReviewDestination } from "./reviewDestination";
 import { INBOX_TITLE, inboxHref, isInboxView } from "../../lib/reviewer-workspace/inbox-views";
@@ -76,33 +76,39 @@ export function useReviewHubTabs(): { tabs: ReadonlyArray<HubTab> } {
  * the reviewer workspace is the Review page's focus mode, so none of them is a
  * tool row any more. Each row renders only where its route opens.
  */
-const REVIEW_TOOLS: ReadonlyArray<{ routeId: string; label: string; purpose: string; href?: string }> = [
+const REVIEW_TOOLS: ReadonlyArray<{ routeId: string; label: string; purpose: string; action: string; icon: LucideIcon; href?: string }> = [
   {
     routeId: "workspace.review_external",
     label: "External review",
     purpose: "Invite reviewers from outside the workspace and manage their access.",
+    action: "Manage external reviewers",
+    icon: UserPlus,
   },
   {
     routeId: "workspace.review_disagreements",
     label: "Challenged decisions",
-    purpose: "Decisions a reviewer has formally challenged. Reviews whose two reviews differ are in the Inbox's Conflicts view.",
+    purpose: "Decisions a reviewer formally challenged. Reviews whose two decisions differ are in the Conflicts view.",
+    action: "Open challenged decisions",
+    icon: Scale,
   },
   {
     // T-066 — evidence requests are reviewed on the Requests page, not here.
     routeId: "workspace.evidence_requests",
-    label: "Evidence requests awaiting review",
-    purpose: "Responses to evidence requests are reviewed with the requests, not in this Inbox.",
+    label: "Evidence requests",
+    purpose: "Responses to your evidence requests are reviewed with the requests, not in this Inbox.",
+    action: "Open evidence requests",
+    icon: FileSearch,
   },
 ];
 
-export type ReviewTool = Extract<ReviewDestination, { kind: "link" }> & { purpose: string };
+export type ReviewTool = Extract<ReviewDestination, { kind: "link" }> & { purpose: string; action: string; icon: LucideIcon };
 
 export function useReviewTools(): ReadonlyArray<ReviewTool> {
   const resolve = useReviewDestinationResolver();
   const out: ReviewTool[] = [];
   for (const t of REVIEW_TOOLS) {
     const d = asLink(resolve(t.routeId, t.href ? { label: t.label, href: t.href } : { label: t.label }));
-    if (d) out.push({ ...d, purpose: t.purpose });
+    if (d) out.push({ ...d, purpose: t.purpose, action: t.action, icon: t.icon });
   }
   return out;
 }
@@ -118,20 +124,30 @@ export function ReviewToolsPanel() {
           Review tools
         </h2>
       </div>
-      {/* F-12 — each tool is ONE link card: the whole row (title + purpose)
-          is the link, with a chevron, a hover wash and a focus ring. */}
-      <ul className="app-panel__body review-tools review-tools--links">
-        {tools.map((t) => (
-          <li key={t.href} className="review-tools__row" data-review-tool={t.href}>
-            <Link href={t.href} className="review-tool-card" data-review-tool-link={t.href}>
-              <span className="review-tool-card__text">
-                <span className="review-tool-card__title">{t.label}</span>
-                <span className="review-tool-card__purpose">{t.purpose}</span>
-              </span>
-              <ChevronRight className="review-tool-card__chevron" aria-hidden="true" focusable="false" />
-            </Link>
-          </li>
-        ))}
+      {/* Team experience 2026-11-29 — each tool is ONE navigation tile: the
+          whole tile is the link (icon badge, title, purpose and an explicit
+          action line), with the interactive-card hover lift and a focus ring.
+          Tiles sit in a responsive grid: three across on a desktop column,
+          one per row on a phone. */}
+      <ul className="app-panel__body review-tool-grid">
+        {tools.map((t) => {
+          const Icon = t.icon;
+          return (
+            <li key={t.href} className="review-tool-grid__item" data-review-tool={t.href}>
+              <Link href={t.href} className="review-tool-tile" data-review-tool-link={t.href}>
+                <span className="app-title-icon review-tool-tile__icon" aria-hidden="true">
+                  <Icon focusable="false" />
+                </span>
+                <span className="review-tool-tile__title">{t.label}</span>
+                <span className="review-tool-tile__purpose">{t.purpose}</span>
+                <span className="review-tool-tile__action">
+                  {t.action}
+                  <ArrowRight className="review-tool-tile__arrow" aria-hidden="true" focusable="false" />
+                </span>
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

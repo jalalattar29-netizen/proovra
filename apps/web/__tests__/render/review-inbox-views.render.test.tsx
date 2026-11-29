@@ -205,8 +205,12 @@ describe("T-065 / T-092 — one Inbox; the URL view and the highlighted view agr
   it("the legacy ?queue=OVERDUE opens the Overdue view (and only it is highlighted)", async () => {
     nav.search = "queue=OVERDUE";
     await mount();
-    const current = Array.from(document.querySelectorAll('[data-inbox-view-tabs] [aria-current="page"]'));
-    expect(current.map((c) => c.getAttribute("data-inbox-view-tab"))).toEqual(["OVERDUE"]);
+    // Team experience 2026-11-29 — Overdue is a "More views" option: no
+    // primary tab is current, and the menu trigger names the view.
+    expect(document.querySelectorAll('[data-inbox-view-tabs] [aria-current="page"]')).toHaveLength(0);
+    const more = document.querySelector("[data-inbox-more-views]") as HTMLElement;
+    expect(more.getAttribute("data-inbox-more-views-active")).toBe("true");
+    expect(more.textContent).toContain("Overdue");
     expect(queueCalls()[0]!.path).toContain("queue=OVERDUE");
   });
 
@@ -216,20 +220,12 @@ describe("T-065 / T-092 — one Inbox; the URL view and the highlighted view agr
     const hrefs = Object.fromEntries(tabs.map((t) => [t.getAttribute("data-inbox-view-tab"), t.getAttribute("href")]));
     expect(hrefs.MY_REVIEWS).toBe("/review");
     expect(hrefs.UNASSIGNED).toBe("/review?view=UNASSIGNED");
-    expect(hrefs.AWAITING_ADJUDICATION).toBe("/review?view=AWAITING_ADJUDICATION");
     expect(hrefs.ALL_OPEN).toBe("/review?view=ALL_OPEN");
-    // T-092 — one label per view. Round 2: an owner (REVIEW_ASSIGN) is offered
-    // "All open reviews" first.
-    expect(tabs.map((t) => t.textContent)).toEqual([
-      "All open reviews",
-      "Assigned to me",
-      "Unassigned",
-      "Overdue",
-      "Due soon",
-      "Escalated",
-      "Awaiting second review",
-      "Conflicts",
-    ]);
+    // T-092 — one label per view. Team experience 2026-11-29 — the primary
+    // tabs are the reviewer's own work and the unowned queue; an owner
+    // (REVIEW_ASSIGN) also gets "All open reviews". Every other view is a
+    // "More views" option (still a ?view= URL).
+    expect(tabs.map((t) => t.textContent)).toEqual(["Assigned to me", "Unassigned", "All open reviews"]);
     expect(document.body.textContent).not.toMatch(/My reviews|Assigned \(mine\)|Open my queue/);
   });
 });

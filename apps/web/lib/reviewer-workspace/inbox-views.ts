@@ -45,52 +45,66 @@ export const INBOX_VIEW_LABELS: Readonly<Record<InboxView, string>> = {
 };
 
 /**
- * The views shown as the wrapping link row at ≥ 1024 px (F-10); the rest sit
- * under "More views". Below 1024 px every view is one option of the single
- * labelled "View" menu, grouped by {@link inboxViewGroupsFor}.
+ * Team experience 2026-11-29 — THE VIEW HIERARCHY. The Inbox shows a few
+ * PRIMARY views as tabs at every width (they fit at 390 px and wrap at 200 %
+ * zoom) and every other view in ONE "More views" menu, each option with a
+ * one-line explanation. The primary views are the work a reviewer returns to:
+ * what is theirs, and what is waiting for an owner; a member who may act on
+ * others' reviews also gets the whole open queue. Deadline, escalation,
+ * second-review and archive slices are states of that work, so they are menu
+ * options — still one click, still `?view=`, never removed.
  */
-export const PRIMARY_INBOX_VIEWS: ReadonlyArray<InboxView> = [
-  "MY_REVIEWS",
-  "UNASSIGNED",
-  "OVERDUE",
-  "DUE_SOON",
-  "ESCALATED",
-  "AWAITING_SECOND_REVIEW",
-  "AWAITING_ADJUDICATION",
-];
+export const PRIMARY_INBOX_VIEWS: ReadonlyArray<InboxView> = ["MY_REVIEWS", "UNASSIGNED"];
 
 /**
  * Round 2 (2026-11-25) — views served only to members who may act on others'
  * reviews (`review.assign`, the REVIEW_ASSIGN capability): "All open reviews",
- * the whole workspace queue whoever holds each review. Shown first for them,
- * never offered to anyone else (the route refuses it with 403).
+ * the whole workspace queue whoever holds each review. Never offered to anyone
+ * else (the route refuses it with 403).
  */
 export const ASSIGNER_INBOX_VIEWS: ReadonlyArray<InboxView> = ["ALL_OPEN"];
 
-/** The tabs a viewer is offered. */
+/** The tabs a viewer is offered, in order. */
 export function primaryInboxViewsFor(canAssign: boolean): ReadonlyArray<InboxView> {
-  return canAssign ? [...ASSIGNER_INBOX_VIEWS, ...PRIMARY_INBOX_VIEWS] : PRIMARY_INBOX_VIEWS;
+  return canAssign ? [...PRIMARY_INBOX_VIEWS, ...ASSIGNER_INBOX_VIEWS] : PRIMARY_INBOX_VIEWS;
 }
-
-export const MORE_INBOX_VIEWS: ReadonlyArray<InboxView> = INBOX_VIEWS.filter(
-  (v) => !PRIMARY_INBOX_VIEWS.includes(v) && !ASSIGNER_INBOX_VIEWS.includes(v),
-);
 
 export type InboxViewGroup = { label: string; views: ReadonlyArray<InboxView> };
 
+/** The "More views" menu, grouped: attention, second review, everything else. */
+export const MORE_INBOX_VIEW_GROUPS: ReadonlyArray<InboxViewGroup> = [
+  { label: "Needs attention", views: ["OVERDUE", "DUE_SOON", "ESCALATED", "HIGH_PRIORITY", "WORKFLOW_BLOCKED"] },
+  { label: "Second review", views: ["AWAITING_SECOND_REVIEW", "AWAITING_ADJUDICATION"] },
+  { label: "Risk and holds", views: ["INTEGRITY_RISK", "LEGAL_HOLD"] },
+  { label: "Other", views: ["EXTERNAL_INTAKE", "COMPLETED_RECENTLY"] },
+];
+
+export const MORE_INBOX_VIEWS: ReadonlyArray<InboxView> = MORE_INBOX_VIEW_GROUPS.flatMap((g) => g.views);
+
+/** What each menu view holds, in one line (shown under its name). */
+export const INBOX_VIEW_HINTS: Readonly<Record<InboxView, string>> = {
+  ALL_OPEN: "Every open review in the workspace, whoever holds it.",
+  MY_REVIEWS: "Open reviews assigned to you.",
+  UNASSIGNED: "Open reviews waiting for an owner.",
+  OVERDUE: "Past a review deadline.",
+  DUE_SOON: "Inside the due-soon window.",
+  ESCALATED: "With an active escalation.",
+  HIGH_PRIORITY: "Marked high priority or urgent.",
+  WORKFLOW_BLOCKED: "Paused reviews.",
+  AWAITING_SECOND_REVIEW: "A first decision waits for an independent reviewer.",
+  AWAITING_ADJUDICATION: "First and second decisions differ.",
+  INTEGRITY_RISK: "Carrying an integrity escalation.",
+  LEGAL_HOLD: "Evidence under an active legal hold.",
+  EXTERNAL_INTAKE: "Submitted through an external intake link.",
+  COMPLETED_RECENTLY: "Finished in the last 7 days.",
+};
+
 /**
- * F-10 — the "View" menu's groups below 1024 px: Mine / Team / Attention /
- * Second review / More. "Team" carries "All open reviews" only for a member
- * who may act on others' reviews (the route refuses it to anyone else).
+ * Every view a viewer can choose, grouped as the menu shows them: the primary
+ * views first ("Your work"), then the "More views" groups.
  */
 export function inboxViewGroupsFor(canAssign: boolean): ReadonlyArray<InboxViewGroup> {
-  return [
-    { label: "Mine", views: ["MY_REVIEWS"] },
-    { label: "Team", views: canAssign ? ["ALL_OPEN", "UNASSIGNED"] : ["UNASSIGNED"] },
-    { label: "Attention", views: ["OVERDUE", "DUE_SOON", "ESCALATED"] },
-    { label: "Second review", views: ["AWAITING_SECOND_REVIEW", "AWAITING_ADJUDICATION"] },
-    { label: "More", views: MORE_INBOX_VIEWS },
-  ];
+  return [{ label: "Your work", views: primaryInboxViewsFor(canAssign) }, ...MORE_INBOX_VIEW_GROUPS];
 }
 
 /**

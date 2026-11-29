@@ -220,19 +220,24 @@ describe("ReviewHubNav — tabs per context", () => {
     expect(panel.classList.contains("app-panel")).toBe(true);
     expect(panel.querySelector(".app-panel__title")!.textContent).toBe("Review tools");
     const rows = Array.from(panel.querySelectorAll("[data-review-tool]")) as HTMLElement[];
-    // F-12 (2026-11-27) — each row is ONE link card: the title AND the
-    // one-line purpose sit inside the same link (the whole row is clickable),
-    // with a dedicated class (never the table-cell .review-rows__ref) and a
-    // decorative chevron.
+    // Team experience 2026-11-29 — each tool is ONE navigation tile (the
+    // heading rows were rejected): the whole tile is the link and carries a
+    // decorative icon badge, the title, the one-line purpose and an explicit
+    // action line with a decorative arrow.
+    expect(panel.querySelector(".review-tool-grid")).not.toBeNull();
     for (const row of rows) {
       const links = row.querySelectorAll("a[href]");
       expect(links).toHaveLength(1);
-      const card = links[0] as HTMLAnchorElement;
-      expect(card.classList.contains("review-tool-card")).toBe(true);
-      expect(card.classList.contains("review-rows__ref")).toBe(false);
-      expect(card.querySelector(".review-tool-card__title")!.textContent!.length).toBeGreaterThan(0);
-      expect(card.querySelector(".review-tool-card__purpose")!.textContent!.length).toBeGreaterThan(0);
-      expect(card.querySelector("svg")!.getAttribute("aria-hidden")).toBe("true");
+      const tile = links[0] as HTMLAnchorElement;
+      expect(tile.classList.contains("review-tool-tile")).toBe(true);
+      expect(tile.classList.contains("review-rows__ref")).toBe(false);
+      const icon = tile.querySelector(".review-tool-tile__icon") as HTMLElement;
+      expect(icon.classList.contains("app-title-icon")).toBe(true);
+      expect(icon.getAttribute("aria-hidden")).toBe("true");
+      expect(tile.querySelector(".review-tool-tile__title")!.textContent!.length).toBeGreaterThan(0);
+      expect(tile.querySelector(".review-tool-tile__purpose")!.textContent!.length).toBeGreaterThan(0);
+      expect(tile.querySelector(".review-tool-tile__action")!.textContent).toMatch(/^(Manage|Open) /);
+      expect(tile.querySelector(".review-tool-tile__arrow")!.getAttribute("aria-hidden")).toBe("true");
     }
     const tools = rows.map((r) => r.getAttribute("data-review-tool"));
     // External Review stays discoverable as an operational task; QC and

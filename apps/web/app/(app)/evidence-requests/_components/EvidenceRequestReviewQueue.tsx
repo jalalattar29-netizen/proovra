@@ -203,8 +203,9 @@ export function EvidenceRequestReviewQueue({
             Evidence requests awaiting review
           </h2>
           <p className="app-field-help">
-            Requests sent to contributors, projected by the server for this
-            workspace. Workflow reviews are the table below.
+            Requests you sent to contributors in this workspace, with the
+            responses waiting for your review. Reviews of evidence are in the
+            Review Inbox.
           </p>
         </div>
       </div>

@@ -34,6 +34,7 @@ import { PLAN_REFUSAL_COPY, isPlanRefusal } from "../../lib/feedback/plan-refusa
 import { AppListbox } from "../app-primitives/AppListbox";
 import { useCallback, useRef, useState, type ReactNode } from "react";
 
+import { REVIEWER_OPS_BULK_MAX_ITEMS } from "@proovra/shared";
 import { apiFetch } from "../../lib/api";
 import { useConfirmAction } from "../ui/ConfirmActionModal";
 import { toSafeUserError } from "../../lib/feedback/toSafeUserError";
@@ -369,6 +370,14 @@ export function ReviewerBulkOpsBar({
       const workflowIds = onlyIds ? Array.from(onlyIds) : Array.from(selection);
       if (workflowIds.length === 0) {
         setError("Select at least one review first.");
+        return;
+      }
+      // Team experience 2026-11-29 — over the server cap (100) the request was
+      // refused as "not valid"; name the real cause before sending anything.
+      if (workflowIds.length > REVIEWER_OPS_BULK_MAX_ITEMS) {
+        setError(
+          `Nothing was changed: bulk actions apply to at most ${REVIEWER_OPS_BULK_MAX_ITEMS} reviews at a time, and ${workflowIds.length} are selected. Clear some of the selection and apply it again.`,
+        );
         return;
       }
 

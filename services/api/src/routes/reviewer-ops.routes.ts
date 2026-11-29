@@ -116,6 +116,7 @@ import {
 import {
   loadWorkspaceReviewerOpsFlags,
   resolveEffectiveSlaPolicy,
+  slaClearsToPolicyPatch,
   slaOverridesToPolicyPatch,
 
 } from "../services/reviewer-ops/sla-policy.service.js";
@@ -1797,8 +1798,18 @@ export async function reviewerOpsRoutes(app: FastifyInstance) {
           actorRole: role,
           actorDecidedThisRound: !!wf && decided.some((d) => d.workflowId === wf.id && d.round === wf.decisionRound),
         });
+        // Team experience 2026-11-29 — every escalation action route refuses a
+        // caller who is not reviewer-capable (requireReviewerCapable), so the
+        // projection says so first: a VIEWER who may read Monitoring was
+        // offered Acknowledge/Resolve and met a 403.
         const move = (extra: string | null): { allowed: boolean; reason?: string } =>
-          !active ? { allowed: false, reason: "escalation_not_active" } : extra ? { allowed: false, reason: extra } : { allowed: true };
+          !active
+            ? { allowed: false, reason: "escalation_not_active" }
+            : !ctx.isReviewerCapable
+              ? { allowed: false, reason: "reviewer_required" }
+              : extra
+                ? { allowed: false, reason: extra }
+                : { allowed: true };
         return {
           ...e,
           createdByName: e.createdByUserId ? creators.get(e.createdByUserId) ?? "a workspace member" : null,
@@ -2451,6 +2462,14 @@ export async function reviewerOpsRoutes(app: FastifyInstance) {
         .object({
           teamId: z.string().uuid(),
           overrides: ReviewerOpsSlaPolicySchema.optional(),
+          // Team experience 2026-11-29 — "Leave a field blank to keep the
+          // default": a blank field names its key here and the stored
+          // override is cleared (NULL = the default applies). Omitting a key
+          // still leaves it unchanged (WORKFLOW-002).
+          clearOverrides: z
+            .array(z.enum(["assignmentHours", "firstReviewHours", "completionHours", "escalationHours", "dueSoonHours"]))
+            .max(5)
+            .optional(),
           /** Optional: a client that read the policy version can assert it. */
           expectedVersion: z.number().int().min(0).optional(),
           flags: z
@@ -2498,6 +2517,7 @@ export async function reviewerOpsRoutes(app: FastifyInstance) {
       });
       if (gate.sent) return;
       const patch: GovernancePolicyPatch = {
+        ...slaClearsToPolicyPatch((body.clearOverrides ?? []).filter((k) => body.overrides?.[k] === undefined)),
         ...slaOverridesToPolicyPatch(body.overrides ?? {}),
         ...(body.flags ?? {}),
       };
@@ -3364,7 +3384,12 @@ export async function reviewerOpsRoutes(app: FastifyInstance) {
       const independentReviewerCount = roundOpen
         ? await countEligibleSecondReviewers(
             { teamId: q.teamId, evidenceId: wf.evidenceId },
-            current.firstReviewerUserId ?? (current.state === "first_required" ? wf.assignedToUserId : null),
+            // Team experience 2026-11-29 — "someone ELSE": an unassigned first
+            // round is decided by whoever records it, so the viewer is
+            // excluded. Counting everyone told a one-member workspace that
+            // "1 reviewer is eligible to confirm it" — the only member.
+            current.firstReviewerUserId ??
+              (current.state === "first_required" ? (wf.assignedToUserId ?? ctx.actorUserId) : null),
           )
         : null;
       const eligibleSecond = current.secondReviewRequired ? independentReviewerCount : null;

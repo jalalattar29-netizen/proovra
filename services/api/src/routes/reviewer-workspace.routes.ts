@@ -936,7 +936,11 @@ export async function reviewerWorkspaceRoutes(app: FastifyInstance) {
         limit: q.limit,
         viewerUserId: ctx.userId,
       });
-      return reply.code(200).send({ disagreements: rows });
+      // Team experience 2026-11-29 — every move but withdrawing your own
+      // challenge needs review.adjudicate (the transition route below); say so
+      // per viewer, so the page never offers a resolve it will refuse.
+      const viewerMayAdjudicate = requireCap(ctx, "review.adjudicate");
+      return reply.code(200).send({ disagreements: rows.map((r) => ({ ...r, viewerMayAdjudicate })) });
     },
   );
 

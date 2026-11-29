@@ -95,6 +95,8 @@ type DisagreementRow = {
   resolvedByUserId?: string | null;
   /** §4 — the server's independence answer for the reader (older API: absent). */
   viewerIndependent?: boolean;
+  /** Team experience 2026-11-29 — the viewer holds review.adjudicate (every move but withdrawing their own challenge). */
+  viewerMayAdjudicate?: boolean;
   viewerNotIndependentReason?: "filed_challenge" | "made_challenged_decision" | null;
   /** T-085 / T-086 — names the API may project beside the ids. */
   people?: Record<string, { displayName?: string | null; maskedEmail?: string | null }> | null;
@@ -547,11 +549,14 @@ function TransitionButtons({
           isPlausibleTransition(row.state, to) &&
           (to === "WITHDRAWN"
             ? viewerUserId !== null && row.challengerUserId === viewerUserId
-            : // F-22 — independence, as the server decides it (viewerIndependent);
+            : // Team experience 2026-11-29 — resolving takes review.adjudicate
+              // (server-projected viewerMayAdjudicate) as well as independence.
+              row.viewerMayAdjudicate !== false &&
+              // F-22 — independence, as the server decides it (viewerIndependent);
               // an older API without it falls back to the challenger check.
-              row.viewerIndependent ?? !(viewerUserId !== null && row.challengerUserId === viewerUserId)),
+              (row.viewerIndependent ?? !(viewerUserId !== null && row.challengerUserId === viewerUserId))),
       ),
-    [row.state, row.challengerUserId, row.viewerIndependent, viewerUserId],
+    [row.state, row.challengerUserId, row.viewerIndependent, row.viewerMayAdjudicate, viewerUserId],
   );
   const isChallenger = viewerUserId !== null && row.challengerUserId === viewerUserId;
   const notIndependent = row.viewerIndependent === false || isChallenger;
@@ -600,6 +605,10 @@ function TransitionButtons({
           {row.viewerNotIndependentReason === "made_challenged_decision"
             ? "You made the challenged decision, so another owner or admin reviews and resolves it."
             : "You filed this challenge, so another owner or admin reviews and resolves it."}
+        </span>
+      ) : row.viewerMayAdjudicate === false && open ? (
+        <span className="app-field-help" data-disagreement-not-adjudicator style={{ margin: 0 }}>
+          A workspace owner or admin reviews and resolves challenges. Your role can see them.
         </span>
       ) : targets.length === 0 ? (
         <span className="app-table__muted">

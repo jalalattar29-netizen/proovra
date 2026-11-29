@@ -148,8 +148,13 @@ export async function createReviewerOpsSavedView(
 ): Promise<ReviewerOpsSavedViewProjection | null> {
   // Anti-cross-team: filter.teamId must match input.teamId.
   if (input.filter.teamId !== input.teamId) return null;
+  // Team experience 2026-11-29 — ONLY the unique (team, creator, name)
+  // violation is a duplicate. Every other failure used to read as
+  // "already exists" too, including an audit write that failed AFTER the
+  // view was created. Other errors now propagate (the route answers 500).
+  let row: Awaited<ReturnType<typeof client.savedSearchView.create>>;
   try {
-    const row = await client.savedSearchView.create({
+    row = await client.savedSearchView.create({
       data: {
         teamId: input.teamId,
         createdByUserId: input.actorUserId,
@@ -161,6 +166,11 @@ export async function createReviewerOpsSavedView(
         queryJson: input.filter as unknown as prismaPkg.Prisma.InputJsonValue,
       },
     });
+  } catch (err) {
+    if ((err as { code?: string } | null)?.code === "P2002") return null;
+    throw err;
+  }
+  {
     bump("reviewer_saved_view_created_total");
     safeEmitSecurityEvent({
       teamId: input.teamId,
@@ -183,10 +193,6 @@ export async function createReviewerOpsSavedView(
       client,
     );
     return projectView(row);
-  } catch {
-    // Likely a duplicate (uk on team+user+name). Surface null so the
-    // route can 409.
-    return null;
   }
 }
 

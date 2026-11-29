@@ -227,7 +227,10 @@ describe("Metrics", () => {
   it("renders metric panels and a secondary Retry on failure", async () => {
     render(<ReviewerMetricsPage />);
     await waitFor(() => expect(document.querySelectorAll("[data-reviewer-metric-card]").length).toBe(6));
-    expect(cls(document.querySelector("[data-reviewer-metric-card]"))).toBe("app-panel");
+    // Team experience 2026-11-29 — the canonical metric card with a semantic tone.
+    const card = document.querySelector("[data-reviewer-metric-card]") as HTMLElement;
+    expect(cls(card)).toBe("app-metric-card");
+    expect(["neutral", "warning", "danger"]).toContain(card.getAttribute("data-app-metric-tone"));
     expectNoLegacyButtons();
     cleanup();
     mocks.metricsFail.value = true;

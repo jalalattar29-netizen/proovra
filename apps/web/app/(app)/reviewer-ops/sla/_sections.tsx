@@ -261,7 +261,7 @@ export function DeadlinesSection({ teamId }: { teamId: string }) {
               an unresolved adjudication. It is not the same as active escalations: {OPEN_ESCALATION_DEFINITION}
             </p>
             <div className="app-table-surface app-table-surface--scroll">
-              <table className="app-table">
+              <table className="app-table review-count-table" data-sla-stage-table>
                 <thead>
                   <tr>
                     <th>Stage</th>
@@ -287,6 +287,11 @@ export function DeadlinesSection({ teamId }: { teamId: string }) {
                           </th>
                         </tr>
                         {open.map(row("open"))}
+                        {open.length === 0 ? (
+                          <tr data-sla-stage-empty="open">
+                            <td colSpan={2} className="app-table__muted">No open reviews.</td>
+                          </tr>
+                        ) : null}
                       </tbody>
                       <tbody data-sla-stage-section="closed">
                         <tr>
@@ -295,6 +300,11 @@ export function DeadlinesSection({ teamId }: { teamId: string }) {
                           </th>
                         </tr>
                         {closed.map(row("closed"))}
+                        {closed.length === 0 ? (
+                          <tr data-sla-stage-empty="closed">
+                            <td colSpan={2} className="app-table__muted">No finished reviews yet.</td>
+                          </tr>
+                        ) : null}
                       </tbody>
                     </>
                   );
@@ -410,7 +420,7 @@ export function WorkloadSection({ teamId }: { teamId: string }) {
               <p className="app-field-help">No workload snapshot yet. It appears a few minutes after reviews are assigned.</p>
             ) : (
               <div className="app-table-surface app-table-surface--scroll">
-                <table className="app-table" data-monitoring-workload-table>
+                <table className="app-table review-count-table" data-monitoring-workload-table>
                   <thead>
                     <tr>
                       <th>Reviewer</th>
@@ -494,7 +504,7 @@ export function WorkloadSection({ teamId }: { teamId: string }) {
           <NoWorkloadSnapshotsEmptyState />
         ) : (
           <div className="app-table-surface app-table-surface--scroll">
-            <table className="app-table" data-monitoring-performance-table>
+            <table className="app-table review-count-table" data-monitoring-performance-table>
               <thead>
                 <tr>
                   <th>Reviewer</th>
@@ -598,7 +608,7 @@ export function EscalationAnalyticsPanel({ teamId }: { teamId: string }) {
             <p className="app-field-help">No escalations in this range.</p>
           ) : (
             <div className="app-table-surface app-table-surface--scroll">
-              <table className="app-table">
+              <table className="app-table review-count-table" data-monitoring-hotspot-table>
                 <thead>
                   <tr>
                     <th>Reason</th>
