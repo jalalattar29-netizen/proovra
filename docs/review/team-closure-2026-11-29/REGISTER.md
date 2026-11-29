@@ -199,6 +199,17 @@ unverified suspicion.
 
 ## C. Coding, notes and setup
 
+### UX-04 (found by the closure journeys): the coding card did not refresh after an archive
+
+- **Class:** defect.
+- **Root cause:** the card read its binding once and ignored page actions, so after the viewer
+  archived the review it still offered "Choose coding schema".
+- **Implementation:** the page passes its `refreshKey`; the card re-reads after every action and
+  shows the closed state.
+- **Acceptance test:** E2E C1 asserts the closed state after the viewer's own archive;
+  RT `coding-schema-archive-bind`.
+- **Status: FIXED.**
+
 ### UX-04 / D-13 / RP-15 / RP-14: coding setup and limits
 
 - **Provenance:** UX-04, D-13, RP-15, RP-14.
@@ -547,9 +558,11 @@ unverified suspicion.
 ### IR-E1: "200 % zoom" was simulated
 
 - **Class:** evidence error.
-- **Implementation:** this closure labels its run exactly: Chromium at device scale factor 2 in a
-  1440 × 900 window (OS-style 200 % scaling: 720 CSS px wide, DPR 2). This is how 200 % zoom
-  changes layout.
+- **Implementation:** this closure labels its run exactly. The journey first tried Chromium with
+  `--force-device-scale-factor=2` in a 1440 × 900 window, but the test runner's viewport emulation
+  overrode the flag. The method actually recorded (`scale200-method.json`) is a **720 × 450 CSS-px
+  viewport at device scale factor 2** (innerWidth 720, DPR 2). That is the layout a 200 % zoom
+  produces; it is **not** the browser's zoom control.
 - **Status: FIXED (labelling).**
 - **Limitation:** the browser's own zoom control cannot be operated by automation here (the
   extension refuses zoom shortcuts, and Playwright key events do not reach the browser UI).
