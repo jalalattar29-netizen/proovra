@@ -328,7 +328,7 @@ function ReviewWorkspacePageInner() {
   // Phase 2.5 — keyboard shortcuts + help overlay (T-094: generated keymap).
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   // T-077 — Next / Previous move within the Inbox view the review came from.
-  const [moveState, setMoveState] = useState<null | "loading" | "end" | "failed">(null);
+  const [moveState, setMoveState] = useState<null | "loading" | "end" | "failed" | "not_in_view">(null);
   // A verdict, an escalation and an archive take the shared step-up challenge
   // when the workspace policy (or the adaptive gate) asks for one.
   const stepUp = useStepUpAction({ teamId });
@@ -568,13 +568,33 @@ function ReviewWorkspacePageInner() {
       if (!teamId || !fromView) return;
       setMoveState("loading");
       try {
-        const res = (await apiFetch(
-          `/v1/reviewer-ops/queue?teamId=${encodeURIComponent(teamId)}&queue=${encodeURIComponent(fromView)}&limit=100`,
-          { method: "GET" },
-        )) as { rows?: ReadonlyArray<unknown> } | null;
-        const ids = toQueueRows(res?.rows).map((r) => r.id);
-        const at = ids.indexOf(workflowId);
-        const target = at === -1 ? (direction === 1 ? ids[0] : undefined) : ids[at + direction];
+        // Closure 2026-11-29 (D-06 / RP-13) — walk the view with its cursor
+        // (pages of 100, the route's cap) until this review is found and its
+        // neighbour is known, instead of reading only the first 100 rows (a
+        // later review used to jump to the first one, or read as the end).
+        // A review no longer in the view is said so; nothing is guessed.
+        const ids: string[] = [];
+        let cursor: string | null = null;
+        let at = -1;
+        for (let page = 0; page < 20; page += 1) {
+          const params = new URLSearchParams({ teamId, queue: fromView, limit: "100" });
+          if (cursor) params.set("cursor", cursor);
+          const res = (await apiFetch(`/v1/reviewer-ops/queue?${params.toString()}`, { method: "GET" })) as {
+            rows?: ReadonlyArray<unknown>;
+            nextCursor?: string | null;
+          } | null;
+          ids.push(...toQueueRows(res?.rows).map((r) => r.id));
+          cursor = typeof res?.nextCursor === "string" && res.nextCursor.length > 0 ? res.nextCursor : null;
+          at = ids.indexOf(workflowId);
+          // Found, and the neighbour in this direction is loaded (or cannot exist).
+          if (at !== -1 && (direction === -1 || at + 1 < ids.length || !cursor)) break;
+          if (!cursor) break;
+        }
+        if (at === -1) {
+          setMoveState("not_in_view");
+          return;
+        }
+        const target = ids[at + direction];
         if (!target) {
           setMoveState("end");
           return;
@@ -1066,6 +1086,10 @@ function ReviewWorkspacePageInner() {
         <span className="app-field-help" role="status" data-review-view-end>
           No more reviews in this view.
         </span>
+      ) : moveState === "not_in_view" ? (
+        <span className="app-field-help" role="status" data-review-view-not-in-view>
+          This review is no longer in that Inbox view, so there is no previous or next item. Go back to the Inbox to continue.
+        </span>
       ) : moveState === "failed" ? (
         <span className="app-field-error" role="alert">
           The next review could not be found. Try again.
@@ -1330,7 +1354,8 @@ function ReviewWorkspacePageInner() {
           <div style={{ marginBottom: 12, minWidth: 0 }}>
             <ReviewerCopilotPanel
               reviewId={workflowId}
-              aiEnabled={copilots?.reviewer !== false}
+              aiEnabled={copilots?.reviewer === true}
+              aiStatus={copilots === null ? "checking" : copilots.unknown ? "unknown" : "known"}
               evidence={[
                 {
                   id: p.evidenceId,
@@ -1505,6 +1530,10 @@ type NotesEnvelope = {
   evidenceId: string;
   summary: { total: number };
   items: ReviewerNote[];
+  /** Closure 2026-11-29 (RP-12) — older notes; absent on an older API. */
+  nextCursor?: string | null;
+  /** Closure 2026-11-29 (RP-12) — the POST requires the review permission. */
+  viewerMayAdd?: boolean;
 };
 
 function ReviewerNotesPanel({
@@ -1529,7 +1558,41 @@ function ReviewerNotesPanel({
   const [composeBody, setComposeBody] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [composeError, setComposeError] = useState<string | null>(null);
+  const [moreBusy, setMoreBusy] = useState(false);
+  const [moreError, setMoreError] = useState<string | null>(null);
   const formId = useId();
+
+  // Closure 2026-11-29 (RP-12) — older notes are read page by page; the
+  // total is the real count, not the size of the first page.
+  const loadOlder = useCallback(async () => {
+    if (state.kind !== "ready" || !state.data.nextCursor) return;
+    setMoreBusy(true);
+    setMoreError(null);
+    try {
+      const data = (await apiFetch(
+        `/v1/reviewer-ops/workspace/${encodeURIComponent(workflowId)}/notes?teamId=${encodeURIComponent(teamId)}&cursor=${encodeURIComponent(state.data.nextCursor)}`,
+        { method: "GET" },
+      )) as NotesEnvelope;
+      setState((prev) => {
+        if (prev.kind !== "ready") return prev;
+        const seen = new Set(prev.data.items.map((n) => n.id));
+        return {
+          kind: "ready",
+          data: {
+            ...prev.data,
+            items: [...prev.data.items, ...data.items.filter((n) => !seen.has(n.id))],
+            nextCursor: data.nextCursor ?? null,
+            summary: data.summary,
+          },
+        };
+      });
+    } catch (err) {
+      setMoreError(toSafeUserError(err, { message: "Older notes could not be loaded. Try again." }).message);
+    } finally {
+      setMoreBusy(false);
+    }
+  }, [state, workflowId, teamId]);
+  const mayAdd = state.kind !== "ready" || state.data.viewerMayAdd !== false;
 
   const load = useCallback(async () => {
     // A refresh keeps the current list on screen instead of flashing to a
@@ -1638,7 +1701,13 @@ function ReviewerNotesPanel({
         persist across reviewers and survive workflow transitions.
       </p>
 
-      {/* ---- compose ---- */}
+      {/* ---- compose ---- (only for viewers the POST would accept) */}
+      {!mayAdd ? (
+        <p className="app-field-help" data-reviewer-notes-read-only style={{ marginTop: 0 }}>
+          You can read these notes. Adding a note needs review permission in this workspace.
+        </p>
+      ) : null}
+      {mayAdd ? (
       <form
         data-reviewer-notes-form
         onSubmit={(e) => {
@@ -1712,6 +1781,7 @@ function ReviewerNotesPanel({
           </button>
         </div>
       </form>
+      ) : null}
 
       {/* ---- filter chips ---- */}
       {state.kind === "ready" && state.data.summary.total > 0 ? (
@@ -1785,8 +1855,9 @@ function ReviewerNotesPanel({
       ) : null}
       {state.kind === "ready" && state.data.summary.total === 0 ? (
         <div data-reviewer-notes-state="empty" className="app-field-help" style={{ margin: 0 }}>
-          No notes yet. Add the first structured note above to anchor
-          this review's context for future reviewers.
+          {mayAdd
+            ? "No notes yet. Add the first structured note above to anchor this review's context for future reviewers."
+            : "No notes yet."}
         </div>
       ) : null}
       {state.kind === "ready" && visibleNotes.length === 0 && state.data.summary.total > 0 ? (
@@ -1868,6 +1939,14 @@ function ReviewerNotesPanel({
             );
           })}
         </ul>
+      ) : null}
+      {state.kind === "ready" && state.data.nextCursor ? (
+        <div className="review-toolbar" data-reviewer-notes-more>
+          <button type="button" className="app-secondary-action" onClick={() => void loadOlder()} disabled={moreBusy} aria-busy={moreBusy || undefined}>
+            {moreBusy ? "Loading…" : moreError ? "Retry loading older notes" : `Load older notes (${state.data.items.length} of ${state.data.summary.total} shown)`}
+          </button>
+          {moreError ? <span role="alert" className="app-field-error">{moreError}</span> : null}
+        </div>
       ) : null}
       </div>
     </section>

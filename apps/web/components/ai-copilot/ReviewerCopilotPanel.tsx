@@ -131,8 +131,11 @@ export function ReviewerCopilotPanel({
   evidence,
   criteriaVersion = "v1",
   aiEnabled = true,
+  aiStatus = "known",
   onInteraction,
 }: {
+  /** Closure 2026-11-29 (RP-16) — whether the AI policy has been read. */
+  aiStatus?: "known" | "checking" | "unknown";
   reviewId: string;
   evidence: ReviewerCopilotEvidence[];
   criteriaVersion?: string;
@@ -323,9 +326,12 @@ export function ReviewerCopilotPanel({
     return (
       <section className="app-panel app-panel__body" aria-label="Reviewer Copilot">
         <Header criteriaLabel={criteriaLabel} expanded onToggle={() => {}} />
-        <p style={{ opacity: 0.7 }}>
-          The Reviewer Copilot is not available to you in this workspace: the workspace AI policy turns it off, or
-          does not allow it for your role or plan. An owner can change this in Settings → AI.
+        <p style={{ opacity: 0.7 }} data-copilot-unavailable={aiStatus}>
+          {aiStatus === "checking"
+            ? "Checking whether the Reviewer Copilot is available to you in this workspace…"
+            : aiStatus === "unknown"
+              ? "Whether the Reviewer Copilot is available here could not be checked, so it is not offered. Reload the page to try again."
+              : "The Reviewer Copilot is not available to you in this workspace: the workspace AI policy turns it off, or does not allow it for your role or plan. An owner can change this in Settings → AI."}
         </p>
       </section>
     );

@@ -818,7 +818,7 @@ export async function reviewerWorkspaceRoutes(app: FastifyInstance) {
           writable: { allowed: false, reason: "no_schema" },
         });
       }
-      const [partition, coverage, binding, history, workflow] = await Promise.all([
+      const [partition, coverage, binding, history, workflow, codingIncluded] = await Promise.all([
         // Review remediation F-26 — only the bound schema's values are current.
         // Review remediation A — each value carries its field revision, and
         // `revisions` covers fields with history but no current value
@@ -832,14 +832,20 @@ export async function reviewerWorkspaceRoutes(app: FastifyInstance) {
           where: { id: workflowId, teamId: ctx.teamId },
           select: { status: true },
         }),
+        // Closure 2026-11-29 (RP-15) — the write door's plan gate
+        // (refuseWithoutReviewCapability REVIEW_TASKS_AND_QUEUES), so the
+        // advisory answer never says "writable" for a plan that refuses writes.
+        workspaceIncludesReviewCapability(ctx.teamId, "REVIEW_TASKS_AND_QUEUES"),
       ]);
       // Review remediation F-15 — whether a write by this caller would be
       // accepted now, and why not. Advisory: the write door decides.
       const schemaBinding = binding?.schema ?? null;
-      const reason: "workflow_closed" | "no_permission" | "no_schema" | null =
+      const reason: "workflow_closed" | "not_included" | "no_permission" | "no_schema" | null =
         workflow && CODING_READ_ONLY_WORKFLOW_STATES.has(workflow.status)
           ? "workflow_closed"
-          : !requireCap(ctx, "review.code")
+          : !codingIncluded
+            ? "not_included"
+            : !requireCap(ctx, "review.code")
             ? "no_permission"
             : schemaBinding === null
               ? "no_schema"

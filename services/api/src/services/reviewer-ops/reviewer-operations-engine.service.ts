@@ -212,6 +212,8 @@ export type ReviewerOpsWorkflowProjection = {
   slaRollupState: ReviewerOpsSlaState;
   slaDimensions: ReadonlyArray<ReviewSlaDimensionSnapshot>;
   legacy: ReturnType<typeof legacyProjectReviewWorkflow>;
+  /** Closure 2026-11-29 (D-13). */
+  codingSchemaBound?: boolean;
 };
 
 export function buildWorkflowProjection(
@@ -241,6 +243,9 @@ export function buildWorkflowProjection(
     pausedReason: row.pausedReason ?? null,
     slaRollupState: rollupReviewerOpsSlaState(snapshots),
     slaDimensions: snapshots,
+    // Closure 2026-11-29 (D-13) — whether a coding schema is bound, so a
+    // bulk assessment tag can say which selected reviews it cannot change.
+    codingSchemaBound: row.codingSchemaId !== null && row.codingSchemaId !== undefined,
     legacy: legacyProjectReviewWorkflow(row),
   };
 }

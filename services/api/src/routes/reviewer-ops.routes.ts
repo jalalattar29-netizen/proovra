@@ -1766,6 +1766,7 @@ export async function reviewerOpsRoutes(app: FastifyInstance) {
           severity: z.enum(["INFO", "WARNING", "HIGH", "CRITICAL"]).optional(),
           reason: z.enum(REVIEW_ESCALATION_REASONS).optional(),
           assignedToUserId: z.string().uuid().optional(),
+          id: z.string().uuid().optional(),
           limit: z.coerce.number().int().min(1).max(200).optional(),
         })
         .parse(req.query ?? {});
@@ -1777,6 +1778,7 @@ export async function reviewerOpsRoutes(app: FastifyInstance) {
         severity: q.severity,
         reason: q.reason,
         assignedToUserId: q.assignedToUserId,
+        id: q.id,
         viewerUserId: ctx.actorUserId,
       };
       // `total` counts under the SAME filters, unbounded by `limit`.
@@ -2953,6 +2955,9 @@ export async function reviewerOpsRoutes(app: FastifyInstance) {
         .object({
           teamId: z.string().uuid(),
           limit: z.coerce.number().int().min(1).max(200).optional(),
+          // Closure 2026-11-29 (RP-12) — older notes, page by page: the id of
+          // the last note already shown.
+          cursor: z.string().uuid().optional(),
         })
         .parse(req.query ?? {});
       const ctx = await requireReviewerActor(req, reply, q.teamId, "history");
@@ -2969,11 +2974,12 @@ export async function reviewerOpsRoutes(app: FastifyInstance) {
       }
 
       const take = q.limit ?? 50;
-      const rows = await prisma.evidenceReviewerComment.findMany({
-        where: {
-          evidenceId: workflow.evidenceId,
-          deletedAt: null,
-        },
+      const noteWhere = { evidenceId: workflow.evidenceId, deletedAt: null };
+      const [totalNotes, pageRows] = await Promise.all([
+        prisma.evidenceReviewerComment.count({ where: noteWhere }),
+        prisma.evidenceReviewerComment.findMany({
+        where: noteWhere,
+        ...(q.cursor ? { cursor: { id: q.cursor }, skip: 1 } : {}),
         select: {
           id: true,
           authorUserId: true,
@@ -2983,9 +2989,12 @@ export async function reviewerOpsRoutes(app: FastifyInstance) {
           resolvedAtUtc: true,
           resolvedByUserId: true,
         },
-        orderBy: { createdAt: "desc" },
-        take,
-      });
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: take + 1,
+      }),
+      ]);
+      const rows = pageRows.slice(0, take);
+      const nextCursor = pageRows.length > take ? rows[rows.length - 1]?.id ?? null : null;
 
       // Denormalize author identity for operator-readable display.
       const authorIds = Array.from(new Set(rows.map((r) => r.authorUserId)));
@@ -3022,7 +3031,12 @@ export async function reviewerOpsRoutes(app: FastifyInstance) {
       return reply.code(200).send({
         workflowId,
         evidenceId: workflow.evidenceId,
-        summary: { total: items.length },
+        // Closure 2026-11-29 (RP-12) — the real number of notes (it was the
+        // capped page size), the next page, and whether THIS viewer may add a
+        // note (the POST below requires the review permission).
+        summary: { total: totalNotes },
+        nextCursor,
+        viewerMayAdd: ctx.isReviewerCapable,
         items,
       });
     },

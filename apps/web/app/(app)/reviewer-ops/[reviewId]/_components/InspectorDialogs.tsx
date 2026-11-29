@@ -103,7 +103,12 @@ export function ReassignDialog({
   onCancel,
   onSubmit,
   describeError,
+  titleOverride,
+  confirmLabelOverride,
 }: {
+  /** Closure 2026-11-29 (E-2) — reused for escalation reassignment. */
+  titleOverride?: string;
+  confirmLabelOverride?: string;
   open: boolean;
   teamId: string;
   /** Second-review handoff: the first reviewer is never offered. */
@@ -158,7 +163,7 @@ export function ReassignDialog({
   }, [open, reviewers]);
 
   if (!open) return null;
-  const title = handoff ? "Assign an independent second reviewer" : "Reassign this review";
+  const title = titleOverride ?? (handoff ? "Assign an independent second reviewer" : "Reassign this review");
   return (
     <Modal
       open
@@ -177,7 +182,7 @@ export function ReassignDialog({
           formId={formId}
           busy={busy}
           disabled={!choice || reviewers === null}
-          label={handoff ? "Assign second reviewer" : "Reassign"}
+          label={confirmLabelOverride ?? (handoff ? "Assign second reviewer" : "Reassign")}
           busyLabel="Assigning…"
           onCancel={onCancel}
           testAttr="reassign"

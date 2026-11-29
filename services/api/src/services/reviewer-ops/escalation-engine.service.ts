@@ -1009,6 +1009,8 @@ export type ListEscalationsInput = {
   severity?: "INFO" | "WARNING" | "HIGH" | "CRITICAL";
   reason?: ReviewEscalationReason;
   assignedToUserId?: string;
+  /** Closure 2026-11-29 (E-3) — one escalation by id (a deep link beyond the first page). */
+  id?: string;
   limit?: number;
   /** The reader. A closed record's escalation is not listed (WORKFLOW-003). */
   viewerUserId: string;
@@ -1065,6 +1067,7 @@ function escalationListWhere(input: Omit<ListEscalationsInput, "limit">) {
     ...(input.assignedToUserId
       ? { assignedToUserId: input.assignedToUserId }
       : {}),
+    ...(input.id ? { id: input.id } : {}),
   };
 }
 

@@ -168,24 +168,21 @@ describe("F-03 Monitoring escalations follow the row's viewerActions", () => {
     routes["GET /v1/reviewer-ops/escalations?"] = () => ({ status: 200, body: { escalations: [escalation()], total: 1 } });
     render(shell(<EscalationsSection />));
     await settle();
-    const resolve = document.querySelector("[data-escalation-action-resolve]") as HTMLButtonElement;
-    const suppress = document.querySelector("[data-escalation-action-suppress]") as HTMLButtonElement;
-    const ack = document.querySelector("[data-escalation-action-acknowledge]") as HTMLButtonElement;
-    expect(resolve.disabled).toBe(true);
-    expect(suppress.disabled).toBe(true);
-    expect(ack.disabled).toBe(false);
+    // Closure 2026-11-29 (UX-10) — a refused move is not offered as a button;
+    // the row explains it ONCE, naming every move that reason blocks.
+    expect(document.querySelector("[data-escalation-action-resolve]")).toBeNull();
+    expect(document.querySelector("[data-escalation-action-suppress]")).toBeNull();
+    expect((document.querySelector("[data-escalation-action-acknowledge]") as HTMLButtonElement).disabled).toBe(false);
     expect((document.querySelector("[data-escalation-action-reassign]") as HTMLButtonElement).disabled).toBe(false);
-    // The reason is visible text, tied to the control.
-    const reasonId = resolve.getAttribute("aria-describedby")!;
-    expect(document.getElementById(reasonId)!.textContent).toMatch(/the reviewer it constrains cannot resolve it/);
-    // The independence cause, in words.
-    expect(document.querySelector("[data-escalation-independence]")!.textContent).toMatch(
+    const reasons = Array.from(document.querySelectorAll("[data-escalation-action-reason]"));
+    expect(reasons).toHaveLength(1);
+    expect(reasons[0]!.getAttribute("data-escalation-action-reason")).toBe("Resolve,Suppress");
+    expect(reasons[0]!.textContent).toMatch(/^Resolve and Suppress: .*the reviewer it constrains cannot resolve it/);
+    // The independence cause, in words, in the row's details.
+    fireEvent.click(document.querySelector("[data-escalation-details-toggle]")!);
+    expect(document.querySelector("[data-escalation-independence-text]")!.textContent).toMatch(
       /^Requires an independent second decision because an independent review was requested\. Note: High-value matter/,
     );
-    // Clicking a disabled Resolve opens nothing and posts nothing.
-    fireEvent.click(resolve);
-    await settle();
-    expect(document.querySelector("[data-reviewer-reason-input]")).toBeNull();
     expect(calls.some((c) => c.method === "POST")).toBe(false);
   });
 
@@ -195,9 +192,12 @@ describe("F-03 Monitoring escalations follow the row's viewerActions", () => {
     routes["GET /v1/reviewer-ops/escalations?"] = () => ({ status: 200, body: { escalations: [legacy], total: 1 } });
     render(shell(<EscalationsSection />));
     await settle();
-    expect(document.querySelector("[data-escalation-independence]")!.textContent).toBe(
+    fireEvent.click(document.querySelector("[data-escalation-details-toggle]")!);
+    expect(document.querySelector("[data-escalation-independence-text]")!.textContent).toBe(
       "Administrative — does not change who decides the review.",
     );
+    // No "needs an independent decision" tag on an administrative escalation.
+    expect(document.querySelector("[data-escalation-independence]")).toBeNull();
     expect((document.querySelector("[data-escalation-action-resolve]") as HTMLButtonElement).disabled).toBe(false);
     expect(document.querySelector("[data-escalation-action-reason]")).toBeNull();
   });

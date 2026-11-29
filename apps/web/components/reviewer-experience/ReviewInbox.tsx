@@ -100,6 +100,8 @@ import "./review-surfaces.css";
 /** First page and each "Load more" (the route caps `limit` at 100). */
 const INBOX_PAGE_SIZE = 50;
 const EMPTY_ROWS: QueueRow[] = [];
+const TAG_NONE_BOUND =
+  "None of the selected reviews has a coding schema, so there is nothing to tag. Choose a coding schema on a review first.";
 /** Bulk server cap. */
 const BULK_ACTION_CAP = 100;
 
@@ -146,6 +148,11 @@ const BULK_TAGS = REVIEWER_VERDICTS.filter((v) => v !== "PENDING") as ReadonlyAr
  */
 export const BULK_ASSESSMENT_TAG_LABEL = "Set assessment tag";
 export const BULK_ASSESSMENT_TAG_HELP = "Tags the coded assessment only — it does not record a review decision.";
+
+/** Closure 2026-11-29 (D-08) — views whose queue the server refuses without review.assign. */
+const ASSIGNER_ONLY_VIEWS: ReadonlySet<string> = new Set(
+  primaryInboxViewsFor(true).filter((v) => !primaryInboxViewsFor(false).includes(v)),
+);
 
 /** F-36 — the saved-view duplicate-name refusal, in the person's words. */
 export function duplicateSavedViewMessage(name: string): string {
@@ -215,6 +222,9 @@ export function ReviewInbox() {
   const bulkEnabled = bulkPlanIncluded && canBulk;
   const bulkAssignAllowed = bulkEnabled && canAssign;
   const bulkTagAllowed = bulkEnabled && canDecideRole;
+  // Closure 2026-11-29 (D-13) — a tag is a coded value: it needs a bound
+  // coding schema. Say how many selected reviews have none (known from the
+  // queue projection; an older API that omits it is not guessed).
   // F-35 — saving a view is the server's REVIEW_TASKS_AND_QUEUES plan gate
   // plus the reviewer capability (a Viewer is refused REVIEW_PERMISSION_DENIED),
   // so the Save control is offered only to an actor the server would accept.
@@ -237,7 +247,9 @@ export function ReviewInbox() {
   const [bulkReport, setBulkReport] = useState<BulkReport | null>(null);
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkError, setBulkError] = useState<string | null>(null);
-  const [banner, setBanner] = useState<string | null>(null);
+  // Closure 2026-11-29 (D-11) — the row-assign banner says whether it is a
+  // success or a refusal, and can be dismissed; a new view clears it.
+  const [banner, setBanner] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [filterText, setFilterText] = useState("");
   const filterRef = useRef<HTMLInputElement | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -245,7 +257,7 @@ export function ReviewInbox() {
   const [pickerTarget, setPickerTarget] = useState<null | { kind: "BULK" } | { kind: "ROW"; workflowId: string }>(null);
   const [rowAssignBusy, setRowAssignBusy] = useState(false);
   const [pendingConfirm, setPendingConfirm] = useState<
-    null | { kind: "TAG"; tag: BulkTag } | { kind: "ASSIGN"; assigneeUserId: string }
+    null | { kind: "TAG"; tag: BulkTag } | { kind: "ASSIGN"; assigneeUserId: string; assigneeLabel?: string | null }
   >(null);
   const [tag, setTag] = useState<BulkTag | null>(null);
   const stepUp = useStepUpAction({ teamId });
@@ -290,8 +302,9 @@ export function ReviewInbox() {
           // T-067 — a failed first page is an error, never a confirmed-empty view.
           setLoad({ kind: "error", message });
         } else {
+          // Closure 2026-11-29 (D-04) — the cursor is KEPT: "Load more" becomes
+          // a retry from the same place, and the pages already loaded stay.
           setMoreError(toSafeUserError(err, { message: "More reviews could not be loaded." }).message);
-          setLoad((prev) => (prev.kind === "ready" ? { ...prev, nextCursor: null } : prev));
         }
       }
     },
@@ -304,12 +317,57 @@ export function ReviewInbox() {
     void loadPage(null);
   }, [loadPage]);
 
+  /**
+   * Closure 2026-11-29 (D-03) — after an assignment or a bulk action, re-read
+   * AS MANY rows as were loaded (pages of 100, the route's cap) and swap them
+   * in at once: the list keeps its depth, the selection keeps the rows that
+   * still exist, and a failed refresh leaves the current list with a note
+   * instead of blanking it.
+   */
+  const loadedCountRef = useRef(0);
+  useEffect(() => {
+    loadedCountRef.current = load.kind === "ready" ? load.rows.length : 0;
+  }, [load]);
+  const refreshLoaded = useCallback(async () => {
+    if (!teamId) return;
+    const requestTeamId = teamId;
+    const mine = ++generationRef.current;
+    const stale = () => requestTeamId !== activeTeamRef.current || mine !== generationRef.current;
+    const target = Math.max(loadedCountRef.current, INBOX_PAGE_SIZE);
+    const collected: QueueRow[] = [];
+    let cursor: string | null = null;
+    try {
+      for (let page = 0; page < 20; page += 1) {
+        const params = new URLSearchParams({ teamId, queue: view, limit: "100" });
+        if (cursor) params.set("cursor", cursor);
+        const res = (await apiFetch(`/v1/reviewer-ops/queue?${params.toString()}`, { method: "GET" })) as {
+          rows?: ReadonlyArray<unknown>;
+          nextCursor?: string | null;
+        } | null;
+        if (stale()) return;
+        const seen = new Set(collected.map((r) => r.id));
+        collected.push(...toQueueRows(res?.rows).filter((r) => !seen.has(r.id)));
+        cursor = typeof res?.nextCursor === "string" && res.nextCursor.length > 0 ? res.nextCursor : null;
+        if (!cursor || collected.length >= target) break;
+      }
+      setLoad({ kind: "ready", rows: collected, nextCursor: cursor });
+      setGeneration(mine);
+      setMoreError(null);
+      const ids = new Set(collected.map((r) => r.id));
+      setSelection((prev) => new Set([...prev].filter((id) => ids.has(id))));
+    } catch (err) {
+      if (stale()) return;
+      setMoreError(toSafeUserError(err, { message: "The list could not be refreshed, so it may be out of date. Reload the view to try again." }).message);
+    }
+  }, [teamId, view]);
+
   useEffect(() => {
     setSelection(new Set());
     setBulkResult(null);
     setBulkReport(null);
     setBulkError(null);
     setFilterText("");
+    setBanner(null);
     reload();
   }, [reload]);
 
@@ -380,7 +438,8 @@ export function ReviewInbox() {
   }, [teamId, qcOpens]);
 
   // ---- Saved views -----------------------------------------------------------
-  const [savedViews, setSavedViews] = useState<ReadonlyArray<SavedViewRow> | null>(null);
+  // Closure 2026-11-29 (D-07) — "failed" is shown (with Retry), never hidden.
+  const [savedViews, setSavedViews] = useState<ReadonlyArray<SavedViewRow> | null | "failed">(null);
   const loadSavedViews = useCallback(async () => {
     if (!teamId) return;
     try {
@@ -389,7 +448,7 @@ export function ReviewInbox() {
       })) as { views?: ReadonlyArray<SavedViewRow> } | null;
       setSavedViews(Array.isArray(res?.views) ? res!.views! : []);
     } catch {
-      setSavedViews(null);
+      setSavedViews("failed");
     }
   }, [teamId]);
   useEffect(() => {
@@ -430,11 +489,11 @@ export function ReviewInbox() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ teamId, assignedToUserId: assigneeUserId, note: null }),
       });
-      setBanner("Reviewer assigned.");
+      setBanner({ tone: "ok", text: "Reviewer assigned." });
       closePicker();
-      reload();
+      void refreshLoaded();
     } catch (err) {
-      setBanner(toSafeUserError(err, { message: "Could not assign reviewer." }).message);
+      setBanner({ tone: "error", text: toSafeUserError(err, { message: "Could not assign reviewer." }).message });
       closePicker();
     } finally {
       setRowAssignBusy(false);
@@ -500,7 +559,7 @@ export function ReviewInbox() {
       retry: failedIds.length > 0 ? () => runBulk(confirmation, failedIds) : null,
     });
     setSelection(selectionAfterBulk(selectionRef.current, ids, result));
-    reload();
+    void refreshLoaded();
   }
 
   // ---- Keyboard (T-094) --------------------------------------------------------
@@ -526,6 +585,12 @@ export function ReviewInbox() {
   );
   const dialogOpen = helpOpen || pickerTarget !== null || pendingConfirm !== null;
   const helpRows = useKeymap(INBOX_KEYMAP, keyHandlers, !dialogOpen || helpOpen);
+
+  const tagUnbound = useMemo(() => {
+    const chosen = rows.filter((r) => selection.has(r.id));
+    const unbound = chosen.filter((r) => r.codingSchemaBound === false).length;
+    return { count: unbound, all: chosen.length > 0 && unbound === chosen.length };
+  }, [rows, selection]);
 
   // ---- Render ------------------------------------------------------------------
   const header = <ReviewPageHeader title={INBOX_TITLE} subtitle={INBOX_SUBTITLE} />;
@@ -567,8 +632,15 @@ export function ReviewInbox() {
       ) : null}
 
       {banner ? (
-        <div className="app-alert" role="status" data-inbox-banner>
-          {banner}
+        <div
+          className={banner.tone === "error" ? "app-alert app-alert--danger" : "app-alert app-alert--ok"}
+          role={banner.tone === "error" ? "alert" : "status"}
+          data-inbox-banner={banner.tone}
+        >
+          {banner.text}{" "}
+          <button type="button" className="app-ghost-action" onClick={() => setBanner(null)} data-inbox-banner-dismiss>
+            Dismiss
+          </button>
         </div>
       ) : null}
 
@@ -661,8 +733,9 @@ export function ReviewInbox() {
                       type="button"
                       className="app-secondary-action"
                       data-inbox-bulk-tag-apply
-                      disabled={tag === null || bulkBusy}
-                      title={tag === null ? "Choose an assessment tag first." : BULK_ASSESSMENT_TAG_HELP}
+                      disabled={tag === null || bulkBusy || tagUnbound.all}
+                      data-disabled-reason={tagUnbound.all ? TAG_NONE_BOUND : undefined}
+                      title={tagUnbound.all ? TAG_NONE_BOUND : tag === null ? "Choose an assessment tag first." : BULK_ASSESSMENT_TAG_HELP}
                       aria-describedby="inbox-bulk-tag-help"
                       onClick={() => {
                         if (tag) setPendingConfirm({ kind: "TAG", tag });
@@ -671,7 +744,11 @@ export function ReviewInbox() {
                       {BULK_ASSESSMENT_TAG_LABEL}
                     </button>
                     <span id="inbox-bulk-tag-help" className="app-field-help review-bulk-code__help" data-inbox-bulk-tag-help>
-                      {BULK_ASSESSMENT_TAG_HELP}
+                      {tagUnbound.all
+                        ? TAG_NONE_BOUND
+                        : tagUnbound.count > 0
+                          ? `${BULK_ASSESSMENT_TAG_HELP} ${tagUnbound.count} of the selected reviews ${tagUnbound.count === 1 ? "has" : "have"} no coding schema and will not change.`
+                          : BULK_ASSESSMENT_TAG_HELP}
                     </span>
                   </span>
                 ) : null}
@@ -837,7 +914,7 @@ export function ReviewInbox() {
                     void loadPage(load.nextCursor).finally(() => setLoadingMore(false));
                   }}
                 >
-                  {loadingMore ? "Loading…" : "Load more"}
+                  {loadingMore ? "Loading…" : moreError ? "Retry loading more" : "Load more"}
                 </button>
               ) : null}
               {moreError ? (
@@ -850,7 +927,21 @@ export function ReviewInbox() {
         </>
       ) : null}
 
-      {savedViews !== null ? (
+      {savedViews === "failed" ? (
+        <section className="app-panel" data-reviewer-saved-views-panel data-reviewer-saved-views-failed aria-labelledby="reviewer-saved-views-title">
+          <div className="app-panel__head">
+            <h2 className="app-panel__title" id="reviewer-saved-views-title">Saved views</h2>
+          </div>
+          <div className="app-panel__body">
+            <p role="alert" className="app-field-error" style={{ margin: 0 }}>
+              Saved views could not be loaded. This is not the same as having none.{" "}
+              <button type="button" className="app-secondary-action" onClick={() => void loadSavedViews()}>
+                Retry
+              </button>
+            </p>
+          </div>
+        </section>
+      ) : savedViews !== null ? (
         <SavedViewsPanel
           teamId={teamId}
           view={view}
@@ -858,6 +949,7 @@ export function ReviewInbox() {
           onChanged={() => void loadSavedViews()}
           onApply={goToView}
           canSave={canSaveViews}
+          canAssign={canAssign}
         />
       ) : null}
 
@@ -877,8 +969,14 @@ export function ReviewInbox() {
               void runRowAssign(pickerTarget.workflowId, userId);
               return;
             }
+            // Closure 2026-11-29 (D-12) — keep the chosen reviewer's name for the confirmation.
+            const chosen = picker.state?.kind === "READY" ? picker.state.reviewers.find((r) => r.userId === userId) : undefined;
             closePicker();
-            setPendingConfirm({ kind: "ASSIGN", assigneeUserId: userId });
+            setPendingConfirm({
+              kind: "ASSIGN",
+              assigneeUserId: userId,
+              assigneeLabel: chosen?.displayName ?? chosen?.maskedEmail ?? null,
+            });
           }}
         />
       ) : null}
@@ -983,7 +1081,7 @@ function BulkConfirmModal({
   onConfirm,
   onCancel,
 }: {
-  confirmation: { kind: "TAG"; tag: BulkTag } | { kind: "ASSIGN"; assigneeUserId: string };
+  confirmation: { kind: "TAG"; tag: BulkTag } | { kind: "ASSIGN"; assigneeUserId: string; assigneeLabel?: string | null };
   count: number;
   onConfirm: () => Promise<void>;
   onCancel: () => void;
@@ -995,7 +1093,7 @@ function BulkConfirmModal({
       title={
         confirmation.kind === "TAG"
           ? `${BULK_ASSESSMENT_TAG_LABEL} (${BULK_TAG_LABELS[confirmation.tag]}) on ${count} reviews?`
-          : `Assign ${count} reviews?`
+          : `Assign ${count} reviews to ${confirmation.assigneeLabel ?? "the chosen reviewer"}?`
       }
       onClose={onCancel}
       dismissDisabled={applying}
@@ -1025,7 +1123,7 @@ function BulkConfirmModal({
       <p className="app-field-help" data-inbox-bulk-confirm-kind={confirmation.kind}>
         {confirmation.kind === "TAG"
           ? `${BULK_ASSESSMENT_TAG_HELP} No review is approved, rejected, escalated or closed.`
-          : "Each selected review is assigned to the reviewer you chose. The audit trail records every outcome."}
+          : `Each selected review is assigned to ${confirmation.assigneeLabel ?? "the reviewer you chose"}. The audit trail records every outcome.`}
       </p>
     </Modal>
   );
@@ -1042,7 +1140,14 @@ export function SavedViewsPanel({
   onChanged,
   onApply,
   canSave = true,
+  canAssign = true,
 }: {
+  /**
+   * Closure 2026-11-29 (D-08) — assigner-only views (All open reviews) are
+   * refused to anyone without review.assign; a shared one says so on its row,
+   * and saving one for the workspace warns who can open it.
+   */
+  canAssign?: boolean;
   teamId: string;
   view: InboxView;
   views: ReadonlyArray<SavedViewRow>;
@@ -1137,6 +1242,11 @@ export function SavedViewsPanel({
           </button>
         ) : null}
       </div>
+      {canSave && !savable ? (
+        <p className="app-field-help" data-reviewer-saved-view-not-savable style={{ margin: "0 16px" }}>
+          Second-review views follow the hand-off of each review, so they cannot be saved. Open them from More views.
+        </p>
+      ) : null}
       <div className="app-panel__body review-panel-stack">
         {error ? (
           <p role="alert" className="app-field-error" data-reviewer-saved-view-error>
@@ -1180,6 +1290,11 @@ export function SavedViewsPanel({
                 onChange={(next) => setVisibility(next as "PRIVATE" | "TEAM")}
                 triggerProps={{ "data-reviewer-saved-view-visibility": "" }}
               />
+              {visibility === "TEAM" && ASSIGNER_ONLY_VIEWS.has(view) ? (
+                <p className="app-field-help" data-reviewer-saved-view-assigner-note>
+                  Only members who can assign reviews can open this view; others see it listed but cannot open it.
+                </p>
+              ) : null}
             </div>
             <div className="review-panel__actions">
               <button
@@ -1217,12 +1332,22 @@ export function SavedViewsPanel({
               const vid = v.id ?? "";
               const deleting = deletingId === vid;
               const queue = resolveSavedViewQueue(v);
+              const assignerOnly = Boolean(queue && isInboxView(queue) && ASSIGNER_ONLY_VIEWS.has(queue));
+              const blocked = assignerOnly && !canAssign;
               return (
                 <li key={v.id ?? idx} className="review-tools__row review-picker__row" data-reviewer-saved-view-row={vid}>
-                  <button type="button" className="app-ghost-action" data-reviewer-saved-view-apply={vid} onClick={() => apply(v)}>
-                    {v.name ?? `View ${idx + 1}`}
-                    {queue && isInboxView(queue) ? ` · ${INBOX_VIEW_LABELS[queue]}` : ""}
-                  </button>
+                  {blocked ? (
+                    <span className="app-field-help" data-reviewer-saved-view-blocked={vid} style={{ margin: 0 }}>
+                      {v.name ?? `View ${idx + 1}`}
+                      {queue && isInboxView(queue) ? ` · ${INBOX_VIEW_LABELS[queue]}` : ""} — only members who can assign
+                      reviews can open this view.
+                    </span>
+                  ) : (
+                    <button type="button" className="app-ghost-action" data-reviewer-saved-view-apply={vid} onClick={() => apply(v)}>
+                      {v.name ?? `View ${idx + 1}`}
+                      {queue && isInboxView(queue) ? ` · ${INBOX_VIEW_LABELS[queue]}` : ""}
+                    </button>
+                  )}
                   {mayDelete(v) ? (
                     <button
                       type="button"

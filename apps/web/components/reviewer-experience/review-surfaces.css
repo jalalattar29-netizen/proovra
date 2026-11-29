@@ -799,3 +799,35 @@
 @media (max-width: 640px) {
   .review-criterion-row__fields { grid-template-columns: 1fr; }
 }
+
+/* Closure 2026-11-29 (UX-10) — the escalation table: one concise row and an
+   expandable details row. The review reference never breaks mid-word, dates
+   keep to one line where they fit, and actions wrap instead of widening the
+   column. Below 900 px each escalation becomes a stacked card. */
+.review-escalation-table { table-layout: auto; }
+.review-escalation-table th[scope="row"] { font-weight: inherit; text-align: start; }
+.review-escalation-table__ref { white-space: nowrap; word-break: keep-all; overflow-wrap: normal; }
+.review-escalation-table__date { white-space: nowrap; }
+.review-escalation-table__tag { display: block; margin: 2px 0 0; }
+.review-escalation-table__actions { flex-wrap: wrap; justify-content: flex-start; gap: 6px; max-width: 420px; }
+.review-escalation-table__blocked { margin: 6px 0 0; max-width: 420px; }
+.review-escalation-table__details-row > td { background: rgba(248, 250, 252, 0.7); }
+.review-escalation-table__details { margin: 0; }
+@media (max-width: 900px) {
+  .review-escalation-table thead {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+  .review-escalation-table tbody tr { display: block; padding: 12px 14px; border-bottom: 1px solid var(--border-subtle); }
+  .review-escalation-table tbody th,
+  .review-escalation-table tbody td { display: block; padding: 3px 0; border: none; min-width: 0; }
+  .review-escalation-table tbody td[data-label]:not([data-label=""])::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--app-ink-label);
+  }
+  .review-escalation-table__actions,
+  .review-escalation-table__blocked { max-width: none; }
+}

@@ -14,9 +14,22 @@
  * It redirects to the canonical reviewer console at `/review` so a
  * direct URL hit always resolves to the operator-facing queue rather
  * than a 404.
+ *
+ * Closure 2026-11-29 (D-18) — the Inbox view a link names (`?view=` or the
+ * older `?queue=`) survives the redirect, so an old link opens the same view.
+ * Only known Inbox view names are carried; anything else opens the default.
  */
 import { redirect } from "next/navigation";
 
-export default function ReviewerOpsQueueIndex(): never {
-  redirect("/review");
+import { inboxHref, isInboxView } from "../../../../lib/reviewer-workspace/inbox-views";
+
+export default async function ReviewerOpsQueueIndex({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<never> {
+  const params = (await searchParams) ?? {};
+  const raw = params.view ?? params.queue;
+  const named = typeof raw === "string" ? raw.toUpperCase() : null;
+  redirect(named && isInboxView(named) ? inboxHref(named) : "/review");
 }

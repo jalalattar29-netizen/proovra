@@ -41,7 +41,8 @@
  */
 
 import { toSafeUserError } from "../../../../lib/feedback/toSafeUserError";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { ReassignDialog } from "../[reviewId]/_components/InspectorDialogs";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
@@ -231,6 +232,19 @@ export function EscalationsSection() {
     kind: ReviewerReasonKind;
     escalationId: string;
   } | null>(null);
+  // Closure 2026-11-29 (UX-10 / E-2 / E-4) — expanded rows, the member picker
+  // for Reassign, and a confirmation after every successful move.
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const [reassignFor, setReassignFor] = useState<EscalationProjection | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const toggleExpanded = useCallback((id: string) => {
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
   // Every read carries a generation; a slower response for an older filter is dropped.
   const loadGenerationRef = useRef(0);
 
@@ -263,6 +277,33 @@ export function EscalationsSection() {
     load();
   }, [load]);
 
+  // Closure 2026-11-29 (E-3) — a linked escalation outside the listed page
+  // (beyond the first 100, or filtered out) is read by id and shown above the
+  // list; only when that read finds nothing does the page say it is not
+  // visible here.
+  const [linkedRow, setLinkedRow] = useState<EscalationProjection | null | "none">(null);
+  useEffect(() => {
+    if (!teamId || !focusEscalationId || rows === null) return;
+    if (rows.some((r) => r.id === focusEscalationId)) {
+      setLinkedRow(null);
+      return;
+    }
+    let live = true;
+    apiFetch(
+      `/v1/reviewer-ops/escalations?teamId=${encodeURIComponent(teamId)}&status=ALL&id=${encodeURIComponent(focusEscalationId)}&limit=1`,
+      { method: "GET" },
+    )
+      .then((r: { escalations?: EscalationProjection[] }) => {
+        if (live) setLinkedRow(r.escalations?.[0] ?? "none");
+      })
+      .catch(() => {
+        if (live) setLinkedRow("none");
+      });
+    return () => {
+      live = false;
+    };
+  }, [teamId, focusEscalationId, rows]);
+
   // Scroll the linked escalation into view once it is rendered.
   useEffect(() => {
     if (!focusEscalationId || !rows) return;
@@ -287,6 +328,8 @@ export function EscalationsSection() {
       // PRO-R2-16 — true only on success, so the reason modal keeps its text on a refusal.
       if (!teamId) return false;
       setBusy(`${id}:${label}`);
+      setNotice(null);
+      setError(null);
       try {
         await stepUp.runStepUpAction((headers) =>
           apiFetch(
@@ -298,6 +341,7 @@ export function EscalationsSection() {
             },
           ),
         );
+        setNotice(MOVE_DONE[label] ?? "Escalation updated.");
         load();
         return true;
       } catch (err) {
@@ -314,6 +358,16 @@ export function EscalationsSection() {
     [teamId, load, stepUp],
   );
 
+  const startMove = useCallback(
+    (e: EscalationProjection, move: EscalationMove) => {
+      if (move === "acknowledge") void act("acknowledge", e.id, "acknowledge", {});
+      else if (move === "reassign") setReassignFor(e);
+      else if (move === "resolve") setReasonModal({ kind: "ESCALATION_RESOLVE", escalationId: e.id });
+      else setReasonModal({ kind: "ESCALATION_SUPPRESS", escalationId: e.id });
+    },
+    [act],
+  );
+
   // While the envelope is still hydrating, render the bounded loading shell.
   if (!teamId) {
     return <p className="app-field-help" data-escalations-loading>Loading workspace…</p>;
@@ -321,7 +375,9 @@ export function EscalationsSection() {
 
   const shown = rows?.length ?? 0;
   const linkedMissing =
-    focusEscalationId !== null && rows !== null && !rows.some((r) => r.id === focusEscalationId);
+    focusEscalationId !== null && rows !== null && !rows.some((r) => r.id === focusEscalationId) && linkedRow === "none";
+  const shownRows =
+    rows !== null && linkedRow && linkedRow !== "none" && !rows.some((r) => r.id === linkedRow.id) ? [linkedRow, ...rows] : rows;
 
   return (
     <div className="review-monitoring-section" data-monitoring-section-body="escalations">
@@ -365,14 +421,19 @@ export function EscalationsSection() {
 
       {linkedMissing ? (
         <div className="app-alert" role="status" data-escalation-link-missing>
-          The linked escalation is not in this list. It may belong to another
-          workspace or no longer be visible to you.
+          The linked escalation is not visible to you in this workspace. It may have been removed, or
+          its review may be one you cannot open.
         </div>
       ) : null}
 
       {error ? (
         <div className="app-alert app-alert--danger" role="alert">
           {error}
+        </div>
+      ) : null}
+      {notice ? (
+        <div className="app-alert app-alert--ok" role="status" data-escalation-notice>
+          {notice}
         </div>
       ) : null}
 
@@ -390,135 +451,164 @@ export function EscalationsSection() {
         </section>
       ) : (
         <div className="app-table-surface app-table-surface--scroll">
-          <table className="app-table review-cards-900" aria-label="Escalations" data-escalations-table>
+          {/* Closure 2026-11-29 (UX-10) — a concise primary row (review,
+              severity + status, reason, raised, actions) and the secondary
+              facts (summary, origin, independence, incident) behind a Details
+              toggle. Only the moves this viewer may make are buttons; a move
+              the server refuses is explained ONCE per row, not under every
+              button. Reassign picks an eligible member (E-2). */}
+          <table className="app-table review-escalation-table" aria-label="Escalations" data-escalations-table>
             <thead>
               <tr>
-                <th>Review</th>
-                <th>Severity</th>
-                <th>Status</th>
-                <th>Reason</th>
-                <th>Summary</th>
-                <th>Created</th>
-                <th>Actions</th>
+                <th scope="col">Review</th>
+                <th scope="col">Severity and status</th>
+                <th scope="col">Reason</th>
+                <th scope="col">Raised</th>
+                <th scope="col">Actions</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((e) => {
+              {(shownRows ?? []).map((e) => {
                 const highlighted = e.id === focusEscalationId;
                 const ref = e.evidenceId
                   ? recordReference("Evidence", e.evidenceId)
                   : recordReference("Review", e.workflowId);
                 const reviewHref = `/reviewer-ops/${encodeURIComponent(e.workflowId)}`;
+                const detailsId = `escalation-${e.id}-details`;
+                const isOpen = expanded.has(e.id);
+                const moves = (["acknowledge", "reassign", "resolve", "suppress"] as const).map((m) => ({ m, st: moveState(e, m) }));
+                const allowedMoves = moves.filter((x) => x.st.kind === "open");
+                const closedMoves = moves.filter((x): x is { m: EscalationMove; st: { kind: "closed"; reason: string } } => x.st.kind === "closed");
+                // One explanation per distinct reason, naming the moves it blocks.
+                const blocked = Array.from(
+                  closedMoves.reduce((acc, x) => {
+                    const list = acc.get(x.st.reason) ?? [];
+                    list.push(MOVE_LABEL[x.m]);
+                    acc.set(x.st.reason, list);
+                    return acc;
+                  }, new Map<string, string[]>()),
+                );
                 return (
+                  <Fragment key={e.id}>
                   <tr
-                    key={e.id}
                     id={`escalation-${e.id}`}
                     data-escalation-row={e.id}
                     data-escalation-highlighted={highlighted ? "true" : undefined}
                     data-review-row-selected={highlighted ? "true" : undefined}
                   >
-                    <td data-review-cell="ref" data-label="Review">
+                    <th scope="row" data-review-cell="ref" data-label="Review">
                       {inspectorDestination ? (
-                        <Link href={reviewHref} className="review-rows__ref">
+                        <Link href={reviewHref} className="review-rows__ref review-escalation-table__ref">
                           {ref}
                         </Link>
                       ) : (
-                        <span className="review-rows__ref">{ref}</span>
+                        <span className="review-rows__ref review-escalation-table__ref">{ref}</span>
                       )}
-                    </td>
-                    <td data-review-cell="priority" data-label="Severity">
+                    </th>
+                    <td data-review-cell="status" data-label="Severity and status">
                       <span className="app-status-text-row">
                         <AppStatusText tone={escalationSeverityTone(e.severity)}>{escalationSeverityLabel(e.severity)}</AppStatusText>
+                        <AppStatusText tone={statusTone(e.status)}>{STATUS_LABEL[e.status] ?? "Unknown status"}</AppStatusText>
                         {highlighted ? <AppStatusText tone="blue">Linked</AppStatusText> : null}
                       </span>
                     </td>
-                    <td data-review-cell="status" data-label="Status">
-                      <AppStatusText tone={statusTone(e.status)}>
-                        {STATUS_LABEL[e.status] ?? "Unknown status"}
-                      </AppStatusText>
-                    </td>
                     <td data-review-cell="extra" data-label="Reason">
                       <span className="app-table__muted">{escalationReasonLabel(e.reason)}</span>
-                      {independenceText(e) ? (
-                        <span
-                          className="app-field-help"
-                          data-escalation-independence={e.independenceCause ?? "administrative"}
-                          style={{ display: "block", margin: "2px 0 0" }}
-                        >
-                          {independenceText(e)}
-                          {e.independenceNote ? ` Note: ${e.independenceNote}` : ""}
+                      {e.independenceCause ? (
+                        <span className="app-field-help review-escalation-table__tag" data-escalation-independence={e.independenceCause}>
+                          Needs an independent decision
                         </span>
                       ) : null}
                     </td>
-                    <td data-review-cell="extra" data-label="Summary">
-                      <span className="app-table__muted">{presentReviewEscalationSummary(e.safeSummary)}</span>
-                      <span
-                        className="app-field-help"
-                        data-escalation-raised-by={e.createdByName ? "person" : "automatic"}
-                        style={{ display: "block", margin: "2px 0 0" }}
-                      >
-                        {e.createdByName ? `Raised by ${e.createdByName}` : "Raised automatically"}
+                    <td data-review-cell="due" data-label="Raised">
+                      <span className="app-table__muted review-escalation-table__date">{formatCellDateTime(e.createdAt)}</span>
+                      <span className="app-field-help review-escalation-table__tag" data-escalation-raised-by={e.createdByName ? "person" : "automatic"}>
+                        {e.createdByName ? `by ${e.createdByName}` : "automatically"}
                       </span>
-                      {e.incidentId && operationsDestination ? (
-                        <>
-                          {" "}
-                          <Link href={operationsDestination.href}>View the related incident</Link>
-                        </>
-                      ) : null}
-                    </td>
-                    <td data-review-cell="due" data-label="Created">
-                      <span className="app-table__muted">{formatCellDateTime(e.createdAt)}</span>
                     </td>
                     <td data-review-cell="actions" data-label="">
-                      <div className="app-table__actions">
+                      <div className="app-table__actions review-escalation-table__actions">
                         {inspectorDestination ? (
                           <Link href={reviewHref} className="app-ghost-action" data-escalation-action-open>
                             Open
                           </Link>
                         ) : null}
-                        {/* Team experience 2026-11-29 — a role that may read escalations
-                            but act on none (reviewer_required on every move) gets ONE
-                            line, not four disabled buttons each repeating it. */}
-                        {viewOnlyEscalation(e) ? (
-                          <span className="app-field-help" data-escalation-view-only style={{ margin: 0, maxWidth: 320 }}>
-                            {escalationMoveReason("reviewer_required")}
-                          </span>
-                        ) : (
-                          <>
-                            <EscalationMoveButton
-                              e={e}
-                              move="acknowledge"
-                              label="Acknowledge"
-                              disabledByBusy={busy !== null}
-                              onClick={() => act("acknowledge", e.id, "acknowledge", {})}
-                            />
-                            <EscalationMoveButton
-                              e={e}
-                              move="reassign"
-                              label="Reassign"
-                              disabledByBusy={busy !== null}
-                              onClick={() => setReasonModal({ kind: "ESCALATION_REASSIGN", escalationId: e.id })}
-                            />
-                            <EscalationMoveButton
-                              e={e}
-                              move="resolve"
-                              label="Resolve"
-                              disabledByBusy={busy !== null}
-                              onClick={() => setReasonModal({ kind: "ESCALATION_RESOLVE", escalationId: e.id })}
-                            />
-                            <EscalationMoveButton
-                              e={e}
-                              move="suppress"
-                              label="Suppress"
-                              danger
-                              disabledByBusy={busy !== null}
-                              onClick={() => setReasonModal({ kind: "ESCALATION_SUPPRESS", escalationId: e.id })}
-                            />
-                              </>
-                        )}
+                        {viewOnlyEscalation(e)
+                          ? null
+                          : allowedMoves.map(({ m }) => (
+                              <button
+                                key={m}
+                                type="button"
+                                className={m === "suppress" ? "app-secondary-action app-secondary-action--danger" : "app-secondary-action"}
+                                data-row-action
+                                disabled={busy !== null}
+                                onClick={() => startMove(e, m)}
+                                {...{ [`data-escalation-action-${m}`]: "" }}
+                                data-escalation-action-allowed="true"
+                              >
+                                {MOVE_LABEL[m]}
+                              </button>
+                            ))}
+                        <button
+                          type="button"
+                          className="app-ghost-action"
+                          aria-expanded={isOpen}
+                          aria-controls={detailsId}
+                          onClick={() => toggleExpanded(e.id)}
+                          data-escalation-details-toggle
+                        >
+                          {isOpen ? "Hide details" : "Details"}
+                        </button>
                       </div>
+                      {viewOnlyEscalation(e) ? (
+                        <p className="app-field-help review-escalation-table__blocked" data-escalation-view-only>
+                          {escalationMoveReason("reviewer_required")}
+                        </p>
+                      ) : blocked.length > 0 ? (
+                        <p className="app-field-help review-escalation-table__blocked" data-escalation-blocked>
+                          {blocked.map(([reason, labels]) => (
+                            <span key={reason} data-escalation-action-reason={labels.join(",")} style={{ display: "block" }}>
+                              {labels.join(" and ")}: {reason}
+                            </span>
+                          ))}
+                        </p>
+                      ) : null}
                     </td>
                   </tr>
+                  {isOpen ? (
+                    <tr id={detailsId} data-escalation-details={e.id} className="review-escalation-table__details-row">
+                      <td colSpan={5}>
+                        <dl className="app-kv-list review-escalation-table__details">
+                          <div className="app-kv-row">
+                            <dt className="app-kv-key">Summary</dt>
+                            <dd className="app-kv-value">{presentReviewEscalationSummary(e.safeSummary)}</dd>
+                          </div>
+                          <div className="app-kv-row">
+                            <dt className="app-kv-key">Origin</dt>
+                            <dd className="app-kv-value">
+                              {e.createdByName ? `Raised by ${e.createdByName}` : "Raised automatically"} on {formatCellDateTime(e.createdAt)}
+                              {e.incidentId && operationsDestination ? (
+                                <>
+                                  {" · "}
+                                  <Link href={operationsDestination.href}>View the related incident</Link>
+                                </>
+                              ) : null}
+                            </dd>
+                          </div>
+                          {independenceText(e) ? (
+                            <div className="app-kv-row">
+                              <dt className="app-kv-key">Independence</dt>
+                              <dd className="app-kv-value" data-escalation-independence-text>
+                                {independenceText(e)}
+                                {e.independenceNote ? ` Note: ${e.independenceNote}` : ""}
+                              </dd>
+                            </div>
+                          ) : null}
+                        </dl>
+                      </td>
+                    </tr>
+                  ) : null}
+                  </Fragment>
                 );
               })}
             </tbody>
@@ -552,54 +642,43 @@ export function EscalationsSection() {
           if (ok) setReasonModal(null);
         }}
       />
+      <ReassignDialog
+        open={reassignFor !== null}
+        teamId={teamId}
+        handoff={false}
+        excludeUserId={null}
+        currentAssigneeUserId={reassignFor?.assignedToUserId ?? null}
+        titleOverride="Reassign this escalation"
+        confirmLabelOverride="Reassign escalation"
+        onCancel={() => setReassignFor(null)}
+        describeError={(err) => escalationRefusal(err) ?? toSafeUserError(err, { message: "Could not reassign the escalation." }).message}
+        onSubmit={async (userId) => {
+          if (!reassignFor) return null;
+          const ok = await act("reassign", reassignFor.id, "reassign", { newAssigneeUserId: userId });
+          if (ok) {
+            setReassignFor(null);
+            return null;
+          }
+          return "The escalation was not reassigned. The reason is shown above the table.";
+        }}
+      />
       <StepUpModal control={stepUp} />
     </div>
   );
 }
 
-/** One escalation move, following the row's viewerActions (F-03). */
-function EscalationMoveButton({
-  e,
-  move,
-  label,
-  danger = false,
-  disabledByBusy,
-  onClick,
-}: {
-  e: EscalationProjection;
-  move: EscalationMove;
-  label: string;
-  danger?: boolean;
-  disabledByBusy: boolean;
-  onClick: () => void;
-}) {
-  const state = moveState(e, move);
-  if (state.kind === "hidden") return null;
-  const closed = state.kind === "closed";
-  const reasonId = `escalation-${e.id}-${move}-reason`;
-  return (
-    <span style={{ display: "inline-flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
-      <button
-        type="button"
-        className={danger ? "app-secondary-action app-secondary-action--danger" : "app-secondary-action"}
-        data-row-action
-        disabled={disabledByBusy || closed}
-        aria-describedby={closed ? reasonId : undefined}
-        title={closed ? state.reason : undefined}
-        onClick={onClick}
-        {...{ [`data-escalation-action-${move}`]: "" }}
-        data-escalation-action-allowed={closed ? "false" : "true"}
-      >
-        {label}
-      </button>
-      {closed ? (
-        <span id={reasonId} className="app-field-help" data-escalation-action-reason={move} style={{ margin: 0, maxWidth: 260 }}>
-          {state.reason}
-        </span>
-      ) : null}
-    </span>
-  );
-}
+const MOVE_LABEL: Record<EscalationMove, string> = {
+  acknowledge: "Acknowledge",
+  reassign: "Reassign",
+  resolve: "Resolve",
+  suppress: "Suppress",
+};
+const MOVE_DONE: Record<string, string> = {
+  acknowledge: "Escalation acknowledged.",
+  reassign: "Escalation reassigned.",
+  resolve: "Escalation resolved.",
+  suppress: "Escalation suppressed.",
+};
 
 function statusTone(status: EscalationStatus): AppTone {
   switch (status) {

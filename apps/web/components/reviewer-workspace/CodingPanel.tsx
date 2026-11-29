@@ -83,7 +83,7 @@ export const CODING_CONFLICT_MESSAGE =
 /** GET /v1/reviewer/work/:id/coding → `writable`. */
 export type CodingWritable = {
   allowed: boolean;
-  reason: "workflow_closed" | "no_permission" | "no_schema" | (string & {}) | null;
+  reason: "workflow_closed" | "not_included" | "no_permission" | "no_schema" | (string & {}) | null;
 };
 
 export type CodingPanelProps = {
@@ -297,6 +297,8 @@ export function codingReadOnlyMessage(reason: string | null | undefined): string
   switch (reason) {
     case "workflow_closed":
       return "This review is closed. Coding is read-only.";
+    case "not_included":
+      return "Coding is not included in this workspace's plan. Coding is read-only.";
     case "no_permission":
       return "Your role does not allow coding this review. Coding is read-only.";
     case "no_schema":
@@ -304,6 +306,30 @@ export function codingReadOnlyMessage(reason: string | null | undefined): string
     default:
       return "Coding is read-only.";
   }
+}
+
+/**
+ * Closure 2026-11-29 (RP-14) — a stored enum value (APPROVE, CRITICAL,
+ * NEEDS_MORE_INFO) read as words; the value sent and stored is unchanged.
+ */
+export function codingEnumLabel(value: string): string {
+  const words = value.toLowerCase().replace(/_/g, " ").trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : value;
+}
+
+/** Closure 2026-11-29 (RP-14) — the server's TEXT limit (options.maxLength, else 2,000). */
+export function codingTextMax(field: Pick<CodingFieldRow, "options">): number {
+  const o = (field.options ?? {}) as Record<string, unknown>;
+  return typeof o["maxLength"] === "number" ? (o["maxLength"] as number) : 2000;
+}
+
+/** Closure 2026-11-29 (RP-14) — the server's NUMERIC bounds (options.min / options.max). */
+export function codingNumericBounds(field: Pick<CodingFieldRow, "options">): { min: number | null; max: number | null } {
+  const o = (field.options ?? {}) as Record<string, unknown>;
+  return {
+    min: typeof o["min"] === "number" ? (o["min"] as number) : null,
+    max: typeof o["max"] === "number" ? (o["max"] as number) : null,
+  };
 }
 
 export const VERDICT_FIELD_QUALIFIER = " — assessment (recommendation), not the decision";
@@ -1192,7 +1218,7 @@ function FieldWidget({
         <ChoiceWidget
           {...props}
           payloadKey="verdict"
-          options={REVIEWER_VERDICTS.map((x) => ({ value: x, label: x }))}
+          options={REVIEWER_VERDICTS.map((x) => ({ value: x, label: codingEnumLabel(x) }))}
           serverValue={typeof v["verdict"] === "string" ? (v["verdict"] as string) : ""}
           toPayload={(val) => val}
         />
@@ -1202,7 +1228,7 @@ function FieldWidget({
         <ChoiceWidget
           {...props}
           payloadKey="risk"
-          options={REVIEWER_RISK_LEVELS.map((x) => ({ value: x, label: x }))}
+          options={REVIEWER_RISK_LEVELS.map((x) => ({ value: x, label: codingEnumLabel(x) }))}
           serverValue={typeof v["risk"] === "string" ? (v["risk"] as string) : ""}
           toPayload={(val) => val}
         />
@@ -1296,7 +1322,7 @@ function useCommit(fieldId: string, register: RowApi["registerCommit"], commit: 
   }, [fieldId, register]);
 }
 
-function TextWidget({ field, v, labelId, status, sync, canClear, send, setEditing, registerIntent, registerCommit }: WidgetProps) {
+function TextWidget({ field, v, labelId, status, sync, canClear, send, failLocally, setEditing, registerIntent, registerCommit }: WidgetProps) {
   const serverText = typeof v["text"] === "string" ? (v["text"] as string) : "";
   const { draft, setDraft, settle } = useDraft(serverText, serverText, status, sync);
   useIntent(field.id, registerIntent, () =>
@@ -1314,6 +1340,10 @@ function TextWidget({ field, v, labelId, status, sync, canClear, send, setEditin
       if (!alreadySent(status, op, sync.current)) void send(field, op);
       return;
     }
+    if (draft.length > codingTextMax(field)) {
+      failLocally(field, `Keep it to ${codingTextMax(field).toLocaleString()} characters.`);
+      return;
+    }
     const op: SaveOp = { kind: "write", value: { text: draft } };
     if (draft === known && status.kind !== "failed") return;
     if (alreadySent(status, op, sync.current)) return;
@@ -1321,17 +1351,27 @@ function TextWidget({ field, v, labelId, status, sync, canClear, send, setEditin
   }
   useCommit(field.id, registerCommit, commit);
   return (
-    <textarea
-      aria-labelledby={labelId}
-      rows={3}
-      value={draft}
-      onChange={(e) => {
-        setDraft(e.target.value);
-        setEditing(field.id, true);
-      }}
-      onBlur={commit}
-      style={widgetStyle}
-    />
+    <>
+      <textarea
+        aria-labelledby={labelId}
+        rows={3}
+        value={draft}
+        aria-invalid={draft.length > codingTextMax(field) || undefined}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          setEditing(field.id, true);
+        }}
+        onBlur={commit}
+        style={widgetStyle}
+      />
+      <span
+        className={draft.length > codingTextMax(field) ? "app-field-error" : "app-field-help"}
+        data-coding-text-count={field.id}
+        style={{ margin: 0 }}
+      >
+        {draft.length.toLocaleString()} / {codingTextMax(field).toLocaleString()} characters
+      </span>
+    </>
   );
 }
 
@@ -1361,6 +1401,11 @@ function NumericWidget({ field, v, labelId, status, sync, canClear, send, failLo
       failLocally(field, "Enter a number.");
       return;
     }
+    const bounds = codingNumericBounds(field);
+    if ((bounds.min !== null && next < bounds.min) || (bounds.max !== null && next > bounds.max)) {
+      failLocally(field, numericRangeText(bounds));
+      return;
+    }
     const op: SaveOp = { kind: "write", value: { number: next } };
     if (known !== "" && Number(known) === next && status.kind !== "failed") return;
     if (alreadySent(status, op, sync.current)) return;
@@ -1368,10 +1413,13 @@ function NumericWidget({ field, v, labelId, status, sync, canClear, send, failLo
   }
   useCommit(field.id, registerCommit, commit);
   return (
+    <>
     <input
       aria-labelledby={labelId}
       type="number"
       inputMode="decimal"
+      min={codingNumericBounds(field).min ?? undefined}
+      max={codingNumericBounds(field).max ?? undefined}
       value={draft}
       onChange={(e) => {
         setDraft(e.target.value);
@@ -1386,7 +1434,20 @@ function NumericWidget({ field, v, labelId, status, sync, canClear, send, failLo
       }}
       style={widgetStyle}
     />
+    {codingNumericBounds(field).min !== null || codingNumericBounds(field).max !== null ? (
+      <span className="app-field-help" data-coding-numeric-range={field.id} style={{ margin: 0 }}>
+        {numericRangeText(codingNumericBounds(field))}
+      </span>
+    ) : null}
+    </>
   );
+}
+
+function numericRangeText(b: { min: number | null; max: number | null }): string {
+  if (b.min !== null && b.max !== null) return `Enter a number from ${b.min} to ${b.max}.`;
+  if (b.min !== null) return `Enter a number of at least ${b.min}.`;
+  if (b.max !== null) return `Enter a number of at most ${b.max}.`;
+  return "Enter a number.";
 }
 
 function BooleanWidget({ field, v, labelId, status, sync, canClear, send }: WidgetProps) {
@@ -1657,9 +1718,9 @@ export function formatCodingValue(
     case "CONFIDENCE_SCORE":
       return typeof v["confidence"] === "number" ? `${v["confidence"]} / 100` : "Not set";
     case "REVIEWER_VERDICT":
-      return typeof v["verdict"] === "string" ? (v["verdict"] as string) : "Not set";
+      return typeof v["verdict"] === "string" ? codingEnumLabel(v["verdict"] as string) : "Not set";
     case "RISK_LEVEL":
-      return typeof v["risk"] === "string" ? (v["risk"] as string) : "Not set";
+      return typeof v["risk"] === "string" ? codingEnumLabel(v["risk"] as string) : "Not set";
     case "ESCALATION_LEVEL":
       return typeof v["escalation"] === "number" ? `Level ${v["escalation"]}` : "Not set";
     case "SINGLE_SELECT":

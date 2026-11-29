@@ -199,7 +199,10 @@ function DashboardPending({ error, onRetry }: { error: string | null; onRetry: (
 export function DeadlinesSection({ teamId }: { teamId: string }) {
   const { data, error, retry } = useMonitoringDashboard(teamId);
   const policyDestination = useReviewDestination("review.settings", { label: "Review settings" });
-  const [reminders, setReminders] = useState<ReviewReminder[] | null>(null);
+  // Closure 2026-11-29 (M-R1) — a failed reminders read is said, with Retry;
+  // it is never presented as "no reminders".
+  const [reminders, setReminders] = useState<ReviewReminder[] | null | "failed">(null);
+  const [remindersAttempt, setRemindersAttempt] = useState(0);
   useEffect(() => {
     let cancelled = false;
     apiFetch(`/v1/reviewer-ops/reminders?teamId=${encodeURIComponent(teamId)}`, { method: "GET" })
@@ -207,12 +210,12 @@ export function DeadlinesSection({ teamId }: { teamId: string }) {
         if (!cancelled) setReminders(r.reminders);
       })
       .catch(() => {
-        if (!cancelled) setReminders(null);
+        if (!cancelled) setReminders("failed");
       });
     return () => {
       cancelled = true;
     };
-  }, [teamId]);
+  }, [teamId, remindersAttempt]);
 
   return (
     <div className="review-monitoring-section" data-monitoring-section-body="deadlines">
@@ -338,7 +341,18 @@ export function DeadlinesSection({ teamId }: { teamId: string }) {
         </>
       )}
 
-      {reminders && reminders.length > 0 ? (
+      {reminders === "failed" ? (
+        <section className="app-panel app-panel__body" data-sla-reminders-failed>
+          <h2 className="app-panel__title">Reminders</h2>
+          <p role="alert" className="app-field-error" style={{ margin: 0 }}>
+            Reminders could not be loaded. This is not the same as having none.{" "}
+            <button type="button" className="app-secondary-action" onClick={() => setRemindersAttempt((n) => n + 1)}>
+              Retry
+            </button>
+          </p>
+        </section>
+      ) : null}
+      {Array.isArray(reminders) && reminders.length > 0 ? (
         <section className="app-panel app-panel__body review-panel-stack">
           <h2 className="app-panel__title">Reminders</h2>
           <div className="app-table-surface app-table-surface--scroll">

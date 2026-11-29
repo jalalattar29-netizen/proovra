@@ -743,8 +743,18 @@ function ExternalReviewManagementConsole() {
               caps={
                 // The row's own answer decides its Revoke (never a live
                 // control the API would refuse); older API → the page tier.
+                // Closure 2026-11-29 (X-1) — Resend and End sessions sit on the
+                // same server tier as Revoke (review.assign + administrative
+                // role on THIS grant), so the row's answer decides them too,
+                // not "may manage some row on the page".
                 typeof selectedRow.viewerCanRevoke === "boolean"
-                  ? { ...caps, canRevoke: selectedRow.viewerCanRevoke }
+                  ? {
+                      ...caps,
+                      canRevoke: selectedRow.viewerCanRevoke,
+                      canResend: selectedRow.viewerCanRevoke,
+                      canEndSessions: selectedRow.viewerCanRevoke,
+                      canRevealToken: caps.canRevealToken && selectedRow.viewerCanRevoke,
+                    }
                   : caps
               }
               stepUp={stepUp}
@@ -1167,7 +1177,8 @@ function InvitationDetailDrawer({
         `/v1/external-review/invitations/${row.grantId}/revoke`,
         { method: "POST", body: "{}" },
       );
-      onChanged(`Revoked invitation ${row.grantId.slice(0, 8)}…`);
+      // Closure 2026-11-29 (X-2) — name the invitation by its address, never an id fragment.
+      onChanged(`Invitation for ${row.inviteEmail ?? "this reviewer"} revoked.`);
     } catch (err) {
       // eslint-disable-next-line no-console
       console.warn("[external-review] revoke invitation failed", {
@@ -2149,10 +2160,8 @@ function BulkInvitePanel({
                   </td>
                   <td data-label="Access">
                     {r.grantId ? (
-                      <>
-                        Created{" "}
-                        <code data-identifier>{r.grantId.slice(0, 8)}…</code>
-                      </>
+                      // Closure 2026-11-29 (X-2) — no id fragment on screen.
+                      "Created"
                     ) : (
                       "Not created"
                     )}

@@ -32,6 +32,8 @@ export type QueueRow = {
    * masked e-mail); null when unassigned or when an older API omits it.
    */
   assignee: { displayName: string | null; maskedEmail: string | null } | null;
+  /** Closure 2026-11-29 (D-13) — null when an older API omits it. */
+  codingSchemaBound: boolean | null;
 };
 
 export type QueueProjection = {
@@ -43,6 +45,7 @@ export type QueueProjection = {
   slaRollupState?: string | null;
   legacy?: { dueAt?: string | null; stage?: string | null } | null;
   assignee?: { displayName?: string | null; maskedEmail?: string | null } | null;
+  codingSchemaBound?: boolean | null;
 };
 
 export function toQueueRow(projection: QueueProjection): QueueRow {
@@ -55,6 +58,7 @@ export function toQueueRow(projection: QueueProjection): QueueRow {
     assignedToUserId: projection.assignedToUserId ?? null,
     dueAt: projection.legacy?.dueAt ?? null,
     slaState: projection.slaRollupState ?? null,
+    codingSchemaBound: typeof projection.codingSchemaBound === "boolean" ? projection.codingSchemaBound : null,
     assignee: projection.assignee
       ? {
           displayName: typeof projection.assignee.displayName === "string" ? projection.assignee.displayName : null,
@@ -81,6 +85,7 @@ export function toQueueRows(rows: ReadonlyArray<unknown> | null | undefined): Qu
         slaRollupState: typeof r.slaRollupState === "string" ? r.slaRollupState : null,
         legacy: r.legacy ?? null,
         assignee: r.assignee && typeof r.assignee === "object" ? r.assignee : null,
+        codingSchemaBound: typeof r.codingSchemaBound === "boolean" ? r.codingSchemaBound : null,
       }),
     );
   }

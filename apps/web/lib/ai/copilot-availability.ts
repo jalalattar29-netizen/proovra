@@ -9,10 +9,13 @@ import { apiFetch } from "../api";
  * this workspace, read from the member-safe AI status
  * (`GET /v1/workspaces/ai-assistance-status`, `copilots`). The server evaluates
  * it with the same function the copilot routes apply (master switch, feature
- * switch, allowed roles, plan). Null until known, and on a failed read: the
- * panel then stays available and the route gives its own answer.
+ * switch, allowed roles, plan). Null until known.
+ *
+ * Closure 2026-11-29 (RP-16) — a failed read is "unknown", not "available": the
+ * hook answers { unknown: true } and the panel says the policy could not be
+ * checked instead of offering a copilot the route may refuse.
  */
-export type CopilotAvailability = { reviewer: boolean; case: boolean };
+export type CopilotAvailability = { reviewer: boolean; case: boolean; unknown?: boolean };
 
 export function useCopilotAvailability(teamId: string | null | undefined): CopilotAvailability | null {
   const [value, setValue] = useState<CopilotAvailability | null>(null);
@@ -22,11 +25,16 @@ export function useCopilotAvailability(teamId: string | null | undefined): Copil
     void apiFetch(`/v1/workspaces/ai-assistance-status?teamId=${encodeURIComponent(teamId)}`)
       .then((res) => {
         const c = (res as { copilots?: Partial<CopilotAvailability> } | null)?.copilots;
-        if (live && c && typeof c.reviewer === "boolean" && typeof c.case === "boolean") {
+        if (!live) return;
+        if (c && typeof c.reviewer === "boolean" && typeof c.case === "boolean") {
           setValue({ reviewer: c.reviewer, case: c.case });
+        } else {
+          setValue({ reviewer: false, case: false, unknown: true });
         }
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (live) setValue({ reviewer: false, case: false, unknown: true });
+      });
     return () => {
       live = false;
     };

@@ -206,10 +206,12 @@ describe("Escalations page", () => {
     expect(tr.tagName).toBe("TR");
     const table = tr.closest("table")!;
     expect(table.classList.contains("app-table")).toBe(true);
-    // T-088 (stage D) — the card layout starts at ~900 px so every row action stays visible at 768 px.
-    expect(table.classList.contains("review-cards-900")).toBe(true);
+    // Closure 2026-11-29 (UX-10) — the escalation table: a concise row (cards
+    // below 900 px via its own CSS) and a Details toggle per row.
+    expect(table.classList.contains("review-escalation-table")).toBe(true);
     expect(tr.querySelectorAll("[data-row-action]").length).toBe(4);
-    for (const cell of ["ref", "priority", "status", "due", "actions"]) {
+    expect(tr.querySelector("[data-escalation-details-toggle]")!.getAttribute("aria-expanded")).toBe("false");
+    for (const cell of ["ref", "status", "extra", "due", "actions"]) {
       expect(tr.querySelector(`[data-review-cell="${cell}"]`), cell).not.toBeNull();
     }
     expect(tr.querySelector("[data-escalation-action-acknowledge]")!.className).toBe("app-secondary-action");
@@ -368,6 +370,7 @@ describe("T-084 / T-083 — Monitoring escalations string scan", () => {
     mount(<EscalationsPage />);
     await settle();
     const section = document.querySelector('[data-monitoring-section-body="escalations"]') as HTMLElement;
+    fireEvent.click(document.querySelector("[data-escalation-details-toggle]")!);
     expect(section.textContent).toContain("Review is past its deadline; raised automatically.");
     expect(reviewStringScanViolations(section.textContent ?? "")).toEqual([]);
   });
