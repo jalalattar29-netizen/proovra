@@ -102231,8 +102231,8 @@
       }
     },
     {
-      "writerId": "services/api/src/services/reviewer-workspace/reviewer-disagreement.service.ts#evidenceReviewWorkflow.updateMany@395",
-      "terminalLocation": "services/api/src/services/reviewer-workspace/reviewer-disagreement.service.ts:395",
+      "writerId": "services/api/src/services/reviewer-workspace/reviewer-disagreement.service.ts#evidenceReviewWorkflow.updateMany@404",
+      "terminalLocation": "services/api/src/services/reviewer-workspace/reviewer-disagreement.service.ts:404",
       "file": "services/api/src/services/reviewer-workspace/reviewer-disagreement.service.ts",
       "enclosingDeclaration": "transitionDisagreement",
       "kind": "DATABASE",
@@ -102264,8 +102264,8 @@
       }
     },
     {
-      "writerId": "services/api/src/services/reviewer-workspace/reviewer-disagreement.service.ts#evidenceReviewWorkflowEvent.create@400",
-      "terminalLocation": "services/api/src/services/reviewer-workspace/reviewer-disagreement.service.ts:400",
+      "writerId": "services/api/src/services/reviewer-workspace/reviewer-disagreement.service.ts#evidenceReviewWorkflowEvent.create@409",
+      "terminalLocation": "services/api/src/services/reviewer-workspace/reviewer-disagreement.service.ts:409",
       "file": "services/api/src/services/reviewer-workspace/reviewer-disagreement.service.ts",
       "enclosingDeclaration": "transitionDisagreement",
       "kind": "DATABASE",
@@ -102297,15 +102297,15 @@
       }
     },
     {
-      "writerId": "services/api/src/services/reviewer-workspace/reviewer-disagreement.service.ts#reviewerDisagreement.create@109",
-      "terminalLocation": "services/api/src/services/reviewer-workspace/reviewer-disagreement.service.ts:109",
+      "writerId": "services/api/src/services/reviewer-workspace/reviewer-disagreement.service.ts#reviewerDisagreement.create@114",
+      "terminalLocation": "services/api/src/services/reviewer-workspace/reviewer-disagreement.service.ts:114",
       "file": "services/api/src/services/reviewer-workspace/reviewer-disagreement.service.ts",
-      "enclosingDeclaration": "fileDisagreement",
+      "enclosingDeclaration": "run",
       "kind": "DATABASE",
       "target": "reviewerDisagreement",
       "mutationKind": "create",
       "primaryFamily": "CASE",
-      "insideTransaction": true,
+      "insideTransaction": false,
       "entryRoutes": [
         "POST /v1/reviewer/work/:workflowId/disagree"
       ],
@@ -102321,7 +102321,7 @@
         "tenantBinding": "BOUND",
         "tenantUnboundEntryRoutes": [],
         "organizationLifecycleRequirement": "ENFORCED",
-        "transactionAuthority": "INSIDE_TRANSACTION",
+        "transactionAuthority": "AUTOCOMMIT",
         "externalSideEffectBoundary": "NOT_APPLICABLE",
         "idempotencyAuthority": "NOT_DECLARED",
         "retrySemantics": "NOT_APPLICABLE",
@@ -102330,8 +102330,8 @@
       }
     },
     {
-      "writerId": "services/api/src/services/reviewer-workspace/reviewer-disagreement.service.ts#reviewerDisagreement.updateMany@341",
-      "terminalLocation": "services/api/src/services/reviewer-workspace/reviewer-disagreement.service.ts:341",
+      "writerId": "services/api/src/services/reviewer-workspace/reviewer-disagreement.service.ts#reviewerDisagreement.updateMany@350",
+      "terminalLocation": "services/api/src/services/reviewer-workspace/reviewer-disagreement.service.ts:350",
       "file": "services/api/src/services/reviewer-workspace/reviewer-disagreement.service.ts",
       "enclosingDeclaration": "transitionDisagreement",
       "kind": "DATABASE",
@@ -208063,6 +208063,7 @@
       "organizationLifecycleRequirement": "NOT_APPLICABLE",
       "crossTenantRefusalSemantics": "refuses with 403/404",
       "tenantStampingInsertSites": [
+        "services/api/src/services/reviewer-workspace/reviewer-disagreement.service.ts: reviewerDisagreement.create",
         "services/api/src/services/reviewer-workspace/reviewer-disagreement.service.ts: reviewerDisagreement.create"
       ],
       "tenantUnboundInsertSites": []

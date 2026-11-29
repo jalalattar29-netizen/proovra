@@ -376,7 +376,9 @@ describe("Phase 2A — frontend pages", () => {
     expect(DISAGREE_PAGE).toMatch(/DISAGREEMENT_STATES/);
   });
   it("metrics page renders bounded metric cards", () => {
-    expect(METRICS_PAGE).toMatch(/data-reviewer-metric-card/);
+    // Closure 2026-11-29 (UX-07) — the cards are the shared MonitoringCard; the
+    // page passes metricKey, which the card renders as data-reviewer-metric-card.
+    expect(METRICS_PAGE).toMatch(/metricKey=/);
     expect(METRICS_PAGE).toMatch(/throughput7d/);
     expect(METRICS_PAGE).toMatch(/approvalRate7dPct/);
     expect(METRICS_PAGE).toMatch(/qcFailureRate7dPct/);

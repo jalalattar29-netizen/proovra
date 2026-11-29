@@ -216,6 +216,7 @@ function MetricsGrid({ metrics }: { metrics: Metrics }) {
       <MonitoringCard
         identity={ID.reviewsDecided}
         dataKey="Reviews decided"
+        metricKey="Reviews decided"
         label="Reviews decided"
         value={metrics.throughput7d}
         meta="Reviews with a decision · 7 days"
@@ -223,6 +224,7 @@ function MetricsGrid({ metrics }: { metrics: Metrics }) {
       <MonitoringCard
         identity={ID.approvalRate}
         dataKey="Approval rate (of reviews)"
+        metricKey="Approval rate (of reviews)"
         label="Approval rate (of reviews)"
         value={metrics.approvalRate7dPct === null ? null : formatMetricPct(metrics.approvalRate7dPct)}
         meta={ofReviews(s?.reviewsDecided)}
@@ -231,6 +233,7 @@ function MetricsGrid({ metrics }: { metrics: Metrics }) {
       <MonitoringCard
         identity={ID.escalationRate}
         dataKey="Escalation rate (of reviews)"
+        metricKey="Escalation rate (of reviews)"
         label="Escalation rate (of reviews)"
         value={metrics.escalationRate7dPct === null ? null : formatMetricPct(metrics.escalationRate7dPct)}
         meta={
@@ -243,6 +246,7 @@ function MetricsGrid({ metrics }: { metrics: Metrics }) {
       <MonitoringCard
         identity={ID.disagreementRate}
         dataKey="Disagreement rate (of reviews)"
+        metricKey="Disagreement rate (of reviews)"
         label="Disagreement rate (of reviews)"
         value={metrics.disagreementRate7dPct === null ? null : formatMetricPct(metrics.disagreementRate7dPct)}
         meta={ofReviews(s?.reviewsDecided)}
@@ -251,6 +255,7 @@ function MetricsGrid({ metrics }: { metrics: Metrics }) {
       <MonitoringCard
         identity={ID.qcFailureRate}
         dataKey="QC failure rate (of QC samples)"
+        metricKey="QC failure rate (of QC samples)"
         label="QC failure rate (of QC samples)"
         value={metrics.qcFailureRate7dPct === null ? null : formatMetricPct(metrics.qcFailureRate7dPct)}
         meta={typeof s?.qcSamples === "number" ? `Of ${plural(s.qcSamples, "QC sample", "QC samples")} · 7 days` : "Last 7 days"}
@@ -259,6 +264,7 @@ function MetricsGrid({ metrics }: { metrics: Metrics }) {
       <MonitoringCard
         identity={ID.avgDuration}
         dataKey="Avg review duration"
+        metricKey="Avg review duration"
         label="Average review duration"
         value={metrics.avgReviewDurationMs7d === null || metrics.avgReviewDurationMs7d <= 0 ? null : formatMetricDuration(metrics.avgReviewDurationMs7d)}
         meta={typeof s?.completedWithDuration === "number" ? `Over ${plural(s.completedWithDuration, "completed review", "completed reviews")} · 7 days` : "Last 7 days"}

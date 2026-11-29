@@ -38,10 +38,6 @@ vi.mock("../../components/navigation/PageRouteGate", () => ({
   PageRouteGate: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 vi.mock("../../components/presence/PresenceIndicator", () => ({ PresenceIndicator: () => null }));
-vi.mock("../../lib/platform-context/useTeamWorkspaceGate", async (orig) => ({
-  ...(await orig<typeof import("../../lib/platform-context/useTeamWorkspaceGate")>()),
-  useActiveWorkspaceId: () => "44444444-4444-4444-8444-444444444444",
-}));
 vi.mock("../../app/(app)/reviewer-ops/components/CodingSchemaBindingPanel", () => ({ CodingSchemaBindingPanel: () => null }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: () => {}, replace: () => {}, back: () => {} }),

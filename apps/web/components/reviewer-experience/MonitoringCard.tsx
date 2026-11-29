@@ -34,6 +34,7 @@ export function MonitoringCard({
   state = null,
   title,
   dataKey,
+  metricKey,
 }: {
   identity: MonitoringCardIdentity;
   label: string;
@@ -45,6 +46,8 @@ export function MonitoringCard({
   title?: string;
   /** Stable test/automation key. */
   dataKey?: string;
+  /** Kept for the Metrics cards' existing data-reviewer-metric-card hook. */
+  metricKey?: string;
 }) {
   const empty = value === null;
   const zero = value === 0;
@@ -53,6 +56,7 @@ export function MonitoringCard({
       className="app-metric-card"
       data-app-metric-tone={identity}
       data-monitoring-card={dataKey ?? label}
+      data-reviewer-metric-card={metricKey}
       data-monitoring-card-identity={identity}
       data-monitoring-card-state={state ?? "none"}
       data-app-metric-zero={zero || undefined}

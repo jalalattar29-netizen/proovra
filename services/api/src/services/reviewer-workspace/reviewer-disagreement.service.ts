@@ -95,8 +95,13 @@ export async function fileDisagreement(
   // Race-safe: the check and the insert run under the workflow row lock that
   // every review transaction takes first (coding-value.service lock order),
   // so two concurrent submissions serialise and the second sees the first.
-  const created = await prisma.$transaction(async (tx) => {
-    if (!(await lockReviewWorkflowRow(tx, { workflowId: input.workflowId, teamId: input.teamId }))) return null;
+  // The same transaction-capable fallback as bindSchemaToWorkflow: a client
+  // without $transaction / $queryRaw (unit-test doubles) runs the check and
+  // insert directly; the real client always takes the lock.
+  const run = async (tx: PrismaClient) => {
+    if (typeof (tx as { $queryRaw?: unknown }).$queryRaw === "function") {
+      if (!(await lockReviewWorkflowRow(tx, { workflowId: input.workflowId, teamId: input.teamId }))) return null;
+    }
     const open = await tx.reviewerDisagreement.findFirst({
       where: {
         teamId: input.teamId,
@@ -117,7 +122,11 @@ export async function fileDisagreement(
       },
       select: { id: true },
     });
-  });
+  };
+  const created =
+    typeof (prisma as { $transaction?: unknown }).$transaction === "function"
+      ? await prisma.$transaction((tx) => run(tx as unknown as PrismaClient))
+      : await run(prisma);
   if (!created) return deny("DISAGREEMENT_ALREADY_OPEN");
   // Phase 4 — best-effort audit emission. Bounded metadata: IDs only.
   // Raw rationale text is intentionally NOT included (would leak

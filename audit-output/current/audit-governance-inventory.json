@@ -1169,9 +1169,7 @@
       "path": "apps/web/__tests__/render/review-closure-states.render.test.tsx",
       "role": "PRODUCT_BEHAVIOR_TEST",
       "reason": "Asserts product behaviour or a product security posture; not audit infrastructure.",
-      "imports": [
-        "apps/web/lib/platform-context/useTeamWorkspaceGate.ts"
-      ],
+      "imports": [],
       "importedBy": [],
       "spawns": [],
       "readsArtifacts": [],
