@@ -280,7 +280,8 @@ describe("IR-01 — returning to a previously saved value after a newer in-page 
     await waitFor(() => expect(statusOf("f-risk")).toBe("Saved"));
     otherTabWrites("f-risk", { risk: "HIGH" });
     await reread();
-    await waitFor(() => expect(riskTrigger()?.textContent).toContain("HIGH"));
+    // Closure 2026-11-29 (RP-14) — the stored HIGH reads as a word.
+    await waitFor(() => expect(riskTrigger()?.textContent).toContain("High"));
     chooseListbox(riskTrigger(), "LOW");
     expect(writes[1]!.body).toEqual({ fieldId: "f-risk", value: { risk: "LOW" }, expectedRevision: 2 });
     await release(1);

@@ -3,7 +3,7 @@ import React from "react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const mocks = vi.hoisted(() => ({ fetch: vi.fn(), confirm: vi.fn(), state: { archived: false, bound: null as string | null } }));
 vi.mock("../../lib/api", () => ({ apiFetch: mocks.fetch }));
@@ -264,11 +264,12 @@ describe("coding schema binding on a review", () => {
       return { values: [], coverage: {}, schemaBinding: null };
     });
     render(<CodingSchemaBindingPanel teamId={teamId} workflowId={workflowId} />);
-    const toggle = await screen.findByRole("button", { name: "Choose coding schema" });
-    await waitFor(() => expect(toggle.hasAttribute("disabled")).toBe(false));
-    fireEvent.click(toggle);
-    const empty = await screen.findByText(/No schema is published in this workspace yet/);
-    expect(within(empty).getByRole("link", { name: "Coding schemas" }).getAttribute("href")).toBe("/review/schemas");
+    // Closure 2026-11-29 (UX-04) — no Bind form that can never work: a schema
+    // author gets a setup link that returns to this review; coding is optional.
+    const link = await screen.findByRole("link", { name: "Set up coding schemas" });
+    expect(decodeURIComponent(link.getAttribute("href")!)).toBe(`/review/settings?section=schemas&returnTo=/reviewer-ops/${workflowId}`);
+    expect(screen.queryByRole("button", { name: "Choose coding schema" })).toBeNull();
+    expect(document.querySelector("[data-coding-schema-none-published]")!.textContent).toMatch(/Coding is optional/);
   });
 
   it("the review page mounts the binding panel (inside the shared coding section, T-082)", () => {
@@ -276,6 +277,7 @@ describe("coding schema binding on a review", () => {
     expect(src).toMatch(/<ReviewCodingSection teamId=\{teamId\} workflowId=\{workflowId\}/);
     const section = readFileSync(join(__dirname, "../../components/reviewer-experience/ReviewCodingSection.tsx"), "utf8");
     // Review remediation F-19 — a bind re-reads the coding section at once.
-    expect(section).toMatch(/<CodingSchemaBindingPanel teamId=\{teamId\} workflowId=\{workflowId\} onBound=\{onBound\} \/>/);
+    // Closure 2026-11-29 — it also rereads after every page action (refreshKey).
+    expect(section).toMatch(/<CodingSchemaBindingPanel teamId=\{teamId\} workflowId=\{workflowId\} onBound=\{onBound\} refreshKey=\{refreshKey\} \/>/);
   });
 });
