@@ -61,9 +61,16 @@ export function CodingSchemaBindingPanel({
   teamId,
   workflowId,
   onBound,
+  refreshKey = 0,
 }: {
   teamId: string;
   workflowId: string;
+  /**
+   * Closure 2026-11-29 (UX-04) — bumped by the page after every action, so a
+   * review archived or reopened here re-reads its binding and closed state
+   * (the card used to keep offering "Choose coding schema" after an archive).
+   */
+  refreshKey?: number;
   /**
    * Review remediation §6 (F-19) — called once a bind is confirmed by the
    * server reread, so the parent re-reads the coding values and fields
@@ -73,7 +80,7 @@ export function CodingSchemaBindingPanel({
 }) {
   // Keyed so a workspace or review switch drops every pending response.
   return (
-    <BindingWorkspace key={`${teamId}:${workflowId}`} teamId={teamId} workflowId={workflowId} onBound={onBound} />
+    <BindingWorkspace key={`${teamId}:${workflowId}`} teamId={teamId} workflowId={workflowId} onBound={onBound} refreshKey={refreshKey} />
   );
 }
 
@@ -81,10 +88,12 @@ function BindingWorkspace({
   teamId,
   workflowId,
   onBound,
+  refreshKey,
 }: {
   teamId: string;
   workflowId: string;
   onBound?: () => void;
+  refreshKey: number;
 }) {
   const { confirm } = useConfirmAction();
   const formId = useId();
@@ -139,6 +148,9 @@ function BindingWorkspace({
 
   useEffect(() => {
     void readBinding();
+  }, [readBinding, refreshKey]);
+
+  useEffect(() => {
     fetchReviewerWorkspace(teamId)
       .then((ws) => {
         if (alive.current) setCaps(ws ? ws.capabilities : "failed");

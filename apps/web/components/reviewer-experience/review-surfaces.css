@@ -840,3 +840,21 @@
   background: rgba(255, 255, 255, 0.65);
   color: var(--accent-700, #5b21b6);
 }
+
+/* Closure 2026-11-29 (UX-09) — the reconciliation rows close the reason table
+   in the same columns: labels start-aligned like the reason cells, counts in
+   the Active column with the same padding and figures. */
+.review-count-table tfoot th[scope="row"],
+.review-count-table tfoot td {
+  padding: 10px 16px;
+  border-block-start: 1px solid var(--border-subtle);
+  font-size: inherit;
+}
+.review-count-table tfoot th[scope="row"] {
+  text-align: start;
+  font-weight: 600;
+  color: var(--app-ink-heading);
+  background: transparent;
+  text-transform: none;
+  letter-spacing: normal;
+}

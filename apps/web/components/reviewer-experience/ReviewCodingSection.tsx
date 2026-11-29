@@ -227,7 +227,7 @@ export function ReviewCodingSection({
 
   return (
     <div className="review-coding-section" data-review-coding-section data-review-coding-state={load.kind}>
-      <CodingSchemaBindingPanel teamId={teamId} workflowId={workflowId} onBound={onBound} />
+      <CodingSchemaBindingPanel teamId={teamId} workflowId={workflowId} onBound={onBound} refreshKey={refreshKey} />
       {load.kind === "failed" ? (
         <div role="alert" className="app-field-error" data-review-coding-load-failed style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <span>The coding for this review could not be loaded.</span>

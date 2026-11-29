@@ -5,7 +5,9 @@
  * under the test output directory as evidence.
  *
  *   J1 one-member Team: Inbox view control (primary tabs + More views) and
- *      Review tools tiles at 1440 / 768 / 390 px and 200 % zoom, no clipped
+ *      Review tools tiles at 1440 / 768 / 390 px and at 720 CSS px with device
+ *      scale factor 2 (a 200 %-zoom-equivalent layout, NOT the browser zoom
+ *      control; closure 2026-11-29 IR-E1 corrected this label), no clipped
  *      label, keyboard focus on a tile; the review page with nothing coded
  *      shows no invented Confidence; the only member completes an ordinary
  *      review alone, persisted as closed.
