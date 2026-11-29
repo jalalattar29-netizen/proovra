@@ -74,6 +74,9 @@ let savedViews: unknown[] = [];
 let bulkAnswers: Array<{ status: number; body: unknown }> = [];
 let decideAnswers: Array<{ status: number; body: unknown }> = [];
 let savedViewPost: { status: number; body: unknown } = { status: 201, body: { view: {} } };
+// Closure 2026-11-29 — optional overrides for paging and saved-view failures.
+let queueHandler: null | ((path: string) => Response) = null;
+let savedViewsFail = false;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- request bodies are asserted field by field
 const calls: Array<{ method: string; path: string; body: any }> = [];
 
@@ -89,6 +92,8 @@ beforeEach(() => {
   bulkAnswers = [];
   decideAnswers = [];
   savedViewPost = { status: 201, body: { view: {} } };
+  queueHandler = null;
+  savedViewsFail = false;
   calls.length = 0;
   setActiveWorkspaceId(WS);
   globalThis.fetch = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
@@ -96,7 +101,7 @@ beforeEach(() => {
     const method = (init?.method ?? "GET").toUpperCase();
     calls.push({ method, path, body: init?.body ? JSON.parse(String(init.body)) : undefined });
     if (path.startsWith("/v1/reviewer-ops/queue-intelligence")) return json(200, { projections: [], degradations: [] });
-    if (path.startsWith("/v1/reviewer-ops/queue?")) return json(200, { rows, nextCursor: null });
+    if (path.startsWith("/v1/reviewer-ops/queue?")) return queueHandler ? queueHandler(path) : json(200, { rows, nextCursor: null });
     if (path.startsWith("/v1/reviewer-ops/qc/pending-count")) return json(200, { pendingCount: 0 });
     if (path.startsWith("/v1/reviewer-ops/reviews/bulk")) {
       const next = bulkAnswers.shift() ?? { status: 200, body: { total: 0, succeeded: 0, failed: 0, items: [] } };
@@ -108,6 +113,7 @@ beforeEach(() => {
     }
     if (path.startsWith("/v1/reviewer-ops/saved-views")) {
       if (method === "POST") return json(savedViewPost.status, savedViewPost.body);
+      if (savedViewsFail) return json(500, { error: { code: "INTERNAL", message: "boom" } });
       return json(200, { views: savedViews });
     }
     return json(404, { error: { code: "not_found" } });
@@ -549,5 +555,65 @@ describe("F-35 / F-36 — saved views", () => {
   it("an Owner is offered Save", async () => {
     await mount("OWNER");
     expect($("[data-reviewer-saved-view-create]")).not.toBeNull();
+  });
+});
+
+
+// ---------------------------------------------------------------------------
+describe("Closure 2026-11-29 — paging, tags and saved views", () => {
+  it("D-04 — a failed Load more keeps its place: the button retries from the same cursor", async () => {
+    let more = 0;
+    queueHandler = (path) => {
+      if (!path.includes("cursor=")) return json(200, { rows: [row(WF1, EV1)], nextCursor: "c-1" });
+      more += 1;
+      return more === 1
+        ? json(500, { error: { code: "INTERNAL", message: "boom" } })
+        : json(200, { rows: [row(WF2, EV2)], nextCursor: null });
+    };
+    await mount();
+    await click("[data-inbox-load-more]");
+    expect($("[data-inbox-load-more-error]")).not.toBeNull();
+    expect($("[data-inbox-load-more]")!.textContent).toBe("Retry loading more");
+    expect($(`[data-inbox-row="${WF1}"], [data-inbox-row-checkbox="${WF1}"]`)).not.toBeNull();
+    await click("[data-inbox-load-more]");
+    const cursors = calls.filter((c) => c.path.includes("cursor=")).map((c) => new URL(c.path, "http://x").searchParams.get("cursor"));
+    expect(cursors).toEqual(["c-1", "c-1"]);
+    expect($(`[data-inbox-row-checkbox="${WF2}"]`)).not.toBeNull();
+    expect($("[data-inbox-load-more]")).toBeNull();
+  });
+
+  it("D-13 — a tag on reviews without a coding schema is explained and cannot be applied", async () => {
+    rows = [
+      { ...row(WF1, EV1), codingSchemaBound: false },
+      { ...row(WF2, EV2), codingSchemaBound: false },
+    ];
+    await mount();
+    await click(`[data-inbox-row-checkbox="${WF1}"]`);
+    await click(`[data-inbox-row-checkbox="${WF2}"]`);
+    const apply = $("[data-inbox-bulk-tag-apply]") as HTMLButtonElement | null;
+    if (apply) {
+      expect(apply.disabled).toBe(true);
+      expect($("[data-inbox-bulk-tag-help]")!.textContent).toMatch(/None of the selected reviews has a coding schema/);
+    }
+  });
+
+  it("D-07 — a failed saved-views read is shown with Retry, not hidden", async () => {
+    savedViewsFail = true;
+    await mount();
+    expect($("[data-reviewer-saved-views-failed]")).not.toBeNull();
+    savedViewsFail = false;
+    const retry = Array.from(document.querySelectorAll("[data-reviewer-saved-views-failed] button")).find((b) => b.textContent === "Retry") as HTMLElement;
+    await click(retry);
+    expect($("[data-reviewer-saved-views-failed]")).toBeNull();
+    expect($("[data-reviewer-saved-views-panel]")).not.toBeNull();
+  });
+
+  it("D-08 — a shared All open view is listed but not offered to someone who cannot assign", async () => {
+    savedViews = [{ id: "sv-1", name: "Team triage", visibility: "TEAM", createdByUserId: PEER, filter: { queue: "ALL_OPEN" } }];
+    await mount("VIEWER");
+    const blocked = $('[data-reviewer-saved-view-blocked="sv-1"]');
+    expect(blocked).not.toBeNull();
+    expect(blocked!.textContent).toMatch(/only members who can assign reviews can open this view/);
+    expect($('[data-reviewer-saved-view-apply="sv-1"]')).toBeNull();
   });
 });

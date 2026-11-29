@@ -37,7 +37,7 @@
 - The Organization publishes a single retention template (e.g., 7 years for claims evidence). All three workspaces inherit it unless their own admin overrides.
 
 ### Mixed enterprise + solo
-- A user can have a Personal Workspace AND be a member of one or more Team Workspaces, AND belong to one or more Organizations. The top-bar workspace switcher moves between them.
+- A user has their own Personal Workspace and may be a member of other people's Personal Workspaces (shared with them on a PRO/TEAM plan) and of Enterprise Organizations. The account menu's workspace switcher moves between them. **Correction (2026-11-29):** there are no separate "Team Workspaces": TEAM is a tier of the subscriber's Personal Workspace (see `docs/architecture/proovra-domain-model.md` and `docs/review/team-closure-2026-11-29/TEAM-CONTEXT-CONTRACT.md`). A member whose pointer is empty or stale is placed in the single entitled shared workspace automatically.
 
 ---
 

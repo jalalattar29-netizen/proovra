@@ -831,3 +831,12 @@
   .review-escalation-table__actions,
   .review-escalation-table__blocked { max-width: none; }
 }
+
+/* Closure 2026-11-29 (UX-11) — the section switch (Policy / Reviewer criteria /
+   Coding schemas, Deadlines … Metrics) reads as clickable: a pointer, a hover
+   surface and the accent on hover, not only a colour change. */
+.review-segmented__item:not(.is-active) { cursor: pointer; }
+.review-segmented__item:not(.is-active):hover {
+  background: rgba(255, 255, 255, 0.65);
+  color: var(--accent-700, #5b21b6);
+}

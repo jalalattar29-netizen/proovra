@@ -227,6 +227,39 @@ describe("F-03 Monitoring escalations follow the row's viewerActions", () => {
   });
 });
 
+describe("Closure 2026-11-29 (E-2 / E-4) — escalation Reassign picks a member", () => {
+  it("opens the reviewer picker (no raw id), posts the chosen member, and confirms the move", async () => {
+    routes["GET /v1/reviewer-ops/escalations?"] = () => ({
+      status: 200,
+      body: { escalations: [escalation({ viewerActions: [{ action: "reassign", allowed: true }] })], total: 1 },
+    });
+    routes["GET /v1/reviewer-ops/assignable-reviewers"] = () => ({
+      status: 200,
+      body: { reviewers: [{ userId: OTHER, displayName: "Sam Peer" }] },
+    });
+    routes[`POST /v1/reviewer-ops/escalations/${ESC}/reassign`] = () => ({ status: 200, body: { ok: true } });
+    render(shell(<EscalationsSection />));
+    await settle();
+    fireEvent.click(document.querySelector("[data-escalation-action-reassign]")!);
+    await settle();
+    const dialog = document.querySelector('[role="dialog"]') as HTMLElement;
+    expect(dialog.textContent).toMatch(/Reassign this escalation/);
+    expect(dialog.textContent).not.toMatch(/user id/i);
+    const picker = dialog.querySelector("[data-reviewer-reassign-picker]") as HTMLElement;
+    chooseListbox(picker, OTHER);
+    const confirm = Array.from(dialog.querySelectorAll("button")).find((b) => b.textContent === "Reassign escalation")!;
+    await act(async () => {
+      fireEvent.click(confirm);
+    });
+    await settle();
+    expect(document.querySelector("[data-escalation-notice]")!.textContent).toBe("Escalation reassigned.");
+    expect(calls.find((c) => c.method === "POST" && c.path === `/v1/reviewer-ops/escalations/${ESC}/reassign`)?.body).toEqual({
+      teamId: WS,
+      newAssigneeUserId: OTHER,
+    });
+  });
+});
+
 // ---------------------------------------------------------------------------
 // F-11 / F-22 — Challenged decisions
 // ---------------------------------------------------------------------------
