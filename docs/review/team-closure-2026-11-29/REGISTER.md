@@ -838,6 +838,51 @@ showed as recorded. The check found three more items:
   - A source contract in the same file pins the four layout effects.
 - **Status: FIXED.**
 
+### CI-4: a database refusal was retried as a storage 5xx (blocked the release of `4bad90433`)
+
+- **Evidence:** schema-reproducibility push run 46472869728 on `4bad90433`, job clean-db-boot,
+  step "API integration suite": 1 of 640 files failed, 1 of 6,414 tests.
+  - The failing test: `closure3-redaction-page-preview-storage` › "the database refuses the READY
+    write after the upload…".
+  - The error: `DriverAdapterError: new row for relation "redaction_page_previews" violates check
+    constraint "c3pv_no_ready_508ec712"`.
+  - The file took 13.6 s, so this was not a timeout.
+  - Every earlier step succeeded: migrate, drift check and createdb.
+- **Consequence:** deploy-images never built images; its gate answered
+  `WAITING_FOR:schema-reproducibility` and then skipped. backend-release had no image to release.
+  Production API, worker and web stay at `a340dbb2e`.
+- **Class:** application defect (worker), surfaced by a randomised test. **Not a migration or
+  schema failure, not runner trouble.** It is not a regression of this closure: neither the
+  processors nor the test changed between `b1e67b6ab` and `4bad90433`. The classifier dates from
+  `3408ca6f0` (2026-11-19).
+- **Root cause:** the page-preview and derivative processors decided "retry" with a bare
+  `/5\d\d/` match on the error message.
+  - The test names its check constraint after a random 8-hex tag. This run's tag `508ec712`
+    contained "508", so the database refusal was classified as a storage 5xx.
+  - The claim was released and the error rethrown, instead of the row being failed
+    `renderer_failed`.
+  - The pull_request run of the same commit (46449603563) drew another tag and succeeded.
+  - The same misclassification affects any non-transient error whose message holds such digits,
+    for example a key or an identifier.
+- **Reproduction (local, live PostgreSQL + MinIO Object Lock):** the test with its tag pinned to
+  `508ec712` fails with the identical error. With the tag `a1b2c3d4`, it succeeds.
+- **Fix (local commit `733c1297f` on `fix/redaction-transient-classifier`, NOT pushed):**
+  - `services/worker/src/redaction/transient-store-error.ts` holds one classifier for both
+    processors. A 5xx counts only as a standalone status code.
+  - The test's constraint name always contains `508_`, so the case no longer depends on chance.
+  - Unit cases cover both directions.
+  - No assertion was weakened and no timeout changed.
+- **Acceptance test:**
+  - The strengthened integration test fails against the old processor every time, and succeeds
+    with the fix.
+  - The redaction integration files pass: closure3 storage 10/10, family-redaction 14/14,
+    workers-remediation-rem3 14/14.
+  - Worker unit tests pass: all 183 files.
+  - Worker typecheck, lint and the architecture audit pass, as do the 7 audit and architecture
+    test files.
+- **Status: FIX PREPARED; awaiting the owner's approval to push it.** The release of the closure
+  is BLOCKED until a commit containing it passes the required workflows on main.
+
 ---
 
 ## The owner's read-only reconciliation plan (RP-7)
