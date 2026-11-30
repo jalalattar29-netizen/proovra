@@ -498,7 +498,10 @@ describe("closure3/store — redaction page-preview storage is admitted, declare
     HOOK.lock = { mode: "GOVERNANCE", retainUntil: new Date(Date.now() + 86_400_000) };
     const { t, evidenceId, baseline } = await tenantWithRoom(BigInt(pngBytes * 4));
     const p = await previewOf(t, evidenceId);
-    const ck = `c3pv_no_ready_${TAG.replace(/-/g, "")}`;
+    // The name always carries a 5xx-shaped digit run: a database refusal is not
+    // a storage 5xx, whatever its constraint is called (schema-reproducibility
+    // on 4bad90433 failed when the random tag happened to be "508ec712").
+    const ck = `c3pv_no_ready_508_${TAG.replace(/-/g, "")}`;
     HOOK.put = async (put, real) => {
       const r = await real(put);
       // After the object landed, the database refuses the READY transition.

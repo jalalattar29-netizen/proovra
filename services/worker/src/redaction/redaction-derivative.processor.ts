@@ -36,6 +36,7 @@ import { prisma } from "../db.js";
 import { artifactLockFor } from "../object-retention.js";
 import { logger } from "../logger.js";
 import { getObjectRange, putObjectBuffer } from "../storage.js";
+import { isTransientStoreErrorMessage } from "./transient-store-error.js";
 import {
   claimDerivativeForRender,
   derivedProductionRefusal,
@@ -321,7 +322,7 @@ export async function processRedactionDerivativeJob(
     const msg = err instanceof Error ? err.message : String(err);
     // Transient storage/connectivity problems → throw for BullMQ retry;
     // everything else fails closed against the row.
-    if (/ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|5\d\d|SlowDown|InternalError/i.test(msg)) {
+    if (isTransientStoreErrorMessage(msg)) {
       // ET-Q-04 — give the claim back first, or the retry finds RENDERING,
       // loses the claim and completes as a no-op, stranding the row.
       await releaseDerivativeClaim(derivativeId, claimedAt);

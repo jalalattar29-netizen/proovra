@@ -45,6 +45,7 @@ import {
 } from "./redaction-page-preview-storage.js";
 import { derivedProductionRefusal } from "./redaction-derivative-writer.js";
 import { PDF_RASTER_SCALE, loadPdfRasterCanvas } from "./redaction-derivative.processor.js";
+import { isTransientStoreErrorMessage } from "./transient-store-error.js";
 import {
   REDACTION_PAGE_PREVIEW_LEASE_MS,
   claimPagePreviewForRender,
@@ -291,7 +292,7 @@ export async function processRedactionPagePreviewJob(
     if (
       err instanceof PreviewWriteDeadline ||
       (err as { retriable?: boolean } | null)?.retriable === true ||
-      /ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|5\d\d|SlowDown|InternalError/i.test(msg)
+      isTransientStoreErrorMessage(msg)
     ) {
       // Give the claim back first, or the retry finds RENDERING and no-ops.
       // A declared pointer stays on the row (still counted): the retry reuses
