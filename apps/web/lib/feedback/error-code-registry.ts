@@ -917,6 +917,13 @@ export const ERROR_CODE_DISPOSITIONS: Readonly<
       "coding-schema authoring is not offered; the schemas page installs the " +
       "pre-built set, published on install.",
   },
+  CODING_SCHEMA_SLUG_INVALID: {
+    disposition: "internal",
+    why:
+      "Answers a malformed install request, not a person (closure follow-up, " +
+      "2026-11-30). The schemas page sends only names from the shared default " +
+      "catalog (CODING_SCHEMA_DEFAULT_SLUGS), so a customer cannot produce it.",
+  },
   CODING_SCHEMA_CREATE_RETIRED: {
     disposition: "internal",
     why:
