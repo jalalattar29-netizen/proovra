@@ -419,9 +419,14 @@ export async function seedDefaultSchemas(input: {
   prisma?: PrismaClient;
   teamId: string;
   authorUserId: string;
+  /**
+   * Closure follow-up (2026-11-30): install only these default templates
+   * ("Install again" on one archived default). Omitted: every default.
+   */
+  slugs?: ReadonlyArray<string>;
 }): Promise<{
   created: number;
-  /** Archived defaults installed again as a new published version (only when nothing was live). */
+  /** Defaults installed again as a NEW published version (the archived versions are kept). */
   restored: number;
   updated: number;
   // Legacy alias retained for the web client. Same value as `updated`.
@@ -435,50 +440,44 @@ export async function seedDefaultSchemas(input: {
   let failed = 0;
   // Closure follow-up (2026-11-30, production): a workspace with no PUBLISHED
   // coding schema (production: all six defaults ARCHIVED) had no way back.
-  // Archived defaults counted as held (T-134), archiving is one-way and
-  // publishing is retired (410). Only in that state, with nothing to bind
-  // (bindSchemaToWorkflow accepts only PUBLISHED), does seeding restore a
-  // default as a NEW published version. The archived rows stay as history and
-  // workflows bound to them keep their pinned version. Otherwise unchanged.
-  const publishedSchemas = await prisma.codingSchema.count({
+  // Archived defaults counted as held (T-134), archiving is one-way, custom
+  // publishing is retired (410) and binding accepts only PUBLISHED.
+  //
+  // A default with no published version is now installed AGAIN as a NEW
+  // version (v+1), published. An archived version is never unarchived, edited
+  // or deleted, and workflows bound to it keep their pinned version.
+  //   - Asked for by slug ("Install again" on its row): always, explicitly.
+  //   - The whole catalog: only when nothing in the workspace is published,
+  //     the dead end. With any published schema, T-134 is unchanged.
+  const explicit = input.slugs !== undefined;
+  const wanted = explicit ? new Set(input.slugs) : null;
+  const publishedInWorkspace = await prisma.codingSchema.count({
     where: { teamId: input.teamId, status: "PUBLISHED" },
   });
-  const restoreArchived = publishedSchemas === 0;
   for (const spec of DEFAULT_SCHEMAS) {
     try {
+      if (wanted && !wanted.has(spec.slug)) continue;
+      // The natural key (teamId, slug): any row of this default, then a published one.
       const found = await prisma.codingSchema.findFirst({
         where: { teamId: input.teamId, slug: spec.slug },
         select: { id: true },
       });
-      if (found && restoreArchived) {
-        const res = await createSchema({
-          prisma,
-          teamId: input.teamId,
-          authorUserId: input.authorUserId,
-          slug: spec.slug,
-          label: spec.label,
-          category: spec.category,
-          description: spec.description,
-          fields: spec.fields,
-        });
-        if (res.ok) {
-          const pub = await publishSchema({ prisma, teamId: input.teamId, schemaId: res.schemaId });
-          if (pub.ok) restored += 1;
-          else failed += 1;
-        } else {
-          failed += 1;
-        }
-        continue;
-      }
-      if (found) {
-        // No-op upsert — the canonical seed catalog is the source of
-        // truth, but we deliberately do NOT overwrite a live row's
-        // edits. Treat as `updated` (legacy `existing`) so the
-        // caller's totals stay honest.
+      const published = found
+        ? await prisma.codingSchema.findFirst({
+            where: { teamId: input.teamId, slug: spec.slug, status: "PUBLISHED" },
+            select: { id: true },
+          })
+        : null;
+      const installAgain = Boolean(found) && !published && (explicit || publishedInWorkspace === 0);
+      if (found && !installAgain) {
+        // No-op: the catalog never overwrites an existing row. Counted as
+        // `updated` (legacy `existing`) so the caller's totals stay honest.
         updated += 1;
         continue;
       }
+      // createSchema writes version + 1 when the slug already has rows.
       const res = await createSchema({
+        prisma,
         teamId: input.teamId,
         authorUserId: input.authorUserId,
         slug: spec.slug,
@@ -487,23 +486,20 @@ export async function seedDefaultSchemas(input: {
         description: spec.description,
         fields: spec.fields,
       });
-      if (res.ok) {
-        await publishSchema({
-          teamId: input.teamId,
-          schemaId: res.schemaId,
-        });
-        created += 1;
-      } else {
-        // Bounded denial from createSchema (slug / field validation).
-        // The seed catalog is hand-built so this is effectively a
-        // catalog bug; surface it as `failed` rather than 500ing the
-        // whole route.
+      if (!res.ok) {
+        // Bounded denial from createSchema: a catalog bug, surfaced as failed.
         failed += 1;
+        continue;
       }
+      const pub = await publishSchema({ prisma, teamId: input.teamId, schemaId: res.schemaId });
+      if (!pub.ok) {
+        failed += 1;
+        continue;
+      }
+      if (installAgain) restored += 1;
+      else created += 1;
     } catch {
-      // Defensive — a single bad row never poisons the rest of the
-      // pass. Operator sees the count via the response; the row is
-      // safe to retry on next seed.
+      // A single bad row never poisons the rest of the pass; safe to retry.
       failed += 1;
     }
   }

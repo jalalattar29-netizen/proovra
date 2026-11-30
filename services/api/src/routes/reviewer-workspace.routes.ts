@@ -37,6 +37,7 @@ import { z } from "zod";
 
 import {
   CODING_SCHEMA_CATEGORIES,
+  CODING_SCHEMA_DEFAULT_SLUGS,
   DISAGREEMENT_STATES,
   QC_FAILURE_REASONS,
   QC_VERDICTS,
@@ -737,10 +738,21 @@ export async function reviewerWorkspaceRoutes(app: FastifyInstance) {
       // honestly instead of 500ing — operator sees a bounded
       // SCHEMA_NOT_READY reason and re-triggers seed once the
       // migration is applied.
+      // Closure follow-up (2026-11-30) — optional `slugs`: install only these
+      // default templates ("Install again" on an archived default). Only
+      // catalog slugs are accepted; nothing else can be installed this way.
+      const parsedBody = z
+        .object({ slugs: z.array(z.enum(CODING_SCHEMA_DEFAULT_SLUGS)).min(1).max(CODING_SCHEMA_DEFAULT_SLUGS.length).optional() })
+        .passthrough()
+        .safeParse(req.body ?? {});
+      if (!parsedBody.success) {
+        return reply.code(400).send({ error: { code: "CODING_SCHEMA_SLUG_INVALID", details: null } });
+      }
       try {
         const result = await seedDefaultSchemas({
           teamId: ctx.teamId,
           authorUserId: ctx.userId,
+          slugs: parsedBody.data.slugs,
         });
         return reply.code(200).send(result);
       } catch (err) {

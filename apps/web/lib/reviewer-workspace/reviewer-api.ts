@@ -417,9 +417,11 @@ export async function fetchReviewerMetrics(teamId?: string | null): Promise<{
 
 export async function seedDefaultSchemas(
   teamId?: string | null,
+  /** Install only these default templates ("Install again" on one archived default). */
+  slugs?: ReadonlyArray<string>,
 ): Promise<{
   created: number;
-  /** Archived defaults installed again (only when nothing was published). Absent on older APIs. */
+  /** Defaults installed again as a new published version. Absent on older APIs. */
   restored?: number;
   updated: number;
   existing: number;
@@ -429,7 +431,7 @@ export async function seedDefaultSchemas(
 }> {
   return apiFetch(withTeamId("/v1/coding/schemas/seed-defaults", teamId), {
     method: "POST",
-    body: "{}",
+    body: slugs && slugs.length > 0 ? JSON.stringify({ slugs }) : "{}",
   });
 }
 

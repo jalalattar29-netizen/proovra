@@ -16,7 +16,14 @@
  */
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, configure, fireEvent, render, screen, waitFor } from "@testing-library/react";
+
+// 2026-11-30: under full-suite CPU load the UI updates these tests wait for
+// missed RTL's 1 s default (CI run 46431212874; locally 1 of 24 concurrent runs).
+// With a 5 s budget, 32 of 32 concurrent runs succeeded and no wait came close
+// to the limit, so this is scheduling, not a race (a race would still hang).
+// The render path has no dynamic import. The assertions are unchanged.
+configure({ asyncUtilTimeout: 5000 });
 
 import { chooseListbox } from "./_listbox";
 
@@ -26,7 +33,7 @@ vi.mock("../../app/(app)/reviewer-ops/components/CodingSchemaBindingPanel", () =
 
 import { ReviewCodingSection } from "../../components/reviewer-experience/ReviewCodingSection";
 import {
-  beginCodingSubmission,
+  beginCodingSubmission as beginCodingSubmissionRaw,
   codingHoldMessage,
   codingSubmissionPhase,
   flushPendingCoding,
@@ -34,6 +41,16 @@ import {
 import { DecisionForm } from "../../app/(app)/reviewer-ops/[reviewId]/_components/DecisionPanel";
 import { deriveActions } from "../../app/(app)/reviewer-ops/[reviewId]/_components/inspector-model";
 import type { CodingFieldRow } from "../../lib/reviewer-workspace/reviewer-api";
+
+// The submission boundary is module state. A test that fails before it releases
+// its submission would leave it active for every later test (one failure became
+// five in CI, 2026-11-30). Every submission a test opens is released afterwards.
+const openSubmissions: Array<{ release(): void }> = [];
+function beginCodingSubmission(): ReturnType<typeof beginCodingSubmissionRaw> {
+  const sub = beginCodingSubmissionRaw();
+  if (sub) openSubmissions.push(sub);
+  return sub;
+}
 
 const TEAM = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const WF = "22222222-2222-4222-8222-222222222222";
@@ -159,6 +176,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  for (const sub of openSubmissions.splice(0)) sub.release();
   cleanup();
   vi.unstubAllGlobals();
   vi.useRealTimers();

@@ -5,7 +5,7 @@
   "note": "GENERATED. Every field below is derived from the tree at run time by the AST analyzers. Human judgement lives ONLY in scripts/capability-authority/manifests/*, each entry carrying the source evidence it was read from. Do not hand-edit this file.",
   "generatorHash": "e505c1f1736b2ac5208be3386e64e438da63200d3bdde7e12d668973a11a8c2b",
   "routeInventoryHash": "58643c5b251f75427300ab8f84ed9b4f794db74af93384f8c974b7ffb1a5e75a",
-  "consumerInventoryHash": "9feb26cdbd136507140187af19cbaa1cf2fff74f21b8766c83b7010741e98126",
+  "consumerInventoryHash": "354fef2611307fdbcb775acdf2f7a105f9ddb541680ab327ed9702c4c313e5fe",
   "dispositionsHash": "5472155ec04ac336267e75a6cb759f22ce11dced779d3370d0c8d1f974d1651f",
   "totals": {
     "RegisteredRoutes": 1279,
@@ -124,8 +124,8 @@
     "UnprocessedQueueFamilies": 0,
     "MutationReachabilityUnresolved": 0,
     "MutationUnresolvedByReason": {
-      "METHOD_ON_VALUE": 13142,
-      "UNRESOLVED_IDENTIFIER": 1900
+      "METHOD_ON_VALUE": 13143,
+      "UNRESOLVED_IDENTIFIER": 1901
     },
     "MutationFixpointRounds": 11,
     "MutationClosurePass": false,
@@ -2308,7 +2308,7 @@
       "method": "GET",
       "route": "/v1/coding/schemas",
       "registeringFile": "services/api/src/routes/reviewer-workspace.routes.ts",
-      "productConsumer": "apps/web/app/(app)/review/schemas/_section.tsx:101",
+      "productConsumer": "apps/web/app/(app)/review/schemas/_section.tsx:117",
       "machineConsumer": null,
       "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
@@ -6412,7 +6412,7 @@
       "method": "GET",
       "route": "/v1/reviewer/evidence/:evidenceId/annotations",
       "registeringFile": "services/api/src/routes/reviewer-workspace.routes.ts",
-      "productConsumer": "apps/web/lib/reviewer-workspace/reviewer-api.ts:503",
+      "productConsumer": "apps/web/lib/reviewer-workspace/reviewer-api.ts:505",
       "machineConsumer": null,
       "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
@@ -9628,7 +9628,7 @@
       "method": "POST",
       "route": "/v1/coding/schemas/:id/archive",
       "registeringFile": "services/api/src/routes/reviewer-workspace.routes.ts",
-      "productConsumer": "apps/web/app/(app)/review/schemas/_section.tsx:187",
+      "productConsumer": "apps/web/app/(app)/review/schemas/_section.tsx:250",
       "machineConsumer": null,
       "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
@@ -9652,7 +9652,7 @@
       "method": "POST",
       "route": "/v1/coding/schemas/seed-defaults",
       "registeringFile": "services/api/src/routes/reviewer-workspace.routes.ts",
-      "productConsumer": "apps/web/lib/reviewer-workspace/reviewer-api.ts:430",
+      "productConsumer": "apps/web/lib/reviewer-workspace/reviewer-api.ts:432",
       "machineConsumer": null,
       "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
@@ -14296,7 +14296,7 @@
       "method": "POST",
       "route": "/v1/reviewer-ops/reviews/:workflowId/approve",
       "registeringFile": "services/api/src/routes/reviewer-ops.routes.ts",
-      "productConsumer": "apps/web/lib/reviewer-workspace/reviewer-api.ts:966",
+      "productConsumer": "apps/web/lib/reviewer-workspace/reviewer-api.ts:968",
       "machineConsumer": null,
       "authorization": "AUTHENTICATED",
       "classification": "TARGET_COMPLETE",
@@ -14356,7 +14356,7 @@
       "method": "POST",
       "route": "/v1/reviewer-ops/reviews/:workflowId/reject",
       "registeringFile": "services/api/src/routes/reviewer-ops.routes.ts",
-      "productConsumer": "apps/web/lib/reviewer-workspace/reviewer-api.ts:988",
+      "productConsumer": "apps/web/lib/reviewer-workspace/reviewer-api.ts:990",
       "machineConsumer": null,
       "authorization": "AUTHENTICATED",
       "classification": "TARGET_COMPLETE",
@@ -14380,7 +14380,7 @@
       "method": "POST",
       "route": "/v1/reviewer-ops/reviews/:workflowId/request-info",
       "registeringFile": "services/api/src/routes/reviewer-ops.routes.ts",
-      "productConsumer": "apps/web/lib/reviewer-workspace/reviewer-api.ts:1013",
+      "productConsumer": "apps/web/lib/reviewer-workspace/reviewer-api.ts:1015",
       "machineConsumer": null,
       "authorization": "AUTHENTICATED",
       "classification": "TARGET_COMPLETE",
@@ -14524,7 +14524,7 @@
       "method": "POST",
       "route": "/v1/reviewer/bulk/assign",
       "registeringFile": "services/api/src/routes/reviewer-workspace.routes.ts",
-      "productConsumer": "apps/web/lib/reviewer-workspace/reviewer-api.ts:854",
+      "productConsumer": "apps/web/lib/reviewer-workspace/reviewer-api.ts:856",
       "machineConsumer": null,
       "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
@@ -14536,7 +14536,7 @@
       "method": "POST",
       "route": "/v1/reviewer/bulk/code",
       "registeringFile": "services/api/src/routes/reviewer-workspace.routes.ts",
-      "productConsumer": "apps/web/lib/reviewer-workspace/reviewer-api.ts:904",
+      "productConsumer": "apps/web/lib/reviewer-workspace/reviewer-api.ts:906",
       "machineConsumer": null,
       "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
@@ -14548,7 +14548,7 @@
       "method": "POST",
       "route": "/v1/reviewer/bulk/decide",
       "registeringFile": "services/api/src/routes/reviewer-workspace.routes.ts",
-      "productConsumer": "apps/web/lib/reviewer-workspace/reviewer-api.ts:878",
+      "productConsumer": "apps/web/lib/reviewer-workspace/reviewer-api.ts:880",
       "machineConsumer": null,
       "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
@@ -127944,7 +127944,7 @@
       "method": "GET",
       "path": "/v1/coding/schemas",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:611",
+      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:612",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveTeam -> services/api/src/routes/reviewer-workspace.routes.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -127957,7 +127957,7 @@
       "productConsumers": [
         {
           "file": "apps/web/app/(app)/review/schemas/_section.tsx",
-          "line": 101,
+          "line": 117,
           "caller": "SchemasWorkspace",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -127975,7 +127975,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/app/(app)/review/schemas/_section.tsx:101 (SchemasWorkspace, WEB); apps/web/app/(app)/reviewer-ops/components/CodingSchemaBindingPanel.tsx:169 (BindingWorkspace, WEB)",
+      "dispositionEvidence": "apps/web/app/(app)/review/schemas/_section.tsx:117 (SchemasWorkspace, WEB); apps/web/app/(app)/reviewer-ops/components/CodingSchemaBindingPanel.tsx:169 (BindingWorkspace, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -128018,7 +128018,7 @@
       "method": "GET",
       "path": "/v1/coding/schemas/:id",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:667",
+      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:668",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveTeam -> services/api/src/routes/reviewer-workspace.routes.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -131317,7 +131317,7 @@
         },
         {
           "file": "apps/web/lib/reviewer-workspace/reviewer-api.ts",
-          "line": 625,
+          "line": 627,
           "caller": "fetchEvidenceSidePaneDetail",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -131698,7 +131698,7 @@
         },
         {
           "file": "apps/web/lib/reviewer-workspace/reviewer-api.ts",
-          "line": 778,
+          "line": 780,
           "caller": "fetchEvidenceArtifactsStatus",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -132546,7 +132546,7 @@
         },
         {
           "file": "apps/web/lib/reviewer-workspace/reviewer-api.ts",
-          "line": 548,
+          "line": 550,
           "caller": "fetchEvidencePreview",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -132556,7 +132556,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/mobile/app/(stack)/evidence/[id].tsx:870 (EvidenceDetailScreen, MOBILE); apps/web/app/(app)/evidence/[id]/_hooks/useOriginalDownload.ts:43 (downloadOriginalParts, WEB); apps/web/lib/reviewer-workspace/reviewer-api.ts:548 (fetchEvidencePreview, WEB)",
+      "dispositionEvidence": "apps/mobile/app/(stack)/evidence/[id].tsx:870 (EvidenceDetailScreen, MOBILE); apps/web/app/(app)/evidence/[id]/_hooks/useOriginalDownload.ts:43 (downloadOriginalParts, WEB); apps/web/lib/reviewer-workspace/reviewer-api.ts:550 (fetchEvidencePreview, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -141513,7 +141513,7 @@
         },
         {
           "file": "apps/web/lib/reviewer-workspace/reviewer-api.ts",
-          "line": 716,
+          "line": 718,
           "caller": "fetchExtractedTextsForEvidence",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -141523,7 +141523,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/lib/api/intelligence.ts:93 (readEvidenceIntelligence, WEB); apps/web/lib/api/intelligence.ts:129 (fetchEvidenceIntelligence, WEB); apps/web/lib/reviewer-workspace/reviewer-api.ts:716 (fetchExtractedTextsForEvidence, WEB)",
+      "dispositionEvidence": "apps/web/lib/api/intelligence.ts:93 (readEvidenceIntelligence, WEB); apps/web/lib/api/intelligence.ts:129 (fetchEvidenceIntelligence, WEB); apps/web/lib/reviewer-workspace/reviewer-api.ts:718 (fetchExtractedTextsForEvidence, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -150126,7 +150126,7 @@
         },
         {
           "file": "apps/web/lib/reviewer-workspace/reviewer-api.ts",
-          "line": 1128,
+          "line": 1130,
           "caller": "lookupRedactionProjectForEvidence",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -150136,7 +150136,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/app/(app)/redaction/page.tsx:100 (RedactionProjectsShell, WEB); apps/web/lib/reviewer-workspace/reviewer-api.ts:1128 (lookupRedactionProjectForEvidence, WEB)",
+      "dispositionEvidence": "apps/web/app/(app)/redaction/page.tsx:100 (RedactionProjectsShell, WEB); apps/web/lib/reviewer-workspace/reviewer-api.ts:1130 (lookupRedactionProjectForEvidence, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -152960,7 +152960,7 @@
         },
         {
           "file": "apps/web/lib/reviewer-workspace/reviewer-api.ts",
-          "line": 467,
+          "line": 469,
           "caller": "fetchReviewerOpsWorkspace",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -152970,7 +152970,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/app/(app)/reviewer-ops/[reviewId]/page.tsx:386 (ReviewWorkspacePageInner, WEB); apps/web/lib/reviewer-workspace/reviewer-api.ts:467 (fetchReviewerOpsWorkspace, WEB)",
+      "dispositionEvidence": "apps/web/app/(app)/reviewer-ops/[reviewId]/page.tsx:386 (ReviewWorkspacePageInner, WEB); apps/web/lib/reviewer-workspace/reviewer-api.ts:469 (fetchReviewerOpsWorkspace, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -153193,7 +153193,7 @@
       "method": "GET",
       "path": "/v1/reviewer/disagreements",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:924",
+      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:936",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveTeam -> services/api/src/routes/reviewer-workspace.routes.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -153261,7 +153261,7 @@
       "method": "GET",
       "path": "/v1/reviewer/evidence/:evidenceId/annotations",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:1111",
+      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:1123",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveTeam -> services/api/src/routes/reviewer-workspace.routes.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -153274,7 +153274,7 @@
       "productConsumers": [
         {
           "file": "apps/web/lib/reviewer-workspace/reviewer-api.ts",
-          "line": 503,
+          "line": 505,
           "caller": "fetchAnnotationsForEvidence",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -153284,7 +153284,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/lib/reviewer-workspace/reviewer-api.ts:503 (fetchAnnotationsForEvidence, WEB)",
+      "dispositionEvidence": "apps/web/lib/reviewer-workspace/reviewer-api.ts:505 (fetchAnnotationsForEvidence, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -153328,7 +153328,7 @@
       "method": "GET",
       "path": "/v1/reviewer/metrics",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:596",
+      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:597",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveTeam -> services/api/src/routes/reviewer-workspace.routes.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -153398,7 +153398,7 @@
       "method": "GET",
       "path": "/v1/reviewer/qc/samples",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:1029",
+      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:1041",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveTeam -> services/api/src/routes/reviewer-workspace.routes.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -153545,7 +153545,7 @@
       "method": "GET",
       "path": "/v1/reviewer/work/:workflowId/coding",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:797",
+      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:809",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveTeam -> services/api/src/routes/reviewer-workspace.routes.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -153631,7 +153631,7 @@
       "method": "GET",
       "path": "/v1/reviewer/workspace",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:568",
+      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:569",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveTeam -> services/api/src/routes/reviewer-workspace.routes.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -174454,7 +174454,7 @@
       "method": "POST",
       "path": "/v1/coding/schemas",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:635",
+      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:636",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveTeam -> services/api/src/routes/reviewer-workspace.routes.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -174510,7 +174510,7 @@
       "method": "POST",
       "path": "/v1/coding/schemas/:id/archive",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:705",
+      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:706",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveTeam -> services/api/src/routes/reviewer-workspace.routes.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -174523,7 +174523,7 @@
       "productConsumers": [
         {
           "file": "apps/web/app/(app)/review/schemas/_section.tsx",
-          "line": 187,
+          "line": 250,
           "caller": "SchemasWorkspace",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -174533,7 +174533,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/app/(app)/review/schemas/_section.tsx:187 (SchemasWorkspace, WEB)",
+      "dispositionEvidence": "apps/web/app/(app)/review/schemas/_section.tsx:250 (SchemasWorkspace, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -174578,7 +174578,7 @@
       "method": "POST",
       "path": "/v1/coding/schemas/:id/publish",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:691",
+      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:692",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuth -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -174617,7 +174617,7 @@
       "method": "POST",
       "path": "/v1/coding/schemas/seed-defaults",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:724",
+      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:725",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveTeam -> services/api/src/routes/reviewer-workspace.routes.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -174630,7 +174630,7 @@
       "productConsumers": [
         {
           "file": "apps/web/lib/reviewer-workspace/reviewer-api.ts",
-          "line": 430,
+          "line": 432,
           "caller": "seedDefaultSchemas",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -174640,7 +174640,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/lib/reviewer-workspace/reviewer-api.ts:430 (seedDefaultSchemas, WEB)",
+      "dispositionEvidence": "apps/web/lib/reviewer-workspace/reviewer-api.ts:432 (seedDefaultSchemas, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -202432,7 +202432,7 @@
         },
         {
           "file": "apps/web/lib/reviewer-workspace/reviewer-api.ts",
-          "line": 1186,
+          "line": 1188,
           "caller": "openRedactionProjectForEvidence",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -202442,7 +202442,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/app/(app)/redaction/page.tsx:343 (RedactionOpenForm, WEB); apps/web/lib/reviewer-workspace/reviewer-api.ts:1186 (openRedactionProjectForEvidence, WEB)",
+      "dispositionEvidence": "apps/web/app/(app)/redaction/page.tsx:343 (RedactionOpenForm, WEB); apps/web/lib/reviewer-workspace/reviewer-api.ts:1188 (openRedactionProjectForEvidence, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -204892,7 +204892,7 @@
         },
         {
           "file": "apps/web/lib/reviewer-workspace/reviewer-api.ts",
-          "line": 1061,
+          "line": 1063,
           "caller": "createEscalation",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -204902,7 +204902,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/app/(app)/reviewer-ops/[reviewId]/page.tsx:809 (ReviewWorkspacePageInner, WEB); apps/web/lib/reviewer-workspace/reviewer-api.ts:1061 (createEscalation, WEB)",
+      "dispositionEvidence": "apps/web/app/(app)/reviewer-ops/[reviewId]/page.tsx:809 (ReviewWorkspacePageInner, WEB); apps/web/lib/reviewer-workspace/reviewer-api.ts:1063 (createEscalation, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -205605,7 +205605,7 @@
       "productConsumers": [
         {
           "file": "apps/web/lib/reviewer-workspace/reviewer-api.ts",
-          "line": 966,
+          "line": 968,
           "caller": "approveReview",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -205615,7 +205615,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/lib/reviewer-workspace/reviewer-api.ts:966 (approveReview, WEB)",
+      "dispositionEvidence": "apps/web/lib/reviewer-workspace/reviewer-api.ts:968 (approveReview, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -206123,7 +206123,7 @@
       "productConsumers": [
         {
           "file": "apps/web/lib/reviewer-workspace/reviewer-api.ts",
-          "line": 988,
+          "line": 990,
           "caller": "rejectReview",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -206133,7 +206133,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/lib/reviewer-workspace/reviewer-api.ts:988 (rejectReview, WEB)",
+      "dispositionEvidence": "apps/web/lib/reviewer-workspace/reviewer-api.ts:990 (rejectReview, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -206353,7 +206353,7 @@
       "productConsumers": [
         {
           "file": "apps/web/lib/reviewer-workspace/reviewer-api.ts",
-          "line": 1013,
+          "line": 1015,
           "caller": "requestInfoReview",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -206363,7 +206363,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/lib/reviewer-workspace/reviewer-api.ts:1013 (requestInfoReview, WEB)",
+      "dispositionEvidence": "apps/web/lib/reviewer-workspace/reviewer-api.ts:1015 (requestInfoReview, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -207184,7 +207184,7 @@
       "method": "POST",
       "path": "/v1/reviewer/annotations/:id/reply",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:1130",
+      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:1142",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveTeam -> services/api/src/routes/reviewer-workspace.routes.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -207257,7 +207257,7 @@
       "method": "POST",
       "path": "/v1/reviewer/annotations/:id/resolve",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:1152",
+      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:1164",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveTeam -> services/api/src/routes/reviewer-workspace.routes.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -207330,7 +207330,7 @@
       "method": "POST",
       "path": "/v1/reviewer/annotations/bulk-resolve",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:1170",
+      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:1182",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveTeam -> services/api/src/routes/reviewer-workspace.routes.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -207404,7 +207404,7 @@
       "method": "POST",
       "path": "/v1/reviewer/bulk/assign",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:1193",
+      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:1205",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveTeam -> services/api/src/routes/reviewer-workspace.routes.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -207417,7 +207417,7 @@
       "productConsumers": [
         {
           "file": "apps/web/lib/reviewer-workspace/reviewer-api.ts",
-          "line": 854,
+          "line": 856,
           "caller": "bulkAssign",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -207427,7 +207427,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/lib/reviewer-workspace/reviewer-api.ts:854 (bulkAssign, WEB)",
+      "dispositionEvidence": "apps/web/lib/reviewer-workspace/reviewer-api.ts:856 (bulkAssign, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -207519,7 +207519,7 @@
       "method": "POST",
       "path": "/v1/reviewer/bulk/code",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:1265",
+      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:1277",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveTeam -> services/api/src/routes/reviewer-workspace.routes.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -207532,7 +207532,7 @@
       "productConsumers": [
         {
           "file": "apps/web/lib/reviewer-workspace/reviewer-api.ts",
-          "line": 904,
+          "line": 906,
           "caller": "bulkCode",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -207542,7 +207542,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/lib/reviewer-workspace/reviewer-api.ts:904 (bulkCode, WEB)",
+      "dispositionEvidence": "apps/web/lib/reviewer-workspace/reviewer-api.ts:906 (bulkCode, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -207612,7 +207612,7 @@
       "method": "POST",
       "path": "/v1/reviewer/bulk/decide",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:1227",
+      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:1239",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveTeam -> services/api/src/routes/reviewer-workspace.routes.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -207625,7 +207625,7 @@
       "productConsumers": [
         {
           "file": "apps/web/lib/reviewer-workspace/reviewer-api.ts",
-          "line": 878,
+          "line": 880,
           "caller": "bulkDecide",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -207635,7 +207635,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/lib/reviewer-workspace/reviewer-api.ts:878 (bulkDecide, WEB)",
+      "dispositionEvidence": "apps/web/lib/reviewer-workspace/reviewer-api.ts:880 (bulkDecide, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -207705,7 +207705,7 @@
       "method": "POST",
       "path": "/v1/reviewer/disagreements/:id/transition",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:980",
+      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:992",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveTeam -> services/api/src/routes/reviewer-workspace.routes.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -207812,7 +207812,7 @@
       "method": "POST",
       "path": "/v1/reviewer/qc/samples/:id/assign",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:1054",
+      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:1066",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveTeam -> services/api/src/routes/reviewer-workspace.routes.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -207888,7 +207888,7 @@
       "method": "POST",
       "path": "/v1/reviewer/qc/samples/:id/verdict",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:1080",
+      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:1092",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveTeam -> services/api/src/routes/reviewer-workspace.routes.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -207958,7 +207958,7 @@
       "method": "POST",
       "path": "/v1/reviewer/work/:workflowId/bind-schema",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:766",
+      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:778",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveTeam -> services/api/src/routes/reviewer-workspace.routes.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -208027,7 +208027,7 @@
       "method": "POST",
       "path": "/v1/reviewer/work/:workflowId/code",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:868",
+      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:880",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveTeam -> services/api/src/routes/reviewer-workspace.routes.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -208112,7 +208112,7 @@
       "method": "POST",
       "path": "/v1/reviewer/work/:workflowId/disagree",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:953",
+      "registrationEvidence": "services/api/src/routes/reviewer-workspace.routes.ts:965",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveTeam -> services/api/src/routes/reviewer-workspace.routes.ts: reaches the platform-administrator lookup (isPlatformAdmin)",

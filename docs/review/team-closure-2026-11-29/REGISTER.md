@@ -670,38 +670,75 @@ showed as recorded. The check found three more items:
 
 ### PC-2: coding cannot be set up again once every schema is archived
 
-- **Provenance:** production Review settings → Coding schemas. All six defaults were ARCHIVED.
-  "Seed 6 default schemas" was disabled ("All six default schemas are already in this
-  workspace"). The review card said "No coding schema is installed in this workspace yet" and
-  linked there.
+- **Provenance:** production Review settings → Coding schemas (owner's screenshot and read-only
+  DOM, `a340dbb2e`).
+  - "6 visible in this workspace."
+  - All six defaults are v1 **Archived** (Compliance Audit and General Evidence Review are the
+    first two rows).
+  - "Seed 6 default schemas" is disabled.
+  - The review card said "No coding schema is installed in this workspace yet" and linked there.
+- **The disabled condition, from code and browser state:**
+  - In `review/schemas/_section.tsx` at `a340dbb2e`,
+    `missingDefaults = DEFAULT_SLUGS.filter(slug => !rows.some(r => r.slug === slug)).length`
+    counts a slug as present **whatever its status**.
+  - All six slugs have a row, so `missingDefaults = 0`, the reason is "All six default schemas are
+    already in this workspace.", and the button renders `disabled={seedReason !== null}`.
+  - The production DOM showed exactly that: `disabled`, and `data-disabled-reason` with that text
+    (`tx-evidence/pc2-production/seed-button-state-a340dbb2e.json`).
+  - No plan, entitlement or second-factor condition is involved.
+  - The server mirrors it: `seedDefaultSchemas` skipped any slug with a row of any status, so
+    reseeding never recovered an archived default.
 - **Class:** defect (dead end), plus misleading presentation.
 - **Root cause:** four rules combined:
-  - seeding treats any existing row of a default (any status) as held (T-134);
+  - seeding treats any existing row of a default as held (T-134);
   - archiving is one-way;
   - custom publishing is retired (410);
   - binding accepts only PUBLISHED.
-  A workspace with every schema archived therefore had no way back. The card also called the
-  archived schemas "not installed".
+  A workspace with every schema archived had no usable template and no way to get one.
 - **Intended behaviour:**
-  - when nothing is published, seeding restores the archived defaults as new published versions;
-  - the archived rows stay as history, and workflows bound to them keep their pinned version;
-  - with any published schema, T-134 is unchanged.
+  - An authorised schema author can always obtain a usable published default template.
+  - History is never deleted, a template is never silently unarchived, and a version a review
+    already uses is never rewritten.
+  - The wording says what will happen.
 - **Implementation:**
-  - `seedDefaultSchemas` counts PUBLISHED schemas first; only at zero does it install an archived
-    default as version + 1 and publish it. It returns `restored`.
-  - The schemas page applies the same rule. Its button reads "Restore 6 archived default schemas",
-    or "Add N and restore M archived default schemas". The banner reports the restored count.
-  - The card says "No coding schema is published in this workspace."
-- **Acceptance test:**
-  - **IT section 13:**
-    - all archived: restore, history kept, a third seed is a no-op;
-    - one published: nothing restored;
-    - a VIEWER is refused.
-    Against the base service, the first two fail (the second only on the new `restored` field). After the fix: 3 of 3 succeed.
-  - **RT** `team-f-coding-schema-actions`: the restore label and post; T-134's own case unchanged.
-- **Status: FIXED.**
-- **Production consequence:** the owner's workspace stays as it is until the owner presses the
-  restore button. Nothing is restored automatically.
+  - **Server** (`seedDefaultSchemas`, `POST /v1/coding/schemas/seed-defaults`; no new route):
+    - A default with no published version is installed again as a **new version (v+1),
+      published**. The archived version stays archived and unchanged, and workflows bound to it
+      keep their pinned `codingSchemaId` and `codingSchemaVersion`.
+    - This happens when a template is asked for by name (optional body `slugs`, catalog slugs only,
+      otherwise 400 `CODING_SCHEMA_SLUG_INVALID`), or for the whole catalog only when nothing in
+      the workspace is published.
+    - With any published schema, the bulk call is a no-op for existing slugs (T-134). The response
+      reports `restored`.
+  - **Schemas page:**
+    - The bulk button reads **"Install default templates"**, with a line stating exactly what it
+      will do. For example: "Nothing here is published. Installing creates a new published version
+      of the 6 archived templates. Archived versions, and reviews coded with them, stay as they
+      are."
+    - An archived default with no published version offers **"Install again"** on its row (latest
+      version only). It opens a confirmation that names the archived version and says reviews keep
+      it.
+    - When nothing needs installing, the disabled reason says where to go: "Every default template
+      is installed. To use an archived one again, choose Install again on its row."
+  - **Review card:** "No coding schema is published in this workspace."
+- **The four states, reproduced and resolved:**
+
+| State | Before | After | Tests |
+|---|---|---|---|
+| 1. No schemas | Install all six | "Install default templates", plan "Installs the 6 default templates…" | RT case 1; E2E C1 (install → back → bind) |
+| 2. Published defaults | Disabled | Disabled: "Every default template is installed." Published rows offer Archive | RT case 2; IT "one published" |
+| 3. All archived (production) | **Dead end** | Bulk install creates v2 of each, published; v1 stays archived | RT case 3; IT "all archived"; **E2E C7: install → back to the review → bind → 4 fields → save → reload → value persisted, stored on v2** |
+| 4. Mixture (two archived, four published) | Archived ones unrecoverable | Bulk stays off and says why; "Install again" on an archived row creates its v2; a review coded on v1 keeps v1 | RT case 4; IT "mixture" (pin unchanged); **E2E C8: Install again → confirm → v2 → bind → fields** |
+
+- **Acceptance tests:**
+  - **IT section 13**, five cases: all archived; one published; mixture with a coded review's pin;
+    catalog names only; a VIEWER refused. Against the base service, the restore cases fail.
+  - **RT** `team-f-coding-schema-actions`: six cases; T-134's original case is kept inside the
+    mixture case.
+  - **E2E** C1, C7, C8 on the isolated stack (web build `He8iQzoe_-vRcFUFvjlKk`).
+- **Status: FIXED.** Coding setup is no longer a dead end in any of the four states.
+- **Production consequence:** nothing is installed automatically. The owner's workspace stays all
+  archived until the owner presses "Install default templates" (or "Install again" on a row).
 
 ### PC-3: the Copilot sends a Team owner to a switch that does not exist
 
@@ -764,6 +801,27 @@ showed as recorded. The check found three more items:
 - **Status: NOT A REGRESSION.**
 - **FOLLOW-UP (CI):** the install guard should fail the step when Chocolatey installs nothing. Not
   changed here, because it is CI infrastructure.
+
+### CI-3: `coding-ir-refresh-and-flush` failed PR 18's ci under load
+
+- **Evidence:** ci run 46431212874 (job build-test, step "Test — web"):
+  - all 5 failures were in the IR-02 closure block;
+  - the same file had failed locally once during development (disclosed in TEST-RESULTS);
+  - every other CI run of it succeeded.
+- **Root cause:** two defects in the test, none in the product code:
+  - **Cascade.** The decision-submission boundary is module state. A test that failed before
+    `sub.release()` left the submission active, so every later test in the block got
+    `beginCodingSubmission() === null`. One failure became five.
+  - **The first failure.** Under CPU load a UI update missed RTL's 1 s `waitFor` default.
+    Reproduced locally in 1 of 24 concurrent runs.
+- **Diagnosis, not assumption:**
+  - The same load with a 5 s budget gave 32 of 32 successes, with no wait near the limit. A race
+    would still have hung.
+  - The render path has no dynamic import (the earlier in-test-import lesson does not apply).
+- **Fix (test only; assertions unchanged):**
+  - every submission the file opens is released in `afterEach`;
+  - the file sets `asyncUtilTimeout: 5000`, with the evidence in its header.
+- **Status: FIXED (test).**
 
 ---
 

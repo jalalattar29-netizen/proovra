@@ -544,7 +544,7 @@ test("C6 — a direct link into the other Team offers the switch, then opens the
   await ctx.close();
 });
 
-test("C7 — production follow-ups: archived schemas restored and bound; unassigned guidance; the Copilot card in a Team workspace", async ({ browser }) => {
+test("C7 — all templates archived: install again, back to the review, bind, fields, save, reload; unassigned guidance; the Copilot card", async ({ browser }) => {
   const t = await makeTeam([]);
   // Fixture: the production state, every default installed and then archived.
   const seeded = await t.owner.api.post("/v1/coding/schemas/seed-defaults", { data: { teamId: t.teamId } });
@@ -578,29 +578,120 @@ test("C7 — production follow-ups: archived schemas restored and bound; unassig
   await page.locator("[data-coding-schema-setup]").click();
   await page.waitForURL(/section=schemas/);
   const seed = page.locator("[data-coding-seed-defaults]");
-  await expect(seed).toHaveText("Restore 6 archived default schemas", { timeout: 30_000 });
+  await expect(seed).toHaveText("Install default templates", { timeout: 30_000 });
   await expect(seed).toBeEnabled();
-  await shot(page, "c7-schemas-restore-offered-1440");
+  await expect(page.locator("[data-coding-seed-plan]")).toHaveText(
+    "Nothing here is published. Installing creates a new published version of the 6 archived templates. Archived versions, and reviews coded with them, stay as they are.",
+  );
+  await shot(page, "c7-schemas-install-offered-1440");
   await seed.click();
   const dialog = page.getByRole("dialog");
   if (await dialog.isVisible({ timeout: 2_000 }).catch(() => false)) {
-    await dialog.getByRole("button", { name: /Seed|Add|Install|Restore/ }).last().click();
+    await dialog.getByRole("button", { name: /Install/ }).last().click();
   }
-  await expect(page.locator("[data-coding-seed-banner]")).toContainText("6 restored from archive", { timeout: 30_000 });
-  await shot(page, "c7-schemas-restored-1440");
+  await expect(page.locator("[data-coding-seed-banner]")).toHaveText("6 installed again as a new published version.", { timeout: 30_000 });
+  await expect(seed).toBeDisabled();
+  await shot(page, "c7-schemas-installed-again-1440");
   const rows = sql(`SELECT status, count(*)::int AS n FROM coding_schemas WHERE team_id = $1 GROUP BY status ORDER BY status`, [t.teamId]);
   expect(rows).toEqual([{ status: "ARCHIVED", n: 6 }, { status: "PUBLISHED", n: 6 }]);
 
-  const workflowId = seedReview(t.teamId, t.owner.userId, "C7 review to code");
+  // Back to the review the owner came from, then bind the published template.
+  await page.locator("[data-coding-schemas-return-link]").click();
+  await page.waitForURL(new RegExp(`/reviewer-ops/${inReview}`));
+  // The review is in review with nobody assigned (PC-1): the owner assigns it to
+  // themself, so its coding is writable. It is already started.
+  const workflowId = inReview;
+  const assigned = await t.owner.api.post(`/v1/reviewer-ops/reviews/${workflowId}/assign`, { data: { teamId: t.teamId, assignedToUserId: t.owner.userId } });
+  expect(assigned.status(), await assigned.text()).toBe(200);
+  await page.reload();
+  await page.locator("[data-coding-schema-binding-toggle]").click({ timeout: 45_000 });
+  await page.locator("[data-coding-schema-binding] [aria-haspopup='listbox']").first().click();
+  await page.getByRole("option", { name: /General Evidence Review/ }).click();
+  await page.locator("[data-coding-schema-binding-submit]").click();
+  const confirmBind = page.getByRole("button", { name: /Bind schema|Change schema/ }).last();
+  if (await confirmBind.isVisible().catch(() => false)) await confirmBind.click();
+  await expect(page.locator("[data-coding-schema-current]")).toHaveText("General Evidence Review (version 2)", { timeout: 30_000 });
+
+  // The fields appear; a value is saved and survives a reload.
+  const fields = page.locator("[data-coding-fields] [data-coding-field-row]");
+  await expect(fields).toHaveCount(4, { timeout: 30_000 });
+  const notesRow = fields.filter({ hasText: "Reviewer notes" });
+  const notes = notesRow.locator("textarea");
+  const text = `C7 note ${Date.now()}`;
+  await notes.fill(text);
+  await notes.blur();
+  await expect(notesRow.locator('[data-coding-field-status="saved"]')).toBeVisible({ timeout: 30_000 });
+  await shot(page, "c7-coding-value-saved-1440", true);
+  await page.reload();
+  await expect(page.locator("[data-coding-fields] [data-coding-field-row]").filter({ hasText: "Reviewer notes" }).locator("textarea")).toHaveValue(text, {
+    timeout: 45_000,
+  });
+  const stored = sql(
+    `SELECT v.value, s.version FROM coding_values v JOIN coding_fields f ON f.id = v.field_id JOIN coding_schemas s ON s.id = f.schema_id
+      WHERE v.workflow_id = $1 AND f.slug = 'notes'`,
+    [workflowId],
+  );
+  expect(stored).toHaveLength(1);
+  expect(JSON.stringify(stored[0]!.value)).toContain(text);
+  expect(stored[0]!.version).toBe(2);
+  await ctx.close();
+});
+
+test("C8 — archived and published templates mixed: the bulk install stays off and says why; Install again on one row; bind it", async ({ browser }) => {
+  const t = await makeTeam([]);
+  const seeded = await t.owner.api.post("/v1/coding/schemas/seed-defaults", { data: { teamId: t.teamId } });
+  expect(seeded.status()).toBeLessThan(300);
+  const list = (await (await t.owner.api.get(`/v1/coding/schemas?teamId=${t.teamId}`)).json()) as { schemas?: Array<{ id: string; slug: string }> };
+  const archived = (list.schemas ?? []).filter((s) => s.slug === "compliance-audit" || s.slug === "general-evidence");
+  expect(archived).toHaveLength(2);
+  for (const s of archived) {
+    const r = await t.owner.api.post(`/v1/coding/schemas/${s.id}/archive?teamId=${t.teamId}`, { data: {} });
+    expect(r.status()).toBeLessThan(300);
+  }
+
+  const { ctx, page } = await signedInPage(browser, t.owner);
+  await page.goto("/review/settings?section=schemas");
+  const seed = page.locator("[data-coding-seed-defaults]");
+  await expect(seed).toBeDisabled({ timeout: 45_000 });
+  await expect(seed).toHaveAttribute(
+    "data-disabled-reason",
+    "Every default template is installed. To use an archived one again, choose Install again on its row.",
+  );
+  const again = page.locator('[data-coding-schema-install-again="general-evidence"]');
+  await expect(again).toHaveText("Install again");
+  await expect(page.locator("[data-coding-schema-install-again]")).toHaveCount(2);
+  await shot(page, "c8-mixed-install-again-offered-1440");
+  await again.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Version 1 stays archived, and reviews already coded with it keep that version.");
+  await dialog.getByRole("button", { name: "Install again" }).click();
+  await expect(page.locator("[data-coding-seed-banner]")).toHaveText(
+    '"General Evidence Review" installed again as version 2. It is published and can be chosen on a review.',
+    { timeout: 30_000 },
+  );
+  await expect(page.locator('[data-coding-schema-install-again="general-evidence"]')).toHaveCount(0);
+  await expect(page.locator('[data-coding-schema-install-again="compliance-audit"]')).toHaveCount(1);
+  await shot(page, "c8-installed-again-1440");
+  expect(
+    sql(`SELECT version, status FROM coding_schemas WHERE team_id = $1 AND slug = 'general-evidence' ORDER BY version`, [t.teamId]),
+  ).toEqual([
+    { version: 1, status: "ARCHIVED" },
+    { version: 2, status: "PUBLISHED" },
+  ]);
+  expect(sql(`SELECT status FROM coding_schemas WHERE team_id = $1 AND slug = 'compliance-audit'`, [t.teamId])).toEqual([{ status: "ARCHIVED" }]);
+
+  // The reinstalled template binds on a review.
+  const workflowId = seedReview(t.teamId, t.owner.userId, "C8 review to code");
   await assignAndStart(t, workflowId, t.owner);
   await page.goto(`/reviewer-ops/${workflowId}`);
   await page.locator("[data-coding-schema-binding-toggle]").click({ timeout: 45_000 });
   await page.locator("[data-coding-schema-binding] [aria-haspopup='listbox']").first().click();
-  await page.locator('[role="option"]').nth(1).click();
+  await page.getByRole("option", { name: /General Evidence Review/ }).click();
   await page.locator("[data-coding-schema-binding-submit]").click();
   const confirmBind = page.getByRole("button", { name: /Bind schema|Change schema/ }).last();
   if (await confirmBind.isVisible().catch(() => false)) await confirmBind.click();
-  await expect(page.locator("[data-coding-schema-current]")).toContainText("version 2", { timeout: 30_000 });
-  await shot(page, "c7-coding-bound-restored-1440", true);
+  await expect(page.locator("[data-coding-schema-current]")).toHaveText("General Evidence Review (version 2)", { timeout: 30_000 });
+  await expect(page.locator("[data-coding-fields] [data-coding-field-row]")).toHaveCount(4, { timeout: 30_000 });
+  await shot(page, "c8-bound-installed-again-1440", true);
   await ctx.close();
 });

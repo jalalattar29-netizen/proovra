@@ -65,6 +65,21 @@ export function CodingSchemasSection() {
   return <SchemasWorkspace key={teamId} teamId={teamId} />;
 }
 
+const DEFAULT_SLUGS: ReadonlySet<string> = new Set(CODING_SCHEMA_DEFAULT_SLUGS);
+function isDefaultSlug(slug: string): boolean {
+  return DEFAULT_SLUGS.has(slug);
+}
+
+/** Closure follow-up (2026-11-30): what an install did, in plain words. */
+export function installedSummary(res: { created: number; restored?: number; failed: number }): string {
+  const restored = res.restored ?? 0;
+  const parts: string[] = [];
+  if (res.created > 0) parts.push(`${res.created} default template${res.created === 1 ? "" : "s"} installed`);
+  if (restored > 0) parts.push(`${restored} installed again as a new published version`);
+  if (res.failed > 0) parts.push(`${res.failed} could not be installed; try again`);
+  return parts.length > 0 ? `${parts.join("; ")}.` : "Nothing needed installing: every default template is already here.";
+}
+
 function statusOf(err: unknown): number {
   const s = (err as { statusCode?: unknown } | null)?.statusCode;
   return typeof s === "number" ? s : 0;
@@ -82,6 +97,7 @@ function SchemasWorkspace({ teamId }: { teamId: string }) {
   const [caps, setCaps] = useState<CapabilityState>({ kind: "loading" });
   const [seeding, setSeeding] = useState(false);
   const [archivingId, setArchivingId] = useState<string | null>(null);
+  const [installingSlug, setInstallingSlug] = useState<string | null>(null);
   const [banner, setBanner] = useState<{
     tone: "success" | "degraded" | "error";
     text: string;
@@ -152,7 +168,7 @@ function SchemasWorkspace({ teamId }: { teamId: string }) {
       } else {
         setBanner({
           tone: "success",
-          text: `Seed complete: ${res.created} created, ${res.restored ? `${res.restored} restored from archive, ` : ""}${res.updated} updated, ${res.existing} already present, ${res.failed} failed.`,
+          text: installedSummary(res),
         });
       }
       await refresh();
@@ -168,6 +184,53 @@ function SchemasWorkspace({ teamId }: { teamId: string }) {
       if (alive.current) setSeeding(false);
     }
   }, [refresh, teamId]);
+
+  // Closure follow-up (2026-11-30) — one archived default template, installed
+  // again on purpose: a NEW published version. The archived version is not
+  // unarchived or changed, and reviews coded with it keep it.
+  const onInstallAgain = useCallback(
+    async (schema: CodingSchemaRow) => {
+      if (installingSlug || seeding || !canAuthor) return;
+      const ok = await confirm({
+        title: `Install "${schema.label}" again?`,
+        description: `This installs a new version of the default template, published and ready to choose on a review. Version ${schema.version} stays archived, and reviews already coded with it keep that version.`,
+        confirmLabel: "Install again",
+      });
+      if (!ok || !alive.current) return;
+      setInstallingSlug(schema.slug);
+      setBanner(null);
+      try {
+        const res = await seedDefaultSchemas(teamId, [schema.slug]);
+        if (!alive.current) return;
+        const rows = await refresh();
+        if (!alive.current) return;
+        const live = rows?.find((r) => r.slug === schema.slug && r.status === "PUBLISHED");
+        setBanner(
+          live
+            ? { tone: "success", text: `"${schema.label}" installed again as version ${live.version}. It is published and can be chosen on a review.` }
+            : {
+                tone: "error",
+                text: (res.failed ?? 0) > 0
+                  ? `"${schema.label}" could not be installed again. Nothing was changed; try again.`
+                  : "The install was sent, but the list does not show a published version yet. Refresh before acting on it.",
+              },
+        );
+      } catch (err) {
+        if (!alive.current) return;
+        setBanner({
+          tone: "error",
+          text: isPlanRefusal(err)
+            ? PLAN_REFUSAL_COPY
+            : statusOf(err) === 403
+              ? "Only schema authors in this workspace can install templates."
+              : `"${schema.label}" could not be installed again. Nothing was changed; try again.`,
+        });
+      } finally {
+        if (alive.current) setInstallingSlug(null);
+      }
+    },
+    [canAuthor, confirm, installingSlug, refresh, seeding, teamId],
+  );
 
   const onArchive = useCallback(
     async (schema: CodingSchemaRow) => {
@@ -237,33 +300,39 @@ function SchemasWorkspace({ teamId }: { teamId: string }) {
       ? CODING_SCHEMA_DEFAULT_SLUGS.filter((slug) => !rows.some((r) => r.slug === slug)).length
       : null;
   // Closure follow-up (2026-11-30, production): with NO published schema there
-  // is nothing to bind, and archived defaults are no way forward. Seeding then
-  // restores them as new published versions; the server applies the same rule.
-  // With any published schema, T-134 above is unchanged.
-  const restorableDefaults =
-    list.kind === "ready" && !rows.some((r) => r.status === "PUBLISHED")
-      ? CODING_SCHEMA_DEFAULT_SLUGS.filter((slug) => rows.some((r) => r.slug === slug)).length
-      : 0;
+  // is nothing to bind, and archived defaults are no way forward. Installing
+  // then creates a NEW published version of each archived default (the server
+  // applies the same rule); archived versions stay as they are. With any
+  // published schema, T-134 above is unchanged, and one archived default is
+  // installed again only from its own row ("Install again").
+  const nothingPublished = list.kind === "ready" && !rows.some((r) => r.status === "PUBLISHED");
+  const againDefaults = nothingPublished
+    ? CODING_SCHEMA_DEFAULT_SLUGS.filter((slug) => rows.some((r) => r.slug === slug)).length
+    : 0;
   const seedReason =
     missingDefaults === null
       ? "Loading the schemas in this workspace…"
-      : missingDefaults === 0 && restorableDefaults === 0
-        ? "All six default schemas are already in this workspace."
+      : missingDefaults === 0 && againDefaults === 0
+        ? rows.some((r) => r.status === "ARCHIVED" && isDefaultSlug(r.slug))
+          ? "Every default template is installed. To use an archived one again, choose Install again on its row."
+          : "Every default template is installed."
         : null;
-  const seedLabel =
-    missingDefaults !== null && restorableDefaults > 0
-      ? missingDefaults > 0
-        ? `Add ${missingDefaults} and restore ${restorableDefaults} archived default schemas`
-        : `Restore ${restorableDefaults} archived default schema${restorableDefaults === 1 ? "" : "s"}`
-      : missingDefaults !== null && missingDefaults > 0 && missingDefaults < CODING_SCHEMA_DEFAULT_SLUGS.length
-        ? `Add ${missingDefaults} missing default schema${missingDefaults === 1 ? "" : "s"}`
-        : "Seed 6 default schemas";
+  const seedPlan =
+    missingDefaults === null || seedReason !== null
+      ? null
+      : againDefaults > 0
+        ? missingDefaults > 0
+          ? `Installs ${missingDefaults} template${missingDefaults === 1 ? "" : "s"} and a new published version of the ${againDefaults} archived one${againDefaults === 1 ? "" : "s"}. Archived versions, and reviews coded with them, stay as they are.`
+          : `Nothing here is published. Installing creates a new published version of the ${againDefaults} archived template${againDefaults === 1 ? "" : "s"}. Archived versions, and reviews coded with them, stay as they are.`
+        : missingDefaults === CODING_SCHEMA_DEFAULT_SLUGS.length
+          ? `Installs the ${missingDefaults} default templates, published and ready to choose on a review.`
+          : `Installs the ${missingDefaults} default template${missingDefaults === 1 ? "" : "s"} not yet in this workspace.`;
 
   return (
     <div className="review-monitoring-section" data-coding-schemas-page>
       {returnTo ? (
         <p className="app-field-help" data-coding-schemas-return style={{ margin: 0 }}>
-          Install or restore the default schemas below, then go{" "}
+          Install the default templates below, then go{" "}
           <Link href={returnTo} className="app-ghost-action" data-coding-schemas-return-link>
             back to the review
           </Link>{" "}
@@ -281,9 +350,14 @@ function SchemasWorkspace({ teamId }: { teamId: string }) {
               disabledReason={seedReason ?? undefined}
               data-coding-seed-defaults
             >
-              {seeding ? "Seeding…" : seedLabel}
+              {seeding ? "Installing…" : "Install default templates"}
             </CanonicalActionButton>
       </div>
+      {seedPlan ? (
+        <p className="app-field-help" data-coding-seed-plan style={{ margin: 0 }}>
+          {seedPlan}
+        </p>
+      ) : null}
       {banner ? (
         <section className="app-panel" data-coding-seed-banner data-banner-tone={banner.tone}>
           <div className="app-panel__body">
@@ -387,9 +461,25 @@ function SchemasWorkspace({ teamId }: { teamId: string }) {
                           `--danger` entry point that opens the danger confirm. */}
                       {/* T-134 — an archived schema offers no Archive. */}
                       {s.status === "ARCHIVED" ? (
-                        <span className="app-table__muted" data-coding-schema-archived={s.id}>
-                          Archived
-                        </span>
+                        isDefaultSlug(s.slug) &&
+                        !rows.some((r) => r.slug === s.slug && r.status === "PUBLISHED") &&
+                        !rows.some((r) => r.slug === s.slug && r.version > s.version) ? (
+                          <CanonicalActionButton
+                            variant="secondary"
+                            busy={installingSlug === s.slug}
+                            disabled={!canAuthor || seeding || (installingSlug !== null && installingSlug !== s.slug)}
+                            disabledReason={!canAuthor ? "Only schema authors in this workspace can install templates." : undefined}
+                            aria-label={`Install ${s.label} again`}
+                            onClick={() => void onInstallAgain(s)}
+                            data-coding-schema-install-again={s.slug}
+                          >
+                            Install again
+                          </CanonicalActionButton>
+                        ) : (
+                          <span className="app-table__muted" data-coding-schema-archived={s.id}>
+                            Archived
+                          </span>
+                        )
                       ) : (
                       <CanonicalActionButton
                         variant="danger-entry"

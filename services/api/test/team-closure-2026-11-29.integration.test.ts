@@ -766,6 +766,56 @@ describe("13. Coding setup — a workspace whose schemas are all archived can se
     expect(after.filter((r) => r.status === "PUBLISHED")).toHaveLength(1);
   });
 
+  it("a mixture: one archived default is installed again by name as v2; its v1 and a coded review's pin are untouched", async () => {
+    const owner = await newUser("cs-mix");
+    const teamId = await teamOnPersonal(owner);
+    expect((await seed(owner, teamId)).status).toBe(200);
+    const installed = await rowsOf(teamId);
+    const target = installed.find((r) => r.slug === "compliance-audit")!;
+    const other = installed.find((r) => r.slug === "general-evidence")!;
+    // A review bound to v1 of the target before it is archived.
+    const { workflowId } = await review(teamId, owner.userId, owner.userId);
+    const bound = await call(owner.token, "POST", `/v1/reviewer/work/${workflowId}/bind-schema?teamId=${teamId}`, { schemaId: target.id });
+    expect(bound.status, JSON.stringify(bound.body)).toBe(200);
+    for (const r of [target, other]) expect((await archive(owner, teamId, r.id)).status).toBe(200);
+
+    // The whole catalog leaves the mixture alone (T-134).
+    expect((await seed(owner, teamId)).body).toMatchObject({ created: 0, restored: 0, updated: 6, failed: 0 });
+
+    // By name: only that template, as a new published version.
+    const again = await call(owner.token, "POST", `/v1/coding/schemas/seed-defaults?teamId=${teamId}`, { slugs: ["compliance-audit"] });
+    expect(again.status, JSON.stringify(again.body)).toBe(200);
+    expect(again.body).toMatchObject({ created: 0, restored: 1, failed: 0 });
+    const after = await rowsOf(teamId);
+    expect(after.filter((r) => r.slug === "compliance-audit")).toEqual([
+      { ...target, status: "ARCHIVED" },
+      expect.objectContaining({ slug: "compliance-audit", version: target.version + 1, status: "PUBLISHED" }),
+    ]);
+    expect(after.filter((r) => r.slug === "general-evidence").map((r) => r.status)).toEqual(["ARCHIVED"]);
+    // The review keeps its v1 pin.
+    const wf = await prisma.evidenceReviewWorkflow.findUniqueOrThrow({
+      where: { id: workflowId },
+      select: { codingSchemaId: true, codingSchemaVersion: true },
+    });
+    expect(wf).toEqual({ codingSchemaId: target.id, codingSchemaVersion: target.version });
+
+    // Asking again for a template that is now published changes nothing.
+    const twice = await call(owner.token, "POST", `/v1/coding/schemas/seed-defaults?teamId=${teamId}`, { slugs: ["compliance-audit"] });
+    expect(twice.body).toMatchObject({ created: 0, restored: 0, updated: 1 });
+    expect(await rowsOf(teamId)).toHaveLength(7);
+  });
+
+  it("only catalog template names are accepted", async () => {
+    const owner = await newUser("cs-bad");
+    const teamId = await teamOnPersonal(owner);
+    for (const body of [{ slugs: ["my-custom"] }, { slugs: [] }, { slugs: "compliance-audit" }]) {
+      const res = await call(owner.token, "POST", `/v1/coding/schemas/seed-defaults?teamId=${teamId}`, body);
+      expect(res.status, JSON.stringify(body)).toBe(400);
+      expect(res.body).toEqual({ error: { code: "CODING_SCHEMA_SLUG_INVALID", details: null } });
+    }
+    expect(await rowsOf(teamId)).toHaveLength(0);
+  });
+
   it("a member without schema-author rights cannot restore", async () => {
     const owner = await newUser("cs-owner2");
     const teamId = await teamOnPersonal(owner);
