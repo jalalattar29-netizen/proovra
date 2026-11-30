@@ -160,12 +160,21 @@ jobs:
       - name: Run the journey and the failure matrix
         run: |
           set +e
-          pnpm exec playwright test --project=updated-report --reporter=line,json 2>&1 | tee /tmp/journey.log
+          # The JSON report goes to its own file. On stdout it was mixed into the
+          # log with its metadata (the commit message on a push, the PR diff on a
+          # pull request), and the old count, the last "<n> passed" anywhere in
+          # the log, read that text instead of the result (2026-11-29/30: two
+          # runs failed with every test passed).
+          PLAYWRIGHT_JSON_OUTPUT_NAME=/tmp/journey-results.json \
+            pnpm exec playwright test --project=updated-report --reporter=line,json 2>&1 | tee /tmp/journey.log
           status=${PIPESTATUS[0]}
-          # A long harness that "passes" without running is not a pass: count.
-          passed=$(grep -Eo '[0-9]+ passed' /tmp/journey.log | tail -1 | grep -Eo '[0-9]+')
-          echo "passed=${passed:-0}"
-          if [ "$status" -ne 0 ] || [ "${passed:-0}" -lt 55 ]; then
+          # A long harness that "passes" without running is not a pass: count,
+          # from the report's own stats (scripts/ci/playwright-json-result.mjs).
+          result=$(node scripts/ci/playwright-json-result.mjs /tmp/journey-results.json 55)
+          counted=$?
+          echo "$result"
+          passed=$(printf '%s' "$result" | sed -n 's/^passed=\([0-9]*\).*/\1/p')
+          if [ "$status" -ne 0 ] || [ "$counted" -ne 0 ]; then
             grep -E "✘|Error:|Expected|Received|  [0-9]+\) " /tmp/journey.log | head -60 \
               | sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g' | xargs -0 -I{} echo "::error title=updated-report journey failed (passed=${passed:-0})::{}"
             exit 1
@@ -190,6 +199,7 @@ jobs:
             rga-proof/
             test-results/
             /tmp/journey.log
+            /tmp/journey-results.json
             /tmp/stack.log
             /tmp/web.log
           if-no-files-found: ignore
