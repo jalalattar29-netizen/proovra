@@ -35,7 +35,7 @@ function stubStatus(answer: () => Response) {
   return calls;
 }
 
-function Page() {
+function Page({ org = false }: { org?: boolean }) {
   const copilots = useCopilotAvailability(TEAM);
   return (
     <ReviewerCopilotPanel
@@ -43,6 +43,7 @@ function Page() {
       // Closure 2026-11-29 (RP-16) — the page's wiring: offered only when known on.
       aiEnabled={copilots?.reviewer === true}
       aiStatus={copilots === null ? "checking" : copilots.unknown ? "unknown" : "known"}
+      policySwitchHere={org}
       evidence={[{ id: "e1000000-0000-4000-8000-0000000000c1", title: "Evidence ref 0000C1", analysisRevision: "rev-1", status: "IN_REVIEW" }]}
     />
   );
@@ -64,13 +65,24 @@ afterEach(() => {
 });
 
 describe("T-091 — the Reviewer Copilot follows the workspace AI policy", () => {
-  it("policy denies it for this viewer: the panel says so before any run", async () => {
+  it("policy denies it in an organization: the panel says so before any run and names Settings → AI", async () => {
     const calls = stubStatus(() => json(200, { status: "DISABLED", features: [], copilots: { reviewer: false, case: false } }));
-    render(<Page />);
+    render(<Page org />);
     await settle();
     expect(screen.getByText(OFF)).toBeTruthy();
     expect(screen.getByText(/Settings → AI/)).toBeTruthy();
     expect(calls.some((c) => c === `/v1/workspaces/ai-assistance-status?teamId=${TEAM}`)).toBe(true);
+  });
+
+  // Closure follow-up (2026-11-30, production): a Team (personal or owned)
+  // workspace's Settings → AI offers no Reviewer Copilot switch, so the panel
+  // does not send its owner there.
+  it("off in a Team workspace: the panel says it is off and does not point at a switch that is not there", async () => {
+    stubStatus(() => json(200, { status: "AVAILABLE", features: [], copilots: { reviewer: false, case: false } }));
+    render(<Page />);
+    await settle();
+    expect(screen.getByText("The Reviewer Copilot is not turned on for this workspace, and its AI settings do not offer a switch for it.")).toBeTruthy();
+    expect(screen.queryByText(/Settings → AI/)).toBeNull();
   });
 
   it("policy allows it: the panel is offered", async () => {

@@ -12,7 +12,8 @@ Overlapping causes are merged, and every source id is kept in the "Provenance" c
 unverified suspicion.
 
 **Status:**
-- **FIXED:** implemented on `team/closure-2026-11-29`, with the test named.
+- **FIXED:** implemented on `team/closure-2026-11-29` (section J: on `team/closure-unassigned-guidance`), with the test named.
+- **NOT A REGRESSION:** diagnosed with evidence; the cause lies outside the product code.
 - **RULE:** resolved by a stated product rule, implemented and tested.
 - **OPEN-DECISION:** needs the owner's decision or approval; the consequence is stated.
 - **FOLLOW-UP:** real, outside the Review surfaces; the consequence is stated.
@@ -640,6 +641,129 @@ unverified suspicion.
 - **Implementation:** E2E bulk action with one refused row: failed rows stay selected, "Retry
   failed" is offered.
 - **Status: FIXED (test).**
+
+---
+
+## J. Production check of the released closure (2026-11-30)
+
+The released closure (`a340dbb2e`, same tree as `43e79f135`) was opened read-only in the owner's
+Chrome: Inbox, Review tools, review `0354b0ce…`, Monitoring (Deadlines, Escalations, Workload,
+Metrics) and the three Review settings sections. Nothing was changed. The register items above
+showed as recorded. The check found three more items:
+
+### PC-1: "Claim it" offered on a review that cannot be claimed
+
+- **Provenance:** production review `0354b0ce…`: in review, nobody assigned.
+- **Class:** misleading presentation.
+- **Evidence:** the decision panel said "Nobody holds this review yet. Claim it, or ask an owner or
+  admin to assign it". The Next step offered only "Assign a reviewer". The API offers Claim only on
+  a QUEUED review (`claim: … stage !== "QUEUED" ? "invalid_transition"`).
+- **Root cause:** the panel's sentence was fixed text, not derived from the action map.
+- **Intended behaviour:** the sentence names only an action the page offers.
+- **Implementation:** `unassignedGuidance(actions)` in `DecisionLineagePanel.tsx`:
+  - Claim when claim is offered;
+  - else "Assign a reviewer" when assignment is offered;
+  - else who can assign.
+- **Acceptance test:** RT-states, "an unassigned review already in review names only the action
+  offered". Against the old sentence: 1 of 8 fails. After the fix: 8 of 8 succeed.
+- **Status: FIXED.**
+
+### PC-2: coding cannot be set up again once every schema is archived
+
+- **Provenance:** production Review settings → Coding schemas. All six defaults were ARCHIVED.
+  "Seed 6 default schemas" was disabled ("All six default schemas are already in this
+  workspace"). The review card said "No coding schema is installed in this workspace yet" and
+  linked there.
+- **Class:** defect (dead end), plus misleading presentation.
+- **Root cause:** four rules combined:
+  - seeding treats any existing row of a default (any status) as held (T-134);
+  - archiving is one-way;
+  - custom publishing is retired (410);
+  - binding accepts only PUBLISHED.
+  A workspace with every schema archived therefore had no way back. The card also called the
+  archived schemas "not installed".
+- **Intended behaviour:**
+  - when nothing is published, seeding restores the archived defaults as new published versions;
+  - the archived rows stay as history, and workflows bound to them keep their pinned version;
+  - with any published schema, T-134 is unchanged.
+- **Implementation:**
+  - `seedDefaultSchemas` counts PUBLISHED schemas first; only at zero does it install an archived
+    default as version + 1 and publish it. It returns `restored`.
+  - The schemas page applies the same rule. Its button reads "Restore 6 archived default schemas",
+    or "Add N and restore M archived default schemas". The banner reports the restored count.
+  - The card says "No coding schema is published in this workspace."
+- **Acceptance test:**
+  - **IT section 13:**
+    - all archived: restore, history kept, a third seed is a no-op;
+    - one published: nothing restored;
+    - a VIEWER is refused.
+    Against the base service, the first two fail (the second only on the new `restored` field). After the fix: 3 of 3 succeed.
+  - **RT** `team-f-coding-schema-actions`: the restore label and post; T-134's own case unchanged.
+- **Status: FIXED.**
+- **Production consequence:** the owner's workspace stays as it is until the owner presses the
+  restore button. Nothing is restored automatically.
+
+### PC-3: the Copilot sends a Team owner to a switch that does not exist
+
+- **Provenance:** production review page and Settings → AI & assistance.
+- **Class:** misleading presentation, plus a product decision.
+- **Evidence:**
+  - The Copilot card said "An owner can change this in Settings → AI".
+  - The owner's Settings → AI (a personal workspace on the Team plan) lists Support assistant,
+    Capture assistance and Evidence categorization, with no Reviewer Copilot switch.
+  - That switch is rendered only in the organization governance view (`GOVERNANCE_TOGGLES`).
+  - `reviewerCopilotEnabled` defaults to false.
+- **Root cause:** the sentence assumed every workspace has the organization governance view.
+- **Implementation:** `policySwitchHere` on `ReviewerCopilotPanel`, true only in an ORGANIZATION
+  workspace. Elsewhere the card says "The Reviewer Copilot is not turned on for this workspace, and
+  its AI settings do not offer a switch for it."
+- **Acceptance test:** RT `copilot-availability`, the Team case (no "Settings → AI") and the
+  organization case.
+- **Status: FIXED (presentation).**
+- **PC-3b, OPEN-DECISION:** should a Team owner be able to turn the Reviewer Copilot on? The API
+  policy accepts the switch, and Team is a paid plan. But the self-managed AI page does not offer
+  it, and offering it is a packaging choice. Consequence until decided: the Copilot stays off for
+  Team workspaces, and the card now says so.
+
+---
+
+## K. CI and release findings (2026-11-30)
+
+### CI-1: the updated-report journey reads its count from arbitrary log text
+
+- **Class:** defect (CI).
+- **Evidence:** two runs were failed in which every journey test succeeded (65 of 65):
+  - PR 16 on `0a56b3ee6`: a register line in the PR diff;
+  - the push on `43e79f135`: that commit's message.
+- **Root cause:**
+  - the guard takes the last "<n> passed" anywhere in `/tmp/journey.log`;
+  - the JSON reporter wrote into that same stdout;
+  - its metadata embeds the commit message (push) and the PR diff (pull_request).
+- **Interim:** the empty commit `a340dbb2e` (tree `7afb753f…`, identical to `43e79f135`) re-ran
+  the checks. That retried CI; it did not fix the parser.
+- **Repair (prepared):** PR 17 (`ci/journey-json-result`, `ffd464b70`):
+  - the JSON report goes to its own file;
+  - `scripts/ci/playwright-json-result.mjs` reads only `stats`, with the same rule: no failure, at
+    least 55 expected;
+  - test `services/api/test/ci-playwright-json-result.test.ts`.
+- **Status: OPEN-DECISION.** It changes a CI workflow, which the standing instructions exclude
+  unless the owner decides. Consequence until merged: any change whose diff or commit message
+  holds "<n> passed" text fails that check.
+
+### CI-2: nightly uc1-browser-acceptance failed on `43e79f135`
+
+- **Evidence:** schedule run 46346959318, job windows-acceptance.
+  - Chocolatey's feed answered 504 Gateway Timeout, so `memurai-developer` was not installed
+    ("installed 0/0 packages").
+  - The step's `$LASTEXITCODE` guard did not fire.
+  - The API's readiness refused (`readyz.redis_not_ready`, ECONNREFUSED 127.0.0.1:6379).
+  - The harness stopped before either browser ran. No acceptance assertion executed.
+- **Baseline:** every earlier uc1 run succeeded; the last was on `88533611e`.
+- **Re-run:** attempt 2 of the same run, same tree, succeeded. Chrome and Edge acceptance and the
+  gate all passed.
+- **Status: NOT A REGRESSION.**
+- **FOLLOW-UP (CI):** the install guard should fail the step when Chocolatey installs nothing. Not
+  changed here, because it is CI infrastructure.
 
 ---
 

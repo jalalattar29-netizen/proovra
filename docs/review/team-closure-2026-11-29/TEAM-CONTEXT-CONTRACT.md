@@ -57,6 +57,7 @@ the canonical model (`docs/architecture/proovra-domain-model.md` §1 and the mod
 | `SurfaceGate` offered only "Switch to your Personal Space". | It also offers the single shared workspace (the mirror case). |
 | `investigation/reviewers` for a Team user (first recorded as stuck on "loading workspace…"). | **Reproduced and corrected (CTX-2):** the page is Enterprise-only by rule (DEC-11; `ENTERPRISE_ONLY_ROUTE_IDS` plus the API's Enterprise refusal), so a Team user gets the not-found page. The Team review surfaces do not link it (E2E C6). |
 | Direct `/reviewer-ops/:id` links (for example from e-mail) into a workspace that is not active. | **Fixed (CTX-3):** `GET /v1/reviewer-ops/reviews/:id/location` names the workspace only to someone who could open the review there (otherwise the same 404). The page offers "Switch to <workspace>" for a workspace among the viewer's own context options, and nothing moves until they choose. |
+| The Reviewer Copilot card in a Team (personal or owned) workspace. | **Fixed (PC-3, 2026-11-30):** the Reviewer Copilot switch exists only in the organization governance view of Settings → AI, so in a Team workspace the card no longer sends the owner there; it says the Copilot is not turned on and that its AI settings offer no switch. Whether Team owners get that switch is OPEN-DECISION PC-3b. |
 
 ## 4. Ordinary reviewing stays simple
 

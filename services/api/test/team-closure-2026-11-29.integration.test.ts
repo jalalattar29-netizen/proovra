@@ -716,3 +716,65 @@ describe("12. CTX-3 — a direct link names the review's workspace, only to some
     expect(goneRes.body).toEqual(unknown.body);
   });
 });
+
+describe("13. Coding setup — a workspace whose schemas are all archived can set coding up again (production, 2026-11-30)", () => {
+  const seed = (u: Actor, teamId: string) => call(u.token, "POST", `/v1/coding/schemas/seed-defaults?teamId=${teamId}`, {});
+  const archive = (u: Actor, teamId: string, id: string) => call(u.token, "POST", `/v1/coding/schemas/${id}/archive?teamId=${teamId}`, {});
+  const rowsOf = (teamId: string) =>
+    prisma.codingSchema.findMany({ where: { teamId }, select: { id: true, slug: true, version: true, status: true }, orderBy: [{ slug: "asc" }, { version: "asc" }] });
+
+  it("with every default archived, seeding restores each as a new published version and keeps the archived rows", async () => {
+    const owner = await newUser("cs-owner");
+    const teamId = await teamOnPersonal(owner);
+    const first = await seed(owner, teamId);
+    expect(first.status, JSON.stringify(first.body)).toBe(200);
+    expect(first.body).toMatchObject({ created: 6, restored: 0, failed: 0 });
+    const installed = await rowsOf(teamId);
+    for (const r of installed) expect((await archive(owner, teamId, r.id)).status).toBe(200);
+    const archived = await rowsOf(teamId);
+    expect(archived.every((r) => r.status === "ARCHIVED")).toBe(true);
+
+    // The dead end: before the fix this answered created 0, updated 6, nothing to bind.
+    const again = await seed(owner, teamId);
+    expect(again.status, JSON.stringify(again.body)).toBe(200);
+    expect(again.body).toMatchObject({ created: 0, restored: 6, failed: 0 });
+
+    const after = await rowsOf(teamId);
+    expect(after).toHaveLength(12);
+    for (const r of archived) {
+      // The archived history is untouched.
+      expect(after.find((x) => x.id === r.id)).toEqual(r);
+      expect(after.some((x) => x.slug === r.slug && x.version === r.version + 1 && x.status === "PUBLISHED")).toBe(true);
+    }
+
+    // Now something is published: seeding is a no-op again (T-134 unchanged).
+    const third = await seed(owner, teamId);
+    expect(third.body).toMatchObject({ created: 0, restored: 0, failed: 0 });
+    expect(await rowsOf(teamId)).toHaveLength(12);
+  });
+
+  it("with any default still published, archived ones stay archived (T-134 unchanged)", async () => {
+    const owner = await newUser("cs-keep");
+    const teamId = await teamOnPersonal(owner);
+    expect((await seed(owner, teamId)).status).toBe(200);
+    const installed = await rowsOf(teamId);
+    for (const r of installed.slice(1)) expect((await archive(owner, teamId, r.id)).status).toBe(200);
+    const res = await seed(owner, teamId);
+    expect(res.body).toMatchObject({ created: 0, restored: 0, updated: 6, failed: 0 });
+    const after = await rowsOf(teamId);
+    expect(after).toHaveLength(6);
+    expect(after.filter((r) => r.status === "PUBLISHED")).toHaveLength(1);
+  });
+
+  it("a member without schema-author rights cannot restore", async () => {
+    const owner = await newUser("cs-owner2");
+    const teamId = await teamOnPersonal(owner);
+    expect((await seed(owner, teamId)).status).toBe(200);
+    for (const r of await rowsOf(teamId)) await archive(owner, teamId, r.id);
+    const viewer = await newUser("cs-viewer");
+    await prisma.teamMember.create({ data: { teamId, userId: viewer.userId, role: "VIEWER", status: "ACTIVE" } });
+    const res = await seed(viewer, teamId);
+    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect((await rowsOf(teamId)).every((r) => r.status === "ARCHIVED")).toBe(true);
+  });
+});

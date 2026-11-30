@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import ReviewWorkspacePage from "../../app/(app)/reviewer-ops/[reviewId]/page";
+import { unassignedGuidance } from "../../app/(app)/reviewer-ops/[reviewId]/_components/DecisionLineagePanel";
 
 const teamId = "44444444-4444-4444-8444-444444444444";
 const W = "22222222-2222-4222-8222-222222222222";
@@ -154,6 +155,25 @@ describe("UX-06 — lifecycle and decision outcome are presented separately", ()
     fireEvent.click(primary);
     await screen.findByText("Review claimed. It is assigned to you; start it when you are ready.");
     expect(calls.find((c) => c.method === "POST" && c.path === `/v1/review-operations/evidence/${evidenceId}/claim`)?.body).toEqual({ teamId });
+  });
+
+  it("an unassigned review already in review names only the action offered: Assign, never Claim (production 0354b0ce…)", async () => {
+    // The API offers Claim only on a QUEUED review; in review, an owner may only assign.
+    ws = wsBody("IN_REVIEW", null, viewer(["reassign", "pause", "escalate", "request_independent_review"], { claim: "invalid_transition", approve: "not_assignee", reject: "not_assignee", request_info: "not_assignee" }));
+    decisions = decisionsBody([]);
+    await renderPage();
+    const primary = document.querySelector("[data-reviewer-next-step-primary] button") as HTMLButtonElement;
+    expect(primary.textContent).toBe("Assign a reviewer");
+    const panel = document.querySelector('[data-section="reviewer-decision-lineage"]') as HTMLElement;
+    await waitFor(() => expect(panel.textContent).toMatch(/Nobody holds this review yet\. Assign a reviewer to record a decision\./));
+    expect(panel.textContent).not.toMatch(/Claim/);
+  });
+
+  it("the panel's sentence follows the action map: Claim when offered, who can when neither is", () => {
+    const a = (allowed: boolean) => (allowed ? { allowed: true as const } : { allowed: false as const, reason: "x" });
+    expect(unassignedGuidance({ claim: a(true), reassign: a(true) } as never)).toBe("Nobody holds this review yet. Claim it to record a decision.");
+    expect(unassignedGuidance({ claim: a(false), reassign: a(true) } as never)).toBe("Nobody holds this review yet. Assign a reviewer to record a decision.");
+    expect(unassignedGuidance({ claim: a(false), reassign: a(false) } as never)).toBe("Nobody holds this review yet. A workspace owner or admin assigns reviewers.");
   });
 
   it("a queued review nobody may claim or assign here says who can, never 'Not available at this stage'", async () => {

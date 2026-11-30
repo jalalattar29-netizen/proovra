@@ -421,6 +421,8 @@ export async function seedDefaultSchemas(input: {
   authorUserId: string;
 }): Promise<{
   created: number;
+  /** Archived defaults installed again as a new published version (only when nothing was live). */
+  restored: number;
   updated: number;
   // Legacy alias retained for the web client. Same value as `updated`.
   existing: number;
@@ -428,14 +430,46 @@ export async function seedDefaultSchemas(input: {
 }> {
   const prisma = input.prisma ?? defaultPrisma;
   let created = 0;
+  let restored = 0;
   let updated = 0;
   let failed = 0;
+  // Closure follow-up (2026-11-30, production): a workspace with no PUBLISHED
+  // coding schema (production: all six defaults ARCHIVED) had no way back.
+  // Archived defaults counted as held (T-134), archiving is one-way and
+  // publishing is retired (410). Only in that state, with nothing to bind
+  // (bindSchemaToWorkflow accepts only PUBLISHED), does seeding restore a
+  // default as a NEW published version. The archived rows stay as history and
+  // workflows bound to them keep their pinned version. Otherwise unchanged.
+  const publishedSchemas = await prisma.codingSchema.count({
+    where: { teamId: input.teamId, status: "PUBLISHED" },
+  });
+  const restoreArchived = publishedSchemas === 0;
   for (const spec of DEFAULT_SCHEMAS) {
     try {
       const found = await prisma.codingSchema.findFirst({
         where: { teamId: input.teamId, slug: spec.slug },
         select: { id: true },
       });
+      if (found && restoreArchived) {
+        const res = await createSchema({
+          prisma,
+          teamId: input.teamId,
+          authorUserId: input.authorUserId,
+          slug: spec.slug,
+          label: spec.label,
+          category: spec.category,
+          description: spec.description,
+          fields: spec.fields,
+        });
+        if (res.ok) {
+          const pub = await publishSchema({ prisma, teamId: input.teamId, schemaId: res.schemaId });
+          if (pub.ok) restored += 1;
+          else failed += 1;
+        } else {
+          failed += 1;
+        }
+        continue;
+      }
       if (found) {
         // No-op upsert — the canonical seed catalog is the source of
         // truth, but we deliberately do NOT overwrite a live row's
@@ -473,7 +507,7 @@ export async function seedDefaultSchemas(input: {
       failed += 1;
     }
   }
-  return { created, updated, existing: updated, failed };
+  return { created, restored, updated, existing: updated, failed };
 }
 
 // =============================================================================

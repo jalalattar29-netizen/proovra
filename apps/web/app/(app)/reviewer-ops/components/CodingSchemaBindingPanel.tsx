@@ -320,8 +320,8 @@ function BindingWorkspace({
             <span>
               Coding is optional: this review can be decided without it.{" "}
               {canAuthorSchemas
-                ? "No coding schema is installed in this workspace yet."
-                : "No coding schema is installed in this workspace yet; a workspace owner or admin can set one up."}
+                ? "No coding schema is published in this workspace."
+                : "No coding schema is published in this workspace; a workspace owner or admin can set one up."}
             </span>
             {canAuthorSchemas ? (
               <span>

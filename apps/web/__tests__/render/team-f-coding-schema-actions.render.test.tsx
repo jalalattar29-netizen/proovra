@@ -81,6 +81,27 @@ describe("T-134 — coding schema actions", () => {
     expect(seedPosts).toBe(0);
   });
 
+  it("with every default archived and nothing published, the page offers the restore and posts the seed (production, 2026-11-30)", async () => {
+    schemas = CODING_SCHEMA_DEFAULT_SLUGS.map((slug, i) => schema(slug, "ARCHIVED", i));
+    render(<CodingSchemasPage />);
+    await flush();
+    expect(seedButton().disabled).toBe(false);
+    expect(seedButton().textContent).toBe("Restore 6 archived default schemas");
+    await act(async () => {
+      seedButton().click();
+    });
+    await flush();
+    expect(seedPosts).toBe(1);
+  });
+
+  it("with nothing published, some archived and some missing, it says it adds and restores", async () => {
+    schemas = CODING_SCHEMA_DEFAULT_SLUGS.slice(0, 5).map((slug, i) => schema(slug, "ARCHIVED", i));
+    render(<CodingSchemasPage />);
+    await flush();
+    expect(seedButton().disabled).toBe(false);
+    expect(seedButton().textContent).toBe("Add 1 and restore 5 archived default schemas");
+  });
+
   it("with some defaults missing, Seed says how many it will add (control)", async () => {
     schemas = CODING_SCHEMA_DEFAULT_SLUGS.slice(0, 4).map((slug, i) => schema(slug, "PUBLISHED", i));
     render(<CodingSchemasPage />);

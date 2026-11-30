@@ -298,6 +298,19 @@ export function resolvedDecisionLabel(decisions: ReadonlyArray<DecisionRow>): st
   return verdictOf(last);
 }
 
+/**
+ * Closure follow-up (2026-11-30) — what an unassigned review asks of THIS viewer,
+ * from the server's action map. The API offers Claim only on a queued review; an
+ * unassigned review already in review can only be assigned. The sentence names
+ * only an action the page offers (production 0354b0ce…: "Claim it" was shown
+ * beside a Next step offering only "Assign a reviewer").
+ */
+export function unassignedGuidance(actions: Pick<ActionMap, "claim" | "reassign">): string {
+  if (actions.claim.allowed) return "Nobody holds this review yet. Claim it to record a decision.";
+  if (actions.reassign.allowed) return "Nobody holds this review yet. Assign a reviewer to record a decision.";
+  return "Nobody holds this review yet. A workspace owner or admin assigns reviewers.";
+}
+
 function decisionTone(kind: string): AppTone {
   if (kind === "APPROVE" || kind === "UPHOLD_FIRST" || kind === "UPHOLD_SECOND") return "green";
   if (kind === "REJECT") return "red";
@@ -607,7 +620,7 @@ export function ReviewerDecisionLineagePanel({
   const closedReasonShown = closedWithoutDecision
     ? null
     : unassigned && nextAction === "submit_first" && !mayDecide
-      ? "Nobody holds this review yet. Claim it, or ask an owner or admin to assign it, to record a decision."
+      ? unassignedGuidance(actions)
       : verdictClosedReason;
   const external = data.externalFeedback ?? [];
   const infoRequests = data.informationRequests ?? [];

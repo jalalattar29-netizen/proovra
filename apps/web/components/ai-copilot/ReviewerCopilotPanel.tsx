@@ -132,10 +132,18 @@ export function ReviewerCopilotPanel({
   criteriaVersion = "v1",
   aiEnabled = true,
   aiStatus = "known",
+  policySwitchHere = false,
   onInteraction,
 }: {
   /** Closure 2026-11-29 (RP-16) — whether the AI policy has been read. */
   aiStatus?: "known" | "checking" | "unknown";
+  /**
+   * Closure follow-up (2026-11-30, production) — whether this workspace's
+   * Settings → AI page offers the Reviewer Copilot switch. Only the organization
+   * governance view does; a personal or owned (Team) workspace's page does not, so
+   * the panel must not send its owner there.
+   */
+  policySwitchHere?: boolean;
   reviewId: string;
   evidence: ReviewerCopilotEvidence[];
   criteriaVersion?: string;
@@ -331,7 +339,9 @@ export function ReviewerCopilotPanel({
             ? "Checking whether the Reviewer Copilot is available to you in this workspace…"
             : aiStatus === "unknown"
               ? "Whether the Reviewer Copilot is available here could not be checked, so it is not offered. Reload the page to try again."
-              : "The Reviewer Copilot is not available to you in this workspace: the workspace AI policy turns it off, or does not allow it for your role or plan. An owner can change this in Settings → AI."}
+              : policySwitchHere
+                ? "The Reviewer Copilot is not available to you in this workspace: the workspace AI policy turns it off, or does not allow it for your role or plan. An owner can change this in Settings → AI."
+                : "The Reviewer Copilot is not turned on for this workspace, and its AI settings do not offer a switch for it."}
         </p>
       </section>
     );

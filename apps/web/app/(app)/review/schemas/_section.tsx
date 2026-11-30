@@ -152,7 +152,7 @@ function SchemasWorkspace({ teamId }: { teamId: string }) {
       } else {
         setBanner({
           tone: "success",
-          text: `Seed complete: ${res.created} created, ${res.updated} updated, ${res.existing} already present, ${res.failed} failed.`,
+          text: `Seed complete: ${res.created} created, ${res.restored ? `${res.restored} restored from archive, ` : ""}${res.updated} updated, ${res.existing} already present, ${res.failed} failed.`,
         });
       }
       await refresh();
@@ -236,18 +236,34 @@ function SchemasWorkspace({ teamId }: { teamId: string }) {
     list.kind === "ready"
       ? CODING_SCHEMA_DEFAULT_SLUGS.filter((slug) => !rows.some((r) => r.slug === slug)).length
       : null;
+  // Closure follow-up (2026-11-30, production): with NO published schema there
+  // is nothing to bind, and archived defaults are no way forward. Seeding then
+  // restores them as new published versions; the server applies the same rule.
+  // With any published schema, T-134 above is unchanged.
+  const restorableDefaults =
+    list.kind === "ready" && !rows.some((r) => r.status === "PUBLISHED")
+      ? CODING_SCHEMA_DEFAULT_SLUGS.filter((slug) => rows.some((r) => r.slug === slug)).length
+      : 0;
   const seedReason =
     missingDefaults === null
       ? "Loading the schemas in this workspace…"
-      : missingDefaults === 0
+      : missingDefaults === 0 && restorableDefaults === 0
         ? "All six default schemas are already in this workspace."
         : null;
+  const seedLabel =
+    missingDefaults !== null && restorableDefaults > 0
+      ? missingDefaults > 0
+        ? `Add ${missingDefaults} and restore ${restorableDefaults} archived default schemas`
+        : `Restore ${restorableDefaults} archived default schema${restorableDefaults === 1 ? "" : "s"}`
+      : missingDefaults !== null && missingDefaults > 0 && missingDefaults < CODING_SCHEMA_DEFAULT_SLUGS.length
+        ? `Add ${missingDefaults} missing default schema${missingDefaults === 1 ? "" : "s"}`
+        : "Seed 6 default schemas";
 
   return (
     <div className="review-monitoring-section" data-coding-schemas-page>
       {returnTo ? (
         <p className="app-field-help" data-coding-schemas-return style={{ margin: 0 }}>
-          Install the default schemas below, then go{" "}
+          Install or restore the default schemas below, then go{" "}
           <Link href={returnTo} className="app-ghost-action" data-coding-schemas-return-link>
             back to the review
           </Link>{" "}
@@ -265,11 +281,7 @@ function SchemasWorkspace({ teamId }: { teamId: string }) {
               disabledReason={seedReason ?? undefined}
               data-coding-seed-defaults
             >
-              {seeding
-                ? "Seeding…"
-                : missingDefaults !== null && missingDefaults > 0 && missingDefaults < CODING_SCHEMA_DEFAULT_SLUGS.length
-                  ? `Add ${missingDefaults} missing default schema${missingDefaults === 1 ? "" : "s"}`
-                  : "Seed 6 default schemas"}
+              {seeding ? "Seeding…" : seedLabel}
             </CanonicalActionButton>
       </div>
       {banner ? (

@@ -419,6 +419,8 @@ export async function seedDefaultSchemas(
   teamId?: string | null,
 ): Promise<{
   created: number;
+  /** Archived defaults installed again (only when nothing was published). Absent on older APIs. */
+  restored?: number;
   updated: number;
   existing: number;
   failed: number;
