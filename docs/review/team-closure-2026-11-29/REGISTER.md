@@ -802,26 +802,41 @@ showed as recorded. The check found three more items:
 - **FOLLOW-UP (CI):** the install guard should fail the step when Chocolatey installs nothing. Not
   changed here, because it is CI infrastructure.
 
-### CI-3: `coding-ir-refresh-and-flush` failed PR 18's ci under load
+### CI-3: the coding panel registered for the decision boundary after its fields were usable
 
-- **Evidence:** ci run 46431212874 (job build-test, step "Test — web"):
-  - all 5 failures were in the IR-02 closure block;
-  - the same file had failed locally once during development (disclosed in TEST-RESULTS);
-  - every other CI run of it succeeded.
-- **Root cause:** two defects in the test, none in the product code:
-  - **Cascade.** The decision-submission boundary is module state. A test that failed before
-    `sub.release()` left the submission active, so every later test in the block got
-    `beginCodingSubmission() === null`. One failure became five.
-  - **The first failure.** Under CPU load a UI update missed RTL's 1 s `waitFor` default.
-    Reproduced locally in 1 of 24 concurrent runs.
-- **Diagnosis, not assumption:**
-  - The same load with a 5 s budget gave 32 of 32 successes, with no wait near the limit. A race
-    would still have hung.
-  - The render path has no dynamic import (the earlier in-test-import lesson does not apply).
-- **Fix (test only; assertions unchanged):**
-  - every submission the file opens is released in `afterEach`;
-  - the file sets `asyncUtilTimeout: 5000`, with the evidence in its header.
-- **Status: FIXED (test).**
+- **Found by:** PR 18's ci run 46431212874 (build-test, "Test — web").
+  - All 5 failures were in the IR-02 closure block of `coding-ir-refresh-and-flush.render.test.tsx`.
+  - The same file had failed once locally during development (disclosed in TEST-RESULTS).
+  - Every other run of it had succeeded.
+- **Class:** defect (product: a race in the decision-submission boundary), plus a test-hygiene
+  defect.
+- **Diagnosis:**
+  - **First hypothesis, starvation against RTL's 1 s default.** Disproved. With generous limits,
+    the passing tests took at most 274 ms. The failing ones sat for the whole wait and the awaited
+    condition never happened (2 of 32 concurrent runs; 1 of 24 at the default).
+  - **Both failure shapes had one cause.** `panelFlushers` was empty while a panel was mounted:
+    - `flushPendingCoding()` found no flusher, so the typed note was never sent;
+    - `recorded()` saw no panel and released at once.
+  - **Root cause.** The registries the boundary reads were filled in **passive** effects:
+    - the panel flusher;
+    - each field's commit and intent;
+    - the context reset that clears `editingRef`.
+    The field DOM is committed when the coding read resolves, and passive effects run later, in a
+    separate task. In that gap a submission found no panel and skipped the coding flush. A late
+    context reset could also wipe an edit already started.
+  - The window is tiny for a person, but it is a correctness hole in the boundary that guarantees
+    "no edit is left out of the round".
+- **Fix:**
+  - **Product:** `CodingPanel.tsx` registers all four in `useLayoutEffect` (React 19.3, client
+    component), in the commit that shows the fields.
+  - **Test hygiene:** every submission the test file opens is released in `afterEach`, so one
+    failure can no longer cascade through the block.
+  - No timeout was raised. A 5 s budget tried during diagnosis was removed.
+- **Acceptance test:**
+  - The same concurrent harness at the default budget: 112 of 112 runs succeeded, slowest test
+    286 ms.
+  - A source contract in the same file pins the four layout effects.
+- **Status: FIXED.**
 
 ---
 

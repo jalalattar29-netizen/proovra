@@ -15,15 +15,10 @@
  * every POST is held until the test releases it.
  */
 import React from "react";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, configure, fireEvent, render, screen, waitFor } from "@testing-library/react";
-
-// 2026-11-30: under full-suite CPU load the UI updates these tests wait for
-// missed RTL's 1 s default (CI run 46431212874; locally 1 of 24 concurrent runs).
-// With a 5 s budget, 32 of 32 concurrent runs succeeded and no wait came close
-// to the limit, so this is scheduling, not a race (a race would still hang).
-// The render path has no dynamic import. The assertions are unchanged.
-configure({ asyncUtilTimeout: 5000 });
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import { chooseListbox } from "./_listbox";
 
@@ -560,5 +555,22 @@ describe("IR-02 closure — the decision form never starts overlapping submissio
     await act(async () => finish("Not recorded yet: your coding for Notes is not saved."));
     expect((document.querySelector("[data-decision-form-rationale]") as HTMLTextAreaElement).value).toBe("consistent");
     expect(document.querySelector("[data-decision-form-error]")?.textContent).toContain("Not recorded yet");
+  });
+});
+
+// 2026-11-30 — the decision boundary reads registries the panel fills. They
+// were filled in passive effects, which can run after the fields are already
+// usable; a submission started in that gap found no panel and skipped the
+// flush. Under load, 3 of 56 concurrent runs of this file failed, each stuck
+// for the whole wait; after the fix, 112 of 112 succeeded. They are filled in
+// layout effects now.
+describe("the coding panel registers before its fields can be used", () => {
+  const src = readFileSync(resolve(__dirname, "../../components/reviewer-workspace/CodingPanel.tsx"), "utf8");
+  it("the panel flusher, each field's commit and intent, and the context reset are layout effects", () => {
+    expect(src).toMatch(/useLayoutEffect\(\(\) => \{\n\s+panelFlushers\.set\(panelKey, flushAll\);/);
+    expect(src).toMatch(/useLayoutEffect\(\(\) => \{\n\s+register\(fieldId, \(\) => ref\.current\(\)\);/);
+    expect(src).toMatch(/useLayoutEffect\(\(\) => \{\n\s+register\(fieldId, \(\) => getRef\.current\(\)\);/);
+    expect(src).toMatch(/useLayoutEffect\(\(\) => \{\n\s+statusRef\.current = \{\};\n\s+editingRef\.current = \{\};/);
+    expect(src).not.toMatch(/useEffect\(\(\) => \{\n\s+panelFlushers\.set/);
   });
 });

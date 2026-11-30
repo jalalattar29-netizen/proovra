@@ -40,7 +40,7 @@
  */
 
 import { AppListbox } from "../app-primitives/AppListbox";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import {
   CONFIDENCE_SCORE_RANGE,
@@ -496,7 +496,10 @@ export function CodingPanel({
     contextRef.current = contextKey;
     lanesRef.current = new Map();
   }
-  useEffect(() => {
+  // 2026-11-30 — a LAYOUT effect: this reset must land in the commit that shows
+  // the new context. As a passive effect it could run after the reviewer had
+  // started typing and wipe the edit the decision flush must save.
+  useLayoutEffect(() => {
     statusRef.current = {};
     editingRef.current = {};
     setStatuses({});
@@ -758,7 +761,10 @@ export function CodingPanel({
     return notStored.length === 0 ? { ok: true } : { ok: false, fields: notStored.map((f) => f.label) };
   }, [allLanesIdle]);
 
-  useEffect(() => {
+  // 2026-11-30 — registered in the commit that shows the fields (layout, not
+  // passive): a decision submitted before a passive effect ran found no panel,
+  // so its coding was not flushed (seen as an intermittent render-test failure).
+  useLayoutEffect(() => {
     panelFlushers.set(panelKey, flushAll);
     return () => {
       panelFlushers.delete(panelKey);
@@ -1167,7 +1173,8 @@ function useDraft<T>(server: T, serverKey: string, status: FieldStatus, sync: Dr
 function useIntent(fieldId: string, register: RowApi["registerIntent"], get: () => SaveOp | null) {
   const getRef = useRef(get);
   getRef.current = get;
-  useEffect(() => {
+  // Layout, like the panel flusher: registered before the field can be used.
+  useLayoutEffect(() => {
     register(fieldId, () => getRef.current());
     return () => register(fieldId, null);
   }, [fieldId, register]);
@@ -1316,7 +1323,8 @@ function alreadySent(status: FieldStatus, op: SaveOp, serverCurrent: boolean): b
 function useCommit(fieldId: string, register: RowApi["registerCommit"], commit: () => void) {
   const ref = useRef(commit);
   ref.current = commit;
-  useEffect(() => {
+  // Layout, like the panel flusher: registered before the field can be used.
+  useLayoutEffect(() => {
     register(fieldId, () => ref.current());
     return () => register(fieldId, null);
   }, [fieldId, register]);
