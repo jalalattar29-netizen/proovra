@@ -543,3 +543,64 @@ test("C6 — a direct link into the other Team offers the switch, then opens the
   }
   await ctx.close();
 });
+
+test("C7 — production follow-ups: archived schemas restored and bound; unassigned guidance; the Copilot card in a Team workspace", async ({ browser }) => {
+  const t = await makeTeam([]);
+  // Fixture: the production state, every default installed and then archived.
+  const seeded = await t.owner.api.post("/v1/coding/schemas/seed-defaults", { data: { teamId: t.teamId } });
+  expect(seeded.status()).toBeLessThan(300);
+  const list = (await (await t.owner.api.get(`/v1/coding/schemas?teamId=${t.teamId}`)).json()) as { schemas?: Array<{ id: string }> };
+  for (const s of list.schemas ?? []) {
+    const r = await t.owner.api.post(`/v1/coding/schemas/${s.id}/archive?teamId=${t.teamId}`, { data: {} });
+    expect(r.status()).toBeLessThan(300);
+  }
+  expect(sql(`SELECT count(*)::int AS n FROM coding_schemas WHERE team_id = $1 AND status = 'PUBLISHED'`, [t.teamId])[0]!.n).toBe(0);
+
+  const { ctx, page } = await signedInPage(browser, t.owner);
+
+  // PC-1 — an unassigned review already in review: the panel names Assign, never Claim.
+  const inReview = seedReview(t.teamId, t.owner.userId, "C7 in review, nobody assigned", "IN_REVIEW");
+  await page.goto(`/reviewer-ops/${inReview}`);
+  const panel = page.locator("[data-decision-panel]");
+  await expect(panel).toContainText("Nobody holds this review yet. Assign a reviewer to record a decision.", { timeout: 45_000 });
+  await expect(panel).not.toContainText("Claim");
+  await shot(page, "c7-unassigned-in-review-guidance-1440");
+
+  // PC-3 — the Copilot card in a Team workspace points at no switch that is not there.
+  const copilot = page.locator("[data-copilot-unavailable]");
+  await expect(copilot).toContainText("not turned on for this workspace", { timeout: 30_000 });
+  await expect(copilot).not.toContainText("Settings → AI");
+
+  // PC-2 — the card says "published"; the settings page offers the restore; back; bind.
+  const card = page.locator("[data-coding-schema-none-published]");
+  await expect(card).toContainText("No coding schema is published in this workspace.", { timeout: 30_000 });
+  await shot(page, "c7-coding-none-published-all-archived-1440", true);
+  await page.locator("[data-coding-schema-setup]").click();
+  await page.waitForURL(/section=schemas/);
+  const seed = page.locator("[data-coding-seed-defaults]");
+  await expect(seed).toHaveText("Restore 6 archived default schemas", { timeout: 30_000 });
+  await expect(seed).toBeEnabled();
+  await shot(page, "c7-schemas-restore-offered-1440");
+  await seed.click();
+  const dialog = page.getByRole("dialog");
+  if (await dialog.isVisible({ timeout: 2_000 }).catch(() => false)) {
+    await dialog.getByRole("button", { name: /Seed|Add|Install|Restore/ }).last().click();
+  }
+  await expect(page.locator("[data-coding-seed-banner]")).toContainText("6 restored from archive", { timeout: 30_000 });
+  await shot(page, "c7-schemas-restored-1440");
+  const rows = sql(`SELECT status, count(*)::int AS n FROM coding_schemas WHERE team_id = $1 GROUP BY status ORDER BY status`, [t.teamId]);
+  expect(rows).toEqual([{ status: "ARCHIVED", n: 6 }, { status: "PUBLISHED", n: 6 }]);
+
+  const workflowId = seedReview(t.teamId, t.owner.userId, "C7 review to code");
+  await assignAndStart(t, workflowId, t.owner);
+  await page.goto(`/reviewer-ops/${workflowId}`);
+  await page.locator("[data-coding-schema-binding-toggle]").click({ timeout: 45_000 });
+  await page.locator("[data-coding-schema-binding] [aria-haspopup='listbox']").first().click();
+  await page.locator('[role="option"]').nth(1).click();
+  await page.locator("[data-coding-schema-binding-submit]").click();
+  const confirmBind = page.getByRole("button", { name: /Bind schema|Change schema/ }).last();
+  if (await confirmBind.isVisible().catch(() => false)) await confirmBind.click();
+  await expect(page.locator("[data-coding-schema-current]")).toContainText("version 2", { timeout: 30_000 });
+  await shot(page, "c7-coding-bound-restored-1440", true);
+  await ctx.close();
+});
