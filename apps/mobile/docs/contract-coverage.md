@@ -169,7 +169,7 @@ top level of it.
 | OK | `parsePendingOwnershipOffer` | `GET /v1/teams/:id/ownership-offer` | offer | offer |
 | OK | `parseAlerts` | `GET /v1/teams/:workspaceId/operations/alerts` | complete, counts, evaluatedAtUtc, items, scope, workspaceId | complete, counts, evaluatedAtUtc, items |
 | OK | `parseHealth` | `GET /v1/teams/:workspaceId/operations/health` | evaluatedAtUtc, lastIncidentActivityUtc, openIncidents, readiness, scope, state, unknown… | evaluatedAtUtc, lastIncidentActivityUtc, openIncidents, readiness, state, unknownReason,… |
-| OK | `parseAiAssistanceSettings` | `GET /v1/teams/ai-assistance-status` | <SPREAD>, allowanceResetsAtUtc, available, copilots, features, processing, reason, status | allowanceResetsAtUtc, available, enabled, features, processing, reason, status |
+| OK | `parseAiAssistanceSettings` | `GET /v1/teams/ai-assistance-status` | <SPREAD>, allowanceResetsAtUtc, available, copilotStates, copilots, features, processing… | allowanceResetsAtUtc, available, enabled, features, processing, reason, status |
 | OK | `parseAiCapabilities` | `GET /v1/teams/ai-policy` | assistance, capabilities, hasExplicitPolicy, lastModifiedAtUtc, lastModifiedByUserId, po… | capabilities |
 | OK | `parseAiPolicyEnvelope` | `GET /v1/teams/ai-policy` | assistance, capabilities, hasExplicitPolicy, lastModifiedAtUtc, lastModifiedByUserId, po… | hasExplicitPolicy, lastModifiedAtUtc, policy, version |
 | OK | `parseAiUsage` | `GET /v1/teams/ai-usage` | allowance, blockedProhibitedClaims, copilotRuns, daily, dayUtc, ledgerAvailable, monthUt… | allowance, monthUtc |
@@ -203,7 +203,7 @@ top level of it.
 | OK | `parseEvidenceBulkResponse` | `POST /v1/evidence/bulk` | csv, failedCount, fileName, items, results, successCount | accepted, csv, failedCount, fileName, pendingCount, queued, results, successCount, updated |
 | OK | `parseIntakePartUpload` | `POST /v1/external-intake/:token/sessions/:sid/parts` | part, upload | headers, part, partId, upload |
 | OK | `parseEnrolmentStart` | `POST /v1/identity-security/contact-factors/enroll/start` | codeExpiresAtUtc, factor, replaceSupported, verificationAttemptId | codeExpiresAtUtc, factor, verificationAttemptId |
-| OK | `parseStartedChallenge` | `POST /v1/identity-security/step-up/start` | availableMethods, challenge, destinationMask, handoffUrl, method, passkeyOptions | availableMethods, challenge, destinationMask, handoffUrl, method |
+| OK | `parseStartedChallenge` | `POST /v1/identity-security/step-up/start` | availableMethods, challenge, destinationMask, handoffUrl, method, passkeyOptions, reauth… | availableMethods, challenge, destinationMask, handoffUrl, method |
 | OK | `parseRecoveryRequest` | `POST /v1/identity/mfa-admin/recovery-requests` | details, error, ok, request, retryAfter | expiresAt, id, request, status |
 | OK | `parseTotpEnrollment` | `POST /v1/identity/mfa/enroll/start` | factorId, otpauthUri, secretBase32 | factorId, otpauthUri, secretBase32 |
 | OK | `parseRecoveryCodes` | `POST /v1/identity/mfa/enroll/verify` | <SPREAD>, error, factorId, recoveryCodes, retryAfterMs | recoveryCodes |
