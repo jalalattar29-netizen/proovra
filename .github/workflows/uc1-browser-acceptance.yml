@@ -200,6 +200,7 @@ jobs:
           if (-not (Test-Path $vcvars)) { Write-Output "::error::MSVC vcvars64.bat not found under '$vsPath'"; exit 1 }
           $pgvSrc = "$env:RUNNER_TEMP\pgvector"
           git clone --quiet --depth 1 --branch v0.8.6 https://github.com/pgvector/pgvector.git $pgvSrc
+          if ($LASTEXITCODE -ne 0) { Write-Output "::error title=Infrastructure: pgvector source not fetched::git clone of pgvector v0.8.6 exited $LASTEXITCODE. No acceptance test ran."; exit 1 }
           $pgvHead = (git -C $pgvSrc rev-parse HEAD).Trim()
           if ($pgvHead -ne "8ee86c96f0fd72390f890aa8a336fda6d3ab4c6c") { Write-Output "::error::pgvector v0.8.6 resolved to $pgvHead, not the pinned commit"; exit 1 }
           $buildCmd = "$env:RUNNER_TEMP\pgvector-build.cmd"

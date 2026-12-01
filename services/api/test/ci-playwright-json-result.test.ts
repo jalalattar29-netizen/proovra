@@ -9,7 +9,7 @@
  * its own file, and every refusal prints a GitHub ::error annotation with its reason.
  */
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,6 +18,7 @@ import { describe, expect, it } from "vitest";
 
 const SCRIPT = fileURLToPath(new URL("../../../scripts/ci/playwright-json-result.mjs", import.meta.url));
 const WORKFLOW = fileURLToPath(new URL("../../../.github/workflows/updated-report-journey.yml", import.meta.url));
+const INVENTORY = fileURLToPath(new URL("../../../e2e/updated-report/required-tests.json", import.meta.url));
 const dir = mkdtempSync(join(tmpdir(), "pw-json-result-"));
 
 const write = (content: string) => {
@@ -155,6 +156,19 @@ describe("updated-report journey pass count", () => {
     expect(d.annotations[0].startsWith("::error title=a%3A b%2C c::")).toBe(true);
   });
 
+  it("2026-12-02 — the committed inventory lists the 65 journey tests once each, in files that exist", () => {
+    const inv = JSON.parse(readFileSync(INVENTORY, "utf8")) as { project: string; tests: string[]; allowedSkips: string[] };
+    expect(inv.project).toBe("updated-report");
+    expect(inv.tests).toHaveLength(65);
+    expect(new Set(inv.tests).size).toBe(inv.tests.length);
+    expect(inv.allowedSkips).toEqual([]);
+    for (const id of inv.tests) {
+      const file = id.split(" › ")[0]!;
+      expect(file).toMatch(/^updated-report\/[^/]+\.spec\.ts$/);
+      expect(existsSync(fileURLToPath(new URL(`../../../e2e/${file}`, import.meta.url))), file).toBe(true);
+    }
+  });
+
   it("the workflow writes a fresh JSON report to its own file, counts from it, and never goes silent", () => {
     const yml = readFileSync(WORKFLOW, "utf8");
     const step = yml.slice(yml.indexOf("- name: Run the journey and the failure matrix"), yml.indexOf("- name: Stack logs on failure"));
@@ -164,12 +178,104 @@ describe("updated-report journey pass count", () => {
     expect(rm).toBeLessThan(step.indexOf("pnpm exec playwright test"));
     // The env var sits on the same command as the json reporter (it can never fall back to stdout).
     expect(step).toMatch(/PLAYWRIGHT_JSON_OUTPUT_NAME=\/tmp\/journey-results\.json \\\n\s+pnpm exec playwright test [^\n]*--reporter=line,json/);
-    expect(step).toMatch(/node scripts\/ci\/playwright-json-result\.mjs \/tmp\/journey-results\.json 55 "/);
+    // 2026-12-02 (R697-05): the floor equals the inventory, and the inventory is passed.
+    expect(step).toMatch(
+      /node scripts\/ci\/playwright-json-result\.mjs \/tmp\/journey-results\.json 65 "[^"\n]*" --required=e2e\/updated-report\/required-tests\.json\)/,
+    );
     // Playwright's own exit code still gates.
     expect(step).toMatch(/if \[ "\$status" -ne 0 \] \|\| \[ "\$counted" -ne 0 \]; then/);
     // G2: the failure annotation is never skipped on empty input.
     expect(step).not.toMatch(/xargs -0 -I\{\}/);
     expect(step).toMatch(/if \[ -z "\$details" \]; then/);
     expect(yml).not.toMatch(/grep -Eo '\[0-9\]\+ passed'/);
+  });
+});
+
+describe("2026-12-02 (R697-05) — the required-test inventory", () => {
+  const A = "updated-report/a.spec.ts › first journey";
+  const B = "updated-report/a.spec.ts › group › second journey";
+  const C = "updated-report/b.spec.ts › third journey";
+  /** A report whose suites hold the given tests (Windows separators on purpose for one file). */
+  const withTests = (tests: Array<[string, string]>, statsOverride: Record<string, unknown> = {}) => {
+    const byFile = new Map<string, Array<[string[], string]>>();
+    for (const [id, status] of tests) {
+      const [file, ...rest] = id.split(" › ");
+      const list = byFile.get(file!) ?? [];
+      list.push([rest, status]);
+      byFile.set(file!, list);
+    }
+    const suites = [...byFile.entries()].map(([file, list]) => {
+      const root: { title: string; specs: unknown[]; suites: Array<{ title: string; specs: unknown[] }> } = {
+        title: file.replace(/\//g, "\\"),
+        specs: [],
+        suites: [],
+      };
+      for (const [path, status] of list) {
+        const spec = { title: path[path.length - 1], tests: [{ projectName: "updated-report", status }] };
+        if (path.length === 1) root.specs.push(spec);
+        else {
+          let g = root.suites.find((s) => s.title === path[0]);
+          if (!g) root.suites.push((g = { title: path[0]!, specs: [] }));
+          g.specs.push(spec);
+        }
+      }
+      return root;
+    });
+    const n = (st: string) => tests.filter(([, s]) => s === st).length;
+    return JSON.stringify({
+      suites,
+      stats: { expected: n("expected"), unexpected: n("unexpected"), flaky: n("flaky"), skipped: n("skipped"), ...statsOverride },
+    });
+  };
+  const inventory = (tests: string[], allowedSkips: string[] = []) => write(JSON.stringify({ project: "updated-report", tests, allowedSkips }));
+  const decideReq = (reportFile: string, inv: string, min = "1") => {
+    const r = spawnSync(process.execPath, [SCRIPT, reportFile, min, "t", `--required=${inv}`], { encoding: "utf8" });
+    const lines = r.stdout.trim().split(/\r?\n/);
+    return {
+      status: r.status,
+      counts: lines[0],
+      annotations: lines.filter((l) => l.startsWith("::error ")),
+      warnings: lines.filter((l) => l.startsWith("::warning ")),
+      err: r.stderr.trim(),
+      out: r.stdout.trim(),
+    };
+  };
+
+  it("all required tests passed → pass (Windows separators in the report are normalised)", () => {
+    const d = decideReq(write(withTests([[A, "expected"], [B, "expected"], [C, "expected"]])), inventory([A, B, C]));
+    expect(d.status).toBe(0);
+    expect(d.warnings).toHaveLength(0);
+  });
+
+  it("a required test missing from the report refuses the run even when the count is met", () => {
+    const d = decideReq(write(withTests([[A, "expected"], [B, "expected"]])), inventory([A, B, C]), "2");
+    expectRefused(d, /1 required test\(s\) missing from the report: updated-report\/b\.spec\.ts › third journey/);
+  });
+
+  it("a required test that was skipped refuses the run; an allowed skip does not", () => {
+    const rep = write(withTests([[A, "expected"], [B, "skipped"], [C, "expected"]]));
+    expectRefused(decideReq(rep, inventory([A, B, C])), /1 required test\(s\) skipped: updated-report\/a\.spec\.ts › group › second journey/);
+    expect(decideReq(rep, inventory([A, B, C], [B])).status).toBe(0);
+  });
+
+  it("a flaky required test (passed on retry) satisfies the inventory", () => {
+    expect(decideReq(write(withTests([[A, "expected"], [B, "flaky"], [C, "expected"]])), inventory([A, B, C])).status).toBe(0);
+  });
+
+  it("a test that ran but is not listed passes with a warning naming it", () => {
+    const d = decideReq(write(withTests([[A, "expected"], [B, "expected"], [C, "expected"]])), inventory([A, B]));
+    expect(d.status).toBe(0);
+    expect(d.warnings).toHaveLength(1);
+    expect(d.warnings[0]).toContain("third journey");
+  });
+
+  it("an unreadable or empty inventory refuses", () => {
+    const rep = write(withTests([[A, "expected"]]));
+    expectRefused(decideReq(rep, join(dir, "no-such-inventory.json")), /cannot read the required-test inventory/);
+    expectRefused(decideReq(rep, inventory([])), /lists no tests/);
+  });
+
+  it("without --required the guard behaves as before", () => {
+    expect(decide(write(withTests([[A, "expected"]])), "1").status).toBe(0);
   });
 });

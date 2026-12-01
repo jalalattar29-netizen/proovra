@@ -123,6 +123,15 @@ test("the infrastructure probe can no longer fail on an unreachable Docker daemo
   assert.match(probe, /\n {10}exit 0\n?$/);
 });
 
+test("2026-12-02 — every git clone in the workflow is followed by its own exit check", () => {
+  const lines = WORKFLOW.split("\n");
+  const clones = lines.map((l, i) => [l, i]).filter(([l]) => /^\s*git clone\b/.test(l));
+  assert.ok(clones.length > 0, "expected the pgvector source clone");
+  for (const [line, i] of clones) {
+    assert.match(lines[i + 1] ?? "", /if \(\$LASTEXITCODE -ne 0\)[^\n]*exit 1/, `no exit check after: ${line.trim()}`);
+  }
+});
+
 test("finalize → upload → gate: results are persisted and uploaded before the gate can fail", () => {
   for (const [job, gate] of [
     ["windows-acceptance", "UC-1 acceptance gate (Chrome + Edge)"],

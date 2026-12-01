@@ -421,6 +421,17 @@ describe("the suite and CI are wired to the contract", () => {
     expect(presentLiveCredentialNames({ STRIPE_SECRET_KEY: "x", PAYPAL_API_BASE: "http://127.0.0.1:8399" })).toEqual(["STRIPE_SECRET_KEY"]);
   });
 
+  it("2026-12-02 — the OpenAI key is live unless OPENAI_BASE_URL is the stack's own stub", () => {
+    expect(presentLiveCredentialNames({ OPENAI_API_KEY: "k", OPENAI_BASE_URL: "http://127.0.0.1:8296/v1" })).toEqual([]);
+    expect(presentLiveCredentialNames({ OPENAI_API_KEY: "k" })).toEqual(["OPENAI_API_KEY"]);
+    for (const live of ["https://api.openai.com/v1", "https://proxy.example.com/v1", "http://10.0.0.5:8296/v1", "not a url", ""]) {
+      expect(presentLiveCredentialNames({ OPENAI_API_KEY: "k", OPENAI_BASE_URL: live }), live).toEqual(["OPENAI_API_KEY"]);
+    }
+    // The stub excuses the OpenAI key alone; PayPal's base never excuses it.
+    expect(presentLiveCredentialNames({ OPENAI_API_KEY: "k", SENTRY_DSN: "d", OPENAI_BASE_URL: "http://localhost:8296/v1" })).toEqual(["SENTRY_DSN"]);
+    expect(presentLiveCredentialNames({ OPENAI_API_KEY: "k", PAYPAL_API_BASE: "http://127.0.0.1:8399" })).toEqual(["OPENAI_API_KEY"]);
+  });
+
   it.each(["playwright-e2e.yml", "updated-report-journey.yml"])("%s declares the isolated test stack", (file) => {
     const yml = readFileSync(join(REPO, ".github/workflows", file), "utf8");
     expect(yml).toMatch(/^\s+PROOVRA_TEST_STACK: "1"$/m);

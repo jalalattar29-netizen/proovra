@@ -22,9 +22,19 @@
 // Every refusal ALSO prints a GitHub `::error` annotation with its reason on stdout:
 // anonymous viewers can read annotations but not step logs, so a refusal must never
 // be silent (a missing report used to leave the job red with no visible reason).
+//
+// 2026-12-02 (R697-05) — `--required=<inventory.json>` (any position) also names the
+// tests that MUST pass: { "tests": [id…], "allowedSkips": [id…] }, id =
+// "<path under e2e> › <describe…> › <title>" with forward slashes. A listed test
+// that is missing from the report, skipped (and not in allowedSkips) or failed
+// refuses the run, whatever the count; a flaky one (passed on retry) satisfies
+// it. A test that ran but is not listed is named in a ::warning, so the inventory
+// is kept current. The minimum stays as a second, independent floor.
 import { readFileSync } from "node:fs";
 
-const [file, minArg, titleArg] = process.argv.slice(2);
+const argv = process.argv.slice(2);
+const requiredArg = argv.find((a) => a.startsWith("--required="));
+const [file, minArg, titleArg] = argv.filter((a) => !a.startsWith("--required="));
 const title = titleArg || "Playwright JSON result refused";
 const minimum = Number(minArg);
 
@@ -77,5 +87,54 @@ if (globalErrors.length > 0) {
 }
 if (unexpected !== 0) refuse(`${unexpected} test(s) failed (${counts})`, counts);
 if (passed < minimum) refuse(`${passed} passed, fewer than the required ${minimum} (${counts})`, counts);
+
+if (requiredArg) {
+  const invPath = requiredArg.slice("--required=".length);
+  let inv;
+  try {
+    inv = JSON.parse(readFileSync(invPath, "utf8"));
+  } catch (e) {
+    refuse(`cannot read the required-test inventory ${invPath}: ${e instanceof Error ? e.message : String(e)}`, counts);
+  }
+  const required = Array.isArray(inv?.tests) ? inv.tests.filter((t) => typeof t === "string") : null;
+  const allowedSkips = new Set(Array.isArray(inv?.allowedSkips) ? inv.allowedSkips : []);
+  if (!required || required.length === 0) refuse(`the required-test inventory ${invPath} lists no tests`, counts);
+  // Every test in the report, by id, with its final status.
+  const seen = new Map();
+  const walk = (suite, path) => {
+    if (!suite || typeof suite !== "object") return;
+    const p = typeof suite.title === "string" && suite.title ? [...path, suite.title] : path;
+    for (const spec of Array.isArray(suite.specs) ? suite.specs : []) {
+      const id = [...p, spec.title].join(" › ").split("\\").join("/");
+      for (const t of Array.isArray(spec.tests) ? spec.tests : []) {
+        const prev = seen.get(id);
+        // The worst status wins if a title somehow appears twice.
+        const rank = { expected: 0, flaky: 1, skipped: 2, unexpected: 3 };
+        if (!prev || (rank[t.status] ?? 3) > (rank[prev] ?? 3)) seen.set(id, t.status);
+      }
+    }
+    for (const child of Array.isArray(suite.suites) ? suite.suites : []) walk(child, p);
+  };
+  for (const s of Array.isArray(report.suites) ? report.suites : []) walk(s, []);
+  const missing = [], skippedReq = [], failedReq = [];
+  for (const id of required) {
+    const st = seen.get(id);
+    if (st === undefined) missing.push(id);
+    else if (st === "skipped" && !allowedSkips.has(id)) skippedReq.push(id);
+    else if (st === "unexpected") failedReq.push(id);
+  }
+  const unlisted = [...seen.keys()].filter((id) => !required.includes(id));
+  if (unlisted.length > 0) {
+    console.log(
+      `::warning title=${escapeProperty("tests not in the required-test inventory")}::${escapeData(`${unlisted.length} test(s) ran but are not listed in ${invPath}: ${unlisted.slice(0, 10).join(" | ")}`)}`,
+    );
+  }
+  const problems = [
+    missing.length ? `${missing.length} required test(s) missing from the report: ${missing.slice(0, 5).join(" | ")}` : "",
+    skippedReq.length ? `${skippedReq.length} required test(s) skipped: ${skippedReq.slice(0, 5).join(" | ")}` : "",
+    failedReq.length ? `${failedReq.length} required test(s) failed: ${failedReq.slice(0, 5).join(" | ")}` : "",
+  ].filter(Boolean);
+  if (problems.length > 0) refuse(`${problems.join("; ")} (${counts})`, counts);
+}
 console.log(counts);
 process.exit(0);

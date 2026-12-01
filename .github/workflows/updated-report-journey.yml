@@ -175,10 +175,14 @@ jobs:
           status=${PIPESTATUS[0]}
           # A long harness that "passes" without running is not a pass: count,
           # from the report's own stats (scripts/ci/playwright-json-result.mjs).
-          # 55 is a FLOOR, not the exact count (65 on 2026-11-30). On every
+          # 2026-12-02 (R697-05): every test named in
+          # e2e/updated-report/required-tests.json must have passed (a missing,
+          # skipped or failed one refuses the run; one that ran unlisted is a
+          # ::warning), and the floor equals that inventory (65). On every
           # refusal (missing/malformed report, failed tests, errors outside a
-          # test, too few) the script prints its own ::error line with the reason.
-          result=$(node scripts/ci/playwright-json-result.mjs /tmp/journey-results.json 55 "updated-report journey result refused (playwright exit $status)")
+          # test, too few, a required test absent) the script prints its own
+          # ::error line with the reason.
+          result=$(node scripts/ci/playwright-json-result.mjs /tmp/journey-results.json 65 "updated-report journey result refused (playwright exit $status)" --required=e2e/updated-report/required-tests.json)
           counted=$?
           echo "$result"
           passed=$(printf '%s\n' "$result" | sed -n 's/^passed=\([0-9]*\).*/\1/p' | head -1)

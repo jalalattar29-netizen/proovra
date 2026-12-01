@@ -122,13 +122,23 @@ export function isStackLocalEndpoint(value: string): boolean {
  */
 const PAYPAL_CREDENTIALS: ReadonlySet<string> = new Set(["PAYPAL_CLIENT_ID", "PAYPAL_SECRET", "PAYPAL_WEBHOOK_ID"]);
 
+/**
+ * 2026-12-02 (R697-03) — the same rule for the AI provider: the OpenAI SDK
+ * sends the key only to `OPENAI_BASE_URL`, so a key beside a stack-local base
+ * (a deterministic stub for the Reviewer Copilot journey) reaches nothing
+ * live. With no base set it counts: the SDK's default is api.openai.com.
+ */
+const OPENAI_CREDENTIALS: ReadonlySet<string> = new Set(["OPENAI_API_KEY"]);
+
 /** Names of live-service credentials present (non-empty) in `env`. Never values. */
 export function presentLiveCredentialNames(env: Env = process.env): string[] {
   const paypalIsLocal = isStackLocalEndpoint(env.PAYPAL_API_BASE ?? "");
+  const openAiIsLocal = isStackLocalEndpoint(env.OPENAI_BASE_URL ?? "");
   return LIVE_SERVICE_CREDENTIALS.filter((name) => {
     const value = (env[name] ?? "").trim();
     if (value.length === 0) return false;
     if (PAYPAL_CREDENTIALS.has(name) && paypalIsLocal) return false;
+    if (OPENAI_CREDENTIALS.has(name) && openAiIsLocal) return false;
     return !(LIVE_SERVICE_ENDPOINTS.has(name) && isStackLocalEndpoint(value));
   });
 }

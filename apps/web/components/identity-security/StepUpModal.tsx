@@ -171,6 +171,10 @@ export function stepUpEnrollmentHref(returnTo: string = currentReturnPath()): st
 export const REAUTH_COMPLETE_PATH = "/auth/reauth-complete";
 export const REAUTH_SIGN_IN_HREF = `/login?reauth=1&next=${encodeURIComponent(REAUTH_COMPLETE_PATH)}`;
 
+/** R697-01 — shown when the account that started the action could not be read. */
+export const INITIATOR_UNKNOWN_NOTICE =
+  "We couldn't confirm which account you're signed in as, so the sign-in window isn't offered yet. Nothing was run and what you typed is kept.";
+
 /** Indirection so tests can observe the sign-in window without opening one. */
 export const reauthWindow = {
   open(url: string): boolean {
@@ -182,6 +186,16 @@ export const reauthWindow = {
 // ---------------------------------------------------------------------------
 // useStepUpAction hook
 // ---------------------------------------------------------------------------
+
+/**
+ * 2026-12-02 (R697-01) — the account that started a sign-in continuation.
+ * "pending": being read; "failed": could not be read (Retry or Cancel);
+ * "known": read before any sign-in window opened.
+ */
+export type InitiatorIdentity =
+  | { status: "pending" }
+  | { status: "failed" }
+  | { status: "known"; userId: string };
 
 type ModalState =
   | { kind: "idle" }
@@ -228,6 +242,12 @@ type ModalState =
        * them, as the server said (`password`, `sign_in_again`).
        */
       reauthMethods: string[];
+      /**
+       * 2026-12-02 (R697-01) — PRIMARY_REAUTH only: the account that started
+       * this challenge, read with the tab's own credential BEFORE any sign-in
+       * window can open. "Sign in again" stays unavailable until it is known.
+       */
+      initiator?: InitiatorIdentity;
     }
   | {
       kind: "enrollment_required";
@@ -244,8 +264,13 @@ type ModalState =
        */
       kind: "reauth_required";
       details: Record<string, unknown> | null;
-      /** Who was signed in when the refusal came, so a different account never continues. */
-      userId: string | null;
+      /**
+       * Who was signed in when the refusal came, so a different account never
+       * continues. 2026-12-02 (R697-01): read before the sign-in window can
+       * open; while it is not "known" the window is not offered and Continue
+       * runs nothing (it used to run when this was still unknown).
+       */
+      initiator: InitiatorIdentity;
       signInOpened: boolean;
       notice: string | null;
       working: boolean;
@@ -300,6 +325,54 @@ export function useStepUpAction({
   // operator cancelled belongs to a flow that no longer exists and must not
   // reopen the dialog (or reach retryWithChallenge).
   const flowRef = useRef(0);
+
+  /**
+   * 2026-12-02 (R697-01) — read the account that starts a sign-in
+   * continuation. Called only while no sign-in window has been opened for this
+   * flow, so the answer is the initiating account, never one that signed in
+   * since. Each lookup has its own number: a late answer of an earlier lookup
+   * (or of a cancelled flow) is ignored. Errors become "failed", never a
+   * silently unknown identity.
+   */
+  const lookupRef = useRef(0);
+  const lookupInitiator = useCallback(() => {
+    const flow = flowRef.current;
+    lookupRef.current += 1;
+    const lookup = lookupRef.current;
+    const settle = (initiator: InitiatorIdentity) => {
+      if (flowRef.current !== flow || lookupRef.current !== lookup) return;
+      setState((s) => {
+        if (s.kind === "reauth_required" && !s.signInOpened && s.initiator.status === "pending") {
+          return { ...s, initiator };
+        }
+        if (s.kind === "verifying" && s.method === "PRIMARY_REAUTH" && s.initiator?.status === "pending") {
+          return { ...s, initiator };
+        }
+        return s;
+      });
+    };
+    void apiFetch("/v1/auth/me")
+      .then((me) => {
+        const id = (me as { user?: { id?: unknown } } | null)?.user?.id;
+        settle(typeof id === "string" && id.length > 0 ? { status: "known", userId: id } : { status: "failed" });
+      })
+      .catch(() => settle({ status: "failed" }));
+  }, []);
+
+  /** Retry a failed identity read (only before a sign-in window was opened). */
+  const retryInitiatorLookup = useCallback(() => {
+    setState((s) => {
+      if (s.kind === "reauth_required" && !s.signInOpened && s.initiator.status === "failed") {
+        return { ...s, initiator: { status: "pending" }, notice: null };
+      }
+      if (s.kind === "verifying" && s.method === "PRIMARY_REAUTH" && s.initiator?.status === "failed") {
+        return { ...s, initiator: { status: "pending" }, notice: null };
+      }
+      return s;
+    });
+    // The answer is applied only to a state that is still "pending" (above).
+    lookupInitiator();
+  }, [lookupInitiator]);
 
   const closeIdle = useCallback(() => {
     setState({ kind: "idle" });
@@ -359,24 +432,18 @@ export function useStepUpAction({
             pendingActionRef.current = action as StepUpAction<unknown>;
             onSuccessRef.current = (value) => resolve(value as T);
             onFailureRef.current = (e) => reject(e);
-            const flow = flowRef.current;
             setState({
               kind: "reauth_required",
               details: err.details ?? null,
-              userId: null,
+              initiator: { status: "pending" },
               signInOpened: false,
               notice: null,
               working: false,
             });
-            // Who is signed in now, read with the same credential, so Continue
-            // can refuse to run the action as a different account.
-            void apiFetch("/v1/auth/me")
-              .then((me) => {
-                const id = (me as { user?: { id?: unknown } } | null)?.user?.id;
-                if (flowRef.current !== flow || typeof id !== "string") return;
-                setState((s) => (s.kind === "reauth_required" ? { ...s, userId: id } : s));
-              })
-              .catch(() => undefined);
+            // Who is signed in now, read with the same credential before the
+            // sign-in window can be opened, so Continue can refuse to run the
+            // action as a different account (R697-01).
+            lookupInitiator();
           });
         }
         if (!isStepUpRequiredError(err)) {
@@ -402,7 +469,7 @@ export function useStepUpAction({
         });
       }
     },
-    [teamId],
+    [teamId, lookupInitiator],
   );
 
   const stateKindRef = useRef<ModalState["kind"]>("idle");
@@ -433,6 +500,8 @@ export function useStepUpAction({
 
   /** T-029 — open the separate sign-in window; the page stays as it is. */
   const openReauthSignIn = useCallback(() => {
+    // R697-01 — never before the initiating account is known.
+    if (state.kind !== "reauth_required" || state.initiator.status !== "known") return;
     const opened = reauthWindow.open(REAUTH_SIGN_IN_HREF);
     setState((s) =>
       s.kind === "reauth_required"
@@ -445,7 +514,7 @@ export function useStepUpAction({
           }
         : s,
     );
-  }, []);
+  }, [state]);
 
   /**
    * T-029 — the person says they have signed in again. The fresh session is
@@ -457,6 +526,17 @@ export function useStepUpAction({
   const continueAfterReauth = useCallback(async () => {
     if (state.kind !== "reauth_required") return;
     const current = state;
+    // R697-01 — the initiating account must be known (read before the sign-in
+    // window opened); otherwise nothing runs. Fail closed, keep the draft.
+    if (current.initiator.status !== "known") {
+      setState({
+        ...current,
+        working: false,
+        notice: "We couldn't confirm which account started this, so nothing was run. Choose Not now and try the action again.",
+      });
+      return;
+    }
+    const initiatorId = current.initiator.userId;
     setState({ ...current, working: true, notice: null });
     setApiToken(null);
     let meId: string | null = null;
@@ -470,7 +550,7 @@ export function useStepUpAction({
       setState({ ...current, working: false, notice: "We couldn't confirm the new sign-in. Sign in again, then choose Continue." });
       return;
     }
-    if (current.userId && meId !== current.userId) {
+    if (meId !== initiatorId) {
       setState({
         ...current,
         working: false,
@@ -607,7 +687,11 @@ export function useStepUpAction({
           handoffUrl: json.handoffUrl ?? null,
           working: false,
           reauthMethods: Array.isArray(json.reauthMethods) ? json.reauthMethods : [],
+          ...(json.method === "PRIMARY_REAUTH" ? { initiator: { status: "pending" } as InitiatorIdentity } : {}),
         });
+        // R697-01 — read the initiating account now, with the credential that
+        // started this challenge, before "Sign in again" can open a window.
+        if (json.method === "PRIMARY_REAUTH") lookupInitiator();
       } catch (err) {
         if (flowRef.current !== flow) return;
         const e = err as ApiErrorLike;
@@ -658,7 +742,7 @@ export function useStepUpAction({
         });
       }
     },
-    [state, teamId, retryWithChallenge],
+    [state, teamId, retryWithChallenge, lookupInitiator],
   );
 
   /** Start over after a refusal that another attempt can overcome. */
@@ -777,25 +861,22 @@ export function useStepUpAction({
    */
   const signInAgainForReauth = useCallback(() => {
     if (state.kind !== "verifying" || state.method !== "PRIMARY_REAUTH") return;
+    // R697-01 — the window opens only once the account that started this
+    // challenge is known (read before any window). The identity is carried
+    // over, never read again after the window opened.
+    const initiator = state.initiator;
+    if (!initiator || initiator.status !== "known") return;
     const opened = reauthWindow.open(REAUTH_SIGN_IN_HREF);
-    const flow = flowRef.current;
     setState({
       kind: "reauth_required",
       details: { reason: "confirm_identity" },
-      userId: null,
+      initiator,
       signInOpened: true,
       notice: opened
         ? null
         : "Your browser blocked the sign-in window. Use the link below to sign in in a new tab, then come back and choose Continue.",
       working: false,
     });
-    void apiFetch("/v1/auth/me")
-      .then((me) => {
-        const id = (me as { user?: { id?: unknown } } | null)?.user?.id;
-        if (flowRef.current !== flow || typeof id !== "string") return;
-        setState((s) => (s.kind === "reauth_required" ? { ...s, userId: id } : s));
-      })
-      .catch(() => undefined);
   }, [state]);
 
   /**
@@ -934,6 +1015,7 @@ export function useStepUpAction({
       continueAfterReauth,
       verifyPrimaryPassword,
       signInAgainForReauth,
+      retryInitiatorLookup,
     }),
     [
       state,
@@ -950,6 +1032,7 @@ export function useStepUpAction({
       continueAfterReauth,
       verifyPrimaryPassword,
       signInAgainForReauth,
+      retryInitiatorLookup,
     ],
   );
 }
@@ -1003,6 +1086,7 @@ export function StepUpModal({
     continueAfterReauth,
     verifyPrimaryPassword,
     signInAgainForReauth,
+    retryInitiatorLookup,
   } = control;
   const [code, setCode] = useState("");
   // 2026-12-01 — the password typed for a primary reauthentication. Held only
@@ -1244,17 +1328,32 @@ export function StepUpModal({
                 >
                   {state.working ? "Checking…" : "Continue"}
                 </button>
+              ) : state.initiator.status === "failed" ? (
+                <button
+                  type="button"
+                  data-step-up-reauth-identity-retry
+                  style={primaryButtonStyle}
+                  onClick={retryInitiatorLookup}
+                >
+                  Retry
+                </button>
               ) : (
                 <button
                   type="button"
                   data-step-up-reauth-sign-in
                   style={primaryButtonStyle}
+                  disabled={state.initiator.status !== "known"}
                   onClick={openReauthSignIn}
                 >
-                  Sign in again
+                  {state.initiator.status === "known" ? "Sign in again" : "Checking your account…"}
                 </button>
               )}
             </div>
+            {!state.signInOpened && state.initiator.status === "failed" ? (
+              <p role="status" data-step-up-reauth-identity-failed style={noticeStyle}>
+                {INITIATOR_UNKNOWN_NOTICE}
+              </p>
+            ) : null}
           </div>
         ) : null}
 
@@ -1290,16 +1389,35 @@ export function StepUpModal({
                 Sign in again (with Google, Apple or your email) in a separate window. You stay signed in here.
               </p>
             )}
-            <p style={noticeStyle}>
-              <button
-                type="button"
-                data-step-up-reauth-sign-in-instead
-                onClick={signInAgainForReauth}
-                style={switchButtonStyle}
-              >
-                {state.reauthMethods.includes("password") ? "Sign in again instead" : "Sign in again"}
-              </button>
-            </p>
+            {state.initiator?.status === "failed" ? (
+              <p role="status" data-step-up-reauth-identity-failed style={noticeStyle}>
+                {INITIATOR_UNKNOWN_NOTICE}{" "}
+                <button
+                  type="button"
+                  data-step-up-reauth-identity-retry
+                  onClick={retryInitiatorLookup}
+                  style={switchButtonStyle}
+                >
+                  Retry
+                </button>
+              </p>
+            ) : (
+              <p style={noticeStyle}>
+                <button
+                  type="button"
+                  data-step-up-reauth-sign-in-instead
+                  onClick={signInAgainForReauth}
+                  disabled={state.initiator?.status !== "known"}
+                  style={switchButtonStyle}
+                >
+                  {state.initiator?.status !== "known"
+                    ? "Checking your account…"
+                    : state.reauthMethods.includes("password")
+                      ? "Sign in again instead"
+                      : "Sign in again"}
+                </button>
+              </p>
+            )}
             <div style={actionsRow}>
               <button type="button" onClick={cancel} data-step-up-cancel style={secondaryButtonStyle}>
                 Cancel
