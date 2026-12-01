@@ -5,7 +5,7 @@
   "note": "GENERATED. Every field below is derived from the tree at run time by the AST analyzers. Human judgement lives ONLY in scripts/capability-authority/manifests/*, each entry carrying the source evidence it was read from. Do not hand-edit this file.",
   "generatorHash": "e505c1f1736b2ac5208be3386e64e438da63200d3bdde7e12d668973a11a8c2b",
   "routeInventoryHash": "a2721202620aa831e1948726b6969af9464d751495dc71daeba1ec3aad658912",
-  "consumerInventoryHash": "34f9e6a94d1a99e434bf5cae363ad93f98d4b647153f4aa3db57e25d5752f759",
+  "consumerInventoryHash": "42df895418bd587af81579a604c8a69f44fac3daf551b7feff6f7b395ca6185b",
   "dispositionsHash": "1e26b4cb3bd4ec080dea1dfa692e4c4ddf5660d5f20b7bf3fdbaac801d799273",
   "totals": {
     "RegisteredRoutes": 1280,
@@ -124,7 +124,7 @@
     "UnprocessedQueueFamilies": 0,
     "MutationReachabilityUnresolved": 0,
     "MutationUnresolvedByReason": {
-      "METHOD_ON_VALUE": 13254,
+      "METHOD_ON_VALUE": 13255,
       "UNRESOLVED_IDENTIFIER": 1906
     },
     "MutationFixpointRounds": 11,
@@ -124687,7 +124687,7 @@
         },
         {
           "file": "apps/web/components/identity-security/StepUpModal.tsx",
-          "line": 373,
+          "line": 354,
           "caller": "useStepUpAction",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -124695,15 +124695,7 @@
         },
         {
           "file": "apps/web/components/identity-security/StepUpModal.tsx",
-          "line": 464,
-          "caller": "useStepUpAction",
-          "class": "WEB",
-          "primitive": "apiFetch",
-          "viaResolution": false
-        },
-        {
-          "file": "apps/web/components/identity-security/StepUpModal.tsx",
-          "line": 792,
+          "line": 544,
           "caller": "useStepUpAction",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -139152,7 +139144,7 @@
         },
         {
           "file": "apps/web/components/identity-security/StepUpModal.tsx",
-          "line": 884,
+          "line": 965,
           "caller": "useStepUpAction",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -139162,7 +139154,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/mobile/src/ui/challenge-step-up.tsx:212 (useChallengeStepUp, MOBILE); apps/web/components/identity-security/StepUpModal.tsx:884 (useStepUpAction, WEB)",
+      "dispositionEvidence": "apps/mobile/src/ui/challenge-step-up.tsx:212 (useChallengeStepUp, MOBILE); apps/web/components/identity-security/StepUpModal.tsx:965 (useStepUpAction, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -188170,7 +188162,7 @@
         },
         {
           "file": "apps/web/components/identity-security/StepUpModal.tsx",
-          "line": 693,
+          "line": 777,
           "caller": "useStepUpAction",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -188178,7 +188170,7 @@
         },
         {
           "file": "apps/web/components/identity-security/StepUpModal.tsx",
-          "line": 746,
+          "line": 830,
           "caller": "useStepUpAction",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -188186,7 +188178,7 @@
         },
         {
           "file": "apps/web/components/identity-security/StepUpModal.tsx",
-          "line": 835,
+          "line": 916,
           "caller": "useStepUpAction",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -188196,7 +188188,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/mobile/src/ui/challenge-step-up.tsx:244 (useChallengeStepUp, MOBILE); apps/web/components/identity-security/StepUpModal.tsx:693 (useStepUpAction, WEB); apps/web/components/identity-security/StepUpModal.tsx:746 (useStepUpAction, WEB)",
+      "dispositionEvidence": "apps/mobile/src/ui/challenge-step-up.tsx:244 (useChallengeStepUp, MOBILE); apps/web/components/identity-security/StepUpModal.tsx:777 (useStepUpAction, WEB); apps/web/components/identity-security/StepUpModal.tsx:830 (useStepUpAction, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -188442,7 +188434,7 @@
         },
         {
           "file": "apps/web/components/identity-security/StepUpModal.tsx",
-          "line": 563,
+          "line": 643,
           "caller": "useStepUpAction",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -188452,7 +188444,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/mobile/src/ui/challenge-step-up.tsx:114 (useChallengeStepUp, MOBILE); apps/web/components/identity-security/StepUpModal.tsx:563 (useStepUpAction, WEB)",
+      "dispositionEvidence": "apps/mobile/src/ui/challenge-step-up.tsx:114 (useChallengeStepUp, MOBILE); apps/web/components/identity-security/StepUpModal.tsx:643 (useStepUpAction, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
