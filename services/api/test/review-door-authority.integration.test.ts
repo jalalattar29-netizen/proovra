@@ -480,11 +480,15 @@ describe("review door authority (live PostgreSQL)", () => {
     });
 
     it("an ADMIN write bumps the version, audits changed names, and leaves omitted keys alone", async () => {
+      // 2026-12-01 — expectedVersion is required on every save; read it the way the page does.
+      const read = await get(`/v1/reviewer-ops/sla-policy?${teamQ()}`, admin);
+      expect(read.statusCode, read.body).toBe(200);
+      const v0 = (read.json() as { version: number }).version;
       const seed = await approvedChallenge(admin, "GOVERNANCE_POLICY_UPDATE", "workspace_reviewer_ops_policy", A().teamId);
       const first = await post(
         `/v1/reviewer-ops/sla-policy`,
         admin,
-        { teamId: A().teamId, overrides: { completionHours: 12, firstReviewHours: 4 } },
+        { teamId: A().teamId, overrides: { completionHours: 12, firstReviewHours: 4 }, expectedVersion: v0 },
         { "x-proovra-step-up-challenge-id": seed },
       );
       expect(first.statusCode, first.body).toBe(200);
@@ -494,7 +498,7 @@ describe("review door authority (live PostgreSQL)", () => {
       const second = await post(
         `/v1/reviewer-ops/sla-policy`,
         admin,
-        { teamId: A().teamId, overrides: { completionHours: 24 } },
+        { teamId: A().teamId, overrides: { completionHours: 24 }, expectedVersion: v1.version },
         { "x-proovra-step-up-challenge-id": next },
       );
       expect(second.statusCode, second.body).toBe(200);
