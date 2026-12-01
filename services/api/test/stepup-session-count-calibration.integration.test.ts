@@ -318,13 +318,16 @@ describe("T-027 / T-028 explicit policy stays enforced with a real second factor
     expect(withPassword.status).toBe(401);
   });
 
-  it("T-033: saving Review settings still needs a second factor, and the refusal says so before anything is written", async () => {
+  it("T-033: saving Review settings always asks for a confirmation, and the refusal says which before anything is written", async () => {
     const o = await newOwner("savepolicy");
     const token = await rowToken(o, o.teamId);
-    const r = await call(token, "POST", "/v1/reviewer-ops/sla-policy", { teamId: o.teamId, flags: { requireStepUpForApprove: true } });
+    // 2026-12-01 — a Team owner without a factor is asked for a fresh primary
+    // reauthentication (owner decision); expectedVersion is now required.
+    const version = (await call(token, "GET", `/v1/reviewer-ops/sla-policy?teamId=${o.teamId}`)).body.version;
+    const r = await call(token, "POST", "/v1/reviewer-ops/sla-policy", { teamId: o.teamId, expectedVersion: version, flags: { requireStepUpForApprove: true } });
     expect(r.status).toBe(401);
     expect(r.body.error.code).toBe("STEP_UP_REQUIRED");
-    expect(r.body.error.details.reason).toBe("save_policy_requires_mfa");
+    expect(r.body.error.details.reason).toBe("save_policy_requires_reauth");
     const row = await prisma.workspaceGovernancePolicy.findUnique({ where: { teamId: o.teamId }, select: { requireStepUpForApprove: true } });
     expect(row?.requireStepUpForApprove ?? false).toBe(false);
   });

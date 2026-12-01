@@ -56,6 +56,7 @@ import type { Prisma } from "@prisma/client";
 
 import { prisma } from "../../db.js";
 import { activeEscalationWhere, openReviewWhere } from "../reviewer-ops/review-count-definitions.js";
+import { countSlaViews, resolveSlaReadWindow } from "../reviewer-ops/review-sla-membership.js";
 import { evidenceIdInReach, incidentInReach, type ViewerReach } from "../access/record-reach.js";
 import { workspaceIncidentWhereWith } from "../observability/incident-scope.js";
 import type { OwedOutputEvidenceWhere } from "../billing/evidence-output-eligibility.service.js";
@@ -92,10 +93,16 @@ export type ReviewQueueCounters = {
   openReviews: number;
   /** unit: reviews — open with no assignee (the Unassigned view). */
   unassignedReviews: number;
-  /** unit: reviews — open, stored SLA overdue (the Overdue view). */
+  /** unit: reviews — open, overdue by the badge's reading (the Overdue view). */
   overdue: number;
-  /** unit: reviews — open, stored SLA due soon (the Due soon view). */
+  /** unit: reviews — open, due soon by the badge's reading (the Due soon view). */
   dueSoon: number;
+  /**
+   * Review L-4 — true when more deadline candidates existed than one count
+   * classifies (SLA_COUNT_CAP): `overdue` / `dueSoon` are then lower bounds,
+   * shown as "N+" like the review queue's Deadlines cards.
+   */
+  slaCountsCapped: boolean;
   /** unit: reviews — completed (any verdict or archive) in the last 7 days. */
   closedLast7d: number;
   /** unit: reviews — completed in the 7 days before those. */
@@ -137,16 +144,19 @@ export async function loadReviewQueueCounters(
   const open: Prisma.EvidenceReviewWorkflowWhereInput = { AND: [scope, openReviewWhere()] };
   const count = (where: Prisma.EvidenceReviewWorkflowWhereInput) => prisma.evidenceReviewWorkflow.count({ where });
 
-  const [byStatus, openReviews, unassignedReviews, overdue, dueSoon, closedLast7d, closedPrev7d, openEscalations] =
+  const [byStatus, openReviews, unassignedReviews, sla, closedLast7d, closedPrev7d, openEscalations] =
     await Promise.all([
       // Status breakdowns (labelled by status where a surface shows them).
       prisma.evidenceReviewWorkflow.groupBy({ by: ["status"], where: scope, _count: { _all: true } }),
       count(open),
       count({ AND: [open, { assignedToUserId: null }] }),
-      // The stored SLA status is the presented reading (round 2), so these are
-      // the Inbox's Overdue and Due soon views, figure for figure.
-      count({ AND: [open, { slaStatus: { in: ["OVERDUE", "BREACHED"] } }] }),
-      count({ AND: [open, { slaStatus: "DUE_SOON" }] }),
+      // D-16 — the Inbox's Overdue and Due soon views, figure for figure: the
+      // badge's reading at this request's `now` (read-time facts, the
+      // workspace's due-soon window), never the stored latch the sweep
+      // refreshes every few minutes.
+      resolveSlaReadWindow(teamId, prisma as never).then((w) =>
+        countSlaViews(scope, { now: window.now, window: w }, prisma as never),
+      ),
       count({ AND: [scope, { completedAtUtc: { gte: window.last7dStart, lte: window.now } }] }),
       count({ AND: [scope, { completedAtUtc: { gte: window.prev7dStart, lt: window.last7dStart } }] }),
       prisma.reviewEscalation.count({
@@ -165,8 +175,9 @@ export async function loadReviewQueueCounters(
       statuses.reduce((total, s) => total + (counts.get(String(s)) ?? 0), 0),
     openReviews,
     unassignedReviews,
-    overdue,
-    dueSoon,
+    overdue: sla.overdue,
+    dueSoon: sla.dueSoon,
+    slaCountsCapped: sla.capped,
     closedLast7d,
     closedPrev7d,
     openEscalations,

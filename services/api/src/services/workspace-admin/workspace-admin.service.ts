@@ -41,7 +41,8 @@ import {
  * on the envelope under a name that says what it is.
  */
 import { evidenceIdInReach, holdInReach, viewerReachInWorkspace } from "../access/record-reach.js";
-import { activeEscalationWhere, openReviewWhere } from "../reviewer-ops/review-count-definitions.js";
+import { activeEscalationWhere } from "../reviewer-ops/review-count-definitions.js";
+import { countSlaViews, resolveSlaReadWindow } from "../reviewer-ops/review-sla-membership.js";
 import { resolveCommercialContext } from "../billing/commercial-context.service.js";
 
 export type SectionStatus = "ok" | "degraded" | "unavailable" | "not_applicable";
@@ -161,6 +162,8 @@ export type WorkspaceAdminEnvelope = {
         queuedCount: number;
         assignedCount: number;
         overdueCount: number;
+        /** Review L-4 — present (true) when `overdueCount` is a lower bound (count cap). */
+        slaCountsCapped?: true;
         openEscalationsCount: number;
       } | null;
     };
@@ -543,7 +546,7 @@ export async function buildWorkspaceAdmin(input: {
   }
   if (scope === "SHARED") {
     try {
-      const [queuedCount, assignedCount, overdueCount, openEscalationsCount] =
+      const [queuedCount, assignedCount, overdueSla, openEscalationsCount] =
         await Promise.all([
           prisma.evidenceReviewWorkflow.count({
             where: { teamId: input.teamId, ...evidenceIdInReach(reach), status: "QUEUED" },
@@ -551,17 +554,17 @@ export async function buildWorkspaceAdmin(input: {
           prisma.evidenceReviewWorkflow.count({
             where: { teamId: input.teamId, ...evidenceIdInReach(reach), status: "ASSIGNED" },
           }),
-          prisma.evidenceReviewWorkflow.count({
-            where: {
-              teamId: input.teamId,
-              ...evidenceIdInReach(reach),
-              // Round 2 (C H-3): THE definitions — an open review whose stored
-              // SLA status is overdue (the Inbox's Overdue view), and active
-              // escalations (open, acknowledged, reassigned).
-              ...openReviewWhere(),
-              slaStatus: { in: ["OVERDUE", "BREACHED"] },
-            },
-          }),
+          // Round 2 (C H-3): THE definitions — an open review that is overdue
+          // (the Inbox's Overdue view), and active escalations (open,
+          // acknowledged, reassigned). Review follow-up (D-16): overdue is the
+          // badge's reading now, never the stored latch the sweep refreshes.
+          resolveSlaReadWindow(input.teamId, prisma as never).then((window) =>
+            countSlaViews(
+              { teamId: input.teamId, ...evidenceIdInReach(reach) },
+              { now: new Date(), window },
+              prisma as never,
+            ),
+          ),
           prisma.reviewEscalation.count({
             where: { teamId: input.teamId, ...activeEscalationWhere(), workflow: { evidence: reach.evidence } },
           }),
@@ -569,7 +572,8 @@ export async function buildWorkspaceAdmin(input: {
       reviewerWorkload = {
         queuedCount,
         assignedCount,
-        overdueCount,
+        overdueCount: overdueSla.overdue,
+        ...(overdueSla.capped ? { slaCountsCapped: true as const } : {}),
         openEscalationsCount,
       };
       opsAnyOk = true;

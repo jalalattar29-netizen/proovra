@@ -42,6 +42,7 @@ import { ConfirmActionProvider } from "../../components/ui/ConfirmActionModal";
 import { EscalationsSection as EscalationsPage } from "../../app/(app)/reviewer-ops/escalations/_section";
 import { reauthWindow } from "../../components/identity-security/StepUpModal";
 import { setActiveWorkspaceId } from "../../lib/api";
+import { chooseEscalationMove } from "./_escalation-menu";
 
 const WS = "88888888-8888-4888-8888-888888888888";
 const ESC = "e0000000-0000-4000-8000-000000000001";
@@ -156,7 +157,7 @@ async function openResolveAndSubmit(note: string) {
     </PlatformContextProvider>,
   );
   await settle();
-  fireEvent.click(document.querySelector("[data-escalation-action-resolve]") as HTMLElement);
+  await chooseEscalationMove("resolve");
   await settle();
   const input = document.querySelector("[data-reviewer-reason-input]") as HTMLTextAreaElement;
   fireEvent.change(input, { target: { value: note } });

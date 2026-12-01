@@ -29,8 +29,10 @@ import { AppStatusText } from "../app-primitives/AppStatusText";
 import { useCallback, useEffect, useState } from "react";
 import {
   REVIEW_ACTIONS_WITHOUT_STEP_UP,
-  REVIEW_STEP_UP_ALWAYS_ON,
+  reviewStepUpAlwaysOn,
   reviewStepUpFlagGoverns,
+  stepUpAcceptedFactorPhrase,
+  stepUpFactorKindsFor,
 } from "@proovra/shared";
 
 import { apiFetch } from "../../lib/api";
@@ -104,7 +106,31 @@ const REVIEW_POLICY_FIELDS: ReadonlyArray<{ key: ReviewPolicyKey; label: string;
  * sent back as `expectedVersion` so a save over a newer policy is refused, and
  * the workspace the answer belongs to.
  */
-type ApiResponse = { policy: PolicyEnvelope; flags: Flags; version?: number; teamId?: string };
+type ApiResponse = {
+  policy: PolicyEnvelope;
+  flags: Flags;
+  version?: number;
+  teamId?: string;
+  /**
+   * 2026-12-01 (§2.1, additive) — what THIS viewer may do and what saving asks
+   * of them, computed by the server from the proven (grant-aware) capability
+   * set and the same step-up eligibility rule the save enforces.
+   */
+  viewer?: PolicyViewer;
+  /** 2026-12-01 (§2.2, managers only) — members each checkbox would affect. */
+  stepUpReadiness?: Partial<Record<StepUpFlagKey, FlagReadiness>> | null;
+};
+
+type PolicyViewer = {
+  canManage: boolean;
+  reason: string | null;
+  verification: "factor" | "reauth" | "enroll_required" | "refused";
+  acceptedFactors: string[];
+  reauthMethods: string[];
+  enrollReason: string | null;
+};
+
+type FlagReadiness = { affectedMembers: number; withoutAcceptedFactor: number; acceptedFactors: string[] };
 
 /** What the panel holds, always bound to the workspace it was loaded for (T-041). */
 type Loaded = {
@@ -130,15 +156,53 @@ const HOUR_FIELDS: ReadonlyArray<{ key: keyof PolicyHours; label: string; help: 
 // Closure 2026-11-29 (UX-02) — short labels under one lead sentence ("Ask for
 // a second factor when someone is …"); the exact governed actions stay one
 // click away in a disclosure, generated from the same shared table.
-const FLAG_FIELDS: ReadonlyArray<{ key: StepUpFlagKey; label: string }> = [
-  { key: "requireStepUpForApprove", label: "Approving" },
-  { key: "requireStepUpForReject", label: "Rejecting, closing, reopening or archiving" },
-  { key: "requireStepUpForEscalationResolve", label: "Resolving or suppressing an escalation" },
-  { key: "requireStepUpForBulk", label: "Bulk actions" },
+// 2026-12-01 (§2.2) — "Approving" also governs upholding ANY decision when
+// adjudicating a disagreement (including upholding a rejection); the label
+// says so. `action` completes "They will not be able to … until they add one."
+const FLAG_FIELDS: ReadonlyArray<{ key: StepUpFlagKey; label: string; action: string; who: string }> = [
+  {
+    key: "requireStepUpForApprove",
+    label: "Approving, or upholding a decision when adjudicating",
+    action: "approve reviews or uphold decisions",
+    who: "can approve",
+  },
+  {
+    key: "requireStepUpForReject",
+    label: "Rejecting, closing, reopening or archiving",
+    action: "reject, close, reopen or archive reviews",
+    who: "can reject",
+  },
+  {
+    key: "requireStepUpForEscalationResolve",
+    label: "Resolving or suppressing an escalation",
+    action: "resolve or suppress escalations",
+    who: "can resolve escalations",
+  },
+  { key: "requireStepUpForBulk", label: "Bulk actions", action: "use bulk actions", who: "can use bulk actions" },
 ];
 
-const SAVE_NEEDS_FACTOR_REASON =
-  "Saving review settings needs a second factor on your account. Your changes here are kept while you set one up.";
+/** The factors review actions accept (the shared policy; never hand-written). */
+const REVIEW_ACCEPTED_FACTORS = stepUpFactorKindsFor("REVIEW_APPROVAL_HIGH_RISK");
+
+const SAVE_NEEDS_FACTOR_REASON = (accepted: ReadonlyArray<string>, reason: string | null) =>
+  `${reason === "elevated_session_risk" ? "We noticed unusual sign-in activity, so saving needs a second factor this time. " : "Saving review settings here needs a second factor. "}It accepts ${stepUpAcceptedFactorPhrase(accepted)}. Your changes are kept while you set one up.`;
+
+/** What saving will ask of this viewer, as the server said. */
+function saveAsksSentence(viewer: PolicyViewer | undefined): string {
+  if (!viewer) return "Saving asks you to confirm it's you.";
+  if (viewer.verification === "reauth") {
+    return viewer.reauthMethods.includes("password")
+      ? "Saving asks you to confirm it's you with your password or a fresh sign-in."
+      : "Saving asks you to confirm it's you with a fresh sign-in.";
+  }
+  if (viewer.verification === "factor") {
+    return `Saving asks for a second factor: ${stepUpAcceptedFactorPhrase(viewer.acceptedFactors)}.`;
+  }
+  return "Saving needs a second factor here.";
+}
+
+const READ_ONLY_REASON =
+  "You can view these settings. Changing them needs permission to manage this workspace's policy (owners and admins).";
 
 /** Closure 2026-11-29 (S-2) — the server accepts whole hours from 1 to 720. */
 const HOURS_MIN = 1;
@@ -173,10 +237,14 @@ function writeDraft(teamId: string, draft: PolicyDraft | null) {
 
 export function ReviewerSlaPolicyPanel({
   teamId,
-  canEdit,
+  canEdit: canEditByRole,
 }: {
   teamId: string;
-  /** The viewer's role holds `governance.policy.manage` in this workspace. */
+  /**
+   * The viewer's ROLE holds `governance.policy.manage` in this workspace —
+   * only a fallback while the policy loads or for an older API. Once loaded,
+   * the server's `viewer.canManage` (grant-aware) decides (§2.1).
+   */
   canEdit: boolean;
 }) {
   /*
@@ -193,12 +261,15 @@ export function ReviewerSlaPolicyPanel({
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [stale, setStale] = useState(false);
-  /** T-033 — whether this account holds a second factor; null while unknown. */
-  const [hasFactor, setHasFactor] = useState<boolean | null>(null);
+  /** 2026-12-01 — the version the last successful save stored (server readback). */
+  const [savedVersion, setSavedVersion] = useState<{ teamId: string; version: number | null } | null>(null);
   const stepUp = useStepUpAction({ teamId });
 
   const current = loaded && loaded.teamId === teamId ? loaded : null;
   const data = current?.data ?? null;
+  // §2.1 — the server's answer wins; the role is a fallback while loading.
+  const viewer = data?.viewer;
+  const canEdit = viewer ? viewer.canManage : canEditByRole;
   const overrides = current?.overrides ?? {};
   const flagDraft = current?.flagDraft ?? {};
   const errorText = error && error.teamId === teamId ? error.text : null;
@@ -237,41 +308,53 @@ export function ReviewerSlaPolicyPanel({
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setError({ teamId, text: toSafeUserError(err, { message: "Could not load the review SLA policy." }).message });
+        // 2026-12-01 (§2.1) — a suspended or expired membership, or a plan
+        // without Review, is refused by the server; say why instead of a
+        // generic failure (nothing here can be changed until that is fixed).
+        const code = (err as { code?: string } | null)?.code;
+        const text =
+          code === "REVIEW_ACTOR_BLOCKED"
+            ? "You can't open Review settings in this workspace right now: your membership here isn't active. Ask a workspace owner."
+            : toSafeUserError(err, { message: "Could not load the review SLA policy." }).message;
+        setError({ teamId, text });
       });
     return () => {
       cancelled = true;
     };
   }, [teamId, attempt]);
 
+  /*
+   * 2026-12-01 — WHAT SAVING ASKS IS THE SERVER'S ANSWER. The client used to
+   * read `hasMfa` (any active factor, passkeys included), which disagreed with
+   * the save: a passkey-only owner was offered a Save the server refused, and
+   * an owner without a factor was sent to enrol although a fresh
+   * reauthentication is accepted. `viewer.verification` is computed by the
+   * same rule the step-up start and spend apply. Only `enroll_required` turns
+   * Save into the enrolment continuation; a viewer the server did not describe
+   * (older API) gets an ordinary Save and the server decides.
+   */
+  const needsFactor = canEdit && viewer?.verification === "enroll_required";
+
+  // A factor set up in another tab (or on the way back from Settings) is
+  // noticed when this page is shown again: re-read the server's answer.
   useEffect(() => {
-    if (!canEdit) return;
-    let cancelled = false;
-    const read = () =>
-      apiFetch("/v1/identity/mfa/factors")
-        .then((r: { hasMfa?: boolean } | null) => {
-          if (!cancelled) setHasFactor(r ? Boolean(r.hasMfa) : null);
-        })
-        .catch(() => {
-          // Unknown: the server still decides; nothing is disabled on a guess.
-          if (!cancelled) setHasFactor(null);
-        });
-    void read();
-    // Closure 2026-11-29 (UX-01) — a factor set up in another tab (or on the
-    // way back from Settings) is noticed when this page is shown again.
+    if (!needsFactor) return;
     const onVisible = () => {
-      if (document.visibilityState === "visible") void read();
+      if (document.visibilityState === "visible") {
+        apiFetch(`/v1/reviewer-ops/sla-policy?teamId=${encodeURIComponent(teamId)}`, { method: "GET" })
+          .then((r: ApiResponse) => {
+            setLoaded((l) => (l && l.teamId === teamId && r.viewer ? { ...l, data: { ...l.data, viewer: r.viewer } } : l));
+          })
+          .catch(() => undefined);
+      }
     };
     window.addEventListener("focus", onVisible);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
-      cancelled = true;
       window.removeEventListener("focus", onVisible);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [canEdit]);
-
-  const needsFactor = canEdit && hasFactor === false;
+  }, [needsFactor, teamId]);
 
   const save = useCallback(async () => {
     if (!canEdit || !current || needsFactor) return;
@@ -303,19 +386,34 @@ export function ReviewerSlaPolicyPanel({
           },
           body: JSON.stringify({
             teamId: boundTeamId,
-            ...(typeof current.data.version === "number" ? { expectedVersion: current.data.version } : {}),
+            // Required by the server (2026-12-01): a save is always made
+            // against the version this page read, never last-writer-wins.
+            expectedVersion: typeof current.data.version === "number" ? current.data.version : 0,
             overrides: Object.keys(clean).length > 0 ? clean : undefined,
             clearOverrides: cleared.length > 0 ? cleared : undefined,
             flags: Object.keys(current.flagDraft).length > 0 ? current.flagDraft : undefined,
           }),
         }),
       )) as ApiResponse;
+      // 2026-12-01 — show what the SERVER now stores: read it back (the
+      // save's own answer is the fallback), so saved values are never the
+      // draft echoed back.
+      let readback: ApiResponse = res;
+      try {
+        const r = (await apiFetch(`/v1/reviewer-ops/sla-policy?teamId=${encodeURIComponent(boundTeamId)}`, {
+          method: "GET",
+        })) as ApiResponse;
+        if (r && r.policy) readback = r;
+      } catch {
+        readback = { ...res, viewer: current.data.viewer, stepUpReadiness: current.data.stepUpReadiness };
+      }
       setLoaded((l) =>
         l && l.teamId === boundTeamId
-          ? { teamId: boundTeamId, data: res, overrides: res.policy.sources.workspace ?? {}, flagDraft: {} }
+          ? { teamId: boundTeamId, data: readback, overrides: readback.policy.sources.workspace ?? {}, flagDraft: {} }
           : l,
       );
       writeDraft(boundTeamId, null);
+      setSavedVersion({ teamId: boundTeamId, version: typeof readback.version === "number" ? readback.version : null });
       setNotice("Review settings saved.");
     } catch (err) {
       if (isStepUpCancelled(err)) {
@@ -324,14 +422,20 @@ export function ReviewerSlaPolicyPanel({
         return;
       }
       const code = (err as { code?: string }).code;
-      if (code === "POLICY_VERSION_CONFLICT" || code === "WORKSPACE_MISMATCH") {
+      if (
+        code === "POLICY_VERSION_CONFLICT" ||
+        code === "WORKSPACE_MISMATCH" ||
+        code === "POLICY_EXPECTED_VERSION_REQUIRED"
+      ) {
         setStale(true);
         setError({
           teamId: boundTeamId,
           text:
             code === "WORKSPACE_MISMATCH"
               ? "This page was showing a different workspace than the one you're working in, so nothing was saved. Reload to see this workspace's policy."
-              : "Someone changed this policy since you opened it, so nothing was saved. Reload to see the current values, then make your change again.",
+              : code === "POLICY_EXPECTED_VERSION_REQUIRED"
+                ? "Nothing was saved because this page didn't know which version of the policy it was changing. Reload, then make your change again."
+                : "Someone changed this policy since you opened it, so nothing was saved. Reload to see the current values, then make your change again.",
         });
         return;
       }
@@ -398,6 +502,9 @@ export function ReviewerSlaPolicyPanel({
   const invalidHours = HOUR_FIELDS.filter((f) => hoursInvalid(overrides[f.key])).map((f) => f.key as string);
   const inactivityInvalid = hoursInvalid(flagDraft.reviewerInactivityHours);
   const enrollHref = stepUpEnrollmentHref("/review/settings?section=policy");
+  // Layout fix 3 (2026-12-01): while the "Confirm it's you" dialog is open
+  // nothing is being saved yet, so Save must not claim "Saving…".
+  const awaitingConfirmation = busy && stepUp.state.kind !== "idle" && stepUp.state.kind !== "retrying";
   // Closure 2026-11-29 (S-3, S-2, UX-01) — Save says why it cannot run now.
   const saveBlockedReason = busy
     ? null
@@ -431,9 +538,14 @@ export function ReviewerSlaPolicyPanel({
           ) : null}
         </div>
       ) : null}
+      {!canEdit && viewer ? (
+        <div className="app-alert app-alert--info" role="status" data-review-sla-policy-read-only>
+          {READ_ONLY_REASON}
+        </div>
+      ) : null}
       {needsFactor ? (
         <div className="app-alert app-alert--warning" role="status" data-review-sla-policy-needs-factor id="review-sla-needs-factor">
-          <span>{SAVE_NEEDS_FACTOR_REASON}</span>{" "}
+          <span>{SAVE_NEEDS_FACTOR_REASON(viewer?.acceptedFactors ?? [], viewer?.enrollReason ?? null)}</span>{" "}
           <a href={enrollHref} className="app-secondary-action" data-review-sla-policy-enroll-link>
             Set up two-factor
           </a>
@@ -452,8 +564,8 @@ export function ReviewerSlaPolicyPanel({
         <div className="app-panel__body review-panel-stack">
           <p className="app-field-help">
             {canEdit
-              ? "Deadlines for reviews in this workspace. Leave a field blank to keep the default. Saving always asks for a second factor."
-              : "Deadlines for reviews in this workspace. Only workspace owners and admins can change them."}
+              ? `Deadlines for reviews in this workspace. Leave a field blank to keep the default. ${saveAsksSentence(viewer)}`
+              : "Deadlines for reviews in this workspace. Only members who manage the workspace policy can change them."}
           </p>
           <div className="review-field-grid">
             {HOUR_FIELDS.map((f) =>
@@ -488,8 +600,8 @@ export function ReviewerSlaPolicyPanel({
                       Enter whole hours from {HOURS_MIN} to {HOURS_MAX}, or leave it blank for the default.
                     </p>
                   ) : null}
-                  <p className="app-field-help">
-                    {f.help} Now {eff[f.key]} h.
+                  <p className="app-field-help" data-review-sla-policy-saved-value={f.key}>
+                    {f.help} Saved: {eff[f.key]} h.
                   </p>
                 </div>
               ) : (
@@ -512,6 +624,12 @@ export function ReviewerSlaPolicyPanel({
           <p className="app-field-help">Ask for a second factor when someone is:</p>
           {FLAG_FIELDS.map((f) => {
             const value = flagDraft[f.key] ?? flags[f.key];
+            const saved = flags[f.key];
+            const changed = flagDraft[f.key] !== undefined && flagDraft[f.key] !== saved;
+            // §2.2 — turning a checkbox ON shows who it would stop: primary
+            // reauthentication never answers a review action.
+            const readiness = data.stepUpReadiness?.[f.key] ?? null;
+            const turningOn = changed && value === true;
             const governs = reviewStepUpFlagGoverns(f.key);
             const governsList = (
               <details className="review-disclosure" style={{ margin: "2px 0 8px 1.75rem" }}>
@@ -540,7 +658,24 @@ export function ReviewerSlaPolicyPanel({
                     }}
                   />
                   <span>{f.label}</span>
+                  {changed ? (
+                    <span className="app-field-help" data-review-sla-policy-flag-saved={f.key} style={{ margin: "0 0 0 6px" }}>
+                      (unsaved; saved: {saved ? "On" : "Off"})
+                    </span>
+                  ) : null}
                 </label>
+                {turningOn && readiness && readiness.withoutAcceptedFactor > 0 ? (
+                  <p
+                    className="app-field-help"
+                    role="status"
+                    data-review-sla-policy-readiness={f.key}
+                    style={{ margin: "2px 0 4px 1.75rem", color: "var(--app-warning-text, #92400e)" }}
+                  >
+                    {`${readiness.withoutAcceptedFactor} of ${readiness.affectedMembers} members who ${f.who} ${
+                      readiness.withoutAcceptedFactor === 1 ? "has" : "have"
+                    } no accepted second factor (${stepUpAcceptedFactorPhrase(readiness.acceptedFactors)}). They will not be able to ${f.action} until they add one. Saving is not blocked.`}
+                  </p>
+                ) : null}
                 {governsList}
               </div>
             ) : (
@@ -553,9 +688,12 @@ export function ReviewerSlaPolicyPanel({
               </div>
             );
           })}
-          <p className="app-field-help" style={{ margin: "8px 0 4px" }}>
-            A second factor is a passkey or security key, an authenticator app, your organization&apos;s sign-in or
-            (where allowed) a verified phone. A password is not accepted instead.
+          <p className="app-field-help" style={{ margin: "8px 0 4px" }} data-review-sla-policy-accepted-factors>
+            For these actions a second factor means{" "}
+            {stepUpAcceptedFactorPhrase(
+              data.stepUpReadiness?.requireStepUpForApprove?.acceptedFactors ?? REVIEW_ACCEPTED_FACTORS,
+            )}
+            . A password or a fresh sign-in is not accepted instead.
           </p>
           <details className="review-disclosure" data-review-sla-policy-always-on>
             <summary className="app-field-help">Rules that always apply, and actions that never ask</summary>
@@ -563,7 +701,7 @@ export function ReviewerSlaPolicyPanel({
               These always apply, whatever is selected here:
             </p>
             <ul className="app-field-help" style={{ margin: "0 0 8px 1.5rem" }}>
-              {REVIEW_STEP_UP_ALWAYS_ON.map((line) => (
+              {reviewStepUpAlwaysOn(viewer?.verification).map((line) => (
                 <li key={line}>{line}</li>
               ))}
             </ul>
@@ -708,7 +846,7 @@ export function ReviewerSlaPolicyPanel({
               data-disabled-reason={saveBlockedReason ?? undefined}
               data-review-sla-policy-save
             >
-              {busy ? "Saving…" : "Save policy"}
+              {busy ? (awaitingConfirmation ? "Waiting for confirmation…" : "Saving…") : "Save policy"}
             </button>
           )}
           {saveBlockedReason ? (
@@ -716,6 +854,14 @@ export function ReviewerSlaPolicyPanel({
               {saveBlockedReason}
             </span>
           ) : null}
+          {/* 2026-12-01 — draft vs stored, stated plainly. */}
+          <span className="app-field-help" role="status" data-review-sla-policy-draft-state={dirty ? "unsaved" : "saved"} style={{ margin: 0 }}>
+            {dirty
+              ? "Unsaved changes"
+              : savedVersion && savedVersion.teamId === teamId
+                ? "Saved. Showing the stored values."
+                : "No unsaved changes. Showing the stored values."}
+          </span>
         </div>
       ) : null}
     </form>

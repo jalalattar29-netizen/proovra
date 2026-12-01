@@ -45,9 +45,13 @@ import { AiCapabilityStatusTable } from "../../../../components/ai-copilot/AiCap
 import {
   AI_SWITCH_NOT_INCLUDED_COPY,
   LAUNCHED_PERSONAL_AI_FEATURES,
+  TEAM_REVIEWER_COPILOT_FEATURE,
   aiPolicyEntitlementRefusal,
   deriveAiSettingsMode,
+  isCopilotState,
   planLockedAiSwitches,
+  reviewerCopilotSettingLabel,
+  showPersonalReviewerCopilotSwitch,
 } from "../../../../lib/ai/aiAssistanceView";
 import type { AiAssistanceStatus } from "../../../../lib/ai/assistanceStatus";
 import { AiStatusRow } from "./AiStatusRow";
@@ -154,6 +158,13 @@ export function AiSection() {
     typeof envelope?.capabilities?.SETTINGS_MANAGE === "boolean"
       ? envelope.capabilities.SETTINGS_MANAGE
       : null;
+  // Team review assistance (2026-12-01) — the Reviewer Copilot switch shows
+  // only where the review card can appear (server-projected reviewer ops).
+  const showReviewerCopilot =
+    !isOrg &&
+    showPersonalReviewerCopilotSwitch({
+      reviewerOpsView: envelope?.capabilities?.REVIEWER_OPS_VIEW,
+    });
   const mode = deriveAiSettingsMode({
     workspaceKind: isOrg ? "ORGANIZATION" : "PERSONAL",
     monthlyAllowance: envelope?.planFeatures?.aiAssistanceMonthlyOperations,
@@ -348,12 +359,28 @@ export function AiSection() {
 
   // Transparency without authority: the member-safe four-card view.
   if (readOnly) {
+    const copilotState = (readOnly as { copilotStates?: { reviewer?: unknown } }).copilotStates
+      ?.reviewer;
     return (
-      <AiReadOnlyView
-        data={readOnly}
-        workspaceKind={isOrg ? "ORGANIZATION" : "PERSONAL"}
-        canManage={canManageWorkspaceAiPolicy}
-      />
+      <>
+        <AiReadOnlyView
+          data={readOnly}
+          workspaceKind={isOrg ? "ORGANIZATION" : "PERSONAL"}
+          canManage={canManageWorkspaceAiPolicy}
+        />
+        {showReviewerCopilot && isCopilotState(copilotState) ? (
+          <section className="set-card" data-cc-ai-review-assistance-readonly>
+            <h3>Review assistance</h3>
+            <p style={muted}>
+              {TEAM_REVIEWER_COPILOT_FEATURE.label}:{" "}
+              <strong data-cc-ai-reviewer-copilot-state>
+                {reviewerCopilotSettingLabel(copilotState)}
+              </strong>
+              . A workspace owner or admin decides this setting.
+            </p>
+          </section>
+        ) : null}
+      </>
     );
   }
 
@@ -640,6 +667,66 @@ export function AiSection() {
             ))}
           </div>
         </section>
+
+        {/* REVIEW ASSISTANCE — Team reviewer operations only. Advisory: the
+            copilot never records a decision, changes evidence or creates
+            criteria; the PUT route still enforces OWNER/ADMIN and the plan. */}
+        {showReviewerCopilot ? (
+          <section className="set-card" data-cc-ai-review-assistance-card>
+            <h3>Review assistance</h3>
+            <label
+              style={{
+                display: "flex",
+                gap: 10,
+                alignItems: "flex-start",
+                fontSize: 13,
+                color: "var(--ink-primary, #0f172a)",
+                opacity: draft?.aiEnabled ? 1 : 0.55,
+              }}
+              data-cc-ai-feature={TEAM_REVIEWER_COPILOT_FEATURE.key}
+            >
+              <input
+                type="checkbox"
+                checked={Boolean(draft?.reviewerCopilotEnabled)}
+                disabled={
+                  !draft ||
+                  !draft.aiEnabled ||
+                  status === "saving" ||
+                  planLocked.has(TEAM_REVIEWER_COPILOT_FEATURE.key)
+                }
+                title={
+                  planLocked.has(TEAM_REVIEWER_COPILOT_FEATURE.key)
+                    ? AI_SWITCH_NOT_INCLUDED_COPY
+                    : draft && !draft.aiEnabled
+                      ? "Turn on AI assistance above to choose features."
+                      : undefined
+                }
+                onChange={(e) =>
+                  draft && setDraft({ ...draft, reviewerCopilotEnabled: e.target.checked })
+                }
+                aria-describedby="ai-feature-reviewerCopilotEnabled"
+              />
+              <span>
+                <strong>{TEAM_REVIEWER_COPILOT_FEATURE.label}</strong>
+                {planLocked.has(TEAM_REVIEWER_COPILOT_FEATURE.key) ? (
+                  <>
+                    {" "}
+                    <Badge tone="neutral" data-cc-ai-plan-locked>
+                      {AI_SWITCH_NOT_INCLUDED_COPY}
+                    </Badge>
+                  </>
+                ) : null}
+                <span
+                  id="ai-feature-reviewerCopilotEnabled"
+                  style={{ ...muted, display: "block", marginTop: 2 }}
+                >
+                  {TEAM_REVIEWER_COPILOT_FEATURE.description}{" "}
+                  {TEAM_REVIEWER_COPILOT_FEATURE.disclosure}
+                </span>
+              </span>
+            </label>
+          </section>
+        ) : null}
 
         {/* DATA USE SUMMARY */}
         <section className="set-card" data-cc-ai-data-use-card>

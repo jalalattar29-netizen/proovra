@@ -808,28 +808,66 @@
 .review-escalation-table th[scope="row"] { font-weight: inherit; text-align: start; }
 .review-escalation-table__ref { white-space: nowrap; word-break: keep-all; overflow-wrap: normal; }
 .review-escalation-table__date { white-space: nowrap; }
-.review-escalation-table__tag { display: block; margin: 2px 0 0; }
-.review-escalation-table__actions { flex-wrap: wrap; justify-content: flex-start; gap: 6px; max-width: 420px; }
-.review-escalation-table__blocked { margin: 6px 0 0; max-width: 420px; }
 .review-escalation-table__details-row > td { background: rgba(248, 250, 252, 0.7); }
 .review-escalation-table__details { margin: 0; }
+/* Layout fix 5 (2026-12-01): the details read as a compact definition list —
+   label column, value beside it, both start-aligned, bounded line length —
+   instead of values pushed to the far edge of a 1200 px row. */
+.review-escalation-table__details { max-inline-size: 860px; }
+.review-escalation-table__details .app-kv-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 168px) minmax(0, 1fr);
+  justify-content: start;
+  align-items: baseline;
+  column-gap: 16px;
+}
+.review-escalation-table__details .app-kv-value { text-align: start; font-weight: 500; }
+/* 2026-12-01 — the compact row: reason on one line with short restriction
+   flags beneath, the Actions menu right-aligned, and the details holding the
+   rest. The linked row is a focus target (its anchor), never a tab stop. */
+.review-escalation-table [data-review-cell="actions"] { width: 1%; text-align: end; white-space: nowrap; }
+.review-escalation-table [data-review-cell="actions"] .app-table__actions { justify-content: flex-end; }
+.review-escalation-table__reason { display: block; overflow-wrap: anywhere; }
+.review-escalation-table__flags { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 2px; }
+.review-escalation-table__flag { font-size: 12px; line-height: 1.35; color: var(--app-ink-secondary); }
+.review-escalation-table__anchor { display: inline-block; border-radius: 6px; }
+.review-escalation-table__anchor:focus { outline: none; box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.34); }
+.review-escalation-table__note { display: block; margin-top: 2px; color: var(--app-ink-secondary); overflow-wrap: anywhere; }
+.review-escalation-table__history { margin: 0; padding-inline-start: 18px; display: grid; gap: 2px; }
+.review-escalation-table tr[data-escalation-highlighted="true"] > * { background: rgba(99, 91, 255, 0.05); }
 @media (max-width: 900px) {
   .review-escalation-table thead {
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
     overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
   }
-  .review-escalation-table tbody tr { display: block; padding: 12px 14px; border-bottom: 1px solid var(--border-subtle); }
-  .review-escalation-table tbody th,
-  .review-escalation-table tbody td { display: block; padding: 3px 0; border: none; min-width: 0; }
-  .review-escalation-table tbody td[data-label]:not([data-label=""])::before {
+  /* Each escalation is a card: reference + Actions on the first line, then
+     status, reason and raised date stacked full width. */
+  .review-escalation-table tbody tr.review-escalation-table__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 10px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .review-escalation-table tbody tr.review-escalation-table__row > th,
+  .review-escalation-table tbody tr.review-escalation-table__row > td {
+    display: block; padding: 3px 0; border: none; min-width: 0; grid-column: 1 / -1;
+  }
+  .review-escalation-table tbody tr.review-escalation-table__row > th[data-review-cell="ref"] { grid-column: 1; grid-row: 1; align-self: center; }
+  .review-escalation-table tbody tr.review-escalation-table__row > td[data-review-cell="actions"] { grid-column: 2; grid-row: 1; width: auto; }
+  .review-escalation-table tbody tr.review-escalation-table__row > td[data-label]:not([data-review-cell="actions"])::before {
     content: attr(data-label);
     display: block;
     font-size: 11.5px;
     font-weight: 700;
     color: var(--app-ink-label);
   }
-  .review-escalation-table__actions,
-  .review-escalation-table__blocked { max-width: none; }
+  .review-escalation-table tbody tr.review-escalation-table__details-row { display: block; }
+  .review-escalation-table tbody tr.review-escalation-table__details-row > td { display: block; padding: 10px 14px; }
+  .review-escalation-table__details .app-kv-row { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
+}
+@media (max-width: 480px) {
+  .review-escalation-table__menu-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
 }
 
 /* Closure 2026-11-29 (UX-11) — the section switch (Policy / Reviewer criteria /
@@ -858,3 +896,29 @@
   text-transform: none;
   letter-spacing: normal;
 }
+
+/* Layout fix 8 (2026-12-01) — on a narrow screen the section switch
+   (Deadlines … Metrics, Policy / Reviewer criteria / Coding schemas) was a
+   single scrolling row cut off at the edge ("Q…", "Coding schem…") with no
+   sign that more existed. Below 640 px it wraps instead: every section is
+   visible, nothing scrolls sideways, and the Tab order is unchanged. */
+@media (max-width: 640px) {
+  .review-segmented {
+    display: flex;
+    flex-wrap: wrap;
+    overflow-x: visible;
+    inline-size: 100%;
+    box-sizing: border-box;
+  }
+}
+
+/* The stacked escalation card already shows the "Actions" button; the
+   responsive table's generic cell label repeated it as "ACTIONS". */
+@media (max-width: 900px) {
+  .review-escalation-table.review-escalation-table tbody td[data-review-cell="actions"][data-label]::before { content: none; display: none; }
+  .review-escalation-table tbody td[data-review-cell="actions"] { justify-content: flex-end; }
+}
+
+/* Layout fix 5 follow-up: the history list shows no markers, so its inline
+   padding only pushed the events off the value column. */
+.review-escalation-table__details .review-escalation-table__history { padding-inline-start: 0; list-style: none; }

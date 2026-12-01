@@ -464,11 +464,101 @@ export function stepUpFactorKindsAllowed(
   });
 }
 
+// -----------------------------------------------------------------------------
+// 2026-12-01 — PRIMARY REAUTHENTICATION (Team policy managers without a factor).
+//
+// Owner decision: an authorized Team policy manager may save Review settings
+// after a FRESH, SERVER-VERIFIED reauthentication; holding no enrolled second
+// factor must not by itself block ordinary Team policy management.
+//
+// PRIMARY_REAUTH is deliberately NOT a member of STEP_UP_FACTOR_KINDS: it is not
+// a second factor, and nothing that speaks of "second factors" (enrolment copy,
+// the `channel` field, the ladder) may offer it. It is a separate answer METHOD
+// for an ordinary StepUpChallenge row, allowed only for the purposes below and
+// only when the server judges the person eligible (no factor accepted for the
+// purpose, not an Enterprise Organization, no MFA policy, ordinary session
+// risk) — at start AND again when the approval is spent.
+// -----------------------------------------------------------------------------
+
+export const PRIMARY_REAUTH_METHOD = "PRIMARY_REAUTH" as const;
+export type PrimaryReauthMethod = typeof PRIMARY_REAUTH_METHOD;
+
+/**
+ * The explicit allow-list. Never a review-action purpose (approve, reject,
+ * archive, escalation, bulk) and never EXTERNAL_REVIEW_GRANT_ISSUE.
+ */
+export const STEP_UP_PRIMARY_REAUTH_PURPOSES: ReadonlyArray<StepUpPurpose> = Object.freeze([
+  "GOVERNANCE_POLICY_UPDATE",
+] as StepUpPurpose[]);
+
+export function isPrimaryReauthPurpose(purpose: string | null | undefined): boolean {
+  return (
+    typeof purpose === "string" &&
+    (STEP_UP_PRIMARY_REAUTH_PURPOSES as ReadonlyArray<string>).includes(purpose)
+  );
+}
+
+/** A primary-reauth approval lives five minutes (never the 15-minute factor default). */
+export const PRIMARY_REAUTH_TTL_SECONDS = 300;
+
+/** A sign-in ceremony this recent, on THIS session, answers a primary reauth at start. */
+export const PRIMARY_REAUTH_RECENT_SIGN_IN_SECONDS = 300;
+
+/**
+ * How a person may answer a PRIMARY_REAUTH challenge:
+ *   - `password`: the account's current password (rate-limited, one attempt
+ *     per challenge);
+ *   - `sign_in_again`: a fresh sign-in (any primary method: password, Google,
+ *     Apple) in a separate window, without signing out here; the new session
+ *     is then less than five minutes old and the next challenge is approved
+ *     at start from that server-recorded sign-in time.
+ */
+export const PRIMARY_REAUTH_PROOFS = ["password", "sign_in_again"] as const;
+export type PrimaryReauthProof = (typeof PRIMARY_REAUTH_PROOFS)[number];
+
+/**
+ * What saving a step-up-gated policy will ask of THIS viewer, as the server
+ * computes it (GET /v1/reviewer-ops/sla-policy `viewer.verification`):
+ *   - `factor`: a second factor the purpose accepts, which the person holds;
+ *   - `reauth`: a fresh primary reauthentication (password or sign in again);
+ *   - `enroll_required`: a factor is required here and the person holds none;
+ *   - `refused`: the viewer cannot save at all (no permission).
+ */
+export const POLICY_VIEWER_VERIFICATIONS = ["factor", "reauth", "enroll_required", "refused"] as const;
+export type PolicyViewerVerification = (typeof POLICY_VIEWER_VERIFICATIONS)[number];
+
+const FACTOR_KIND_PHRASE: Record<StepUpFactorKind, string> = {
+  PASSKEY: "a passkey or security key",
+  IDP_REAUTH: "your organization's sign-in",
+  TOTP: "an authenticator app",
+  SMS: "a verified phone",
+  WHATSAPP: "a verified phone",
+};
+
+/**
+ * The accepted second factors as plain words, exactly the kinds given (in
+ * order, phones once): ["TOTP","SMS","WHATSAPP"] → "an authenticator app or a
+ * verified phone". Copy that names a factor is generated from the purpose's
+ * real policy, never written by hand.
+ */
+export function stepUpAcceptedFactorPhrase(kinds: ReadonlyArray<string> | null | undefined): string {
+  const phrases: string[] = [];
+  for (const kind of kinds ?? []) {
+    const phrase = FACTOR_KIND_PHRASE[kind as StepUpFactorKind];
+    if (phrase && !phrases.includes(phrase)) phrases.push(phrase);
+  }
+  if (phrases.length === 0) return "a second factor";
+  if (phrases.length === 1) return phrases[0]!;
+  return `${phrases.slice(0, -1).join(", ")} or ${phrases[phrases.length - 1]}`;
+}
+
 /** Safe authentication-method category for audit rows (never a secret). */
 export function stepUpMethodCategory(
   method: string | null | undefined,
-): "PASSKEY" | "IDP_REAUTH" | "AUTHENTICATOR_APP" | "PHONE_CODE" | "UNKNOWN" {
+): "PASSKEY" | "IDP_REAUTH" | "AUTHENTICATOR_APP" | "PHONE_CODE" | "PRIMARY_REAUTH" | "UNKNOWN" {
   switch (method) {
+    case "PRIMARY_REAUTH":
+      return "PRIMARY_REAUTH";
     case "PASSKEY":
       return "PASSKEY";
     case "IDP_REAUTH":

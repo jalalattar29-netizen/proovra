@@ -37,8 +37,8 @@ On each `BREACHED` transition the engine:
 ## Operational response
 
 1. **Identify scope.**
-   - Visit `/reviewer-ops/escalations?status=OPEN&severity=HIGH`.
-   - Filter by reason `REVIEW_OVERDUE` / `FIRST_REVIEW_OVERDUE` / `COMPLETION_OVERDUE`.
+   - Open Monitoring → Escalations (`/reviewer-ops/sla?section=escalations`) and set the Status and Severity filters there (the old `/reviewer-ops/escalations` address redirects but does not carry filters).
+   - Look for the reasons `REVIEW_OVERDUE` / `FIRST_REVIEW_OVERDUE` / `COMPLETION_OVERDUE`.
    - Note the affected reviewers (group by `assignedToUserId`).
 
 2. **Triage by reviewer.**
@@ -49,7 +49,7 @@ On each `BREACHED` transition the engine:
    - Visit `/reviewer-ops/policy`. If the workspace SLA is unrealistic (e.g. 4h completion for a research workflow), edit the policy — saving requires step-up.
 
 4. **Acknowledge escalations.**
-   - For each open escalation in scope, click **Acknowledge** on the escalation console row. This silences the workspace pressure indicators while the team works on resolution.
+   - For each open escalation in scope, choose **Actions → Acknowledge** on its row. This records that someone has taken it on; it does NOT silence anything: an acknowledged escalation is still active and still counts toward deadline pressure and every "active escalations" figure until it is resolved or suppressed.
 
 ## Mitigation
 
@@ -65,7 +65,7 @@ On each `BREACHED` transition the engine:
 
 ## Rollback / safety
 
-- All actions here are reversible. `acknowledge` does not change workflow state; only `resolve` / `suppress` move the escalation terminal. Errant reassignments can be reversed via another reassignment.
+- Not everything here is reversible. `acknowledge` and `reassign` change neither the review nor its decision, and an errant reassignment can be corrected by another reassignment; `resolve` and `suppress` are terminal and cannot be undone (see `reviewer-escalation-backlog`). None of these moves approves evidence or completes the review.
 - DO NOT delete `review_escalations` rows directly in the database — they are immutable audit history.
 
 ## Verification steps

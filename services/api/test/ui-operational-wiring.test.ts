@@ -314,7 +314,10 @@ describe("Escalations page (proof-point wiring)", () => {
     // TEAM-UI-SPEC §4 (round 3) — the list is an .app-table on the shared
     // responsive card cutover (DataTable scrolled sideways on a phone); the
     // empty preset renders on the explicit rows.length === 0 branch.
-    expect(src).toMatch(/rows\.length === 0 \?[\s\S]{0,200}NoEscalationsEmptyState/);
+    // 2026-12-01 — the branch tests the rows SHOWN (a deep-linked row beyond
+    // the first page included); the empty preset still renders on that
+    // explicit length === 0 branch.
+    expect(src).toMatch(/\(shownRows \?\? \[\]\)\.length === 0 \?[\s\S]{0,200}NoEscalationsEmptyState/);
   });
 
   it("removed the old static 'No escalations match these filters' text", () => {
@@ -331,7 +334,8 @@ describe("Escalations page (proof-point wiring)", () => {
     // scope one — see the next test.
     const bannerIdx = src.indexOf("<RuntimeStatusBanner");
     // TEAM-UI-SPEC §4 (round 3) — the table is a canonical .app-table.
-    const tableIdx = src.indexOf('<table className="app-table');
+    // 2026-12-01 — the <table> element's attributes now span lines.
+    const tableIdx = src.search(/<table\s+className="app-table/);
     expect(bannerIdx).toBeGreaterThan(0);
     expect(tableIdx).toBeGreaterThan(0);
     expect(bannerIdx).toBeLessThan(tableIdx);

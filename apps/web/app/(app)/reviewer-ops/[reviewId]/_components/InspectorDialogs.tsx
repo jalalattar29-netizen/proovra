@@ -41,7 +41,15 @@ import {
 } from "../../../../../lib/members/placement";
 
 /** `placed: false` (T-097): not in a Collaboration Team; absent (older API) = placed. */
-type AssignableReviewer = { userId: string; displayName: string | null; maskedEmail?: string | null; placed?: boolean };
+type AssignableReviewer = {
+  userId: string;
+  displayName: string | null;
+  maskedEmail?: string | null;
+  placed?: boolean;
+  /** 2026-12-01 — present for an escalation picker: the reassign's own verdict for this person. */
+  eligible?: boolean;
+  ineligibleReason?: "not_placed" | "not_eligible";
+};
 
 function ConfirmFooter({
   formId,
@@ -105,7 +113,14 @@ export function ReassignDialog({
   describeError,
   titleOverride,
   confirmLabelOverride,
+  escalationId,
 }: {
+  /**
+   * 2026-12-01 — reassigning an ESCALATION: the picker asks the server to mark
+   * each person with the verdict the escalation reassign would reach (its
+   * eligibility + review placement for that record), and offers only those.
+   */
+  escalationId?: string | null;
   /** Closure 2026-11-29 (E-2) — reused for escalation reassignment. */
   titleOverride?: string;
   confirmLabelOverride?: string;
@@ -135,7 +150,12 @@ export function ReassignDialog({
     setError(null);
     setLoadError(null);
     setReviewers(null);
-    apiFetch(`/v1/reviewer-ops/assignable-reviewers?teamId=${encodeURIComponent(teamId)}&limit=200`, { method: "GET" })
+    apiFetch(
+      `/v1/reviewer-ops/assignable-reviewers?teamId=${encodeURIComponent(teamId)}&limit=200${
+        escalationId ? `&escalationId=${encodeURIComponent(escalationId)}` : ""
+      }`,
+      { method: "GET" },
+    )
       .then((r: { reviewers?: AssignableReviewer[] }) => {
         if (!live) return;
         setReviewers(
@@ -150,7 +170,7 @@ export function ReassignDialog({
     return () => {
       live = false;
     };
-  }, [open, teamId, excludeUserId, currentAssigneeUserId, handoff, describeError]);
+  }, [open, teamId, excludeUserId, currentAssigneeUserId, handoff, describeError, escalationId]);
 
   // Initial focus is the picker (Modal `initialFocus`). While the list loads
   // the dialog box holds focus; once the picker renders, focus moves to it —
@@ -225,8 +245,21 @@ export function ReassignDialog({
               { value: "", label: handoff ? "Choose a second reviewer…" : "Choose a reviewer…" },
               ...reviewers.map((r) => {
                 const name = reviewerIdentityLabel(r);
+                // 2026-12-01 — an escalation picker: the server's own reassign
+                // verdict for this person decides, with why.
+                if (r.eligible === false) {
+                  return {
+                    value: r.userId,
+                    label: name,
+                    description:
+                      r.ineligibleReason === "not_placed"
+                        ? placementPrerequisiteSentence(name)
+                        : `${name} cannot take this escalation (membership, review permission or access to the record).`,
+                    disabled: true,
+                  };
+                }
                 // T-097 — an unplaced person is listed, unavailable, with why.
-                return isPlacedReviewer(r)
+                return isPlacedReviewer(r) || r.eligible === true
                   ? { value: r.userId, label: name }
                   : {
                       value: r.userId,

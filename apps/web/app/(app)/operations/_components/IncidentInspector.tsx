@@ -100,6 +100,15 @@ function Identifier({ label, value }: { label: string; value: string }) {
   );
 }
 
+const REVIEW_ESCALATION_STATUS_LABEL: Readonly<Record<string, string>> = {
+  OPEN: "open",
+  ACKNOWLEDGED: "acknowledged",
+  REASSIGNED: "reassigned",
+  RESOLVED: "resolved",
+  SUPPRESSED: "suppressed",
+};
+const ACTIVE_REVIEW_ESCALATION: ReadonlySet<string> = new Set(["OPEN", "ACKNOWLEDGED", "REASSIGNED"]);
+
 function Fact({
   term,
   children,
@@ -493,6 +502,40 @@ export function IncidentInspector({
               <h3 className="opsw-drawer__section-title">{copy.closesWhen}</h3>
               <p className="opsw-drawer__note" data-ops-resolution-note>
                 {row.resolutionNote}
+              </p>
+            </section>
+          ) : null}
+
+          {/* ---------------------------------------------------------- */}
+          {/* 2026-12-01 — the review escalation this condition stands   */}
+          {/* for, with ITS OWN status. The escalation is handled in      */}
+          {/* Monitoring; this condition follows it (closes when it is    */}
+          {/* resolved or suppressed there) and cannot be closed here     */}
+          {/* while it is active. Closing either never decides a review.  */}
+          {/* ---------------------------------------------------------- */}
+          {detail.kind === "ready" && (detail.data.reviewEscalations?.length ?? 0) > 0 ? (
+            <section className="opsw-drawer__section" data-ops-review-escalation>
+              <h3 className="opsw-drawer__section-title">Review escalation</h3>
+              <ul className="opsw-drawer__note" style={{ margin: 0, paddingInlineStart: 18 }}>
+                {detail.data.reviewEscalations!.map((esc) => (
+                  <li key={esc.id} data-ops-review-escalation-status={esc.status}>
+                    Escalation {REVIEW_ESCALATION_STATUS_LABEL[esc.status] ?? "status unknown"}
+                    {" · "}
+                    <Link
+                      href={`/reviewer-ops/sla?section=escalations&escalationId=${encodeURIComponent(esc.id)}`}
+                      className="app-inline-link"
+                      data-ops-review-escalation-link
+                    >
+                      Open in Monitoring
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <p className="opsw-muted" style={{ margin: "6px 0 0" }}>
+                {detail.data.reviewEscalations!.some((esc) => ACTIVE_REVIEW_ESCALATION.has(esc.status))
+                  ? "This condition follows the review escalation. While the escalation is active it cannot be resolved or suppressed here: resolve or suppress the escalation in Monitoring, and this condition closes with it."
+                  : "This condition follows the review escalation, which is closed; the condition closes with it."}{" "}
+                Neither record decides the review or approves evidence.
               </p>
             </section>
           ) : null}

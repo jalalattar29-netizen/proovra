@@ -1,6 +1,6 @@
 {
   "contractVersion": 1,
-  "routeEpoch": 8,
+  "routeEpoch": 9,
   "routes": [
     "DELETE /v1/admin/identity/scim/groups/projections/:id",
     "DELETE /v1/auth/saml/:connectionId/certificate-next",
@@ -582,6 +582,7 @@
     "PATCH /v1/automation/webhooks/:id",
     "PATCH /v1/capture/sessions/:id",
     "PATCH /v1/cases/:id",
+    "PATCH /v1/coding/schemas/:id",
     "PATCH /v1/evidence-requests/:id",
     "PATCH /v1/evidence/:id/annotations/:annotationId",
     "PATCH /v1/evidence/:id/comments/:commentId",

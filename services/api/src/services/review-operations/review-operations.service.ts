@@ -71,6 +71,12 @@ import { resolveEffectiveSlaPolicy } from "../reviewer-ops/sla-policy.service.js
 import { workspaceIncludesReviewCapability } from "../billing-enforcement.service.js";
 import { advanceSweepCursor, afterCursor, readSweepCursor } from "../reviewer-ops/sweep-cursor.js";
 import { withReadTimeSlaFacts } from "../reviewer-ops/review-sla-read-facts.js";
+import {
+  countSlaViews,
+  readTimeSlaStatusById,
+  resolveSlaReadWindow,
+  slaViewCandidateWhere,
+} from "../reviewer-ops/review-sla-membership.js";
 
 // -----------------------------------------------------------------------------
 // Error
@@ -1532,23 +1538,74 @@ export type QueueFilters = {
   viewerUserId: string;
 };
 
+/** Most rows one legacy-queue request classifies when it filters by SLA status. */
+const LEGACY_SLA_FILTER_SCAN_MAX = 1000;
+
+/**
+ * Review follow-up (D-16) — the legacy queue's `slaStatus` filter and each
+ * row's `slaStatus` are the badge's reading NOW for an open review (the
+ * read-time facts, the workspace's due-soon window), never the stored latch
+ * the sweep refreshes; a finished review keeps its stored value. "OVERDUE"
+ * and "BREACHED" both mean the Overdue view. Nothing is written.
+ */
 export async function listReviewQueue(
   input: QueueFilters,
   client: PrismaClient = defaultPrisma,
 ): Promise<DbWorkflow[]> {
-  return client.evidenceReviewWorkflow.findMany({
-    where: {
+  const limit = Math.min(Math.max(input.limit ?? 50, 1), 200);
+  const now = new Date();
+  const wanted = input.slaStatus;
+  const narrowing: Prisma.EvidenceReviewWorkflowWhereInput = {};
+  if (wanted === "OVERDUE" || wanted === "BREACHED" || wanted === "DUE_SOON") {
+    const window = await resolveSlaReadWindow(input.teamId, client);
+    Object.assign(narrowing, slaViewCandidateWhere(wanted === "DUE_SOON" ? "DUE_SOON" : "OVERDUE", now, window));
+  } else if (wanted === "PAUSED") {
+    narrowing.slaPausedAtUtc = { not: null };
+  }
+  const where = {
+    AND: [
+      legacyQueueWhere(input),
+      // A deadline only describes work still open (WORKFLOW-013).
+      wanted ? { status: { notIn: [...REVIEW_FINISHED_DB_STATUSES] as never } } : {},
+      narrowing,
+    ],
+  };
+  const orderBy = [{ priority: "desc" as const }, { dueAt: "asc" as const }, { updatedAt: "desc" as const }, { id: "desc" as const }];
+  if (!wanted) {
+    const rows = await client.evidenceReviewWorkflow.findMany({ where: where as never, orderBy, take: limit });
+    return withLiveSlaStatus(rows, client, now);
+  }
+  const want = wanted === "OVERDUE" ? "BREACHED" : wanted;
+  const kept: DbWorkflow[] = [];
+  let scanned = 0;
+  while (kept.length < limit && scanned < LEGACY_SLA_FILTER_SCAN_MAX) {
+    const batch = await client.evidenceReviewWorkflow.findMany({
+      where: where as never,
+      orderBy,
+      skip: scanned,
+      take: Math.min(200, LEGACY_SLA_FILTER_SCAN_MAX - scanned),
+    });
+    scanned += batch.length;
+    for (const r of await withLiveSlaStatus(batch, client, now)) {
+      if (String(r.slaStatus ?? "") === want) kept.push(r);
+      if (kept.length >= limit) break;
+    }
+    if (batch.length === 0 || batch.length < 200) break;
+  }
+  return kept;
+}
+
+/** Each row with its `slaStatus` as the badge reads it now (see listReviewQueue). */
+async function withLiveSlaStatus(rows: DbWorkflow[], client: PrismaClient, now: Date): Promise<DbWorkflow[]> {
+  if (rows.length === 0) return rows;
+  const live = await readTimeSlaStatusById(rows, client, now);
+  return rows.map((r) => ({ ...r, slaStatus: (live.get(r.id) ?? null) as DbWorkflow["slaStatus"] }));
+}
+
+function legacyQueueWhere(input: QueueFilters): Prisma.EvidenceReviewWorkflowWhereInput {
+  return {
       teamId: input.teamId,
       ...(input.stage ? { status: stageToDbStatus(input.stage) } : {}),
-      // A deadline only describes work still open (WORKFLOW-013).
-      ...(input.slaStatus
-        ? {
-            slaStatus: slaStatusToDb(input.slaStatus),
-            status: input.stage
-              ? stageToDbStatus(input.stage)
-              : { notIn: [...REVIEW_FINISHED_DB_STATUSES] },
-          }
-        : {}),
       ...(input.assignedToUserId
         ? { assignedToUserId: input.assignedToUserId }
         : {}),
@@ -1556,14 +1613,7 @@ export async function listReviewQueue(
       ...(input.priority ? { priority: input.priority } : {}),
       ...(input.escalated ? { escalationLevel: { gt: 0 } } : {}),
       evidence: evidenceVisibleThroughCasesWhere(input.viewerUserId),
-    },
-    orderBy: [
-      { priority: "desc" },
-      { dueAt: "asc" },
-      { updatedAt: "desc" },
-    ],
-    take: Math.min(Math.max(input.limit ?? 50, 1), 200),
-  });
+  };
 }
 
 export type ReviewQueueCounts = {
@@ -1573,8 +1623,15 @@ export type ReviewQueueCounts = {
   openByStage: Partial<Record<ReviewStage, number>>;
   /** T-057 (stage C) — finished reviews by outcome stage (unit: reviews). */
   closedByStage: Partial<Record<ReviewStage, number>>;
+  /** D-16 — open reviews whose badge reads Overdue now (the Overdue view's size). */
   overdue: number;
+  /** D-16 — open reviews whose badge reads Due soon now (the Due soon view's size). */
   dueSoon: number;
+  /**
+   * Present (true) only when more deadline candidates existed than one count
+   * classifies (SLA_COUNT_CAP): `overdue` / `dueSoon` are then lower bounds.
+   */
+  slaCountsCapped?: true;
   unassigned: number;
   assignedToMe: number;
   /** T-052 (stage C) — open reviews that are escalated (unit: reviews). */
@@ -1628,13 +1685,12 @@ export async function getReviewQueueCounts(
     ...scope,
     status: { notIn: [...REVIEW_FINISHED_DB_STATUSES] },
   };
-  const [overdue, dueSoon, unassigned, mine, escalatedReviews] = await Promise.all([
-    client.evidenceReviewWorkflow.count({
-      where: { ...open, slaStatus: { in: ["OVERDUE", "BREACHED"] } },
-    }),
-    client.evidenceReviewWorkflow.count({
-      where: { ...open, slaStatus: "DUE_SOON" },
-    }),
+  // D-16 — Overdue / Due soon are the badge's reading NOW (the same
+  // classification as the Inbox views), never the stored latch the sweep
+  // refreshes every few minutes.
+  const now = new Date();
+  const [sla, unassigned, mine, escalatedReviews] = await Promise.all([
+    resolveSlaReadWindow(input.teamId, client).then((window) => countSlaViews(scope, { now, window }, client)),
     client.evidenceReviewWorkflow.count({
       where: { ...open, assignedToUserId: null },
     }),
@@ -1649,8 +1705,9 @@ export async function getReviewQueueCounts(
     byStage,
     openByStage,
     closedByStage,
-    overdue,
-    dueSoon,
+    overdue: sla.overdue,
+    dueSoon: sla.dueSoon,
+    ...(sla.capped ? { slaCountsCapped: true } : {}),
     unassigned,
     assignedToMe: mine,
     escalatedReviews,

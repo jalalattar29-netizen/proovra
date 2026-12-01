@@ -149,16 +149,30 @@ test("C1 — one-member Team from nothing: policy, criteria, coding setup, metri
   const { ctx, page } = await signedInPage(browser, t.owner);
 
   // ---- Policy without a second factor: a usable continuation, draft kept.
+  // 2026-12-01 (impl-auth, intended): a Team owner with no factor is no longer
+  // sent to enrol; Save asks to confirm it's you with the password (PRIMARY_REAUTH).
+  // The browser's sign-in is aged past the 5-minute "recent sign-in" window so
+  // the confirmation is actually asked.
+  sql(`UPDATE authenticated_sessions SET issued_at_utc = now() - interval '20 minutes' WHERE user_id = $1 AND revoked_at_utc IS NULL`, [t.owner.userId]);
   await page.goto("/review/settings?section=policy");
-  await expect(page.locator("[data-review-sla-policy-needs-factor]")).toBeVisible({ timeout: 45_000 });
-  await shot(page, "c1-policy-needs-factor-1440");
+  await expect(page.locator("[data-review-sla-policy]")).toHaveAttribute("data-review-sla-policy-mode", "edit", { timeout: 45_000 });
+  await expect(page.locator("[data-review-sla-policy-needs-factor]")).toHaveCount(0);
+  await shot(page, "c1-policy-no-factor-1440");
   await page.locator('[data-review-sla-policy-field="assignmentHours"]').fill("8");
-  const cont = page.locator("[data-review-sla-policy-save-needs-factor]");
-  await expect(cont).toHaveText("Set up two-factor to save");
+  const cont = page.locator("button[data-review-sla-policy-save]");
+  await expect(cont).toHaveText("Save policy");
   await shot(page, "c1-policy-edited-1440");
   await cont.click();
-  await page.waitForURL(/\/settings/);
-  await expect(page.getByText(/return to what you were doing/i)).toBeVisible({ timeout: 30_000 });
+  const reauth = page.locator("[data-step-up-modal]");
+  await expect(reauth).toContainText("Confirm it's you", { timeout: 30_000 });
+  await expect(reauth.locator("[data-step-up-password-input]")).toBeVisible();
+  await reauth.locator("[data-step-up-cancel]").first().click();
+  await expect(reauth).toHaveCount(0, { timeout: 15_000 });
+  // Nothing was written.
+  expect(sql(`SELECT default_assignment_due_hours AS h FROM workspace_governance_policies WHERE team_id = $1`, [t.teamId])[0]?.h ?? null).toBeNull();
+  // The draft survives a trip away and back.
+  await page.goto("/settings");
+  await page.waitForLoadState("networkidle").catch(() => undefined);
   await page.goto("/review/settings?section=policy");
   await expect(page.getByText("Your unsaved changes were kept. Review them and save.")).toBeVisible({ timeout: 45_000 });
   await expect(page.locator('[data-review-sla-policy-field="assignmentHours"]')).toHaveValue("8");
@@ -292,11 +306,16 @@ test("C2 — multi-member Team: claim, escalation reconciliation, escalation tab
     await page.goto("/reviewer-ops/sla?section=escalations");
     await expect(page.locator("[data-escalations-table]")).toBeVisible({ timeout: 45_000 });
     await shot(page, "c2-escalations-table-1440", true);
-    await page.locator("[data-escalation-details-toggle]").first().click();
+    // 2026-12-01 (impl-escalations, intended): the row's moves and Details live
+    // in one Actions menu (AppRowMenu, data-escalation-row-*).
+    await page.locator("[data-escalation-row-menu-trigger]").first().click();
+    await page.locator('[data-escalation-row-action="details"]').click();
+    await expect(page.locator("[data-escalation-details]").first()).toBeVisible();
     await shot(page, "c2-escalations-details-1440", true);
     // Reassign through the member picker.
-    await page.locator("[data-escalation-action-reassign]").first().click();
-    const dialog = page.getByRole("dialog", { name: "Reassign this escalation" });
+    await page.locator("[data-escalation-row-menu-trigger]").first().click();
+    await page.locator('[data-escalation-row-action="reassign"]').click();
+    const dialog = page.getByRole("dialog", { name: /^Reassign the escalation on / });
     await expect(dialog).toBeVisible();
     await expect(dialog).not.toContainText(/user id/i);
     await dialog.locator("[data-reviewer-reassign-picker]").click();
@@ -319,8 +338,14 @@ test("C2 — multi-member Team: claim, escalation reconciliation, escalation tab
     const { ctx, page } = await signedInPage(browser, viewer);
     await page.goto("/reviewer-ops/sla?section=escalations");
     await expect(page.locator("[data-escalations-table]")).toBeVisible({ timeout: 45_000 });
-    await expect(page.locator("[data-escalation-action-resolve]")).toHaveCount(0);
     await expect(page.locator("[data-escalation-view-only]").first()).toBeVisible();
+    // The menu offers no move to a viewer (only Open review / Show details).
+    await page.locator("[data-escalation-row-menu-trigger]").first().click();
+    await expect(page.locator("[data-escalation-row-menu-panel]")).toBeVisible();
+    for (const move of ["acknowledge", "reassign", "resolve", "suppress"]) {
+      await expect(page.locator(`[data-escalation-row-action="${move}"]`)).toHaveCount(0);
+    }
+    await page.keyboard.press("Escape");
     await shot(page, "c2-escalations-viewer-1440", true);
     await ctx.close();
   }
@@ -567,9 +592,21 @@ test("C7 — all templates archived: install again, back to the review, bind, fi
   await shot(page, "c7-unassigned-in-review-guidance-1440");
 
   // PC-3 — the Copilot card in a Team workspace points at no switch that is not there.
+  // 2026-12-01 (impl-copilot, intended): Team owners now HAVE the switch
+  // (Settings → AI → Review assistance), so the owner is pointed at it — and
+  // only because it exists there (asserted on the settings page below).
   const copilot = page.locator("[data-copilot-unavailable]");
-  await expect(copilot).toContainText("not turned on for this workspace", { timeout: 30_000 });
-  await expect(copilot).not.toContainText("Settings → AI");
+  await expect(copilot).toContainText(
+    "The Reviewer Copilot is turned off for this workspace. An owner or admin can turn it on in Settings → AI.",
+    { timeout: 30_000 },
+  );
+  await expect(copilot.locator("[data-copilot-settings-link]")).toHaveAttribute("href", "/settings#ai");
+  {
+    const p2 = await ctx.newPage();
+    await p2.goto("/settings#ai");
+    await expect(p2.locator('[data-cc-ai-review-assistance-card] [data-cc-ai-feature="reviewerCopilotEnabled"] input[type="checkbox"]')).toBeVisible({ timeout: 45_000 });
+    await p2.close();
+  }
 
   // PC-2 — the card says "published"; the settings page offers the restore; back; bind.
   const card = page.locator("[data-coding-schema-none-published]");
@@ -665,8 +702,10 @@ test("C8 — archived and published templates mixed: the bulk install stays off 
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("Version 1 stays archived, and reviews already coded with it keep that version.");
   await dialog.getByRole("button", { name: "Install again" }).click();
+  // 2026-12-01 (impl-review-fixes L-1, intended): the banner states the live
+  // published version read back after the install.
   await expect(page.locator("[data-coding-seed-banner]")).toHaveText(
-    '"General Evidence Review" installed again as version 2. It is published and can be chosen on a review.',
+    '"General Evidence Review" is published as version 2 and can be chosen on a review.',
     { timeout: 30_000 },
   );
   await expect(page.locator('[data-coding-schema-install-again="general-evidence"]')).toHaveCount(0);

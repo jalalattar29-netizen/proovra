@@ -5,9 +5,10 @@
  *   GET   /v1/reviewer/metrics                         — team metrics
  *
  *   GET   /v1/coding/schemas                           — list workspace schemas
- *   POST  /v1/coding/schemas                           — RETIRED (typed 410)
+ *   POST  /v1/coding/schemas                           — new template (DRAFT v1) or new DRAFT version {fromSchemaId}
+ *   PATCH /v1/coding/schemas/:id                       — edit a DRAFT (expectedUpdatedAt; 409 on stale)
  *   GET   /v1/coding/schemas/:id                       — read schema + fields
- *   POST  /v1/coding/schemas/:id/publish               — RETIRED (typed 410)
+ *   POST  /v1/coding/schemas/:id/publish               — DRAFT → PUBLISHED (validated; previous version archived)
  *   POST  /v1/coding/schemas/:id/archive               — → ARCHIVED
  *   POST  /v1/coding/schemas/seed-defaults             — install 6 pre-built schemas
  *
@@ -42,6 +43,7 @@ import {
   QC_FAILURE_REASONS,
   QC_VERDICTS,
   REVIEWER_VERDICTS,
+  type CodingSchemaDraftIssueCode,
   type ReviewerCapability,
   type ReviewerDenialReason,
 } from "@proovra/shared";
@@ -62,10 +64,15 @@ import { emitTenantAudit } from "../services/audit/tenant-audit.service.js";
 import {
   archiveSchema,
   bindSchemaToWorkflow,
+  createTemplate,
+  createVersionFrom,
   getSchema,
   getWorkflowSchemaBinding,
   listSchemas,
+  publishSchema,
   seedDefaultSchemas,
+  updateDraft,
+  type CodingSchemaRefusal,
 } from "../services/reviewer-workspace/coding-schema.service.js";
 import {
   clearCodingValue,
@@ -490,6 +497,97 @@ function sendCodingConflict(
   });
 }
 
+/**
+ * Coding templates (2026-12-01) — a template definition as sent by the
+ * editor. Types and sizes only: the shared `validateCodingSchemaDraft` (run by
+ * the service) decides what is valid and names the field each issue is about.
+ */
+const SchemaFieldBody = z.object({
+  slug: z.string().max(200),
+  label: z.string().max(400),
+  fieldType: z.string().max(40),
+  required: z.boolean().default(false),
+  helpText: z.string().max(2000).nullable().optional(),
+  options: z.record(z.string(), z.unknown()).nullable().optional(),
+});
+const SchemaDefinitionBody = z.object({
+  slug: z.string().max(200).optional(),
+  label: z.string().max(400),
+  category: z.string().max(80),
+  description: z.string().max(2000).nullable().optional(),
+  fields: z.array(SchemaFieldBody).max(100),
+});
+
+/** The refusals a template write can answer, each with its stable code. */
+const CODING_SCHEMA_REFUSALS = {
+  CODING_SCHEMA_INVALID: {
+    status: 400,
+    code: "CODING_SCHEMA_INVALID",
+    message: "The template definition is not valid. Correct the fields listed and try again.",
+  },
+  CODING_SCHEMA_SLUG_TAKEN: {
+    status: 409,
+    code: "CODING_SCHEMA_SLUG_TAKEN",
+    message: "A template with this identifier already exists in this workspace. Choose another identifier.",
+  },
+  CODING_SCHEMA_DRAFT_EXISTS: {
+    status: 409,
+    code: "CODING_SCHEMA_DRAFT_EXISTS",
+    message: "This template already has a draft version. Edit or archive that draft first.",
+  },
+  CODING_SCHEMA_NOT_DRAFT: {
+    status: 409,
+    code: "CODING_SCHEMA_NOT_DRAFT",
+    message: "Only a draft version can be changed or published. Published and archived versions are kept as they are.",
+  },
+  CODING_SCHEMA_DRAFT_CONFLICT: {
+    status: 409,
+    code: "CODING_SCHEMA_DRAFT_CONFLICT",
+    message: "This draft was changed elsewhere since you opened it. Reload it before saving.",
+  },
+  CODING_SCHEMA_ALREADY_ARCHIVED: {
+    status: 409,
+    code: "CODING_SCHEMA_ALREADY_ARCHIVED",
+    message: "This version is already archived.",
+  },
+} as const;
+
+function sendSchemaRefusal(reply: FastifyReply, res: CodingSchemaRefusal): FastifyReply {
+  if (!res.code) {
+    return denyWith(reply, res.denial === "SCHEMA_NOT_FOUND" ? 404 : 409, res.denial);
+  }
+  const r = CODING_SCHEMA_REFUSALS[res.code];
+  return reply.code(r.status).send({
+    denial: res.denial,
+    error: {
+      code: r.code,
+      message: r.message,
+      details: { ...(res.details ?? {}), ...(res.issues ? { issues: res.issues } : {}) },
+    },
+  });
+}
+
+const MALFORMED_FIELD_ISSUE: CodingSchemaDraftIssueCode = "REQUIRED";
+
+/** A body that is not a definition at all (wrong types): the same 400, path by path. */
+function sendMalformedDefinition(reply: FastifyReply, error: z.ZodError): FastifyReply {
+  return reply.code(400).send({
+    denial: "FIELD_VALIDATION_FAILED",
+    error: {
+      code: CODING_SCHEMA_REFUSALS.CODING_SCHEMA_INVALID.code,
+      message: CODING_SCHEMA_REFUSALS.CODING_SCHEMA_INVALID.message,
+      details: {
+        issues: error.issues.slice(0, 50).map((i) => ({
+          path: i.path.map(String).join("."),
+          // A per-field issue code (shared CodingSchemaDraftIssueCode), not an error code.
+          code: MALFORMED_FIELD_ISSUE,
+          message: "This value is missing or has the wrong type.",
+        })),
+      },
+    },
+  });
+}
+
 // =============================================================================
 // Schemas
 // =============================================================================
@@ -650,18 +748,59 @@ export async function reviewerWorkspaceRoutes(app: FastifyInstance) {
       // Two authorities over one question, and this was the one failing OPEN.
       if (await refuseWithoutReviewCapability(reply, ctx.teamId, "REVIEW_TASKS_AND_QUEUES")) return reply;
       if (!requireCap(ctx, "review.schema.author")) return denyNoPermission(reply);
-      // Review remediation F-27 (2026-11-27) — custom schema authoring is
-      // retired (OWNER DECISION 2026-09-16, see the publish route below):
-      // create refuses exactly like publish. Existing drafts are untouched;
-      // the authorization and entitlement answers above are unchanged.
-      return reply.code(410).send({
-        error: {
-          code: "CODING_SCHEMA_CREATE_RETIRED",
-          message:
-            "Creating custom coding schemas is not offered. Install the pre-built schemas instead; they are published when installed.",
-        },
-        canonical: "/v1/coding/schemas/seed-defaults",
+      // Coding templates (2026-12-01, product decision) — custom structured
+      // templates are authored again by schema authors (workspace OWNER) on a
+      // Team-entitled workspace, replacing the F-27 / 2026-09-16 tombstones.
+      // Two shapes: `{ fromSchemaId }` copies a published or archived version
+      // into a NEW DRAFT version of the same template; otherwise the body is a
+      // new template's definition (DRAFT version 1).
+      const copy = z.object({ fromSchemaId: z.string().uuid() }).strict().safeParse(req.body ?? {});
+      if (copy.success) {
+        const res = await createVersionFrom({
+          teamId: ctx.teamId,
+          actorUserId: ctx.userId,
+          fromSchemaId: copy.data.fromSchemaId,
+        });
+        if (!res.ok) return sendSchemaRefusal(reply, res);
+        return reply.code(201).send({ schema: res.schema });
+      }
+      const parsed = SchemaDefinitionBody.safeParse(req.body ?? {});
+      if (!parsed.success) return sendMalformedDefinition(reply, parsed.error);
+      const res = await createTemplate({
+        teamId: ctx.teamId,
+        actorUserId: ctx.userId,
+        definition: { ...parsed.data, slug: parsed.data.slug ?? "" },
       });
+      if (!res.ok) return sendSchemaRefusal(reply, res);
+      return reply.code(201).send({ schema: res.schema });
+    },
+  );
+
+  // Coding templates (2026-12-01) — edit a DRAFT. `expectedUpdatedAt` is the
+  // revision the editor loaded; a draft changed since is a 409 and nothing is
+  // written. Published and archived versions are immutable.
+  app.patch(
+    "/v1/coding/schemas/:id",
+    { preHandler: requireAuth },
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      const ctx = await resolveTeam(req, reply);
+      if (!ctx) return reply;
+      if (await refuseWithoutReviewCapability(reply, ctx.teamId, "REVIEW_TASKS_AND_QUEUES")) return reply;
+      if (!requireCap(ctx, "review.schema.author")) return denyNoPermission(reply);
+      const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
+      const parsed = SchemaDefinitionBody.extend({ expectedUpdatedAt: z.string().min(1).max(64) }).safeParse(req.body ?? {});
+      if (!parsed.success) return sendMalformedDefinition(reply, parsed.error);
+      const { expectedUpdatedAt, slug: _ignoredSlug, ...definition } = parsed.data;
+      void _ignoredSlug;
+      const res = await updateDraft({
+        teamId: ctx.teamId,
+        actorUserId: ctx.userId,
+        schemaId: id,
+        expectedUpdatedAt,
+        definition,
+      });
+      if (!res.ok) return sendSchemaRefusal(reply, res);
+      return reply.code(200).send({ schema: res.schema });
     },
   );
 
@@ -681,26 +820,45 @@ export async function reviewerWorkspaceRoutes(app: FastifyInstance) {
     },
   );
 
-  // (RETIRED) POST /v1/coding/schemas/:id/publish — typed 410 (2026-09-16)
-  //
-  // OWNER DECISION (2026-09-16): workspace-level coding-schema authoring is
-  // not in scope. The shipped schemas page lists schemas and installs the
-  // pre-built set (seed-defaults, which publishes what it installs through
-  // the service directly); no surface ever published a custom draft. The
-  // route keeps authentication and does nothing else; stored schemas are
-  // untouched.
+  // Coding templates (2026-12-01) — publish a DRAFT. The complete definition
+  // is validated; the template's previous published version is archived (one
+  // version per template is offered for new bindings; reviews bound to it
+  // keep it). Replaces the 2026-09-16 tombstone, which answered 410 without
+  // asking the plan; this asks the plan and the author capability.
   app.post(
     "/v1/coding/schemas/:id/publish",
     { preHandler: requireAuth },
-    async (_req: FastifyRequest, reply: FastifyReply) =>
-      reply.code(410).send({
-        error: {
-          code: "CODING_SCHEMA_PUBLISH_RETIRED",
-          message:
-            "Publishing custom coding schemas is not offered. Install the pre-built schemas instead; they are published when installed.",
-        },
-        canonical: "/v1/coding/schemas/seed-defaults",
-      }),
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      const ctx = await resolveTeam(req, reply);
+      if (!ctx) return reply;
+      if (await refuseWithoutReviewCapability(reply, ctx.teamId, "REVIEW_TASKS_AND_QUEUES")) return reply;
+      if (!requireCap(ctx, "review.schema.author")) return denyNoPermission(reply);
+      const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
+      // Review L-1 — the draft revision the publisher saw is REQUIRED: a
+      // publish that names none could publish whatever the draft became.
+      const body = z.object({ expectedUpdatedAt: z.string().min(1).max(64) }).safeParse(req.body ?? {});
+      if (!body.success) {
+        return reply.code(400).send({
+          denial: "SCHEMA_VERSION_MISMATCH",
+          error: {
+            code: "CODING_SCHEMA_REVISION_REQUIRED",
+            message: "Say which draft revision you are publishing (expectedUpdatedAt). Reload the draft and publish again.",
+          },
+        });
+      }
+      const res = await publishSchema({
+        teamId: ctx.teamId,
+        schemaId: id,
+        actorUserId: ctx.userId,
+        expectedUpdatedAt: body.data.expectedUpdatedAt,
+      });
+      if (!res.ok) return sendSchemaRefusal(reply, res);
+      return reply.code(200).send({
+        schemaId: res.schemaId,
+        publishedVersion: res.publishedVersion,
+        archivedPreviousSchemaId: res.archivedPreviousSchemaId,
+      });
+    },
   );
 
   app.post(
@@ -717,8 +875,12 @@ export async function reviewerWorkspaceRoutes(app: FastifyInstance) {
         schemaId: id,
         actorUserId: ctx.userId,
       });
-      if (!res.ok) return denyWith(reply, 409, res.denial);
-      return reply.code(200).send({ ok: true });
+      if (!res.ok) {
+        // An unknown id keeps its 409 SCHEMA_NOT_FOUND (the page reads it).
+        if (res.code) return sendSchemaRefusal(reply, res);
+        return denyWith(reply, 409, res.denial);
+      }
+      return reply.code(200).send({ ok: true, boundOpenReviews: res.boundOpenReviews });
     },
   );
 

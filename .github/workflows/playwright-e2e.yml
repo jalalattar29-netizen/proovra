@@ -438,7 +438,13 @@ jobs:
           set -euo pipefail
           total=$(pnpm exec playwright test --project=chromium --shard=${{ matrix.shard }}/2 --list 2>&1 \
             | sed -E 's/\x1b\[[0-9;]*m//g' \
-            | grep -oE 'Total: [0-9]+ tests' | grep -oE '[0-9]+' || echo 0)
+            | sed -nE 's/^Total: ([0-9]+) tests? in .*/\1/p' | tail -1 || echo 0)
+          # Only Playwright's own summary line counts (anchored, the last one). An
+          # unanchored grep let a test title containing "Total: N tests" add a
+          # second number; `[ "5<newline>60" -lt N ]` then errors with status 2,
+          # which `if` reads as false, so the step PASSED. Anything that is not one
+          # plain number (no summary, a failed --list) counts as 0.
+          case "${total}" in ''|*[!0-9]*) total=0 ;; esac
           echo "shard ${{ matrix.shard }}/2 discovered: ${total}"
           if [ "${total}" -lt ${{ matrix.min }} ]; then
             echo "::error::e2e shard ${{ matrix.shard }}/2 discovered ${total} tests; expected at least ${{ matrix.min }}."
@@ -922,7 +928,10 @@ jobs:
           set -euo pipefail
           total=$(pnpm exec playwright test $LAYOUT_PROJECT_ARGS --list 2>&1 \
             | sed -E 's/\x1b\[[0-9;]*m//g' \
-            | grep -oE 'Total: [0-9]+ tests' | grep -oE '[0-9]+' || echo 0)
+            | sed -nE 's/^Total: ([0-9]+) tests? in .*/\1/p' | tail -1 || echo 0)
+          # Anchored, last summary line only; not one plain number counts as 0
+          # (see the e2e shard discovery step for the fail-open this closes).
+          case "${total}" in ''|*[!0-9]*) total=0 ;; esac
           echo "discovered: ${total}"
           if [ "${total}" -lt ${{ matrix.min }} ]; then
             echo "::error::layout shard ${{ matrix.shard }} discovered ${total} tests; expected at least ${{ matrix.min }}. A parse error or a missing opt-in variable reports zero and exits 0."

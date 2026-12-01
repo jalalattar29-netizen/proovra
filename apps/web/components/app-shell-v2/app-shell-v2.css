@@ -2445,3 +2445,13 @@ body.app-mobile-sidebar-open {
     gap: 2px;
   }
 }
+
+/* Layout fix 7 (2026-12-01) — WCAG 2.4.11 Focus Not Obscured. The header slot
+   is sticky (top: 0, --header-h tall), so anything the page scrolls to — a
+   focused control, an in-page link target, `scrollIntoView()` — must land
+   BELOW it, not under it. The document is the scroll container of the app
+   shell, so one scroll-padding on it covers every in-page target; the
+   anchored overlay reads the same value as the header's height. */
+html:has(.app-shell-v2) {
+  scroll-padding-top: calc(var(--header-h, 72px) + 12px);
+}

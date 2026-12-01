@@ -82,6 +82,7 @@ import {
   resolveIncidentSourceWorkspace,
 } from "./incident-scope.js";
 import { emitTenantAudit } from "../audit/tenant-audit.service.js";
+import { evidenceVisibleThroughCasesWhere } from "../cases/case-visibility.js";
 import {
   conditionMessageFor,
   conditionSubjectFor,
@@ -159,9 +160,16 @@ export type IncidentErrorCode =
 
 export class IncidentError extends Error {
   readonly code: IncidentErrorCode;
-  constructor(code: IncidentErrorCode) {
+  /**
+   * 2026-12-01 — optional, operator-safe facts about the refusal (e.g. which
+   * review escalation keeps a `review.escalation` condition active). Never a
+   * tenant's words; ids and reason codes only.
+   */
+  readonly details?: Record<string, string>;
+  constructor(code: IncidentErrorCode, details?: Record<string, string>) {
     super(code);
     this.code = code;
+    if (details) this.details = details;
   }
 }
 
@@ -1469,6 +1477,70 @@ export async function probeConditionActivity(
 }
 
 /**
+ * 2026-12-01 — the ACTIVE review escalation a `review.escalation` condition
+ * stands for, or null. The same rule as the source probe
+ * (`observeReviewWorkflowOpen`): the fingerprint names (reason, workflow); the
+ * condition is live while an escalation for that pair is active and the
+ * review itself is not closed.
+ */
+const REVIEW_ESCALATION_FINGERPRINT = /^review-escalation:([A-Z_]+):([0-9a-f-]{36})$/i;
+
+async function activeReviewEscalationBehind(
+  incident: { sourceId: string | null; fingerprint: string },
+  teamId: string,
+  client: PrismaClient,
+): Promise<{ id: string; status: string } | null> {
+  const m = REVIEW_ESCALATION_FINGERPRINT.exec(incident.fingerprint);
+  if (!m || (incident.sourceId && incident.sourceId !== "review.escalation")) return null;
+  try {
+    const row = await client.reviewEscalation.findFirst({
+      where: {
+        teamId,
+        reason: m[1]!,
+        workflowId: m[2]!,
+        status: { in: ["OPEN", "ACKNOWLEDGED", "REASSIGNED"] },
+        workflow: { status: { notIn: ["CLOSED", "APPROVED_INTERNAL"] } },
+      },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, status: true },
+    });
+    return row ? { id: row.id, status: String(row.status) } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The review escalations a `review.escalation` condition belongs to, each with
+ * ITS OWN status (newest first, bounded), for the Operations cross-link. Only
+ * escalations whose review the reader can open are named.
+ */
+export async function reviewEscalationsForIncident(
+  incident: { id: string; teamId: string | null; sourceId: string | null; fingerprint: string },
+  viewerUserId: string | null,
+  client: PrismaClient = defaultPrisma,
+): Promise<Array<{ id: string; status: string; workflowId: string }>> {
+  if (!incident.teamId) return [];
+  const m = REVIEW_ESCALATION_FINGERPRINT.exec(incident.fingerprint);
+  if (!m && incident.sourceId !== "review.escalation") return [];
+  try {
+    const rows = await client.reviewEscalation.findMany({
+      where: {
+        teamId: incident.teamId,
+        OR: [{ incidentId: incident.id }, ...(m ? [{ reason: m[1]!, workflowId: m[2]! }] : [])],
+        ...(viewerUserId ? { workflow: { evidence: evidenceVisibleThroughCasesWhere(viewerUserId) } } : {}),
+      },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: 5,
+      select: { id: true, status: true, workflowId: true },
+    });
+    return rows.map((r) => ({ id: r.id, status: String(r.status), workflowId: r.workflowId }));
+  } catch {
+    return [];
+  }
+}
+
+/**
  * The authority the actor acted UNDER, for the tenant audit: a workspace
  * member using their own Operations permissions, or a platform administrator
  * acting from the platform console. Both used to be recorded as PLATFORM_OPS,
@@ -1534,6 +1606,32 @@ async function transitionIncident(
     }).lifecycle.suppressionPolicy === "SUPPRESSION_NOT_OFFERED"
   ) {
     throw new IncidentError("SUPPRESSION_NOT_OFFERED");
+  }
+
+  // ---------------------------------------------------------------------
+  // 2026-12-01 — A REVIEW ESCALATION'S CONDITION FOLLOWS THE ESCALATION.
+  //
+  // A `review.escalation` condition is the operational echo of a review
+  // escalation that is managed in Monitoring. While that escalation is active
+  // the condition can be neither resolved (the source probe already refused
+  // that) nor suppressed here — suppressing it left Operations reading
+  // "Suppressed" beside a Monitoring escalation still "Open". The refusal
+  // names the escalation so the operator is sent to where it is handled; the
+  // condition closes on its own, in the same request, when the escalation is
+  // resolved or suppressed there. Nothing here touches the review.
+  // ---------------------------------------------------------------------
+  if (
+    (next === prismaPkg.IncidentStatus.SUPPRESSED || next === prismaPkg.IncidentStatus.RESOLVED) &&
+    probeTeamId !== null
+  ) {
+    const blocking = await activeReviewEscalationBehind(existing, probeTeamId, client);
+    if (blocking) {
+      throw new IncidentError(CONDITION_STILL_ACTIVE, {
+        reason: "review_escalation_active",
+        escalationId: blocking.id,
+        escalationStatus: blocking.status,
+      });
+    }
   }
 
   // ---------------------------------------------------------------------
@@ -2359,13 +2457,20 @@ export type IncidentDetail = IncidentProjection & {
    * handled must be able to tell "nothing happened" from "I was shown part".
    */
   timelineComplete: boolean;
+  /**
+   * 2026-12-01 — a `review.escalation` condition names the review
+   * escalation(s) it stands for, each with ITS OWN status, so Operations and
+   * Monitoring never show two statuses for one thing without saying why.
+   * Empty for every other source.
+   */
+  reviewEscalations: Array<{ id: string; status: string; workflowId: string }>;
 };
 
 /** A generous bound on one inspector read. Reaching it is reported. */
 const TIMELINE_BOUND = 50;
 
 export async function getIncidentDetail(
-  input: { incidentId: string; teamId: string },
+  input: { incidentId: string; teamId: string; viewerUserId?: string | null },
   client: PrismaClient = defaultPrisma,
 ): Promise<IncidentDetail | null> {
   // TENANT SCOPE IS THE WHERE CLAUSE, not a post-read comparison. A row that
@@ -2409,6 +2514,10 @@ export async function getIncidentDetail(
       occurredAtUtc: e.createdAt.toISOString(),
     })),
     timelineComplete,
+    reviewEscalations:
+      projected.lifecycle.sourceId === "review.escalation"
+        ? await reviewEscalationsForIncident(incident, input.viewerUserId ?? null, client)
+        : [],
   };
 }
 

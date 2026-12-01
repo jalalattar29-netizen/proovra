@@ -101,7 +101,7 @@ describe("coding schema archive", () => {
     capabilities = ["review.code"];
     render(<CodingSchemasPage />);
     const button = await screen.findByRole("button", { name: "Archive Privilege review" });
-    await waitFor(() => expect(button.getAttribute("data-disabled-reason")).toBe("Only schema authors in this workspace can archive a schema."));
+    await waitFor(() => expect(button.getAttribute("data-disabled-reason")).toBe("Only a workspace owner can install, create or change templates."));
     expect(button.hasAttribute("disabled")).toBe(true);
   });
 
@@ -113,7 +113,7 @@ describe("coding schema archive", () => {
     });
     render(<CodingSchemasPage />);
     fireEvent.click(await archiveButton());
-    await screen.findByText("Only schema authors in this workspace can archive a schema.", { selector: "[role=alert]" });
+    await screen.findByText("Only a workspace owner can install, create or change templates.", { selector: "[role=alert]" });
     expect(screen.queryByText(ARCHIVED)).toBeNull();
   });
 

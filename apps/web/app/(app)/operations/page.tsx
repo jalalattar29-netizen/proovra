@@ -1475,7 +1475,19 @@ function OperationsWorkbench() {
             testId: "ops-condition-state-changed",
           },
         };
-        const notice = NOTICE[cls.kind];
+        // 2026-12-01 — a review-escalation condition is held open by its
+        // escalation in Monitoring; say so (the drawer links to it) instead
+        // of the generic "complete the remediation, or suppress it".
+        const refusalReason = (err as { details?: { reason?: unknown } } | null)?.details?.reason;
+        const notice =
+          cls.kind === "still_active" && refusalReason === "review_escalation_active"
+            ? {
+                title: "The review escalation is still active",
+                description:
+                  "This condition follows a review escalation that is still active, so it cannot be resolved or suppressed here. Resolve or suppress the escalation in Monitoring → Escalations (linked in this condition's details); this condition then closes with it. Neither action decides the review.",
+                testId: "ops-condition-review-escalation-active",
+              }
+            : NOTICE[cls.kind];
         if (notice) {
           // The server refused and wrote NOTHING. The re-read puts the row
           // (and the open drawer) back to the real state; the dialog explains.

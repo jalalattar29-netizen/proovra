@@ -42,6 +42,7 @@ import {
   STEP_UP_FACTOR_KINDS,
   STEP_UP_PURPOSES,
   isValidDeviceCookieValue,
+  stepUpAcceptedFactorPhrase,
   type StepUpPurpose,
 } from "@proovra/shared";
 
@@ -176,15 +177,21 @@ function handleStepUpError(reply: FastifyReply, err: unknown): boolean {
      * scoped to the caller's user id.
      */
     if (err.code === "enrollment_required") {
+      const accepted = err.acceptedFactors ?? STEP_UP_FACTOR_KINDS;
       reply.code(403).send({
         error: {
           code: "STEP_UP_ENROLLMENT_REQUIRED",
           // PV-STEPUP-001 — the denial names what satisfies it and where to
           // set it up. An authenticator app counts (PV-OD-011); "enrol a
           // device" used to send an authenticator-app user looking for a phone.
-          message:
-            "This action needs a verified second factor — a passkey or security key, your organization's sign-in, an authenticator app, or (where allowed) a verified phone. Set one up in Settings → Security, then try again. If you have lost every factor, use account recovery.",
-          acceptedFactors: err.acceptedFactors ?? STEP_UP_FACTOR_KINDS,
+          // 2026-12-01 — generated from the kinds THIS purpose accepts, so a
+          // passkey or an organization sign-in is never named where it would
+          // be refused.
+          message: `This action needs a verified second factor: ${stepUpAcceptedFactorPhrase(accepted)}. Set one up in Settings → Security, then try again. If you have lost every factor, use account recovery.`,
+          acceptedFactors: accepted,
+          // 2026-12-01 — why a factor is needed although a fresh
+          // reauthentication would otherwise do (elevated session risk).
+          ...(err.reason ? { details: { reason: err.reason } } : {}),
           remedy: "/settings#security",
           recovery: "/auth/mfa-challenge",
         },
@@ -303,6 +310,9 @@ export async function identitySecurityRoutes(app: FastifyInstance) {
           // for an IdP reauthentication or an app-started passkey.
           availableMethods: result.availableMethods,
           passkeyOptions: result.passkeyOptions,
+          // 2026-12-01 — PRIMARY_REAUTH: how this account can confirm it's
+          // them (its password, or a fresh sign-in in a separate window).
+          reauthMethods: result.reauthMethods ?? null,
           handoffUrl:
             result.handoffToken &&
             (result.method === "PASSKEY" || result.method === "IDP_REAUTH")
@@ -330,9 +340,15 @@ export async function identitySecurityRoutes(app: FastifyInstance) {
     code: z.string().min(3).max(16).optional(),
     /** 2026-10-28 — a WebAuthn assertion answering a PASSKEY challenge. */
     assertion: z.record(z.string(), z.unknown()).optional(),
-  }).strict().refine((b) => (b.code === undefined) !== (b.assertion === undefined), {
-    message: "Exactly one of code or assertion is required.",
-  });
+    /**
+     * 2026-12-01 — the account's current password answering a PRIMARY_REAUTH
+     * challenge. Never logged or persisted; refused for every other method.
+     */
+    password: z.string().min(1).max(1024).optional(),
+  }).strict().refine(
+    (b) => [b.code, b.assertion, b.password].filter((v) => v !== undefined).length === 1,
+    { message: "Exactly one of code, assertion or password is required." },
+  );
 
   app.post(
     "/v1/identity-security/step-up/check",
@@ -348,6 +364,7 @@ export async function identitySecurityRoutes(app: FastifyInstance) {
           challengeId: body.challengeId,
           code: body.code ?? null,
           assertion: body.assertion,
+          password: body.password ?? null,
           ipAddress: requestIp(req),
           userAgent: requestUa(req),
           // PHASE 12B B3 — the approval must come from the session that started

@@ -250,7 +250,16 @@ test("J2 — multi-member Team on Personal: repeat escalation is reported honest
   const viewOnly = asViewer.page.locator("[data-escalation-view-only]").first();
   await expect(viewOnly).toBeVisible({ timeout: 45_000 });
   await expect(viewOnly).toHaveText(/can view escalations but not act on them/);
-  await expect(asViewer.page.locator('[data-escalation-action-allowed="true"]')).toHaveCount(0);
+  // 2026-12-01 (impl-escalations, intended): the moves live in one Actions
+  // menu; `data-escalation-action-allowed` no longer exists, so the old count
+  // of 0 proved nothing. The viewer's menu offers no move at all.
+  await asViewer.page.locator("[data-escalation-row-menu-trigger]").first().click();
+  await expect(asViewer.page.locator("[data-escalation-row-menu-panel]")).toBeVisible();
+  await expect(asViewer.page.locator("[data-escalation-row-menu-panel] [role='menuitem']").first()).toBeVisible();
+  for (const move of ["acknowledge", "reassign", "resolve", "suppress"]) {
+    await expect(asViewer.page.locator(`[data-escalation-row-action="${move}"]`)).toHaveCount(0);
+  }
+  await asViewer.page.keyboard.press("Escape");
   await shot(asViewer.page, "j2-viewer-escalations", true);
   await asViewer.ctx.close();
 

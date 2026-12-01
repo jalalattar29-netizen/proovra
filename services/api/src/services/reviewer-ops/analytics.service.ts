@@ -27,11 +27,16 @@ import {
   type ReviewEscalationReason,
   type ReviewerPerformanceProjection,
   type ReviewerPerformanceRow,
+  computeReviewerOpsSlaSnapshot,
+  presentReviewSlaDimensions,
+  reviewSlaInputFromRow,
 } from "@proovra/shared";
 
 import { prisma as defaultPrisma } from "../../db.js";
 import { evidenceVisibleThroughCasesWhere } from "../cases/case-visibility.js";
 import { activeEscalationWhere } from "./review-count-definitions.js";
+import { withReadTimeSlaFacts } from "./review-sla-read-facts.js";
+import { SLA_FACT_SELECT, readTimeSlaStatus, resolvePolicyDueSoonHours } from "./review-sla-membership.js";
 import { bump } from "../ops/metrics.service.js";
 
 // -----------------------------------------------------------------------------
@@ -257,9 +262,10 @@ export async function getReviewerPerformance(
       ],
     },
     select: {
+      // D-16 / Monitoring — the deadline columns, read as the badge reads them.
+      ...SLA_FACT_SELECT,
       assignedToUserId: true,
       status: true,
-      slaStatus: true,
       escalationLevel: true,
       // T-050 (stage C) — escalated by query, not by the pointer.
       escalations: { where: activeEscalationWhere(), select: { id: true }, take: 1 },
@@ -321,12 +327,25 @@ export async function getReviewerPerformance(
       .map((r) => ({ id: r.id, teamId: r.teamId ?? null, evidenceId: r.evidenceId, status: String(r.status), decisionRound: r.decisionRound })),
     client,
   );
-  for (const r of rows) {
+  // Monitoring consistency (section K) — "Overdue" is ACTIVE work whose badge
+  // reads Overdue now (the Deadlines card's and the Overdue view's reading); it
+  // used to read the stored latch, which also counted reviews completed in the
+  // range that had once been swept BREACHED. "On time" is computed from the
+  // review's own deadlines and facts: completed reviews that had a deadline,
+  // on time when no presented deadline was met late. A review completed
+  // between its deadline and the next sweep used to count as on time, and one
+  // with no deadline at all counted as compliant.
+  const now = new Date();
+  const factRows = await withReadTimeSlaFacts(rows, client);
+  const policyDueSoonHours = factRows.some((r) => r.slaDueSoonHours == null)
+    ? await resolvePolicyDueSoonHours(input.teamId, client)
+    : undefined;
+  for (const r of factRows) {
     if (!r.assignedToUserId) continue;
     const s = slot(r.assignedToUserId);
     const isCompleted = (COMPLETED_REVIEW_STATUSES as readonly string[]).includes(String(r.status));
     if (!isCompleted) s.active += 1;
-    if (r.slaStatus === "OVERDUE" || r.slaStatus === "BREACHED") {
+    if (!isCompleted && readTimeSlaStatus(r, now, policyDueSoonHours ?? 6) === "BREACHED") {
       s.overdue += 1;
     }
     // The shared "escalated review": open, with status ESCALATED or an active escalation.
@@ -335,7 +354,6 @@ export async function getReviewerPerformance(
     }
     if (r.completedAtUtc && completedInRange(r)) {
       s.completedInRange += 1;
-      s.completedTotal += 1;
       if (decisions.get(r.id) === "APPROVED") s.approvedInRange += 1;
       if (decisions.get(r.id) === "NOT_ACCEPTED") s.rejectedInRange += 1;
       if (r.assignedAtUtc) {
@@ -343,7 +361,13 @@ export async function getReviewerPerformance(
           r.completedAtUtc.getTime() - r.assignedAtUtc.getTime();
         s.resolvedCount += 1;
       }
-      if (r.slaStatus !== "BREACHED") s.slaCompliantCompleted += 1;
+      const deadlines = presentReviewSlaDimensions(
+        computeReviewerOpsSlaSnapshot(reviewSlaInputFromRow(r, { nowUtc: now, dueSoonHours: policyDueSoonHours })),
+      );
+      if (deadlines.length > 0) {
+        s.completedTotal += 1;
+        if (deadlines.every((d) => d.metOnTime !== false)) s.slaCompliantCompleted += 1;
+      }
     }
   }
 

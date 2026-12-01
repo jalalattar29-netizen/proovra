@@ -26,6 +26,7 @@ import {
 import { prisma as defaultPrisma } from "../../db.js";
 import { evidenceVisibleThroughCasesWhere } from "../cases/case-visibility.js";
 import { escalatedReviewWhere, openReviewWhere } from "./review-count-definitions.js";
+import { countSlaViews, resolveSlaReadWindow, type SlaReadWindow } from "./review-sla-membership.js";
 import { bump, setGauge } from "../ops/metrics.service.js";
 import { safeEmitSecurityEvent } from "../security/security-event.service.js";
 import { evaluateMemberAccess } from "../identity/access-policy.service.js";
@@ -38,6 +39,13 @@ import { reviewAssignmentRequiresPlacement, placedUserIdsForWorkspace } from "..
 export type ReviewerWorkloadCounts = ReviewerWorkloadCountsInput & {
   reviewerUserId: string;
   capacityScore: number;
+  /**
+   * Review L-4 — present (true) when the overdue / due-soon figures are lower
+   * bounds (the reviewer has more deadline candidates than one count
+   * classifies). The snapshot row has no column for it (no migration), so a
+   * snapshot never says so; the live read does.
+   */
+  slaCountsCapped?: true;
 };
 
 /**
@@ -49,13 +57,19 @@ export async function computeReviewerWorkload(
     reviewerUserId: string;
     /** The person reading these numbers. Absent on the machine snapshot writer. */
     viewerUserId?: string;
+    /** The workspace's SLA read window, when the caller already resolved it. */
+    slaWindow?: SlaReadWindow;
   },
   client: PrismaClient = defaultPrisma,
 ): Promise<ReviewerWorkloadCounts> {
   const reach = input.viewerUserId
     ? { evidence: evidenceVisibleThroughCasesWhere(input.viewerUserId) }
     : {};
-  const [active, overdue, dueSoon, escalated, needsInfo] = await Promise.all([
+  // D-16 — overdue / due soon are each review's reading NOW (the badge's, the
+  // Inbox views'), never the stored latch the sweep refreshes.
+  const now = new Date();
+  const window = input.slaWindow ?? (await resolveSlaReadWindow(input.teamId, client));
+  const [active, sla, escalated, needsInfo] = await Promise.all([
     client.evidenceReviewWorkflow.count({
       where: {
         teamId: input.teamId,
@@ -65,26 +79,11 @@ export async function computeReviewerWorkload(
         ...openReviewWhere(),
       },
     }),
-    client.evidenceReviewWorkflow.count({
-      where: {
-        teamId: input.teamId,
-        ...reach,
-        assignedToUserId: input.reviewerUserId,
-        // Round 2 (C H-3): open reviews only — a finished review keeps its last
-        // stored SLA status as history and is not overdue work.
-        ...openReviewWhere(),
-        slaStatus: { in: ["OVERDUE", "BREACHED"] },
-      },
-    }),
-    client.evidenceReviewWorkflow.count({
-      where: {
-        teamId: input.teamId,
-        ...reach,
-        assignedToUserId: input.reviewerUserId,
-        ...openReviewWhere(),
-        slaStatus: "DUE_SOON",
-      },
-    }),
+    countSlaViews(
+      { teamId: input.teamId, ...reach, assignedToUserId: input.reviewerUserId },
+      { now, window },
+      client,
+    ),
     client.evidenceReviewWorkflow.count({
       where: {
         teamId: input.teamId,
@@ -106,8 +105,8 @@ export async function computeReviewerWorkload(
   ]);
   const counts: ReviewerWorkloadCountsInput = {
     activeReviewCount: active,
-    overdueReviewCount: overdue,
-    dueSoonReviewCount: dueSoon,
+    overdueReviewCount: sla.overdue,
+    dueSoonReviewCount: sla.dueSoon,
     escalatedReviewCount: escalated,
     needsInfoReviewCount: needsInfo,
   };
@@ -115,6 +114,8 @@ export async function computeReviewerWorkload(
     reviewerUserId: input.reviewerUserId,
     capacityScore: computeReviewerCapacityScore(counts),
     ...counts,
+    // Review L-4 — the overdue / due-soon figures are lower bounds (count cap).
+    ...(sla.capped ? { slaCountsCapped: true as const } : {}),
   };
 }
 
@@ -145,6 +146,7 @@ export async function snapshotWorkspaceWorkload(
     take: batchLimit,
   });
 
+  const slaWindow = await resolveSlaReadWindow(input.teamId, client);
   let reviewersComputed = 0;
   let maxActive = 0;
   let totalScore = 0;
@@ -156,7 +158,7 @@ export async function snapshotWorkspaceWorkload(
     });
     if (!access.allowed) continue;
     const counts = await computeReviewerWorkload(
-      { teamId: input.teamId, reviewerUserId: m.userId },
+      { teamId: input.teamId, reviewerUserId: m.userId, slaWindow },
       client,
     );
     await client.reviewerWorkloadSnapshot.create({

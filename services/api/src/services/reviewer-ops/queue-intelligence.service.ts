@@ -42,6 +42,7 @@ import {
   reviewSlaInputFromRow,
   rollupReviewerOpsSlaState,
   selectGoverningEscalation,
+  storedReviewSlaStatus,
   mapTeamRoleToCanonical,
   rankReviewerSuggestions,
   roleHasPermission,
@@ -60,6 +61,7 @@ import { prisma as defaultPrisma } from "../../db.js";
 import { evidenceVisibleThroughCasesWhere } from "../cases/case-visibility.js";
 import { bump } from "../ops/metrics.service.js";
 import { withReadTimeSlaFacts } from "./review-sla-read-facts.js";
+import { resolvePolicyDueSoonHours } from "./review-sla-membership.js";
 
 // =============================================================================
 // Inputs / projection shape
@@ -113,7 +115,10 @@ export type QueueWorkflowIntelligence = {
   governanceBlockers: GovernanceBlockerProjection;
   /** SLA snapshot. */
   slaState: {
-    /** Priority input: the stored status, OVERDUE read as BREACHED (T-061). */
+    /**
+     * Priority input. Open review: the reading now (D-16), as the badge reads
+     * it. Finished review: the stored status, OVERDUE read as BREACHED (T-061).
+     */
     status: WorkflowSlaStatus;
     /**
      * T-061 (stage C) — what the Inbox shows: the SAME presented rollup the
@@ -474,6 +479,12 @@ export async function projectQueueIntelligence(
 
   const now = new Date();
   const nowMs = epochMs(now);
+  // D-16 — the workspace's due-soon window for rows not stamped yet: the badge,
+  // the sweep and the Overdue / Due soon views read the same one.
+  let policyDueSoonHours: number | undefined;
+  if (workflows.some((w) => w.slaDueSoonHours == null)) {
+    policyDueSoonHours = await resolvePolicyDueSoonHours(input.teamId, client).catch(() => undefined);
+  }
 
   const projections: QueueWorkflowIntelligence[] = [];
   for (const wf of workflows) {
@@ -502,7 +513,12 @@ export async function projectQueueIntelligence(
       );
 
       const escalation = escalationByWorkflow.get(wf.id);
-      const slaStatus = mapSlaStatus(wf.slaStatus);
+      const isOpen = isReviewOpenDbStatus(String(wf.status));
+      // D-16 — an open review's priority / stuck input is its reading NOW (the
+      // badge's), not the stored latch; a finished review keeps the stored one.
+      const slaStatus = isOpen
+        ? mapSlaStatus(storedReviewSlaStatus(wf, { nowUtc: now, dueSoonHours: policyDueSoonHours }))
+        : mapSlaStatus(wf.slaStatus);
 
       const stuckState = detectStuckWorkflow({
         nowEpochMs: nowMs,
@@ -582,9 +598,8 @@ export async function projectQueueIntelligence(
       bump("reviewer_assignment_rank_computed_total");
 
       // T-061 (stage C) — the Inbox signal is the Review page's presented rollup.
-      const isOpen = isReviewOpenDbStatus(String(wf.status));
       const presented = presentReviewSlaDimensions(
-        computeReviewerOpsSlaSnapshot(reviewSlaInputFromRow(wf, { nowUtc: now })),
+        computeReviewerOpsSlaSnapshot(reviewSlaInputFromRow(wf, { nowUtc: now, dueSoonHours: policyDueSoonHours })),
       );
       const rollup = rollupReviewerOpsSlaState(presented);
       const signal: QueueWorkflowIntelligence["slaState"]["signal"] = !isOpen

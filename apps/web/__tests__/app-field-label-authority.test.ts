@@ -207,6 +207,12 @@ const EXPECTED_CONSUMERS = [
   // → Reviewer criteria) labels every field with the one authority; the
   // closure browser journey opens it and screenshots it at 1440/390.
   "app/(app)/settings/reviewer-criteria/_panel.tsx",
+  // Coding templates (2026-12-01) — the coding template draft editor (Review
+  // settings → Coding schemas → New template / Edit draft) labels every field
+  // with the one authority, like the criteria editor beside it. Covered by the
+  // render suite coding-schema-authoring.render.test.tsx; the review-layout
+  // browser gate has NOT yet been extended to open the editor.
+  "app/(app)/review/schemas/_template-editor.tsx",
 ];
 
 test("the consumer inventory is exactly what the browser gates cover", () => {

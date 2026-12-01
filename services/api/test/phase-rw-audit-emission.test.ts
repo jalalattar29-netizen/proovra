@@ -417,27 +417,42 @@ describe("Phase 4 — coding-schema.service audit emission", () => {
   });
 
   it("emits reviewer.coding_schema.published with bounded metadata", async () => {
-    prismaStub.codingSchema.findFirst.mockResolvedValueOnce({
+    // Coding templates (2026-12-01) — publish finds the template, re-reads the
+    // draft with its fields under the template lock (the complete definition
+    // is validated), then looks for the previous published version.
+    const draftRow = {
       id: "schema-1",
       status: "DRAFT",
       version: 2,
       slug: "test-schema",
-    });
+      label: "Test Schema",
+      category: "GENERAL_EVIDENCE",
+      description: null,
+      updatedAt: new Date("2026-12-01T00:00:00.000Z"),
+      fields: [{ slug: "f1", label: "Field", fieldType: "TEXT", required: false, helpText: null, options: null }],
+    };
+    prismaStub.codingSchema.findFirst
+      .mockResolvedValueOnce(draftRow)
+      .mockResolvedValueOnce(draftRow)
+      .mockResolvedValueOnce(null);
     prismaStub.codingSchema.update.mockResolvedValueOnce({});
 
     const result = await codingMod.publishSchema({
       teamId: TEAM_ID,
       schemaId: "schema-1",
+      actorUserId: ACTOR_ID,
     });
 
     expect(result).toEqual({
       ok: true,
       schemaId: "schema-1",
       publishedVersion: 2,
+      archivedPreviousSchemaId: null,
     });
 
     const audit = findAuditCall("reviewer.coding_schema.published");
     expect(audit).toBeDefined();
+    expect(audit!.actorUserId).toBe(ACTOR_ID);
     expect(audit!.resourceType).toBe("coding_schema");
     expect(audit!.resourceId).toBe("schema-1");
     expect(audit!.workspaceId).toBe(TEAM_ID);
@@ -447,11 +462,10 @@ describe("Phase 4 — coding-schema.service audit emission", () => {
   });
 
   it("emits reviewer.coding_schema.archived with bounded metadata", async () => {
-    prismaStub.codingSchema.findFirst.mockResolvedValueOnce({
-      id: "schema-1",
-      status: "PUBLISHED",
-      slug: "test-schema",
-    });
+    // Found once, re-read under the template lock.
+    prismaStub.codingSchema.findFirst
+      .mockResolvedValueOnce({ id: "schema-1", status: "PUBLISHED", slug: "test-schema" })
+      .mockResolvedValueOnce({ id: "schema-1", status: "PUBLISHED", slug: "test-schema" });
     prismaStub.codingSchema.update.mockResolvedValueOnce({});
 
     const result = await codingMod.archiveSchema({
@@ -459,7 +473,7 @@ describe("Phase 4 — coding-schema.service audit emission", () => {
       schemaId: "schema-1",
     });
 
-    expect(result).toEqual({ ok: true });
+    expect(result).toEqual({ ok: true, boundOpenReviews: 0 });
 
     const audit = findAuditCall("reviewer.coding_schema.archived");
     expect(audit).toBeDefined();
@@ -471,11 +485,9 @@ describe("Phase 4 — coding-schema.service audit emission", () => {
   });
 
   it("primary schema mutation succeeds even when audit emission throws", async () => {
-    prismaStub.codingSchema.findFirst.mockResolvedValueOnce({
-      id: "schema-3",
-      status: "PUBLISHED",
-      slug: "test-schema-3",
-    });
+    prismaStub.codingSchema.findFirst
+      .mockResolvedValueOnce({ id: "schema-3", status: "PUBLISHED", slug: "test-schema-3" })
+      .mockResolvedValueOnce({ id: "schema-3", status: "PUBLISHED", slug: "test-schema-3" });
     prismaStub.codingSchema.update.mockResolvedValueOnce({});
     emitTenantAuditMock.mockRejectedValueOnce(new Error("audit chain down"));
 
@@ -484,7 +496,7 @@ describe("Phase 4 — coding-schema.service audit emission", () => {
       schemaId: "schema-3",
     });
 
-    expect(result).toEqual({ ok: true });
+    expect(result).toEqual({ ok: true, boundOpenReviews: 0 });
     expect(prismaStub.codingSchema.update).toHaveBeenCalledTimes(1);
   });
 });

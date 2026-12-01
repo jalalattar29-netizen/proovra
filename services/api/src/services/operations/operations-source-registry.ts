@@ -544,11 +544,11 @@ const DISCOVERY: readonly OperationsSourceDiscovery[] = [
   },
   {
     id: "review.escalation",
-    owner: "EvidenceReviewWorkflow.status",
+    owner: "ReviewEscalation.status (the escalation rows for the fingerprint's reason and workflow)",
     scopeAuthority: "EVIDENCE_RELATION_SCOPE",
     discovery: "written by the escalation engine on a HIGH/CRITICAL escalation",
     fingerprint: "one condition per (reason, workflow)",
-    resolution: "the workflow leaves its open statuses",
+    resolution: "no escalation for that (workflow, reason) is still active — resolved or suppressed in Monitoring, or resolved when the review is finished — or the review is closed",
     freshnessParticipating: false,
     surfaces: { home: true, notifications: true, operations: true },
   },

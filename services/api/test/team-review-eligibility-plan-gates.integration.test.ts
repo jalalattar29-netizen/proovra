@@ -366,7 +366,8 @@ describe("§2.8 — reviewer performance says 'no data' instead of a fabricated 
     const recent = await personalWorkflow("CLOSED", { assignedTo: admin.id });
     await prisma.evidenceReviewWorkflow.update({
       where: { id: recent },
-      data: { completedAtUtc: new Date(Date.now() - 86400_000) },
+      // Section K — On time is over completed reviews that HAD a deadline: this one met it.
+      data: { completedAtUtc: new Date(Date.now() - 86400_000), dueAt: new Date(Date.now() + 86400_000) },
     });
     res = await call(P().token, "GET", `/v1/reviewer-ops/analytics/reviewers?teamId=${P().teamId}&rangeDays=30`);
     const row = (res.body.rows as Array<{ reviewerUserId: string }>).find((r) => r.reviewerUserId === admin.id);

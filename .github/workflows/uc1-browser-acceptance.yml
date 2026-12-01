@@ -136,6 +136,50 @@ jobs:
         if: steps.infra.outputs.mode == 'native'
         shell: pwsh
         run: |
+          # Redis-compatible store (Memurai) FIRST: it needs nothing below, and a
+          # feed outage then fails in seconds, not after the pgvector MSVC build.
+          #
+          # Chocolatey's exit code is NOT proof of installation. In run
+          # 46346959318 (2026-11-29) the feed answered 504, choco reported
+          # "installed 0/0 packages" and exited 0 (its code counts FAILED
+          # packages; one that never resolved is not one), and the missing Redis
+          # surfaced four minutes later as "API (DB ready) did not become ready".
+          # So the outcome is checked: the service exists and answers PING.
+          # 0, 1641 and 3010 are Chocolatey's success codes (the last two: MSI
+          # reboot required). The service name is matched by prefix: the
+          # edition's exact name is not pinned here.
+          . "$env:GITHUB_WORKSPACE\scripts\ci\redis-ping.ps1"
+          $memurai = Get-Service -Name 'Memurai*' -ErrorAction SilentlyContinue | Select-Object -First 1
+          $chocoExit = 'not run'
+          foreach ($attempt in 1..3) {
+            if ($memurai) { break }
+            choco install memurai-developer -y --no-progress
+            $chocoExit = $LASTEXITCODE
+            $memurai = Get-Service -Name 'Memurai*' -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($memurai -and @(0, 1641, 3010) -contains $chocoExit) { break }
+            Write-Output "::warning title=Memurai install attempt $attempt of 3::choco exit $chocoExit; Memurai service present: $([bool]$memurai)"
+            if ($attempt -lt 3) { $memurai = $null; Start-Sleep -Seconds (20 * $attempt) }
+          }
+          if (-not $memurai) {
+            Write-Output "::error title=Infrastructure: Redis-compatible store not installed::memurai-developer is not installed after 3 Chocolatey attempts (last choco exit $chocoExit; no service 'Memurai*'). A feed 5xx reports 'installed 0/0 packages' and exits 0. No acceptance test ran."
+            exit 1
+          }
+          if (-not (@(0, 1641, 3010, 'not run') -contains $chocoExit)) {
+            Write-Output "::error title=Infrastructure: Redis-compatible store install failed::service $($memurai.Name) exists but the last of 3 Chocolatey attempts exited $chocoExit (success codes 0, 1641, 3010). No acceptance test ran."
+            exit 1
+          }
+          if ($memurai.Status -ne 'Running') {
+            try { Start-Service -Name $memurai.Name -ErrorAction Stop } catch {
+              Write-Output "::error title=Infrastructure: Redis-compatible store did not start::service $($memurai.Name) could not be started: $($_.Exception.Message). No acceptance test ran."
+              exit 1
+            }
+          }
+          if (-not (Wait-RedisPing -HostName '127.0.0.1' -Port 6379 -TimeoutSeconds 30)) {
+            $state = (Get-Service -Name $memurai.Name -ErrorAction SilentlyContinue).Status
+            Write-Output "::error title=Infrastructure: Redis-compatible store not answering::service $($memurai.Name) is $state but 127.0.0.1:6379 did not answer PING with +PONG within 30 s. No acceptance test ran."
+            exit 1
+          }
+          Write-Output "Memurai ready: service $($memurai.Name) answered PING on 127.0.0.1:6379 (choco exit $chocoExit)"
           $svc = Get-Service -Name "postgresql*" | Select-Object -First 1
           Set-Service -Name $svc.Name -StartupType Manual
           Start-Service -Name $svc.Name
@@ -171,8 +215,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) { Write-Output "::error::pgvector build/install failed"; exit 1 }
           & "$env:PGBIN\psql.exe" -h 127.0.0.1 -U postgres -d uc1_acceptance_test -c "CREATE EXTENSION IF NOT EXISTS vector;"
           if ($LASTEXITCODE -ne 0) { Write-Output "::error::CREATE EXTENSION vector failed after install"; exit 1 }
-          choco install memurai-developer -y --no-progress
-          if ($LASTEXITCODE -ne 0) { Write-Output "::error::Memurai install failed"; exit 1 }
           New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\minio-data" | Out-Null
           # MinIO Inc. withdrew its public distribution: dl.min.io's Windows
           # binary answers 410 Gone (the first run of this job failed here).

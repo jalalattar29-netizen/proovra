@@ -546,28 +546,34 @@ describe("9. S-1 / UX-01 — the SLA policy round-trip", () => {
     expect(JSON.stringify(noStepUp.body)).toContain("STEP_UP_REQUIRED");
   });
 
-  it("an owner without a second factor is told to enrol (server step-up kept)", async () => {
+  it("an owner without a second factor is asked to confirm it's them (server step-up kept)", async () => {
     const owner = await newUser("nofactor", false);
     const teamId = await teamOnPersonal(owner);
     const factors = await call(owner.token, "GET", "/v1/identity/mfa/factors");
     expect(factors.status).toBe(200);
     expect(factors.body.hasMfa).toBe(false);
+    const read = await call(owner.token, "GET", `/v1/reviewer-ops/sla-policy?teamId=${teamId}`);
     const res = await call(
       owner.token,
       "POST",
       "/v1/reviewer-ops/sla-policy",
-      { teamId, overrides: { firstReviewHours: 5 } },
+      { teamId, expectedVersion: read.body.version, overrides: { firstReviewHours: 5 } },
       { "x-proovra-workspace-id": teamId },
     );
+    // 2026-12-01 (owner decision) — no factor no longer means "enrol first":
+    // the server still requires a step-up, answered by a fresh primary
+    // reauthentication (team-policy-primary-reauth.integration.test.ts).
     expect(res.status).toBe(401);
+    expect(res.body.error.details.reason).toBe("save_policy_requires_reauth");
     const start = await call(owner.token, "POST", "/v1/identity-security/step-up/start", {
       teamId,
       purpose: "GOVERNANCE_POLICY_UPDATE",
       resourceKind: "workspace_reviewer_ops_policy",
       resourceId: teamId,
     });
-    expect([403, 400], JSON.stringify(start.body)).toContain(start.status);
-    if (start.status === 403) expect(JSON.stringify(start.body)).toContain("STEP_UP_ENROLLMENT_REQUIRED");
+    expect(start.status, JSON.stringify(start.body)).toBe(200);
+    expect(start.body.method).toBe("PRIMARY_REAUTH");
+    expect(start.body.challenge.status).toBe("PENDING");
   });
 });
 

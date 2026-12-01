@@ -42,8 +42,20 @@ const lockQueries: string[] = [];
 Object.defineProperty(prismaStub, "$queryRaw", {
   enumerable: false,
   value: async (strings: TemplateStringsArray) => {
-    lockQueries.push(strings.join("?"));
+    const sql = strings.join("?");
+    lockQueries.push(sql);
+    // Review L-2 — the bind re-reads the schema row FOR SHARE under the lock.
+    if (sql.includes("coding_schemas")) return [{ status: "PUBLISHED" }];
     return [{ id: "locked" }];
+  },
+});
+// Coding templates (2026-12-01) — template writes take the (team, slug)
+// advisory lock inside their transaction.
+Object.defineProperty(prismaStub, "$executeRaw", {
+  enumerable: false,
+  value: async (strings: TemplateStringsArray) => {
+    lockQueries.push(strings.join("?"));
+    return 1;
   },
 });
 Object.defineProperty(prismaStub, "$transaction", {
@@ -228,7 +240,9 @@ describe("bindSchemaToWorkflow + getWorkflowSchemaBinding", () => {
       teamId: TEAM, workflowId: WORKFLOW, schemaId: SCHEMA, actorUserId: ACTOR,
     });
     expect(res).toEqual({ ok: true });
-    expect(lockQueries.at(-1)).toMatch(/FROM "evidence_review_workflows".*FOR UPDATE/s);
+    // Workflow row lock first, then (review L-2) the schema row re-read FOR SHARE.
+    expect(lockQueries.at(-2)).toMatch(/FROM "evidence_review_workflows".*FOR UPDATE/s);
+    expect(lockQueries.at(-1)).toMatch(/FROM coding_schemas.*FOR SHARE/s);
     const a = audit("reviewer.coding_schema.bound");
     expect(a).toBeDefined();
     expect(a!.actorUserId).toBe(ACTOR);
@@ -246,9 +260,14 @@ describe("bindSchemaToWorkflow + getWorkflowSchemaBinding", () => {
   });
 
   it("archiveSchema attributes the actor the route supplies", async () => {
-    prismaStub.codingSchema.findFirst.mockResolvedValueOnce({ id: SCHEMA, status: "PUBLISHED", slug: "privilege" });
+    // Read once to find the template, and again under its lock.
+    prismaStub.codingSchema.findFirst
+      .mockResolvedValueOnce({ id: SCHEMA, status: "PUBLISHED", slug: "privilege" })
+      .mockResolvedValueOnce({ id: SCHEMA, status: "PUBLISHED", slug: "privilege" });
     prismaStub.codingSchema.update.mockResolvedValueOnce({});
-    await coding.archiveSchema({ teamId: TEAM, schemaId: SCHEMA, actorUserId: ACTOR });
+    lockQueries.length = 0;
+    expect(await coding.archiveSchema({ teamId: TEAM, schemaId: SCHEMA, actorUserId: ACTOR })).toMatchObject({ ok: true });
+    expect(lockQueries.some((q) => q.includes("pg_advisory_xact_lock"))).toBe(true);
     expect(audit("reviewer.coding_schema.archived")!.actorUserId).toBe(ACTOR);
   });
 

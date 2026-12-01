@@ -73,6 +73,7 @@ const REGISTER = "apps/web/app/register/page.tsx";
 const EXCHANGE = "apps/web/app/(app)/exchange/page.tsx";
 const MANAGE_VERIFICATION_PAGE = "apps/web/components/evidence-outputs/ManageVerificationPagePanel.tsx";
 const QC_REVIEW = "apps/web/app/(app)/review/qc/_section.tsx";
+const CODING_SCHEMAS = "apps/web/app/(app)/review/schemas/_template-editor.tsx";
 const SSO_CONNECTIONS = "apps/web/app/(app)/security-center/sso/_sections/IdentityProvidersSection.tsx";
 // MOBILE-002 — the native SSO handoff is answered by the mobile app, not the web.
 const NATIVE_SSO = "apps/mobile/src/auth/use-sso-sign-in.ts";
@@ -210,6 +211,15 @@ export const ERROR_CODE_DISPOSITIONS: Readonly<
   },
   REVIEW_PERMISSION_DENIED: { disposition: "customer", where: "global" },
   REVIEW_ACTOR_BLOCKED: { disposition: "customer", where: "global" },
+  /**
+   * 2026-12-01 — a Review-settings save without the policy version it read is
+   * refused (no blind last-writer-wins). The panel always sends it; when it
+   * cannot, it says so and offers Reload.
+   */
+  POLICY_EXPECTED_VERSION_REQUIRED: {
+    disposition: "customer",
+    where: "apps/web/components/reviewer-experience/ReviewerSlaPolicyPanel.tsx",
+  },
   /**
    * A-FEAT-7 — the QC reviewer decided the sampled review (409). Customer-
    * correctable: choose, or ask for, a reviewer who did not decide it.
@@ -910,12 +920,21 @@ export const ERROR_CODE_DISPOSITIONS: Readonly<
       "A retired operation answering a legacy client, not a person. No surface " +
       "queued intelligence jobs; re-runs go through the media-intelligence run.",
   },
-  CODING_SCHEMA_PUBLISH_RETIRED: {
+  // Coding templates (2026-12-01) — custom template authoring is offered again
+  // (the CODING_SCHEMA_CREATE_RETIRED / _PUBLISH_RETIRED tombstones are gone).
+  // Each refusal is said in the words of the editor that caused it.
+  CODING_SCHEMA_INVALID: { disposition: "customer", where: CODING_SCHEMAS },
+  CODING_SCHEMA_SLUG_TAKEN: { disposition: "customer", where: CODING_SCHEMAS },
+  CODING_SCHEMA_DRAFT_EXISTS: { disposition: "customer", where: CODING_SCHEMAS },
+  CODING_SCHEMA_NOT_DRAFT: { disposition: "customer", where: CODING_SCHEMAS },
+  CODING_SCHEMA_DRAFT_CONFLICT: { disposition: "customer", where: CODING_SCHEMAS },
+  CODING_SCHEMA_ALREADY_ARCHIVED: { disposition: "customer", where: CODING_SCHEMAS },
+  CODING_SCHEMA_REVISION_REQUIRED: {
     disposition: "internal",
     why:
-      "A retired operation answering a legacy client, not a person. Custom " +
-      "coding-schema authoring is not offered; the schemas page installs the " +
-      "pre-built set, published on install.",
+      "Answers a publish that names no draft revision (review L-1, 2026-12-01). " +
+      "The template editor always sends the revision it loaded " +
+      "(publishCodingTemplate), so a customer cannot produce it.",
   },
   CODING_SCHEMA_SLUG_INVALID: {
     disposition: "internal",
@@ -923,13 +942,6 @@ export const ERROR_CODE_DISPOSITIONS: Readonly<
       "Answers a malformed install request, not a person (closure follow-up, " +
       "2026-11-30). The schemas page sends only names from the shared default " +
       "catalog (CODING_SCHEMA_DEFAULT_SLUGS), so a customer cannot produce it.",
-  },
-  CODING_SCHEMA_CREATE_RETIRED: {
-    disposition: "internal",
-    why:
-      "A retired operation answering a legacy client, not a person (review " +
-      "remediation F-26, 2026-11-27). No surface creates a blank custom coding " +
-      "schema; the schemas page installs the pre-built set.",
   },
   SIMILARITY_RECONCILE_RETIRED: {
     disposition: "internal",

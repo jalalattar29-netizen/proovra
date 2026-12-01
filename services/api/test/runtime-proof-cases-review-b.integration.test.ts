@@ -15,9 +15,9 @@
  *   - apps/web/lib/reviewer-workspace/reviewer-api.ts              (writeCodingValue, bulkCode)
  *   - apps/web/app/(app)/search/page.tsx                           (search saved views)
  *   - apps/web/app/(app)/cases/components/SiuWorklistPanel.tsx     (SIU saved views)
- * POST /v1/coding/schemas is retired (Review remediation F-27, 2026-11-27):
- * it answers a typed 410 like the publish route; drafts are created here
- * through the service, the way seed-defaults creates them.
+ * POST /v1/coding/schemas and /:id/publish author custom templates again
+ * (coding templates, 2026-12-01; they replaced the F-27 / 2026-09-16 410s).
+ * Some drafts are still created here through the service for brevity.
  *
  * Fire-and-forget sinks (`safeEmitSecurityEvent`) are read with `expect.poll` — a bounded wait for a write the product already
  * dispatched, never a retry of the action under test.
@@ -504,19 +504,27 @@ describe("K4-B — reviewer and saved views (live PostgreSQL 16)", () => {
       expect(res.statusCode, res.body).toBe(200);
     }
 
-    it("POST /v1/coding/schemas — retired (F-27): the workspace OWNER gets 410 CODING_SCHEMA_CREATE_RETIRED; nothing written, nothing audited", async () => {
+    // Coding templates (2026-12-01, product decision) — custom structured
+    // templates are authored again by the schema author (workspace OWNER);
+    // this replaces the F-27 410. The lifecycle suite is
+    // coding-schema-lifecycle.integration.test.ts.
+    it("POST /v1/coding/schemas — the workspace OWNER creates a DRAFT version 1 of a new template; it is audited", async () => {
       const a = h.fixtures.teamA;
       const slug = `claims-${tag()}`;
-      const res = await call({ method: "POST", url: `/v1/coding/schemas?teamId=${a.teamId}`, token: a.ownerToken, payload: schemaBody(slug) });
-      expect(res.statusCode, res.body).toBe(410);
-      expect(res.json()).toMatchObject({
-        error: { code: "CODING_SCHEMA_CREATE_RETIRED" },
-        canonical: "/v1/coding/schemas/seed-defaults",
-      });
-      expect(await prisma.codingSchema.count({ where: { slug } })).toBe(0);
-      expect(
-        await prisma.adminAuditLog.count({ where: { action: "reviewer.coding_schema.created", workspaceId: a.teamId, metadata: { path: ["slug"], equals: slug } } }),
-      ).toBe(0);
+      const restore = await asTeamPlan(a.teamId);
+      try {
+        const res = await call({ method: "POST", url: `/v1/coding/schemas?teamId=${a.teamId}`, token: a.ownerToken, payload: schemaBody(slug) });
+        expect(res.statusCode, res.body).toBe(201);
+        expect(res.json().schema).toMatchObject({ slug, version: 1, status: "DRAFT" });
+        const row = await prisma.codingSchema.findFirstOrThrow({ where: { teamId: a.teamId, slug }, include: { fields: true } });
+        expect(row).toMatchObject({ status: "DRAFT", label: "Claims photo coding", createdByUserId: a.ownerUserId });
+        expect(row.fields.map((f) => f.slug).sort()).toEqual(["damage-summary", "estimate"]);
+        expect(
+          await prisma.adminAuditLog.count({ where: { action: "reviewer.coding_schema.created", workspaceId: a.teamId, metadata: { path: ["slug"], equals: slug } } }),
+        ).toBe(1);
+      } finally {
+        await restore.restore();
+      }
     });
 
     it("POST /v1/coding/schemas — an ADMIN (SUPERVISOR), a MEMBER, a FREE workspace and another tenant are refused; nothing written", async () => {
@@ -542,18 +550,28 @@ describe("K4-B — reviewer and saved views (live PostgreSQL 16)", () => {
       expect(await prisma.codingSchema.count({ where: { slug } })).toBe(0);
     });
 
-    it("POST /v1/coding/schemas/:id/publish — retired: the owner gets 410 and the draft stays a draft", async () => {
+    it("POST /v1/coding/schemas/:id/publish — the owner publishes a valid draft once; an ADMIN is refused and a second publish is a 409", async () => {
       const a = h.fixtures.teamA;
-      const schemaId = await draftSchema(`retired-${tag()}`);
-      const res = await call({ method: "POST", url: `/v1/coding/schemas/${schemaId}/publish?teamId=${a.teamId}`, token: a.ownerToken });
-      expect(res.statusCode, res.body).toBe(410);
-      expect(res.json()).toMatchObject({
-        error: { code: "CODING_SCHEMA_PUBLISH_RETIRED" },
-        canonical: "/v1/coding/schemas/seed-defaults",
-      });
-      const row = await prisma.codingSchema.findUniqueOrThrow({ where: { id: schemaId } });
-      expect(row).toMatchObject({ status: "DRAFT", publishedAt: null });
-      expect(await auditRow("reviewer.coding_schema.published", schemaId)).toBeNull();
+      const schemaId = await draftSchema(`publish-${tag()}`);
+      const restore = await asTeamPlan(a.teamId);
+      try {
+        const admin = await call({ method: "POST", url: `/v1/coding/schemas/${schemaId}/publish?teamId=${a.teamId}`, token: a.adminToken, payload: {} });
+        expect(admin.statusCode).toBe(403);
+        expect((await prisma.codingSchema.findUniqueOrThrow({ where: { id: schemaId } })).status).toBe("DRAFT");
+        const revision = (await prisma.codingSchema.findUniqueOrThrow({ where: { id: schemaId } })).updatedAt.toISOString();
+        const res = await call({ method: "POST", url: `/v1/coding/schemas/${schemaId}/publish?teamId=${a.teamId}`, token: a.ownerToken, payload: { expectedUpdatedAt: revision } });
+        expect(res.statusCode, res.body).toBe(200);
+        expect(res.json()).toMatchObject({ schemaId, publishedVersion: 1 });
+        const row = await prisma.codingSchema.findUniqueOrThrow({ where: { id: schemaId } });
+        expect(row.status).toBe("PUBLISHED");
+        expect(row.publishedAt).not.toBeNull();
+        expect(await auditRow("reviewer.coding_schema.published", schemaId)).not.toBeNull();
+        const again = await call({ method: "POST", url: `/v1/coding/schemas/${schemaId}/publish?teamId=${a.teamId}`, token: a.ownerToken, payload: { expectedUpdatedAt: revision } });
+        expect(again.statusCode).toBe(409);
+        expect(again.json().error.code).toBe("CODING_SCHEMA_NOT_DRAFT");
+      } finally {
+        await restore.restore();
+      }
     });
 
     it("POST /v1/reviewer/work/:id/code — a reviewer records then updates a coded value on a bound workflow", async () => {

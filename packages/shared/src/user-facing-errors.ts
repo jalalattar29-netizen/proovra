@@ -1877,7 +1877,9 @@ const STEP_UP_REASON_SENTENCES: Record<string, string> = {
   legacy_session:
     "This sign-in predates the current session security checks, so this action needs a fresh sign-in.",
   save_policy_requires_mfa:
-    "Saving review settings always needs a second factor, because it can lower protection.",
+    "Saving review settings needs a second factor here, because it can lower protection.",
+  save_policy_requires_reauth:
+    "Saving review settings asks you to confirm it's you, because it can lower protection.",
   action_requires_step_up: "This action always needs a second factor.",
 };
 
@@ -1894,11 +1896,41 @@ export function stepUpReasonSentence(reason: unknown): string | null {
  * T-027 — the enrolment state names why a second factor is needed here.
  * Without a reason it states the action's own requirement.
  */
-export function stepUpEnrollmentSentence(reason: unknown): string {
+export function stepUpEnrollmentSentence(
+  reason: unknown,
+  /**
+   * 2026-12-01 — the kinds the server said this action accepts
+   * (`acceptedFactors` on STEP_UP_ENROLLMENT_REQUIRED). Named exactly, so a
+   * passkey is never offered where only an authenticator app or a phone
+   * counts. Absent: the sentence names no particular kind.
+   */
+  acceptedFactors?: ReadonlyArray<string> | null,
+): string {
   const why = stepUpReasonSentence(reason);
-  const base =
-    "This account has no second factor it can use here — a passkey or security key, an authenticator app, your organization's sign-in or (where allowed) a verified phone. Signing in with your password again does not replace it.";
+  const accepted = acceptedFactorWords(acceptedFactors);
+  const base = accepted
+    ? `This account has no second factor it can use here. This action accepts ${accepted}. Signing in with your password again does not replace it.`
+    : "This account has no second factor it can use here. Signing in with your password again does not replace it.";
   return why ? `${why} ${base}` : `This action needs a second factor. ${base}`;
+}
+
+const ENROLLMENT_FACTOR_WORDS: Record<string, string> = {
+  PASSKEY: "a passkey or security key",
+  IDP_REAUTH: "your organization's sign-in",
+  TOTP: "an authenticator app",
+  SMS: "a verified phone",
+  WHATSAPP: "a verified phone",
+};
+
+function acceptedFactorWords(kinds: ReadonlyArray<string> | null | undefined): string | null {
+  const words: string[] = [];
+  for (const kind of kinds ?? []) {
+    const w = ENROLLMENT_FACTOR_WORDS[kind];
+    if (w && !words.includes(w)) words.push(w);
+  }
+  if (words.length === 0) return null;
+  if (words.length === 1) return words[0]!;
+  return `${words.slice(0, -1).join(", ")} or ${words[words.length - 1]}`;
 }
 
 /**

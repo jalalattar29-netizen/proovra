@@ -5,7 +5,7 @@
  * names the filter, the API `total` is shown ("Showing N of total"), and the
  * links go through reviewDestination (no `/reviewer-ops/policy`).
  *
- * SLA: a null compliance rate reads "No completed reviews in range" (never
+ * SLA: a null compliance rate reads "No completed reviews with a deadline in range" (never
  * 100%), a null mean / capacity reads "No data" (never 0 h), the by-stage
  * escalated row is "Escalated status (conflict or escalation)" (stage C T-057)
  * with open and finished reviews apart, and a failed dashboard
@@ -45,6 +45,7 @@ import { EscalationsSection as EscalationsPage } from "../../app/(app)/reviewer-
 // Stage D (T-078) — the SLA page's content is the Monitoring Deadlines and Workload sections.
 import { DeadlinesSection, WorkloadSection } from "../../app/(app)/reviewer-ops/sla/_sections";
 import { setActiveWorkspaceId } from "../../lib/api";
+import { chooseEscalationMove, escalationMenuItem, openEscalationMenu } from "./_escalation-menu";
 
 const WS = "88888888-8888-4888-8888-888888888888";
 const ESC = "e0000000-0000-4000-8000-000000000001";
@@ -194,7 +195,7 @@ describe("Escalations page", () => {
   });
 
   // TEAM-UI-SPEC §1 / §4 (round 3).
-  it("rows: canonical controls (secondary actions, Suppress as the danger entry point), compact mobile markup, no ui-button", async () => {
+  it("rows: one Actions menu (Suppress as the danger item), compact stacked markup, no ui-button", async () => {
     responder = (p) =>
       p.startsWith("/v1/reviewer-ops/escalations")
         ? { status: 200, body: { escalations: [escalation(ESC, "OPEN")], total: 1 } }
@@ -209,19 +210,21 @@ describe("Escalations page", () => {
     // Closure 2026-11-29 (UX-10) — the escalation table: a concise row (cards
     // below 900 px via its own CSS) and a Details toggle per row.
     expect(table.classList.contains("review-escalation-table")).toBe(true);
-    expect(tr.querySelectorAll("[data-row-action]").length).toBe(4);
-    expect(tr.querySelector("[data-escalation-details-toggle]")!.getAttribute("aria-expanded")).toBe("false");
+    // 2026-12-01 — one Actions trigger per row (a secondary control), the
+    // moves inside it; no row carries a primary.
+    const trigger = tr.querySelector("[data-escalation-row-menu-trigger]") as HTMLElement;
+    expect(trigger.className).toBe("app-secondary-action");
+    expect(trigger.getAttribute("aria-haspopup")).toBe("menu");
+    expect(tr.querySelectorAll("button").length).toBe(1);
     for (const cell of ["ref", "status", "extra", "due", "actions"]) {
       expect(tr.querySelector(`[data-review-cell="${cell}"]`), cell).not.toBeNull();
     }
-    expect(tr.querySelector("[data-escalation-action-acknowledge]")!.className).toBe("app-secondary-action");
-    expect(tr.querySelector("[data-escalation-action-reassign]")!.className).toBe("app-secondary-action");
-    expect(tr.querySelector("[data-escalation-action-resolve]")!.className).toBe("app-secondary-action");
-    expect(tr.querySelector("[data-escalation-action-suppress]")!.className).toBe(
-      "app-secondary-action app-secondary-action--danger",
-    );
     expect(tr.querySelectorAll(".app-primary-action").length).toBe(0);
-    expect(tr.querySelector("[data-escalation-action-open]")!.className).toBe("app-ghost-action");
+    await openEscalationMenu();
+    for (const m of ["acknowledge", "reassign", "resolve", "suppress"]) {
+      expect(escalationMenuItem(m)!.className, m).toBe(m === "suppress" ? "app-menu__item app-menu__item--danger" : "app-menu__item");
+    }
+    expect(escalationMenuItem("details")!.textContent).toBe("Show details");
   });
 
   it("filter-aware empty copy for every filter", () => {
@@ -251,7 +254,7 @@ const DASHBOARD = {
 };
 
 describe("SLA page", () => {
-  it("renders nulls as 'No completed reviews in range' / 'No data', never 100% or 0 h", async () => {
+  it("renders nulls as 'No completed reviews with a deadline in range' / 'No data', never 100% or 0 h", async () => {
     responder = (p) => {
       if (p.startsWith("/v1/reviewer-ops/dashboard")) return { status: 200, body: DASHBOARD };
       if (p.startsWith("/v1/reviewer-ops/analytics/escalations")) {
@@ -302,7 +305,7 @@ describe("SLA page", () => {
     await settle();
     const compliance = document.querySelector("[data-sla-compliance]")!;
     expect(compliance.getAttribute("data-sla-compliance")).toBe("none");
-    expect(compliance.textContent).toBe("No completed reviews in range");
+    expect(compliance.textContent).toBe("No completed reviews with a deadline in range");
     expect(document.body.textContent).not.toMatch(/100%/);
     expect(document.body.textContent).toContain("No data");
     // The stored escalated stage, relabelled, with the definition of "open escalation".
@@ -370,7 +373,7 @@ describe("T-084 / T-083 — Monitoring escalations string scan", () => {
     mount(<EscalationsPage />);
     await settle();
     const section = document.querySelector('[data-monitoring-section-body="escalations"]') as HTMLElement;
-    fireEvent.click(document.querySelector("[data-escalation-details-toggle]")!);
+    await chooseEscalationMove("details");
     expect(section.textContent).toContain("Review is past its deadline; raised automatically.");
     expect(reviewStringScanViolations(section.textContent ?? "")).toEqual([]);
   });

@@ -32,6 +32,7 @@ import {
   STEP_UP_TTL_DEFAULT_SECONDS,
   STEP_UP_TTL_MAX_SECONDS,
   STEP_UP_ASSURANCE_LEVELS,
+  PRIMARY_REAUTH_TTL_SECONDS,
   isLadderStepUpPurpose,
   purposeSatisfies,
   stepUpFactorKindsAllowed,
@@ -39,6 +40,7 @@ import {
   type StepUpAssuranceLevel,
   type StepUpFactorKind,
   type StepUpPurpose,
+  type PrimaryReauthProof,
 } from "@proovra/shared";
 import { organizationIdForPolicy } from "../identity/org-security-policy.service.js";
 import {
@@ -55,6 +57,15 @@ import {
 import { openSecret } from "../security/mfa-secret-storage.js";
 import { claimTotpStep, requireTotpSecret } from "../security/mfa.service.js";
 import { matchTotpStep } from "../security/mfa-totp.js";
+// 2026-12-01 — primary reauthentication (Team policy managers without a factor).
+import {
+  evaluatePrimaryReauthEligibility,
+  isPrimaryReauthScope,
+  primaryReauthProofsFor,
+  primaryReauthRefusalReason,
+  sessionHasRecentPrimarySignIn,
+  verifyPrimaryReauthPassword,
+} from "./step-up-primary-reauth.js";
 
 import { prisma as defaultPrisma } from "../../db.js";
 import { emitTenantAudit } from "../audit/tenant-audit.service.js";
@@ -111,10 +122,22 @@ export class StepUpError extends Error {
    * Organization's policy, so the refusal names what would satisfy it.
    */
   readonly acceptedFactors: ReadonlyArray<StepUpFactorKind> | null;
-  constructor(code: StepUpErrorCode, acceptedFactors: ReadonlyArray<StepUpFactorKind> | null = null) {
+  /**
+   * 2026-12-01 — `enrollment_required` only: why a factor is needed although
+   * the purpose admits a primary reauthentication (`elevated_session_risk`,
+   * `legacy_session`). A StepUpRefusalReason; null when the purpose simply
+   * requires a factor.
+   */
+  readonly reason: string | null;
+  constructor(
+    code: StepUpErrorCode,
+    acceptedFactors: ReadonlyArray<StepUpFactorKind> | null = null,
+    reason: string | null = null,
+  ) {
     super(code);
     this.code = code;
     this.acceptedFactors = acceptedFactors;
+    this.reason = reason;
   }
 }
 
@@ -171,8 +194,13 @@ export type StartStepUpInput = {
 
 export type StartStepUpResult = {
   challenge: prismaPkg.StepUpChallenge;
-  /** PV-STEPUP-001 — the factor kind this challenge is answered with. */
-  method: StepUpFactorKind;
+  /**
+   * PV-STEPUP-001 — the factor kind this challenge is answered with, or
+   * (2026-12-01) PRIMARY_REAUTH: a fresh primary reauthentication.
+   */
+  method: StepUpFactorKind | "PRIMARY_REAUTH";
+  /** PRIMARY_REAUTH only: how this account can answer (password, sign in again). */
+  reauthMethods?: PrimaryReauthProof[] | null;
   /** The enrolled phone's mask when a code was sent; null for TOTP. */
   destinationMask: string | null;
   /**
@@ -302,6 +330,35 @@ export async function startStepUpChallenge(
   // holding a passkey is never offered a phone code, and an Enterprise member
   // with an IdP link is never let off the forced reauthentication. With no
   // valid rung left, the remedy is account recovery, not a weaker factor.
+  /*
+   * 2026-12-01 — PRIMARY REAUTHENTICATION. Only when the person holds NO factor
+   * this purpose accepts, did not ask for a particular factor, and the purpose
+   * is on the explicit allow-list; the eligibility rule (not Enterprise, no MFA
+   * policy, ordinary session risk) is the one re-run when the approval is
+   * spent. Otherwise the refusal is the existing enrolment requirement, with
+   * the reason when it is the session's risk that keeps the factor.
+   */
+  // M-1: the (purpose, resource kind) pair, not the purpose alone — the
+  // workspace governance policy (`workspace_governance_policy`) shares the
+  // purpose and keeps its factor requirement (plain enrolment refusal below).
+  if (
+    available.kinds.length === 0 &&
+    (input.channel ?? null) === null &&
+    isPrimaryReauthScope(input.purpose, input.resourceKind ?? null)
+  ) {
+    const eligibility = await evaluatePrimaryReauthEligibility(
+      {
+        teamId: input.teamId,
+        userId: input.userId,
+        purpose: input.purpose,
+        resourceKind: input.resourceKind ?? null,
+        sessionIdHash: input.sessionIdHash ?? null,
+      },
+      client,
+    );
+    if (eligibility.eligible) return startPrimaryReauthChallenge(input, client);
+    throw new StepUpError("enrollment_required", allowedKinds, primaryReauthRefusalReason(eligibility.reason));
+  }
   const ladder = isLadderStepUpPurpose(input.purpose);
   const strongest = available.kinds[0] ?? null;
   const requested = input.channel ?? null;
@@ -354,15 +411,7 @@ export async function startStepUpChallenge(
      * challenges can be started, and that is bounded by the recent denials
      * recorded against this factor.
      */
-    const recentDenials = await client.stepUpChallenge.count({
-      where: {
-        initiatedByUserId: input.userId,
-        factorId: factor.factorId,
-        status: prismaPkg.StepUpChallengeStatus.DENIED,
-        createdAt: { gte: new Date(Date.now() - TOTP_DENIAL_WINDOW_MS) },
-      },
-    });
-    if (recentDenials >= TOTP_MAX_DENIALS_PER_WINDOW) {
+    if (await totpDenialCapReached(input.userId, factor.factorId, client)) {
       throw new StepUpError("rate_limited");
     }
   } else {
@@ -486,6 +535,7 @@ export async function startStepUpChallenge(
     availableMethods: available.kinds,
     passkeyOptions: null,
     handoffToken: null,
+    reauthMethods: null,
   };
 }
 
@@ -494,7 +544,7 @@ export async function startStepUpChallenge(
  * with, strongest first. Holding is checked here, at start; the factor that
  * answers is re-checked when the approval is spent.
  */
-async function resolveAvailableStepUpKinds(
+export async function resolveAvailableStepUpKinds(
   input: { userId: string; teamId: string; allowedKinds: ReadonlyArray<StepUpFactorKind> },
   client: PrismaClient,
 ): Promise<{ kinds: StepUpFactorKind[]; idpConnectionId: string | null }> {
@@ -650,7 +700,240 @@ async function startLadderChallenge(
     availableMethods: args.availableMethods,
     passkeyOptions,
     handoffToken,
+    reauthMethods: null,
   };
+}
+
+// -----------------------------------------------------------------------------
+// 2026-12-01 — PRIMARY_REAUTH challenges
+// -----------------------------------------------------------------------------
+
+/**
+ * A primary-reauth challenge carries every binding a factor challenge does
+ * (user, workspace, Organization, session, purpose, resource) and lives five
+ * minutes at most. It is approved AT START only when THIS session was minted
+ * by a primary sign-in ceremony within the last five minutes (the
+ * server-recorded issue time — the "sign in again" path); otherwise it waits
+ * for the account's password. The caller has already judged eligibility.
+ */
+async function startPrimaryReauthChallenge(
+  input: StartStepUpInput,
+  client: PrismaClient,
+): Promise<StartStepUpResult> {
+  // Each denied challenge spent one password attempt; bound the attempts per
+  // quarter hour as for an authenticator app (on top of the shared limiter).
+  // The same cap is enforced again when a challenge is ANSWERED (L-5).
+  if (await primaryReauthDenialCapReached(input.userId, client)) throw new StepUpError("rate_limited");
+
+  const workspace = await client.team.findUnique({
+    where: { id: input.teamId },
+    select: { organizationId: true },
+  });
+  const recentSignIn = await sessionHasRecentPrimarySignIn(
+    { userId: input.userId, sessionIdHash: input.sessionIdHash ?? null },
+    client,
+  );
+  const ttl = Math.min(PRIMARY_REAUTH_TTL_SECONDS, clampTtl(input.ttlSeconds ?? null));
+  const challenge = await client.stepUpChallenge.create({
+    data: {
+      teamId: input.teamId,
+      initiatedByUserId: input.userId,
+      purpose: input.purpose,
+      resourceKind: input.resourceKind ?? null,
+      resourceId: input.resourceId ?? null,
+      status: recentSignIn
+        ? prismaPkg.StepUpChallengeStatus.APPROVED
+        : prismaPkg.StepUpChallengeStatus.PENDING,
+      approvedAtUtc: recentSignIn ? new Date() : null,
+      authnContext: recentSignIn ? "recent_sign_in" : null,
+      expiresAtUtc: new Date(Date.now() + ttl * 1000),
+      reason: input.reason?.slice(0, 400) ?? null,
+      sessionIdHash: input.sessionIdHash ?? null,
+      organizationId: workspace?.organizationId ?? null,
+      method: "PRIMARY_REAUTH",
+    },
+  });
+  safeEmitSecurityEvent(
+    {
+      teamId: input.teamId,
+      eventType: recentSignIn ? "step_up_approved" : "step_up_started",
+      severity: "INFO",
+      details: {
+        actorUserId: input.userId,
+        purpose: input.purpose,
+        method: "PRIMARY_REAUTH",
+        resourceKind: input.resourceKind ?? null,
+        resourceId: input.resourceId ?? null,
+        ...(recentSignIn ? { satisfiedBy: "recent_sign_in" } : {}),
+      },
+    },
+    client,
+  );
+  await emitTenantAudit({
+    action: recentSignIn ? "identity_security.step_up.approved" : "identity_security.step_up.start",
+    outcome: "success",
+    sourceApp: "API",
+    actorUserId: input.userId,
+    workspaceId: input.teamId,
+    resourceType: "step_up_challenge",
+    resourceId: challenge.id,
+    metadata: {
+      purpose: input.purpose,
+      method: "PRIMARY_REAUTH",
+      resourceKind: input.resourceKind ?? null,
+      resourceId: input.resourceId ?? null,
+    },
+  }, client);
+  return {
+    challenge,
+    method: "PRIMARY_REAUTH",
+    destinationMask: null,
+    availableMethods: [],
+    passkeyOptions: null,
+    handoffToken: null,
+    reauthMethods: await primaryReauthProofsFor(input.userId, client),
+  };
+}
+
+/**
+ * Review finding L-5 — the five-denials-per-quarter-hour cap on password
+ * attempts. Checked at START and again at ANSWER time, before the challenge is
+ * spent and before the password reaches the verifier, so PENDING challenges
+ * created while the count was still low cannot each buy one more guess.
+ */
+async function primaryReauthDenialCapReached(userId: string, client: PrismaClient): Promise<boolean> {
+  const recentDenials = await client.stepUpChallenge.count({
+    where: {
+      initiatedByUserId: userId,
+      method: "PRIMARY_REAUTH",
+      status: prismaPkg.StepUpChallengeStatus.DENIED,
+      createdAt: { gte: new Date(Date.now() - TOTP_DENIAL_WINDOW_MS) },
+    },
+  });
+  return recentDenials >= TOTP_MAX_DENIALS_PER_WINDOW;
+}
+
+/** PV-STEPUP-001 / L-5 — the same cap for an authenticator-app factor. */
+async function totpDenialCapReached(
+  userId: string,
+  factorId: string,
+  client: PrismaClient,
+): Promise<boolean> {
+  const recentDenials = await client.stepUpChallenge.count({
+    where: {
+      initiatedByUserId: userId,
+      factorId,
+      status: prismaPkg.StepUpChallengeStatus.DENIED,
+      createdAt: { gte: new Date(Date.now() - TOTP_DENIAL_WINDOW_MS) },
+    },
+  });
+  return recentDenials >= TOTP_MAX_DENIALS_PER_WINDOW;
+}
+
+/**
+ * A PRIMARY_REAUTH challenge answered with the account's password. Spent
+ * BEFORE the password is evaluated (PENDING -> DENIED, one caller wins), as a
+ * code challenge is (PRO-029): one password attempt per challenge, under
+ * concurrency too. Only a correct password moves its own spend to APPROVED.
+ * Eligibility is re-checked here as well as at spend.
+ */
+async function answerPrimaryReauthChallenge(
+  input: { teamId: string; userId: string; password: string | null },
+  row: prismaPkg.StepUpChallenge,
+  client: PrismaClient,
+): Promise<prismaPkg.StepUpChallenge> {
+  if (row.expiresAtUtc.getTime() <= Date.now()) {
+    await client.stepUpChallenge.updateMany({
+      where: { id: row.id, status: prismaPkg.StepUpChallengeStatus.PENDING },
+      data: { status: prismaPkg.StepUpChallengeStatus.EXPIRED },
+    });
+    throw new StepUpError("challenge_expired");
+  }
+  if (typeof input.password !== "string" || input.password.length === 0) {
+    throw new StepUpError("method_mismatch");
+  }
+  const eligibility = await evaluatePrimaryReauthEligibility(
+    {
+      teamId: input.teamId,
+      userId: input.userId,
+      purpose: row.purpose,
+      // M-1 — the row's own resource kind: a row for any other resource
+      // (e.g. `workspace_governance_policy`) is never answerable by password.
+      resourceKind: row.resourceKind,
+      sessionIdHash: row.sessionIdHash,
+    },
+    client,
+  );
+  if (!eligibility.eligible) {
+    await recordStepUpDenial(input, row, client);
+    throw new StepUpError("denied");
+  }
+  // L-5 — the denial cap at ANSWER time, before the challenge is spent and
+  // before the password is evaluated: the challenge stays PENDING (it can be
+  // answered once the window has passed, if it has not expired by then).
+  if (await primaryReauthDenialCapReached(input.userId, client)) {
+    throw new StepUpError("rate_limited");
+  }
+  const spent = await client.stepUpChallenge.updateMany({
+    where: {
+      id: row.id,
+      status: prismaPkg.StepUpChallengeStatus.PENDING,
+      expiresAtUtc: { gt: new Date() },
+    },
+    data: { status: prismaPkg.StepUpChallengeStatus.DENIED },
+  });
+  if (spent.count !== 1) throw new StepUpError("challenge_consumed");
+  const verdict = await verifyPrimaryReauthPassword({ userId: input.userId, password: input.password }, client);
+  if (verdict === "rate_limited") {
+    // The attempt was not evaluated; the challenge stays spent (no free retry).
+    throw new StepUpError("rate_limited");
+  }
+  if (verdict !== "ok") {
+    await recordStepUpDenial(input, row, client);
+    throw new StepUpError("denied");
+  }
+  const promoted = await client.stepUpChallenge.updateMany({
+    where: { id: row.id, status: prismaPkg.StepUpChallengeStatus.DENIED, approvedAtUtc: null },
+    data: {
+      status: prismaPkg.StepUpChallengeStatus.APPROVED,
+      approvedAtUtc: new Date(),
+      authnContext: "password",
+    },
+  });
+  if (promoted.count !== 1) throw new StepUpError("challenge_consumed");
+  const approved = await client.stepUpChallenge.findUniqueOrThrow({ where: { id: row.id } });
+  safeEmitSecurityEvent(
+    {
+      teamId: input.teamId,
+      eventType: "step_up_approved",
+      severity: "INFO",
+      details: {
+        actorUserId: input.userId,
+        purpose: row.purpose,
+        method: "PRIMARY_REAUTH",
+        satisfiedBy: "password",
+        resourceKind: row.resourceKind,
+        resourceId: row.resourceId,
+      },
+    },
+    client,
+  );
+  await emitTenantAudit({
+    action: "identity_security.step_up.approved",
+    outcome: "success",
+    sourceApp: "API",
+    actorUserId: input.userId,
+    workspaceId: input.teamId,
+    resourceType: "step_up_challenge",
+    resourceId: approved.id,
+    metadata: {
+      purpose: row.purpose,
+      method: "PRIMARY_REAUTH",
+      resourceKind: row.resourceKind ?? null,
+      resourceId: row.resourceId ?? null,
+    },
+  }, client);
+  return approved;
 }
 
 // -----------------------------------------------------------------------------
@@ -667,6 +950,11 @@ export type CheckStepUpInput = {
   code?: string | null;
   /** 2026-10-28 — a WebAuthn assertion (AuthenticationResponseJSON). */
   assertion?: unknown;
+  /**
+   * 2026-12-01 — the account's current password, answering a PRIMARY_REAUTH
+   * challenge. Never persisted, never logged; refused for every other method.
+   */
+  password?: string | null;
   ipAddress?: string | null;
   userAgent?: string | null;
   /**
@@ -707,6 +995,20 @@ export async function checkStepUpChallenge(
     throw new StepUpError("challenge_consumed");
   }
 
+  // 2026-12-01 — a primary-reauth challenge is answered by the account's
+  // password only (a fresh sign-in answers a NEW challenge at start).
+  if (row.method === "PRIMARY_REAUTH") {
+    const approved = await answerPrimaryReauthChallenge(
+      { teamId: input.teamId, userId: input.userId, password: input.password ?? null },
+      row,
+      client,
+    );
+    return { challenge: approved };
+  }
+  if (typeof input.password === "string") {
+    // A password never answers a factor challenge.
+    throw new StepUpError("method_mismatch");
+  }
   // 2026-10-28 — a passkey challenge is answered by an assertion; an IdP
   // challenge only by its IdP round trip. A code never answers either.
   if (row.method === "PASSKEY") {
@@ -778,6 +1080,13 @@ export async function checkStepUpChallenge(
       client,
     );
     throw new StepUpError("challenge_expired");
+  }
+
+  // L-5 — an authenticator-app challenge is subject to the same denial cap at
+  // ANSWER time as at start, before it is spent and before the code is
+  // checked, so pre-started PENDING challenges cannot each buy one more guess.
+  if (boundFactor.kind === "TOTP" && (await totpDenialCapReached(input.userId, row.factorId, client))) {
+    throw new StepUpError("rate_limited");
   }
 
   /*
@@ -1007,7 +1316,42 @@ export async function consumeApprovedChallenge(
    * Same generic `challenge_not_found` denial as the bindings above, for the
    * same anti-enumeration reason.
    */
-  if (row.method === "IDP_REAUTH") {
+  if (row.method === "PRIMARY_REAUTH") {
+    /*
+     * 2026-12-01 — A PRIMARY-REAUTH APPROVAL IS RE-JUDGED WHEN SPENT. It has no
+     * factor row to re-check; instead the purpose must be EXACTLY an allowed
+     * one (no alias, never a review action), the approval must carry the proof
+     * category it was approved with, and the eligibility rule is run again for
+     * the spending session: a factor enrolled since, the workspace moving into
+     * an Enterprise Organization, an MFA policy, or elevated session risk all
+     * make the approval unspendable.
+     */
+    // M-1 — the (purpose, resource kind) pair is allowed for BOTH the route
+    // spending it and the row: a password approval never spends against
+    // `workspace_governance_policy` (or any other resource), however minted.
+    if (
+      !isPrimaryReauthScope(input.purpose, input.resourceKind ?? null) ||
+      !isPrimaryReauthScope(row.purpose, row.resourceKind) ||
+      row.purpose !== input.purpose ||
+      row.resourceKind !== (input.resourceKind ?? null) ||
+      row.factorId != null ||
+      row.authnContext == null ||
+      row.approvedAtUtc == null
+    ) {
+      throw new StepUpError("challenge_not_found");
+    }
+    const stillEligible = await evaluatePrimaryReauthEligibility(
+      {
+        teamId: input.teamId,
+        userId: input.userId,
+        purpose: input.purpose,
+        resourceKind: input.resourceKind ?? null,
+        sessionIdHash: input.sessionIdHash ?? null,
+      },
+      client,
+    );
+    if (!stillEligible.eligible) throw new StepUpError("challenge_not_found");
+  } else if (row.method === "IDP_REAUTH") {
     /*
      * 2026-10-28 — an IdP approval is bound to the Organization's SSO
      * connection rather than to a factor row: the connection must still be
@@ -1081,7 +1425,7 @@ export async function consumeApprovedChallenge(
    * kind that answered, and an IdP approval's asserted context, are re-judged
    * against the policy in force now.
    */
-  if (row.method != null) {
+  if (row.method != null && row.method !== "PRIMARY_REAUTH") {
     const policyNow = await resolveStepUpOrganizationPolicy(input.teamId, client);
     const allowedNow = stepUpFactorKindsAllowed(input.purpose, policyNow);
     if (!allowedNow.includes(row.method as StepUpFactorKind)) {

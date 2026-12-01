@@ -34,6 +34,7 @@ import type { Prisma, PrismaClient } from "@prisma/client";
 import { prisma as defaultPrisma } from "../../db.js";
 import { holdInReach, type ViewerReach } from "../access/record-reach.js";
 import { activeEscalationWhere, openReviewWhere } from "../reviewer-ops/review-count-definitions.js";
+import { countSlaViews, resolveSlaReadWindow } from "../reviewer-ops/review-sla-membership.js";
 import {
   workspaceCaseWhere,
   workspaceEvidenceWhere,
@@ -295,8 +296,13 @@ export type ReviewerAnalyticsMetrics = {
   activeReviews: number | null;
   /** Workflows currently assigned to a reviewer. */
   assignedReviews: number | null;
-  /** Workflows with status NOT_STARTED / IN_REVIEW past their SLA. */
+  /** Open reviews whose badge reads Overdue now (the Overdue view's reading). */
   overdueReviews: number | null;
+  /**
+   * Review L-4 — present (true) when `overdueReviews` is a lower bound (more
+   * deadline candidates than one count classifies); shown as "N+".
+   */
+  overdueReviewsCapped?: true;
   /** Open escalations as a separate signal. */
   openEscalations: number | null;
   /** Resolved escalations in window. */
@@ -314,7 +320,7 @@ export async function getReviewerAnalytics(
   const sourceTrace: SourceTrace = [
     { metric: "activeReviews", source: "EvidenceReviewWorkflow", filter: "teamId + open review (not approved, rejected or archived)", windowed: false },
     { metric: "assignedReviews", source: "EvidenceReviewWorkflow", filter: "teamId + open review + assignedToUserId not null", windowed: false },
-    { metric: "overdueReviews", source: "EvidenceReviewWorkflow", filter: "teamId + open review + stored SLA overdue", windowed: false },
+    { metric: "overdueReviews", source: "EvidenceReviewWorkflow", filter: "teamId + open review + a deadline missed now (the Overdue view's reading)", windowed: false },
     { metric: "openEscalations", source: "ReviewEscalation", filter: "teamId + active escalation (open, acknowledged, reassigned)", windowed: false },
     { metric: "resolvedEscalationsInWindow", source: "ReviewEscalation", filter: "teamId + status=RESOLVED + updatedAt>=window", windowed: true },
   ];
@@ -328,6 +334,7 @@ export async function getReviewerAnalytics(
       ? { evidenceId: { notIn: input.reach.hidden.evidenceIds } }
       : {};
 
+  let overdueCapped = false;
   const [
     activeReviews,
     assignedReviews,
@@ -358,15 +365,17 @@ export async function getReviewerAnalytics(
       "EvidenceReviewWorkflow",
       degraded,
     ),
+    // D-16 — the Overdue view's own reading (badge, Monitoring, Inbox), never
+    // the stored latch the sweep refreshes every few minutes.
     safe(
-      prisma.evidenceReviewWorkflow.count({
-        where: {
-          teamId: input.teamId,
-          ...workflowReach,
-          ...open,
-          slaStatus: { in: ["OVERDUE", "BREACHED"] },
-        },
-      }),
+      resolveSlaReadWindow(input.teamId, prisma as PrismaClient)
+        .then((w) =>
+          countSlaViews({ teamId: input.teamId, ...workflowReach }, { now: new Date(), window: w }, prisma as PrismaClient),
+        )
+        .then((c) => {
+          overdueCapped = c.capped;
+          return c.overdue;
+        }),
       "EvidenceReviewWorkflow",
       degraded,
     ),
@@ -400,6 +409,7 @@ export async function getReviewerAnalytics(
       activeReviews,
       assignedReviews,
       overdueReviews,
+      ...(overdueCapped && overdueReviews !== null ? { overdueReviewsCapped: true as const } : {}),
       openEscalations,
       resolvedEscalationsInWindow,
     },

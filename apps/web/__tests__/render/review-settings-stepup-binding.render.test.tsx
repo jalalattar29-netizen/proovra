@@ -25,6 +25,8 @@ const B = "bbbbbbbb-0000-4000-8000-00000000000b";
 type Call = { path: string; method: string; headers: Record<string, string>; body: unknown };
 let calls: Call[] = [];
 let hasMfa = true;
+/** 2026-12-01 — the server-computed viewer projection the GET carries (absent = older API). */
+let viewer: Record<string, unknown> | undefined;
 let pendingB: ((r: Response) => void) | null = null;
 let failB = false;
 
@@ -43,6 +45,7 @@ function policy(teamId: string, version: number, assignmentHours: number) {
     },
     version,
     teamId,
+    ...(viewer ? { viewer } : {}),
   };
 }
 
@@ -52,6 +55,7 @@ const json = (status: number, body: unknown) =>
 beforeEach(() => {
   calls = [];
   hasMfa = true;
+  viewer = undefined;
   pendingB = null;
   failB = false;
   globalThis.fetch = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
@@ -100,7 +104,10 @@ describe("T-031 / T-035 the settings copy names every governed action and the al
     const always = document.querySelector("[data-review-sla-policy-always-on]")!.textContent!;
     expect(always).toMatch(/elevated sign-in risk/);
     expect(always).toMatch(/8 hours/);
-    expect(always).toMatch(/Saving these settings always needs a second factor/);
+    // 2026-12-01 — never "always needs a second factor": a Team manager
+    // without one confirms with a fresh reauthentication.
+    expect(always).toMatch(/Saving these settings always asks you to confirm it's you/);
+    expect(always).not.toMatch(/always needs a second factor/);
     expect(document.querySelector("[data-review-sla-policy-never]")!.textContent).toMatch(/Assign or reassign/);
   });
 });
@@ -111,7 +118,16 @@ describe("T-033 / T-034 an owner without a second factor is told before acting",
   // becomes "Set up two-factor to save" (enrolment with a way back). Nothing is
   // posted: the server's step-up requirement is unchanged.
   it("states the requirement, keeps options editable, and turns Save into the enrolment continuation", async () => {
-    hasMfa = false;
+    // 2026-12-01 — driven by the SERVER's answer (an Enterprise / MFA-policy
+    // workspace, or elevated risk), never by a client-side factor count.
+    viewer = {
+      canManage: true,
+      reason: null,
+      verification: "enroll_required",
+      acceptedFactors: ["TOTP", "SMS", "WHATSAPP"],
+      reauthMethods: [],
+      enrollReason: null,
+    };
     render(<ReviewerSlaPolicyPanel teamId={A} canEdit />);
     await settle();
     const note = document.querySelector("[data-review-sla-policy-needs-factor]")!;

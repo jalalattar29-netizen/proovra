@@ -2016,6 +2016,7 @@ export async function opsRoutes(app: FastifyInstance) {
       const detail = await getIncidentDetail({
         incidentId: id,
         teamId: q.teamId,
+        viewerUserId: actor.userId,
       });
       if (!detail) {
         return reply.code(404).send({ error: { code: "incident_not_found" } });
@@ -2207,7 +2208,9 @@ export async function opsRoutes(app: FastifyInstance) {
               err.code === "invalid_assignee"
             ? 400
             : 409;
-      reply.code(status).send({ error: { code: err.code } });
+      // 2026-12-01 — operator-safe refusal facts (ids, reason codes), e.g.
+      // the review escalation that keeps a review.escalation condition live.
+      reply.code(status).send({ error: { code: err.code, ...(err.details ? { details: err.details } : {}) } });
       return true;
     }
     return false;

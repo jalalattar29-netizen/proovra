@@ -44,6 +44,7 @@ import {
   isTerminalReviewEscalationStatus,
   selectGoverningEscalation,
   stringContainsForbiddenOverclaim,
+  type EscalationMoveVerdict,
   type ReviewEscalationReason,
   type ReviewEscalationStatus,
   type StuckReasonCode,
@@ -52,7 +53,7 @@ import {
 import { prisma as defaultPrisma } from "../../db.js";
 import { bump } from "../ops/metrics.service.js";
 import { safeEmitSecurityEvent } from "../security/security-event.service.js";
-import { recordIncident } from "../observability/incident.service.js";
+import { recordIncident, resolveConditionFromSourceRecovery } from "../observability/incident.service.js";
 import { emitTenantAudit } from "../audit/tenant-audit.service.js";
 import { evidenceVisibleThroughCasesWhere } from "../cases/case-visibility.js";
 import {
@@ -166,7 +167,7 @@ export type EscalationProjection = {
    * the mutation enforces (escalationMoveRefusal). Present when a route stated
    * who is viewing.
    */
-  viewerActions?: Array<{ action: "acknowledge" | "reassign" | "resolve" | "suppress"; allowed: boolean; reason?: string }>;
+  viewerActions?: EscalationMoveVerdict[];
 };
 
 export function projectEscalation(row: DbEscalation): EscalationProjection {
@@ -936,6 +937,7 @@ export async function resolveEscalation(
     },
     client,
   );
+  await closeIncidentForClosedEscalation(row, input.systemFinish ? "review_finished" : "resolved", client);
   return projectEscalation(updated);
 }
 
@@ -968,7 +970,94 @@ export async function suppressEscalation(
     details: { escalationId: row.id, actorUserId: input.actorUserId },
   });
   await auditEscalationMove("reviewer.escalation.suppress", row, input, client);
+  await closeIncidentForClosedEscalation(row, "suppressed", client);
   return projectEscalation(updated);
+}
+
+/**
+ * 2026-12-01 — THE LINKED INCIDENT FOLLOWS ITS ESCALATION PROMPTLY.
+ *
+ * A HIGH/CRITICAL escalation opens an operational incident whose fingerprint
+ * names (reason, workflow). Its source (`review.escalation`, SOURCE_TRUTH)
+ * reads the escalation rows: the condition is over once no escalation for that
+ * (workflow, reason) is still active. That used to be noticed only by the
+ * operations reconciler (every 15 minutes), so for that long Monitoring read
+ * "Resolved" while Operations read "Open".
+ *
+ * Here, in the same request as the resolve / suppress, the SAME rule is
+ * applied and the incident is closed through the source-recovery path
+ * (no human resolver is fabricated). The recorded sentence says what
+ * happened — the review escalation was resolved or suppressed — and that this
+ * is NOT a statement that an underlying technical cause was repaired.
+ *
+ * Best-effort. Inside a caller's transaction (a review being finished) the
+ * escalation's new status is not visible to anyone else yet, and a failed
+ * statement would abort the caller's transaction, so nothing runs on that
+ * client. Instead the same check is scheduled on the top-level client shortly
+ * after (2 s, then 10 s): it reads COMMITTED rows, so it closes the incident
+ * once the caller's transaction has committed, and does nothing if it rolled
+ * back (the escalation is still active). The reconciler sweep remains the
+ * backstop. Nothing here touches the review, its evidence or its
+ * independence requirement.
+ */
+const DEFERRED_INCIDENT_CLOSE_DELAYS_MS = [2_000, 10_000] as const;
+
+export async function closeIncidentForClosedEscalation(
+  row: Pick<DbEscalation, "teamId" | "workflowId" | "reason">,
+  outcome: "resolved" | "suppressed" | "review_finished",
+  client: PrismaClient | Prisma.TransactionClient = defaultPrisma,
+): Promise<{ closed: boolean; deferred?: true }> {
+  if (typeof (client as { $transaction?: unknown }).$transaction !== "function") {
+    scheduleDeferredIncidentClose({ teamId: row.teamId, workflowId: row.workflowId, reason: row.reason }, outcome);
+    return { closed: false, deferred: true };
+  }
+  try {
+    const stillActive = await client.reviewEscalation.findFirst({
+      where: {
+        teamId: row.teamId,
+        workflowId: row.workflowId,
+        reason: row.reason,
+        status: { in: [...ACTIVE_ESCALATION_STATUSES] },
+      },
+      select: { id: true },
+    });
+    if (stillActive) return { closed: false };
+    const r = await resolveConditionFromSourceRecovery(
+      {
+        teamId: row.teamId,
+        fingerprint: `review-escalation:${row.reason}:${row.workflowId}`,
+        safeMessage:
+          outcome === "resolved"
+            ? "Closed because the review escalation was resolved in Monitoring. This records the escalation's outcome; it does not mean an underlying technical cause was repaired, and it does not decide the review."
+            : outcome === "suppressed"
+              ? "Closed because the review escalation was suppressed in Monitoring. This records the escalation's outcome; it does not mean an underlying technical cause was repaired, and it does not decide the review."
+              : "Closed because the escalated review was finished, which resolved its review escalation.",
+      },
+      client as PrismaClient,
+    );
+    return { closed: r.resolved };
+  } catch {
+    return { closed: false };
+  }
+}
+
+/** Re-run the committed-state check after the caller's transaction (see above). */
+function scheduleDeferredIncidentClose(
+  row: Pick<DbEscalation, "teamId" | "workflowId" | "reason">,
+  outcome: "resolved" | "suppressed" | "review_finished",
+  attempt = 0,
+): void {
+  const delay = DEFERRED_INCIDENT_CLOSE_DELAYS_MS[attempt];
+  if (delay === undefined) return;
+  const timer = setTimeout(() => {
+    void closeIncidentForClosedEscalation(row, outcome, defaultPrisma)
+      .then((r) => {
+        if (!r.closed) scheduleDeferredIncidentClose(row, outcome, attempt + 1);
+      })
+      .catch(() => undefined);
+  }, delay);
+  // Never keeps the process (or a test run) alive.
+  (timer as { unref?: () => void }).unref?.();
 }
 
 /** Every escalation move leaves a tenant audit row, as create and resolve do (WF-R10). */
@@ -992,6 +1081,167 @@ async function auditEscalationMove(
     },
     client,
   );
+}
+
+/**
+ * 2026-12-01 — the reassign picker for ONE escalation: each candidate marked
+ * with the verdict `reassignEscalation` would reach for them (the same
+ * eligibility + review-placement rule, read outside a write), so the picker
+ * never offers a person the move then refuses with 422. Returns null when the
+ * escalation is not visible to the viewer.
+ */
+export async function annotateEscalationAssignees<T extends { userId: string }>(
+  input: { teamId: string; escalationId: string; viewerUserId: string; candidates: ReadonlyArray<T> },
+  client: PrismaClient = defaultPrisma,
+): Promise<Array<T & { eligible: boolean; ineligibleReason?: "not_placed" | "not_eligible" }> | null> {
+  const row = await client.reviewEscalation.findFirst({
+    where: {
+      id: input.escalationId,
+      teamId: input.teamId,
+      workflow: { evidence: evidenceVisibleThroughCasesWhere(input.viewerUserId) },
+    },
+    select: { evidenceId: true },
+  });
+  if (!row) return null;
+  const out: Array<T & { eligible: boolean; ineligibleReason?: "not_placed" | "not_eligible" }> = [];
+  for (const c of input.candidates) {
+    try {
+      await assertWorkAssigneeEligible(
+        { workspaceId: input.teamId, assigneeUserId: c.userId, permission: "evidence_request.review", evidenceId: row.evidenceId ?? null },
+        client,
+        { placementRule: "review" },
+      );
+      out.push({ ...c, eligible: true });
+    } catch (err) {
+      if (!(err instanceof AssigneeEligibilityError)) throw err;
+      out.push({ ...c, eligible: false, ineligibleReason: err.reason === "NOT_PLACED" ? "not_placed" : "not_eligible" });
+    }
+  }
+  return out;
+}
+
+// -----------------------------------------------------------------------------
+// Row context for Monitoring (2026-12-01): names, history, linked incident
+// -----------------------------------------------------------------------------
+
+export type EscalationHistoryEvent = "raised" | "acknowledged" | "reassigned" | "resolved" | "suppressed";
+
+export type EscalationHistoryEntry = {
+  event: EscalationHistoryEvent;
+  atUtc: string;
+  /** Display name of who did it; null for PROOVRA's own move (sweep, finished review). */
+  actorName: string | null;
+  /** Reassign only: the new assignee's display name. */
+  targetName?: string | null;
+};
+
+export type EscalationRowContext = {
+  assignedToName: string | null;
+  acknowledgedByName: string | null;
+  resolvedByName: string | null;
+  suppressedByName: string | null;
+  history: EscalationHistoryEntry[];
+  /** The linked operational incident with ITS OWN status, or null. */
+  incident: { id: string; status: string } | null;
+};
+
+const HISTORY_ACTIONS: Readonly<Record<string, EscalationHistoryEvent>> = {
+  "reviewer.escalation.create": "raised",
+  "reviewer.escalation.acknowledge": "acknowledged",
+  "reviewer.escalation.reassign": "reassigned",
+  "reviewer.escalation.resolve": "resolved",
+  "reviewer.escalation.suppress": "suppressed",
+};
+
+/**
+ * What Monitoring shows about each listed escalation beyond its row: display
+ * names (never an address) for the assignee and the people who moved it, the
+ * history of its moves (the tenant audit rows every move writes, falling back
+ * to the row's own timestamps where an older row has none), and the linked
+ * incident's own status. Bounded: one read per kind for the whole page.
+ */
+export async function loadEscalationRowContext(
+  input: { teamId: string; escalations: ReadonlyArray<EscalationProjection> },
+  client: PrismaClient = defaultPrisma,
+): Promise<Map<string, EscalationRowContext>> {
+  const out = new Map<string, EscalationRowContext>();
+  if (input.escalations.length === 0) return out;
+  const ids = input.escalations.map((e) => e.id);
+  const incidentIds = [...new Set(input.escalations.map((e) => e.incidentId).filter((v): v is string => !!v))];
+  const [audits, incidents] = await Promise.all([
+    client.adminAuditLog
+      .findMany({
+        where: {
+          workspaceId: input.teamId,
+          resourceType: "review_escalation",
+          resourceId: { in: ids },
+          action: { in: Object.keys(HISTORY_ACTIONS) },
+          outcome: "success",
+        },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        select: { resourceId: true, action: true, userId: true, createdAt: true, metadata: true },
+        take: ids.length * 20,
+      })
+      .catch(() => [] as Array<{ resourceId: string | null; action: string; userId: string | null; createdAt: Date; metadata: unknown }>),
+    incidentIds.length > 0
+      ? client.operationalIncident.findMany({
+          where: { id: { in: incidentIds }, teamId: input.teamId },
+          select: { id: true, status: true },
+        })
+      : Promise.resolve([] as Array<{ id: string; status: string }>),
+  ]);
+  const targetOf = (metadata: unknown): string | null => {
+    const v = (metadata as { newAssigneeUserId?: unknown } | null)?.newAssigneeUserId;
+    return typeof v === "string" ? v : null;
+  };
+  const userIds = new Set<string>();
+  for (const e of input.escalations) {
+    for (const u of [e.assignedToUserId, e.acknowledgedByUserId, e.resolvedByUserId, e.createdByUserId]) if (u) userIds.add(u);
+  }
+  for (const a of audits) {
+    if (a.userId) userIds.add(a.userId);
+    const t = targetOf(a.metadata);
+    if (t) userIds.add(t);
+  }
+  const names = new Map(
+    (
+      await client.user.findMany({ where: { id: { in: [...userIds] } }, select: { id: true, displayName: true } })
+    ).map((u) => [u.id, u.displayName?.trim() || "a workspace member"]),
+  );
+  const nameOf = (id: string | null | undefined) => (id ? names.get(id) ?? "a workspace member" : null);
+  const incidentById = new Map(incidents.map((i) => [i.id, { id: i.id, status: String(i.status) }]));
+  for (const e of input.escalations) {
+    const mine = audits.filter((a) => a.resourceId === e.id);
+    const history: EscalationHistoryEntry[] = mine.map((a) => {
+      const event = HISTORY_ACTIONS[a.action]!;
+      return {
+        event,
+        atUtc: a.createdAt.toISOString(),
+        actorName: nameOf(a.userId),
+        ...(event === "reassigned" ? { targetName: nameOf(targetOf(a.metadata)) } : {}),
+      };
+    });
+    // A row older than its audit trail (or one whose audit write failed) still
+    // shows what its own columns prove.
+    const has = (ev: EscalationHistoryEvent) => history.some((h) => h.event === ev);
+    if (!has("raised")) history.push({ event: "raised", atUtc: e.createdAt, actorName: nameOf(e.createdByUserId) });
+    if (e.acknowledgedAtUtc && !has("acknowledged")) {
+      history.push({ event: "acknowledged", atUtc: e.acknowledgedAtUtc, actorName: nameOf(e.acknowledgedByUserId) });
+    }
+    if (e.resolvedAtUtc && !has("resolved")) history.push({ event: "resolved", atUtc: e.resolvedAtUtc, actorName: nameOf(e.resolvedByUserId) });
+    if (e.suppressedAtUtc && !has("suppressed")) history.push({ event: "suppressed", atUtc: e.suppressedAtUtc, actorName: null });
+    history.sort((a, b) => (a.atUtc < b.atUtc ? -1 : a.atUtc > b.atUtc ? 1 : 0));
+    const suppress = [...history].reverse().find((h) => h.event === "suppressed");
+    out.set(e.id, {
+      assignedToName: nameOf(e.assignedToUserId),
+      acknowledgedByName: nameOf(e.acknowledgedByUserId),
+      resolvedByName: e.resolvedAtUtc ? nameOf(e.resolvedByUserId) : null,
+      suppressedByName: suppress?.actorName ?? null,
+      history,
+      incident: e.incidentId ? incidentById.get(e.incidentId) ?? null : null,
+    });
+  }
+  return out;
 }
 
 // -----------------------------------------------------------------------------

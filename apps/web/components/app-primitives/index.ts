@@ -17,3 +17,4 @@ export {
   type AppSearchSelectOption,
   type AppSearchSelectProps,
 } from "./AppSearchSelect";
+export { AppRowMenu, type AppRowAction, type AppRowMenuProps } from "./AppRowMenu";

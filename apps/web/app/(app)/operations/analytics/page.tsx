@@ -80,6 +80,8 @@ type ReviewerMetrics = {
   activeReviews: number | null;
   assignedReviews: number | null;
   overdueReviews: number | null;
+  /** Review L-4 — present when `overdueReviews` is a lower bound ("N+"). */
+  overdueReviewsCapped?: boolean;
   openEscalations: number | null;
   resolvedEscalationsInWindow: number | null;
 };
@@ -176,6 +178,8 @@ function MetricCard(props: {
   value: number | null;
   label: string;
   hint?: string;
+  /** Review L-4 — the server could only bound this figure from below: shown "N+". */
+  lowerBound?: boolean;
 }): JSX.Element {
   const trace = findTrace(props.envelope, props.metric);
   const degraded = metricIsDegraded(props.envelope, props.metric);
@@ -202,7 +206,7 @@ function MetricCard(props: {
         {props.label}
       </div>
       <div style={{ fontSize: 28, fontWeight: 600, marginTop: 4 }}>
-        {degraded ? "—" : formatCount(props.value)}
+        {degraded ? "—" : props.lowerBound && props.value !== null ? `${formatCount(props.value)}+` : formatCount(props.value)}
       </div>
       {props.hint ? (
         <div
@@ -608,6 +612,7 @@ function AnalyticsPageInner(): JSX.Element {
             envelope={reviewer}
             metric="overdueReviews"
             value={reviewer?.metrics.overdueReviews ?? null}
+            lowerBound={reviewer?.metrics.overdueReviewsCapped === true}
             label="Overdue reviews"
             hint="Past their due date"
           />

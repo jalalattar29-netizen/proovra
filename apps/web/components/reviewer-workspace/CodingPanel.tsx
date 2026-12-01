@@ -32,6 +32,21 @@
  *     through `onUnsavedChange`, the `CODING_UNSAVED_EVENT` window event and
  *     `hasUnsavedCoding()` so an in-app navigation can warn too.
  *
+ * Team review experience (2026-12-01):
+ *   * Autosave is explained ("Changes save automatically. Text and numbers
+ *     save when you leave the field.") and ONE panel-level state says where
+ *     the coding stands: Unsaved changes / Saving… / All changes saved /
+ *     Could not save N fields. "All changes saved" needs server confirmation
+ *     and no draft (a focused field being typed included), request, failure
+ *     or conflict left.
+ *   * A field changed again after a save reads "Unsaved", never "Saved".
+ *   * "Save now" (and Mod+S inside the panel) runs flushAll — the same lanes,
+ *     checks, revisions and conflict handling as autosave and the decision
+ *     boundary; it re-sends connection/server failures, never a conflict.
+ *   * Length, bounds and required are checked inline (aria-invalid +
+ *     aria-describedby); an entry failing them is never sent. A conflict shows
+ *     the value stored now ("Their value: …") with Reload / Keep mine.
+ *
  * Hard rules:
  *   * Bounded vocabulary — every option list comes from the field's
  *     `options` blob or from the canonical shared enum.
@@ -345,7 +360,8 @@ export function codingFieldDisplayLabel(field: Pick<CodingFieldRow, "label" | "f
 
 type SaveOp = { kind: "write"; value: Record<string, unknown> } | { kind: "clear" };
 
-type FailKind = "network" | "refused" | "conflict";
+/** `invalid`: refused by the panel's own checks (length, bounds); nothing was sent. */
+type FailKind = "network" | "refused" | "conflict" | "invalid";
 
 type FieldStatus =
   | { kind: "idle" }
@@ -359,6 +375,8 @@ type FieldStatus =
       op: SaveOp | null;
       /** conflict only: the revision stored now ("Keep mine" bases on it). */
       currentRevision?: number;
+      /** conflict only: the value stored now (someone else's), when the server sent it. */
+      currentValue?: Record<string, unknown> | null;
     };
 
 const IDLE: FieldStatus = { kind: "idle" };
@@ -599,6 +617,7 @@ export function CodingPanel({
           message: CODING_CONFLICT_MESSAGE,
           op: next?.op ?? q.op,
           currentRevision: outcome.current?.revision,
+          ...(outcome.current ? { currentValue: outcome.current.value } : {}),
         });
         setAnnouncement(`${label}: not saved — ${CODING_CONFLICT_MESSAGE}`);
         return;
@@ -645,13 +664,22 @@ export function CodingPanel({
   /** Retry: send the field's CURRENT intended value, never a superseded op. */
   const retry = useCallback(
     (field: CodingFieldRow, fallback: SaveOp | null, baseRevision?: number) => {
-      const op = intentRef.current.get(field.id)?.() ?? fallback;
-      if (!op) return;
+      const intent = intentRef.current.get(field.id);
+      const op = intent ? intent() : fallback;
+      if (!op) {
+        // The current entry cannot be sent (it fails the panel's checks):
+        // commit it so the reason is shown, never an older value instead.
+        commitRef.current.get(field.id)?.();
+        return;
+      }
       // "Keep mine" after a conflict bases the change on what is stored now.
       if (baseRevision !== undefined) laneOf(field.id).revision = baseRevision;
+      // The entry being sent IS the reviewer's current draft: it is no longer
+      // "unsaved" (its save state now says what happens to it).
+      setFieldEditing(field.id, false);
       void send(field, op);
     },
-    [laneOf, send],
+    [laneOf, send, setFieldEditing],
   );
 
   /** Conflict → Reload: show the stored value again (the draft is replaced). */
@@ -681,7 +709,7 @@ export function CodingPanel({
 
   const failLocally = useCallback(
     (field: CodingFieldRow, message: string) => {
-      setStatus(field.id, { kind: "failed", failKind: "refused", message, op: null });
+      setStatus(field.id, { kind: "failed", failKind: "invalid", message, op: null });
       setAnnouncement(`${field.label}: not saved — ${message}`);
     },
     [setStatus],
@@ -815,10 +843,79 @@ export function CodingPanel({
   const submission = useSyncExternalStore(subscribeSubmission, getSubmissionSnapshot, getServerSubmissionSnapshot);
   const paused = !readOnly && submission !== null;
 
+  /**
+   * Team review experience (2026-12-01) — "Save now": the SAME path as
+   * autosave and the decision boundary (flushAll: the field lanes, the
+   * panel's checks, expectedRevision, conflict handling). It also re-sends a
+   * field whose last save failed for a connection or server reason (the
+   * reviewer's current entry, as Retry does). A conflict is never
+   * overwritten here: that takes the field's own "Keep mine".
+   */
+  const saveNow = useCallback(async (): Promise<CodingFlushResult | null> => {
+    if (submissionState) return null;
+    for (const f of fieldsRef.current) {
+      const st = statusRef.current[f.id];
+      if (st?.kind !== "failed" || st.failKind === "conflict" || st.failKind === "invalid") continue;
+      // An entry being edited is committed (and re-checked) by flushAll.
+      if (editingRef.current[f.id]) continue;
+      retry(f, st.op);
+    }
+    return flushAll();
+  }, [flushAll, retry]);
+
+  // The panel-level state (one line). Precedence: a failure, then an entry
+  // not yet sent, then a request in flight; "All changes saved" only when the
+  // server confirmed this session's saves and nothing else remains.
+  let failedCount = 0;
+  let conflictCount = 0;
+  let unsavedAny = false;
+  let savingAny = false;
+  let savedAny = false;
+  let saveNowUseful = false;
+  for (const f of fields) {
+    const st = statuses[f.id];
+    const ed = Boolean(editing[f.id]);
+    if (st?.kind === "failed" && !(st.failKind === "invalid" && ed)) {
+      failedCount += 1;
+      if (st.failKind === "conflict") conflictCount += 1;
+      if (st.failKind === "network" || st.failKind === "refused") saveNowUseful = true;
+    } else if (ed) {
+      unsavedAny = true;
+    }
+    if (ed || st?.kind === "queued") saveNowUseful = true;
+    if (st?.kind === "saving" || st?.kind === "queued") savingAny = true;
+    if (st?.kind === "saved") savedAny = true;
+    const lane = lanesRef.current.get(f.id);
+    if (lane?.inFlight || lane?.pending) savingAny = true;
+  }
+  const panelState: "failed" | "unsaved" | "saving" | "saved" | "idle" =
+    failedCount > 0 ? "failed" : unsavedAny ? "unsaved" : savingAny ? "saving" : savedAny ? "saved" : "idle";
+  const fieldsWord = (n: number) => `${n} field${n === 1 ? "" : "s"}`;
+  const panelStateText =
+    panelState === "failed"
+      ? conflictCount === failedCount
+        ? `Could not save ${fieldsWord(failedCount)} — changed by someone else`
+        : `Could not save ${fieldsWord(failedCount)}`
+      : panelState === "unsaved"
+        ? "Unsaved changes"
+        : panelState === "saving"
+          ? "Saving…"
+          : panelState === "saved"
+            ? "All changes saved"
+            : "";
+
   return (
     <section
       data-coding-panel
       data-coding-read-only={readOnly ? "true" : "false"}
+      onKeyDown={(e) => {
+        // Mod+S (the shared SAVE hotkey) inside Coding: save now, never the browser's "save page".
+        if (readOnly || paused) return;
+        if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "s") {
+          e.preventDefault();
+          void saveNow();
+        }
+      }}
       style={{
         display: "flex",
         flexDirection: "column",
@@ -840,7 +937,41 @@ export function CodingPanel({
         <p data-coding-read-only-reason style={{ margin: 0, fontSize: 12, color: "#334155" }}>
           {codingReadOnlyMessage(writable?.reason ?? null)}
         </p>
-      ) : null}
+      ) : (
+        <div
+          data-coding-save-bar
+          style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8, minWidth: 0 }}
+        >
+          <p data-coding-autosave-help style={{ margin: 0, fontSize: 12, color: "#475569", flex: "1 1 200px", minWidth: 0 }}>
+            Changes save automatically. Text and numbers save when you leave the field.
+          </p>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            {/* Visible state only: the one polite live region below announces changes. */}
+            <span
+              data-coding-panel-state={panelState}
+              style={{
+                fontSize: 12,
+                fontWeight: 600,
+                color: panelState === "failed" ? "#b91c1c" : panelState === "saved" ? "#15803d" : "#334155",
+                overflowWrap: "anywhere",
+              }}
+            >
+              {panelStateText}
+            </span>
+            <button
+              type="button"
+              data-coding-save-now
+              className="app-secondary-action"
+              aria-keyshortcuts="Control+S Meta+S"
+              disabled={paused || !saveNowUseful}
+              onClick={() => void saveNow()}
+              style={{ minHeight: 32 }}
+            >
+              Save now
+            </button>
+          </div>
+        </div>
+      )}
       {paused ? (
         <p
           role="status"
@@ -871,6 +1002,7 @@ export function CodingPanel({
             readOnly={readOnly}
             canClear={Boolean(onClear)}
             status={statuses[f.id] ?? IDLE}
+            editing={Boolean(editing[f.id])}
             stale={isStale(f.id)}
             serverCurrent={isCurrent(f.id)}
             resyncToken={resync[f.id] ?? 0}
@@ -937,6 +1069,7 @@ function FieldRow({
   readOnly,
   canClear,
   status,
+  editing,
   stale,
   serverCurrent,
   resyncToken,
@@ -956,6 +1089,8 @@ function FieldRow({
   readOnly: boolean;
   canClear: boolean;
   status: FieldStatus;
+  /** The reviewer has changed the entry and it is not sent yet. */
+  editing: boolean;
   /** The server value is older than what this session saved: not shown. */
   stale: boolean;
   /** IR-01 — the server value is the acknowledged stored state. */
@@ -966,6 +1101,14 @@ function FieldRow({
   StatusApi) {
   const labelId = codingLabelId(field.id);
   const displayLabel = codingFieldDisplayLabel(field);
+  // Layout fix 2 (2026-12-01): the server's "missing" flag is only as fresh as
+  // the last read. While the reviewer holds a draft, or a value is on its way,
+  // the row does not repeat it; the widget then says "Required" only when its
+  // own draft is empty (draft-aware).
+  const pendingWrite =
+    status.kind === "queued" ||
+    ((status.kind === "saving" || status.kind === "saved") && status.op.kind === "write");
+  const showServerMissing = isMissing && (readOnly || (!editing && !pendingWrite));
   return (
     <div
       data-coding-field-row
@@ -985,12 +1128,26 @@ function FieldRow({
           ) : null}
         </label>
         {readOnly ? null : (
-          <FieldStatusLine field={field} status={status} retry={retry} reload={reload} canReload={canReload} />
+          <FieldStatusLine field={field} status={status} editing={editing} retry={retry} reload={reload} canReload={canReload} />
         )}
       </div>
       {field.helpText ? <small style={{ color: "#64748b", fontSize: 11 }}>{field.helpText}</small> : null}
       {readOnly ? (
-        <p data-coding-read-only-value style={{ margin: 0, fontSize: 13, color: "#0f172a", overflowWrap: "anywhere" }}>
+        // Layout fix 1: keep the stored line breaks and let each value pick
+        // its own direction (Arabic/Hebrew read right-to-left).
+        <p
+          data-coding-read-only-value
+          dir="auto"
+          style={{
+            margin: 0,
+            fontSize: 13,
+            color: "#0f172a",
+            overflowWrap: "anywhere",
+            whiteSpace: "pre-wrap",
+            unicodeBidi: "plaintext",
+            textAlign: "start",
+          }}
+        >
           {formatCodingValue(field, current?.value)}
         </p>
       ) : (
@@ -998,6 +1155,7 @@ function FieldRow({
           field={field}
           current={current}
           status={status}
+          isMissing={showServerMissing}
           stale={stale}
           serverCurrent={serverCurrent}
           resyncToken={resyncToken}
@@ -1010,7 +1168,7 @@ function FieldRow({
           registerCommit={registerCommit}
         />
       )}
-      {isMissing ? (
+      {showServerMissing ? (
         <small data-coding-required-warning style={{ color: "#b45309", fontSize: 11 }}>
           Required — the assessment is incomplete without it.
         </small>
@@ -1033,14 +1191,28 @@ const statusButtonStyle = {
 function FieldStatusLine({
   field,
   status,
+  editing,
   retry,
   reload,
   canReload,
 }: {
   field: CodingFieldRow;
   status: FieldStatus;
+  editing: boolean;
   canReload: boolean;
 } & StatusApi) {
+  // Diagnosis D-1 — a field changed again after a save is NOT saved: it never
+  // keeps the green "Saved" while the reviewer is typing. A failure stays
+  // visible (with its action) unless the reviewer is correcting an entry the
+  // panel's own checks refused. A debounced (queued) field is about to send.
+  const failureShown = status.kind === "failed" && !(status.failKind === "invalid" && editing);
+  if (!failureShown && status.kind !== "queued" && editing) {
+    return (
+      <small data-coding-field-status="unsaved" style={{ fontSize: 11, color: "#92400e" }}>
+        Unsaved — saves when you leave the field
+      </small>
+    );
+  }
   if (status.kind === "idle") return null;
   if (status.kind === "saving" || status.kind === "queued") {
     return (
@@ -1056,7 +1228,16 @@ function FieldStatusLine({
       </small>
     );
   }
+  if (status.kind !== "failed") return null;
   const op = status.op;
+  if (status.failKind === "invalid") {
+    // The exact reason is shown under the entry (aria-describedby).
+    return (
+      <small data-coding-field-status="failed" data-coding-field-failure="invalid" style={{ fontSize: 11, color: "#b91c1c" }}>
+        Not saved — fix the entry.
+      </small>
+    );
+  }
   if (status.failKind === "conflict") {
     // Review remediation A — the server refused a stale change; the draft is
     // kept. Reload shows the stored value; Keep mine re-sends the reviewer's
@@ -1069,6 +1250,11 @@ function FieldStatusLine({
         style={{ fontSize: 11, color: "#b91c1c", display: "inline-flex", gap: 6, alignItems: "baseline", flexWrap: "wrap" }}
       >
         <span>Not saved — {status.message}</span>
+        {status.currentValue !== undefined ? (
+          <span data-coding-conflict-current style={{ color: "#334155", overflowWrap: "anywhere" }}>
+            Their value: {formatCodingValue(field, status.currentValue)}
+          </span>
+        ) : null}
         {canReload ? (
           <button
             type="button"
@@ -1188,6 +1374,7 @@ function FieldWidget({
   field,
   current,
   status,
+  isMissing,
   stale,
   serverCurrent,
   resyncToken,
@@ -1202,6 +1389,7 @@ function FieldWidget({
   field: CodingFieldRow;
   current: CodingValueRow | undefined;
   status: FieldStatus;
+  isMissing: boolean;
   stale: boolean;
   serverCurrent: boolean;
   resyncToken: number;
@@ -1210,7 +1398,7 @@ function FieldWidget({
   const v = (current?.value ?? {}) as Record<string, unknown>;
   const labelId = codingLabelId(field.id);
   const sync: DraftSync = { stale, current: serverCurrent, resyncToken };
-  const props = { field, v, labelId, status, sync, canClear, send, queue, failLocally, setEditing, registerIntent, registerCommit };
+  const props = { field, v, labelId, status, isMissing, sync, canClear, send, queue, failLocally, setEditing, registerIntent, registerCommit };
   switch (field.fieldType) {
     case "TEXT":
       return <TextWidget {...props} />;
@@ -1279,6 +1467,8 @@ type WidgetProps = {
   v: Record<string, unknown>;
   labelId: string;
   status: FieldStatus;
+  /** The row already shows the server's "missing" warning (no draft held, nothing being sent). */
+  isMissing: boolean;
   sync: DraftSync;
   canClear: boolean;
 } & RowApi;
@@ -1330,11 +1520,28 @@ function useCommit(fieldId: string, register: RowApi["registerCommit"], commit: 
   }, [fieldId, register]);
 }
 
-function TextWidget({ field, v, labelId, status, sync, canClear, send, failLocally, setEditing, registerIntent, registerCommit }: WidgetProps) {
+/** The text a TEXT entry over its limit shows (inline and on save). */
+function textTooLongMessage(max: number): string {
+  return `Too long — keep it to ${max.toLocaleString()} characters.`;
+}
+
+/** Ids for an entry's inline messages (aria-describedby). */
+const fieldErrorId = (fieldId: string) => `coding-field-error-${fieldId}`;
+const fieldRequiredId = (fieldId: string) => `coding-field-required-${fieldId}`;
+const fieldHelpId = (fieldId: string) => `coding-field-help-${fieldId}`;
+const REQUIRED_EMPTY_TEXT = "Required — the assessment is incomplete without it.";
+
+function TextWidget({ field, v, labelId, status, isMissing, sync, canClear, send, failLocally, setEditing, registerIntent, registerCommit }: WidgetProps) {
   const serverText = typeof v["text"] === "string" ? (v["text"] as string) : "";
   const { draft, setDraft, settle } = useDraft(serverText, serverText, status, sync);
   useIntent(field.id, registerIntent, () =>
-    draft.trim().length === 0 ? (canClear ? { kind: "clear" } : null) : { kind: "write", value: { text: draft } },
+    draft.trim().length === 0
+      ? canClear
+        ? { kind: "clear" }
+        : null
+      : draft.length > codingTextMax(field)
+        ? null
+        : { kind: "write", value: { text: draft } },
   );
   function commit() {
     settle();
@@ -1349,7 +1556,7 @@ function TextWidget({ field, v, labelId, status, sync, canClear, send, failLocal
       return;
     }
     if (draft.length > codingTextMax(field)) {
-      failLocally(field, `Keep it to ${codingTextMax(field).toLocaleString()} characters.`);
+      failLocally(field, textTooLongMessage(codingTextMax(field)));
       return;
     }
     const op: SaveOp = { kind: "write", value: { text: draft } };
@@ -1358,13 +1565,20 @@ function TextWidget({ field, v, labelId, status, sync, canClear, send, failLocal
     void send(field, op);
   }
   useCommit(field.id, registerCommit, commit);
+  const max = codingTextMax(field);
+  const tooLong = draft.length > max;
+  const requiredEmpty = field.required && !isMissing && draft.trim().length === 0;
+  const describedBy = [tooLong ? fieldErrorId(field.id) : null, requiredEmpty ? fieldRequiredId(field.id) : null, fieldHelpId(field.id)]
+    .filter(Boolean)
+    .join(" ");
   return (
     <>
       <textarea
         aria-labelledby={labelId}
+        aria-describedby={describedBy}
         rows={3}
         value={draft}
-        aria-invalid={draft.length > codingTextMax(field) || undefined}
+        aria-invalid={tooLong || undefined}
         onChange={(e) => {
           setDraft(e.target.value);
           setEditing(field.id, true);
@@ -1372,25 +1586,46 @@ function TextWidget({ field, v, labelId, status, sync, canClear, send, failLocal
         onBlur={commit}
         style={widgetStyle}
       />
+      {tooLong ? (
+        <span id={fieldErrorId(field.id)} className="app-field-error" data-coding-field-error={field.id} style={{ margin: 0 }}>
+          {textTooLongMessage(max)}
+        </span>
+      ) : null}
+      {requiredEmpty ? (
+        <small id={fieldRequiredId(field.id)} data-coding-field-required-empty={field.id} style={{ color: "#b45309", fontSize: 11 }}>
+          {REQUIRED_EMPTY_TEXT}
+        </small>
+      ) : null}
       <span
-        className={draft.length > codingTextMax(field) ? "app-field-error" : "app-field-help"}
+        id={fieldHelpId(field.id)}
+        className={tooLong ? "app-field-error" : "app-field-help"}
         data-coding-text-count={field.id}
         style={{ margin: 0 }}
       >
-        {draft.length.toLocaleString()} / {codingTextMax(field).toLocaleString()} characters
+        {draft.length.toLocaleString()} / {max.toLocaleString()} characters
       </span>
     </>
   );
 }
 
-function NumericWidget({ field, v, labelId, status, sync, canClear, send, failLocally, setEditing, registerIntent, registerCommit }: WidgetProps) {
+/** Why a number entry cannot be saved (null when it can, or when it is empty). */
+function numericEntryError(raw: string, field: Pick<CodingFieldRow, "options">): string | null {
+  const s = raw.trim();
+  if (s.length === 0) return null;
+  const n = Number(s);
+  if (!Number.isFinite(n)) return "Enter a number.";
+  const b = codingNumericBounds(field);
+  if ((b.min !== null && n < b.min) || (b.max !== null && n > b.max)) return numericRangeText(b);
+  return null;
+}
+
+function NumericWidget({ field, v, labelId, status, isMissing, sync, canClear, send, failLocally, setEditing, registerIntent, registerCommit }: WidgetProps) {
   const serverNum = typeof v["number"] === "number" ? String(v["number"] as number) : "";
   const { draft, setDraft, settle } = useDraft(serverNum, serverNum, status, sync);
   useIntent(field.id, registerIntent, () => {
     const raw = draft.trim();
     if (raw.length === 0) return canClear ? { kind: "clear" } : null;
-    const n = Number(raw);
-    return Number.isFinite(n) ? { kind: "write", value: { number: n } } : null;
+    return numericEntryError(raw, field) ? null : { kind: "write", value: { number: Number(raw) } };
   });
   function commit() {
     settle();
@@ -1404,30 +1639,39 @@ function NumericWidget({ field, v, labelId, status, sync, canClear, send, failLo
       if (!alreadySent(status, op, sync.current)) void send(field, op);
       return;
     }
+    const invalid = numericEntryError(raw, field);
+    if (invalid) {
+      failLocally(field, invalid);
+      return;
+    }
     const next = Number(raw);
-    if (!Number.isFinite(next)) {
-      failLocally(field, "Enter a number.");
-      return;
-    }
-    const bounds = codingNumericBounds(field);
-    if ((bounds.min !== null && next < bounds.min) || (bounds.max !== null && next > bounds.max)) {
-      failLocally(field, numericRangeText(bounds));
-      return;
-    }
     const op: SaveOp = { kind: "write", value: { number: next } };
     if (known !== "" && Number(known) === next && status.kind !== "failed") return;
     if (alreadySent(status, op, sync.current)) return;
     void send(field, op);
   }
   useCommit(field.id, registerCommit, commit);
+  const bounds = codingNumericBounds(field);
+  const hasBounds = bounds.min !== null || bounds.max !== null;
+  const entryError = numericEntryError(draft, field);
+  const requiredEmpty = field.required && !isMissing && draft.trim().length === 0;
+  const describedBy = [
+    entryError ? fieldErrorId(field.id) : null,
+    requiredEmpty ? fieldRequiredId(field.id) : null,
+    hasBounds && !entryError ? fieldHelpId(field.id) : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
   return (
     <>
     <input
       aria-labelledby={labelId}
+      aria-describedby={describedBy || undefined}
+      aria-invalid={entryError ? true : undefined}
       type="number"
       inputMode="decimal"
-      min={codingNumericBounds(field).min ?? undefined}
-      max={codingNumericBounds(field).max ?? undefined}
+      min={bounds.min ?? undefined}
+      max={bounds.max ?? undefined}
       value={draft}
       onChange={(e) => {
         setDraft(e.target.value);
@@ -1442,10 +1686,19 @@ function NumericWidget({ field, v, labelId, status, sync, canClear, send, failLo
       }}
       style={widgetStyle}
     />
-    {codingNumericBounds(field).min !== null || codingNumericBounds(field).max !== null ? (
-      <span className="app-field-help" data-coding-numeric-range={field.id} style={{ margin: 0 }}>
-        {numericRangeText(codingNumericBounds(field))}
+    {entryError ? (
+      <span id={fieldErrorId(field.id)} className="app-field-error" data-coding-field-error={field.id} style={{ margin: 0 }}>
+        {entryError}
       </span>
+    ) : hasBounds ? (
+      <span id={fieldHelpId(field.id)} className="app-field-help" data-coding-numeric-range={field.id} style={{ margin: 0 }}>
+        {numericRangeText(bounds)}
+      </span>
+    ) : null}
+    {requiredEmpty ? (
+      <small id={fieldRequiredId(field.id)} data-coding-field-required-empty={field.id} style={{ color: "#b45309", fontSize: 11 }}>
+        {REQUIRED_EMPTY_TEXT}
+      </small>
     ) : null}
     </>
   );

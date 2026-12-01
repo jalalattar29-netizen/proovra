@@ -66,8 +66,21 @@ const setGaugeMock = vi.fn();
 
 vi.mock("../src/db.js", () => ({
   prisma: {
-    evidenceReviewWorkflow: { findMany: findManyMock },
+    evidenceReviewWorkflow: {
+      findMany: findManyMock,
+      // Review L-3 — the SLA views read the cursor row's order values (keyset).
+      findFirst: vi.fn(async ({ where }: { where: { id: string } }) => ({
+        id: where.id,
+        dueAt: null,
+        priority: "NORMAL",
+        updatedAt: new Date("2026-12-01T00:00:00.000Z"),
+      })),
+      // D-16 — the widest stamped due-soon window of the workspace.
+      aggregate: vi.fn(async () => ({ _max: { slaDueSoonHours: null } })),
+    },
     reviewEscalation: { findMany: escalationFindManyMock },
+    // D-16 — the workspace's due-soon window (no workspace override here).
+    workspaceGovernancePolicy: { findUnique: vi.fn(async () => null) },
     // Stage C follow-up — read-time SLA facts (first decision, sweep stamps).
     workflowReviewDecision: { groupBy: vi.fn(async () => []) },
     evidenceReviewWorkflowEvent: { findMany: vi.fn(async () => []) },
@@ -360,15 +373,25 @@ describe("Phase RW3 — filter + cursor compose", () => {
       cursor: { id: string };
       skip: number;
     };
-    // Filter predicate present — the queue filter is the first AND arm, the
-    // restricted-case narrowing the second (members audit REV-03).
-    const filter = (args.where.AND as Array<Record<string, unknown>>)[0]!;
-    expect(filter.teamId).toBe(TEAM_ID);
-    expect(filter.slaStatus).toEqual({ in: ["OVERDUE", "BREACHED"] });
-    expect((args.where.AND as Array<Record<string, unknown>>)[1]).toHaveProperty("evidence");
-    // Cursor pagination present
-    expect(args.cursor).toEqual({ id: CURSOR_ID });
-    expect(args.skip).toBe(1);
+    // D-16 — the team, then the deadline candidate set (never the stored
+    // slaStatus latch), then the restricted-case narrowing (members audit REV-03).
+    const arms = args.where.AND as Array<Record<string, unknown>>;
+    expect(arms[0]!.teamId).toBe(TEAM_ID);
+    expect(arms[1]!).not.toHaveProperty("slaStatus");
+    expect(arms[1]!.slaPausedAtUtc).toBeNull();
+    expect(Array.isArray(arms[1]!.OR)).toBe(true);
+    expect(arms[2]).toHaveProperty("evidence");
+    // Review L-3: the SLA views page by keyset (strictly after the cursor
+    // row's position in the Inbox order), never Prisma's cursor + skip:1,
+    // which lost rows once the cursor row had left the view.
+    expect(args.cursor).toBeUndefined();
+    expect(args.skip).toBeUndefined();
+    const keyset = arms[3] as { OR: Array<Record<string, unknown>> };
+    expect(keyset.OR).toEqual([
+      { dueAt: null, priority: { in: ["LOW"] } },
+      { dueAt: null, priority: "NORMAL", updatedAt: { lt: new Date("2026-12-01T00:00:00.000Z") } },
+      { dueAt: null, priority: "NORMAL", updatedAt: new Date("2026-12-01T00:00:00.000Z"), id: { lt: CURSOR_ID } },
+    ]);
   });
 
   it("MY_REVIEWS filter + cursor combine in a single Prisma call", async () => {

@@ -574,18 +574,17 @@
     },
     {
       "routeId": "POST /v1/coding/schemas",
-      "disposition": "MISSING_PRODUCT_UI_POST_RELEASE",
-      "reason": "Custom coding-schema authoring (create) is not offered; the shipped page ships list + seed-defaults only.",
-      "evidence": "reg services/api/src/routes/reviewer-workspace.routes.ts:347. Shipped page apps/web/app/(app)/review/schemas/page.tsx:56 apiFetch(`/v1/coding/schemas?teamId=...`, GET) and :139 the only mutation button \"Seed 6 default schemas\" → apps/web/lib/reviewer-workspace/reviewer-api.ts:294 `/v1/coding/schemas/seed-defaults` (POST). Detail read at reviewer-api.ts:65 `/v1/coding/schemas/${schemaId}`. No create/publish/archive call in apps/web or apps/mobile.",
-      "reviewedAtUtc": "2026-08-16"
+      "disposition": "PRODUCT_CONNECTED",
+      "reason": "A product consumer exists: coding templates (product decision 2026-12-01) restored custom structured template authoring for schema authors (workspace OWNER, review.schema.author) on Team-entitled workspaces. The prior MISSING_PRODUCT_UI_POST_RELEASE / F-27 410 stood on 'no surface creates a template', which is no longer true.",
+      "evidence": "CONSUMER: apps/web/app/(app)/review/schemas/_section.tsx (Review settings -> Coding schemas: \"New template\" and \"New version\") -> apps/web/lib/reviewer-workspace/coding-schema-api.ts createCodingTemplate / createCodingTemplateVersion -> apiFetch(`/v1/coding/schemas?teamId=...`, POST). HANDLER: services/api/src/routes/reviewer-workspace.routes.ts POST /v1/coding/schemas -> createTemplate / createVersionFrom (services/api/src/services/reviewer-workspace/coding-schema.service.ts), gated by REVIEW_TASKS_AND_QUEUES + review.schema.author, serialized per (team, slug) with pg_advisory_xact_lock. Acceptance: services/api/test/coding-schema-lifecycle.integration.test.ts and runtime-proof-cases-review-b.integration.test.ts. PRIOR DISPOSITION (MISSING_PRODUCT_UI_POST_RELEASE, reviewed 2026-08-16; retired to 410 CODING_SCHEMA_CREATE_RETIRED by review remediation F-27, 2026-11-27).",
+      "reviewedAtUtc": "2026-12-01"
     },
     {
       "routeId": "POST /v1/coding/schemas/:id/publish",
-      "disposition": "COMPATIBILITY_TOMBSTONE",
-      "reason": "retired to a typed 410 naming what replaced it (or that the capability is not offered); kept so a stale client is told rather than 404-ed",
-      "evidence": "reg services/api/src/routes/reviewer-workspace.routes.ts:413. OWNER DECISION (2026-09-16). Workspace-level coding-schema authoring is not in scope: the shipped schemas page lists schemas and installs the pre-built set through POST /v1/coding/schemas/seed-defaults, which publishes what it installs via the service (publishSchema is kept for that caller). The handler replies 410 CODING_SCHEMA_PUBLISH_RETIRED with `canonical` /v1/coding/schemas/seed-defaults, keeps requireAuth only and reads/writes no domain data; stored schemas are untouched. 0 call sites in apps/web + apps/mobile, the intended end state for a tombstone; pinned by services/api/test/retired-routes-2026-09-16.test.ts and runtime-proof-cases-review-b.integration.test.ts.",
-      "reviewedAtUtc": "2026-09-16",
-      "replacement": "POST /v1/coding/schemas/seed-defaults"
+      "disposition": "PRODUCT_CONNECTED",
+      "reason": "A product consumer exists: coding templates (product decision 2026-12-01) publish a validated DRAFT from Review settings -> Coding schemas. It is no longer a tombstone; the prior COMPATIBILITY_TOMBSTONE stood on 'workspace-level authoring is not in scope', which the owner reversed.",
+      "evidence": "CONSUMER: apps/web/app/(app)/review/schemas/_section.tsx (draft editor \"Publish\") -> apps/web/lib/reviewer-workspace/coding-schema-api.ts publishCodingTemplate -> apiFetch(`/v1/coding/schemas/${id}/publish?teamId=...`, POST { expectedUpdatedAt }). HANDLER: services/api/src/routes/reviewer-workspace.routes.ts -> publishSchema (validates the complete definition with the shared validateCodingSchemaDraft, archives the template's previous published version, audits the actor), gated by REVIEW_TASKS_AND_QUEUES + review.schema.author. Acceptance: services/api/test/coding-schema-lifecycle.integration.test.ts (immutability, concurrent publish) and runtime-proof-cases-review-b.integration.test.ts. PRIOR DISPOSITION (COMPATIBILITY_TOMBSTONE, OWNER DECISION 2026-09-16, 410 CODING_SCHEMA_PUBLISH_RETIRED, replacement POST /v1/coding/schemas/seed-defaults); removed from services/api/test/retired-routes-2026-09-16.test.ts.",
+      "reviewedAtUtc": "2026-12-01"
     },
     {
       "routeId": "POST /v1/collaboration/threads/:id/contributors",

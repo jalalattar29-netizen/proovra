@@ -37,6 +37,8 @@ import {
 } from "@proovra/shared";
 
 import { apiFetch } from "../../../../../lib/api";
+import { formatCodingValue } from "../../../../../components/reviewer-workspace/CodingPanel";
+import type { CodingFieldRow } from "../../../../../lib/reviewer-workspace/reviewer-api";
 import { reviewerIdentityLabel } from "../../../../../lib/reviewer-workspace/reviewer-identity";
 import { AppStatusText } from "../../../../../components/app-primitives/AppStatusText";
 import type { AppTone } from "../../../../../components/app-primitives/AppStatusBadge";
@@ -97,7 +99,62 @@ export type DecisionRow = {
   rationale: string;
   decidedAt: string;
   reviewer: { userId: string; email: string | null; displayName: string | null };
+  /**
+   * Team review experience (2026-12-01) — the coding as it stood when this
+   * decision was recorded (read-only; null for a decision recorded before
+   * every decision kept one, or with no schema bound).
+   */
+  codingSnapshot?: DecisionCodingSnapshotData | null;
 };
+
+export type DecisionCodingSnapshotData = {
+  schemaId: string;
+  schemaVersion: number;
+  capturedAtUtc: string;
+  values: Array<{
+    fieldId: string;
+    slug: string;
+    label: string;
+    fieldType: string;
+    value: unknown;
+    /**
+     * Review follow-up — a choice field's options as the server reads them now
+     * (added to the answer, not stored in the snapshot), so the history shows
+     * each choice's label. Absent or without the stored value: the value is shown.
+     */
+    options?: unknown;
+  }>;
+};
+
+/**
+ * The coding a decision was recorded with, collapsed under the decision.
+ * Coding values are shared by everyone reviewing the review; this copy is
+ * what THIS decision saw, and later edits never change it.
+ */
+export function DecisionCodingSnapshot({ snapshot }: { snapshot: DecisionCodingSnapshotData | null | undefined }) {
+  if (!snapshot || !Array.isArray(snapshot.values) || snapshot.values.length === 0) return null;
+  return (
+    <details data-decision-coding-snapshot style={{ marginTop: 6, fontSize: 12, minWidth: 0 }}>
+      <summary style={{ cursor: "pointer" }}>Coding when this decision was recorded</summary>
+      <dl style={{ margin: "6px 0 0", display: "grid", gap: 4, minWidth: 0 }}>
+        {snapshot.values.map((v) => (
+          <div key={v.fieldId} data-decision-coding-snapshot-value={v.slug} style={{ minWidth: 0, overflowWrap: "anywhere" }}>
+            <dt style={{ fontWeight: 600 }}>{v.label}</dt>
+            <dd dir="auto" style={{ margin: 0, whiteSpace: "pre-wrap", unicodeBidi: "plaintext", textAlign: "start" }}>
+              {formatCodingValue(
+                {
+                  fieldType: v.fieldType as CodingFieldRow["fieldType"],
+                  options: (v.options ?? null) as CodingFieldRow["options"],
+                },
+                v.value,
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  );
+}
 
 /** F-06 — the escalation that requires independence: who asked, when, why. */
 export type SecondReviewEscalation = {
@@ -358,6 +415,7 @@ function DecisionRowItem({ d, index, setAside = false }: { d: DecisionRow; index
       <div data-decision-rationale style={{ fontSize: 13, marginTop: 4, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
         {d.rationale}
       </div>
+      <DecisionCodingSnapshot snapshot={d.codingSnapshot} />
     </li>
   );
 }

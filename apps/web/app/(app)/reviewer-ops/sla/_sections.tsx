@@ -13,7 +13,7 @@
  *
  * TEAM-SPEC §2 item 8 / §3 (2026-11-23) — no fabricated figures:
  *   - `slaComplianceRate` is null when no review completed in the range; it
- *     reads "No completed reviews in range", never 100% or 0%.
+ *     reads "No completed reviews with a deadline in range", never 100% or 0%.
  *   - a null mean resolution or capacity reads "No data", never 0 h.
  *   - the by-stage "escalated" row counts reviews whose stored stage is
  *     ESCALATED (a manual escalation decision). An "open escalation" is an
@@ -38,8 +38,6 @@ import {
   RuntimeStatusBanner,
 } from "../../../../components/operational";
 import { formatCellDateTime } from "../../../../lib/date";
-import { AppStatusText } from "../../../../components/app-primitives/AppStatusText";
-import type { AppTone } from "../../../../components/app-primitives/AppStatusBadge";
 import { reviewerIdentityLabel } from "../../../../lib/reviewer-workspace/reviewer-identity";
 import { useOptionalPlatformContext } from "../../../../lib/platform-context/PlatformContextProvider";
 import { MonitoringCard } from "../../../../components/reviewer-experience/MonitoringCard";
@@ -109,8 +107,12 @@ type DashboardResponse = {
     closedByStage?: Record<string, number>;
     /** T-052 — open reviews that are escalated (unit: reviews). */
     escalatedReviews?: number;
+    /** D-16 — open reviews whose badge reads Overdue now (the Overdue view's size). */
     overdue: number;
+    /** D-16 — open reviews whose badge reads Due soon now (the Due soon view's size). */
     dueSoon: number;
+    /** Present when the server classified only the first N deadline candidates: the two figures are lower bounds. */
+    slaCountsCapped?: boolean;
     unassigned: number;
     assignedToMe: number;
   };
@@ -163,6 +165,9 @@ export function useMonitoringDashboard(teamId: string | null) {
     if (!teamId) return;
     let cancelled = false;
     setError(null);
+    // Section K — never keep another workspace's figures on screen while this
+    // one loads (they would be presented as this workspace's).
+    setData(null);
     apiFetch(`/v1/reviewer-ops/dashboard?teamId=${encodeURIComponent(teamId)}`, { method: "GET" })
       .then((r: DashboardResponse) => {
         if (cancelled) return;
@@ -178,6 +183,14 @@ export function useMonitoringDashboard(teamId: string | null) {
   }, [teamId, attempt]);
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
   return { data, error, retry };
+}
+
+/**
+ * D-16 — a deadline count the server could classify only in part is a lower
+ * bound ("5000+"), never presented as the exact figure.
+ */
+function atLeast(n: number, capped: boolean | undefined): number | string {
+  return capped ? `${n}+` : n;
 }
 
 function DashboardPending({ error, onRetry }: { error: string | null; onRetry: () => void }) {
@@ -238,14 +251,14 @@ export function DeadlinesSection({ teamId }: { teamId: string }) {
               <MonitoringCard
                 identity={ID.dueSoon}
                 label="Reviews due soon"
-                value={data.counts.dueSoon}
+                value={atLeast(data.counts.dueSoon, data.counts.slaCountsCapped)}
                 state={data.counts.dueSoon > 0 ? "watch" : null}
                 meta="Inside the due-soon window"
               />
               <MonitoringCard
                 identity={ID.overdue}
                 label="Overdue reviews"
-                value={data.counts.overdue}
+                value={atLeast(data.counts.overdue, data.counts.slaCountsCapped)}
                 state={data.counts.overdue > 0 ? "attention" : null}
                 meta="Past a review deadline"
               />
@@ -417,6 +430,8 @@ export function WorkloadSection({ teamId }: { teamId: string }) {
   useEffect(() => {
     let cancelled = false;
     setReviewersFailed(false);
+    // Section K — the previous range's rows never sit under the new range's label.
+    setReviewers(null);
     apiFetch(
       `/v1/reviewer-ops/analytics/reviewers?teamId=${encodeURIComponent(teamId)}&rangeDays=${rangeDays}&limit=20`,
       { method: "GET" },
@@ -517,6 +532,8 @@ export function WorkloadSection({ teamId }: { teamId: string }) {
           <h2 className="app-panel__title">Reviewer performance</h2>
           <AppListbox
             ariaLabel="Reviewer performance range"
+            // Layout fix 10: a range picker sized to its options, not the card.
+            style={{ inlineSize: "auto", minInlineSize: 168, flex: "0 0 auto" }}
             value={String(rangeDays)}
             options={[
               { value: "7", label: "Last 7 days" },
@@ -540,6 +557,12 @@ export function WorkloadSection({ teamId }: { teamId: string }) {
         ) : reviewers.rows.length === 0 ? (
           <NoWorkloadSnapshotsEmptyState />
         ) : (
+          <>
+          <p className="app-field-help" style={{ margin: 0 }} data-monitoring-performance-definitions>
+            Active and Overdue count open reviews now (Overdue: a deadline has passed, as the Inbox shows it). Completed,
+            Approved, Rejected and Mean count reviews completed in the range. On time is the share of those completed
+            reviews that had a deadline and met every one.
+          </p>
           <div className="app-table-surface app-table-surface--scroll">
             <table className="app-table review-count-table" data-monitoring-performance-table>
               <thead>
@@ -574,6 +597,7 @@ export function WorkloadSection({ teamId }: { teamId: string }) {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </section>
     </div>
@@ -589,6 +613,8 @@ export function EscalationAnalyticsPanel({ teamId }: { teamId: string }) {
   useEffect(() => {
     let cancelled = false;
     setFailed(false);
+    // Section K — the previous range's figures never sit under the new range's label.
+    setAnalytics(null);
     apiFetch(`/v1/reviewer-ops/analytics/escalations?teamId=${encodeURIComponent(teamId)}&rangeDays=${rangeDays}`, {
       method: "GET",
     })
@@ -661,6 +687,10 @@ export function EscalationAnalyticsPanel({ teamId }: { teamId: string }) {
             />
           </div>
           <h3 className="app-field-label">Trend (opened vs resolved)</h3>
+          <p className="app-field-help" style={{ margin: 0 }} data-monitoring-trend-legend>
+            <span aria-hidden="true" style={{ color: SPARK_OPENED }}>■</span> Opened ·{" "}
+            <span aria-hidden="true" style={{ color: SPARK_RESOLVED }}>■</span> Resolved, per day
+          </p>
           <SparkBars buckets={analytics.byDay} />
           <h3 className="app-field-label">Reason hotspots</h3>
           <p className="app-field-help" data-monitoring-hotspot-scope>
@@ -724,6 +754,15 @@ export function EscalationAnalyticsPanel({ teamId }: { teamId: string }) {
   );
 }
 
+/**
+ * Section K — the trend bars take the colours of their cards (MONITORING_CARD_
+ * IDENTITY: "Opened in range" = info, "Resolved in range" = success), the
+ * tokens `.app-metric-card[data-app-metric-tone]` uses. Opened used to be the
+ * risk red, an alarm colour the card for the same figure does not carry.
+ */
+const SPARK_OPENED = "var(--info, #2563EB)";
+const SPARK_RESOLVED = "var(--success-standard, #15803D)";
+
 function SparkBars({
   buckets,
 }: {
@@ -759,14 +798,14 @@ function SparkBars({
           <div
             style={{
               height: `${(b.opened / max) * 50}%`,
-              background: "var(--status-risk-solid)",
+              background: SPARK_OPENED,
               minHeight: b.opened > 0 ? 2 : 0,
             }}
           />
           <div
             style={{
               height: `${(b.resolved / max) * 50}%`,
-              background: "var(--status-verified-solid)",
+              background: SPARK_RESOLVED,
               minHeight: b.resolved > 0 ? 2 : 0,
             }}
           />
@@ -777,21 +816,22 @@ function SparkBars({
 }
 
 /**
- * A REVIEWER'S SPARE CAPACITY, AS A BAND — plain status text (T-071), the
- * number and its band word together.
+ * A REVIEWER'S CAPACITY SCORE (0–100), stated as the number it is.
+ *
+ * Section K — the score is the shared `computeReviewerCapacityScore` (100 with
+ * no open load; each active review −5, due soon −8, overdue −15, escalated −20,
+ * waiting for information −2). The bands this cell used to add (below 25 "low"
+ * in red, below 50 "limited" in amber, below 80 "available") were the web's own
+ * thresholds: no product rule backs them, so the score carries no severity
+ * colour and no band word.
  */
-function capacityTone(score: number): AppTone {
-  if (score < 25) return "red";
-  if (score < 50) return "amber";
-  if (score < 80) return "blue";
-  return "green";
-}
+const CAPACITY_DEFINITION =
+  "Capacity score: 100 means no open load. Each active review takes 5 points, due soon 8, overdue 15, escalated 20, waiting for information 2.";
 
 function CapacityText({ score }: { score: number }) {
-  const band = score < 25 ? "low" : score < 50 ? "limited" : score < 80 ? "available" : "high";
   return (
-    <AppStatusText tone={capacityTone(score)} data-capacity-band={band}>
-      {score} · {band}
-    </AppStatusText>
+    <span data-capacity-score={score} title={CAPACITY_DEFINITION}>
+      {score} / 100
+    </span>
   );
 }

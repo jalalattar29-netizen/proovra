@@ -20,6 +20,19 @@ import { useCallback, useEffect, useState } from "react";
 
 import { apiFetch } from "../../lib/api";
 import { toSafeUserError } from "../../lib/feedback/toSafeUserError";
+import { recordReference } from "../../lib/short-id";
+import { priorityLabel } from "../../lib/reviewer-workspace/review-status";
+
+/**
+ * Layout fix 10 (2026-12-01) — a preview line a person can read: the review's
+ * reference and a worded priority ("Review ref 4C2575 · Normal priority"),
+ * never a raw id fragment and an enum ("54c2575a… · NORMAL"). The summary
+ * endpoint carries no title, so the readable reference is the name here; the
+ * full id stays in the link's title for correlation.
+ */
+export function multiStagePreviewLabel(p: { workflowId: string; priority: string | null | undefined }): string {
+  return `${recordReference("Review", p.workflowId)} · ${priorityLabel(p.priority)}`;
+}
 
 type ReviewSummaryEnvelope = {
   teamId: string;
@@ -163,8 +176,10 @@ export function MultiStageReviewSummaryCard({ teamId }: { teamId: string }) {
                           <Link
                             href={`/reviewer-ops/${encodeURIComponent(p.workflowId)}`}
                             data-multi-stage-preview-workflow={p.workflowId}
+                            className="app-inline-link"
+                            title={p.workflowId}
                           >
-                            {p.workflowId.slice(0, 8)}… · {p.priority}
+                            {multiStagePreviewLabel(p)}
                           </Link>
                         </li>
                       ))}

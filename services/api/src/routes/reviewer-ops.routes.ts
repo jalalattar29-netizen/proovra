@@ -48,6 +48,7 @@ import {
   REVIEW_ESCALATION_STATUSES,
   SAVED_VIEW_VISIBILITIES,
   isReviewOpenDbStatus,
+  projectEscalationMoves,
   stringContainsForbiddenOverclaim,
   type SavedViewVisibility,
 } from "@proovra/shared";
@@ -100,6 +101,8 @@ import {
   acknowledgeEscalation,
   countEscalations,
   escalationMoveRefusal,
+  loadEscalationRowContext,
+  annotateEscalationAssignees,
   createEscalation,
   listEscalations,
   reassignEscalation,
@@ -121,6 +124,11 @@ import {
 
 } from "../services/reviewer-ops/sla-policy.service.js";
 import { requireStepUpForSensitiveAction } from "../services/identity-security/step-up-middleware.js";
+import {
+  computeReviewStepUpReadiness,
+  evaluatePrimaryReauthEligibility,
+  projectPolicyViewer,
+} from "../services/identity-security/step-up-primary-reauth.js";
 // THE ONE commercial authority for review — the same capability ladder the
 // single-item Review routes, the reviewer workspace and platform-context read.
 import {
@@ -397,6 +405,10 @@ function requireReviewerCapable(
       error: {
         code: "REVIEW_PERMISSION_DENIED",
         reason: "reviewer_required",
+        // 2026-12-01 — every refusal carries `details.reason` (TEAM-SPEC
+        // §2.2), so the web reads a guard refusal like an engine one; the
+        // top-level `reason` stays for older clients.
+        details: { reason: "reviewer_required" },
       },
     });
     return false;
@@ -423,6 +435,7 @@ function requireReviewAssigner(
       error: {
         code: "REVIEW_PERMISSION_DENIED",
         reason: "review_assign_required",
+        details: { reason: "review_assign_required" },
       },
     });
     return false;
@@ -503,6 +516,7 @@ function requireReviewerBulkCapable(
       error: {
         code: "REVIEW_PERMISSION_DENIED",
         reason: "review_bulk_required",
+        details: { reason: "review_bulk_required" },
       },
     });
     return false;
@@ -548,7 +562,11 @@ function sendEngineError(reply: FastifyReply, err: unknown): boolean {
           : err.code === "REVIEW_ASSIGNEE_NOT_ELIGIBLE" ||
               err.code === "REVIEW_ASSIGNEE_NOT_PLACED"
             ? 422
-            : 409;
+            : // 2026-12-01 — an input refusal is a 400 here too (T-010; the
+              // ReviewerOpsError branch above already maps it so).
+              err.code === "REVIEW_NOTE_REQUIRED"
+              ? 400
+              : 409;
     reply
       .code(status)
       .send({ error: { code: err.code, details: refusalDetails(status, err.code, err.details) } });
@@ -1339,6 +1357,7 @@ export async function reviewerOpsRoutes(app: FastifyInstance) {
         .object({
           teamId: z.string().uuid(),
           limit: z.coerce.number().int().min(1).max(200).optional(),
+          escalationId: z.string().uuid().optional(),
         })
         .parse({ ...rawQuery, teamId: resolvedTeamId });
       const ctx = await requireReviewerActor(req, reply, q.teamId, "REVIEW_ASSIGNMENTS");
@@ -1367,6 +1386,19 @@ export async function reviewerOpsRoutes(app: FastifyInstance) {
           teamId: q.teamId,
           limit: q.limit,
         });
+        // 2026-12-01 — for an escalation's reassign picker, each person is
+        // marked with the verdict the reassign itself would reach (eligibility
+        // + review placement for that escalation's evidence).
+        if (q.escalationId) {
+          const annotated = await annotateEscalationAssignees({
+            teamId: q.teamId,
+            escalationId: q.escalationId,
+            viewerUserId: ctx.actorUserId,
+            candidates: reviewers,
+          });
+          if (!annotated) throw new EscalationEngineError("REVIEW_ESCALATION_NOT_FOUND");
+          return reply.code(200).send({ reviewers: annotated });
+        }
         return reply.code(200).send({ reviewers });
       } catch (err) {
         if (sendEngineError(reply, err)) return;
@@ -1862,9 +1894,13 @@ export async function reviewerOpsRoutes(app: FastifyInstance) {
       );
       const role = provenRole(ctx);
       const mayAssign = contextHasCapability(ctx.authorized, "review.assign");
+      // The suppress route's own gate (requireReviewerBulkCapable): OWNER/ADMIN
+      // AND review.escalate. The projection used to check the role alone and
+      // offered Suppress to an admin the route then refused.
+      const bulkAuthority = holdsReviewBulkAuthority(role, contextHasCapability(ctx.authorized, "review.escalate"));
+      const rowContext = await loadEscalationRowContext({ teamId: q.teamId, escalations: listed });
       const escalations = listed.map((e) => {
         const wf = wfById.get(e.workflowId) ?? null;
-        const active = e.status === "OPEN" || e.status === "ACKNOWLEDGED" || e.status === "REASSIGNED";
         const independence = escalationMoveRefusal({
           escalation: { reason: e.reason, createdByUserId: e.createdByUserId, requiresIndependentReview: e.independenceCause !== null },
           workflow: wf ? { status: String(wf.status), assignedToUserId: wf.assignedToUserId } : null,
@@ -1872,30 +1908,32 @@ export async function reviewerOpsRoutes(app: FastifyInstance) {
           actorRole: role,
           actorDecidedThisRound: !!wf && decided.some((d) => d.workflowId === wf.id && d.round === wf.decisionRound),
         });
-        // Team experience 2026-11-29 — every escalation action route refuses a
-        // caller who is not reviewer-capable (requireReviewerCapable), so the
-        // projection says so first: a VIEWER who may read Monitoring was
-        // offered Acknowledge/Resolve and met a 403.
-        const move = (extra: string | null): { allowed: boolean; reason?: string } =>
-          !active
-            ? { allowed: false, reason: "escalation_not_active" }
-            : !ctx.isReviewerCapable
-              ? { allowed: false, reason: "reviewer_required" }
-              : extra
-                ? { allowed: false, reason: extra }
-                : { allowed: true };
+        // 2026-12-01 — each move carries a CLASS (state / permission /
+        // independence), and permission is evaluated on a closed escalation
+        // too (`permissionReason`), so Monitoring never reads a closed row as
+        // "your role cannot act" for an owner. The order is the routes' own:
+        // closed → reviewer-capable / review.assign / bulk authority →
+        // already acknowledged (ACKNOWLEDGED only; REASSIGNED may be
+        // acknowledged) → independence (escalationMoveRefusal).
+        const { viewerActions, viewerCanAct } = projectEscalationMoves({
+          status: e.status,
+          reviewerCapable: ctx.isReviewerCapable,
+          mayAssign,
+          bulkAuthority,
+          independenceRefusal: independence,
+        });
+        const extra = rowContext.get(e.id);
         return {
           ...e,
           createdByName: e.createdByUserId ? creators.get(e.createdByUserId) ?? "a workspace member" : null,
-          viewerActions: [
-            { action: "acknowledge" as const, ...move(e.status !== "OPEN" ? "already_acknowledged" : null) },
-            { action: "reassign" as const, ...move(mayAssign ? null : "review_assign_required") },
-            { action: "resolve" as const, ...move(independence) },
-            {
-              action: "suppress" as const,
-              ...move(role !== "OWNER" && role !== "ADMIN" ? "owner_or_admin_required" : independence),
-            },
-          ],
+          assignedToName: extra?.assignedToName ?? null,
+          acknowledgedByName: extra?.acknowledgedByName ?? null,
+          resolvedByName: extra?.resolvedByName ?? null,
+          suppressedByName: extra?.suppressedByName ?? null,
+          history: extra?.history ?? [],
+          incident: extra?.incident ?? null,
+          viewerCanAct,
+          viewerActions,
         };
       });
       return reply.code(200).send({ escalations, total });
@@ -2517,14 +2555,32 @@ export async function reviewerOpsRoutes(app: FastifyInstance) {
       const q = TeamIdQuery.parse(req.query ?? {});
       const ctx = await requireReviewerActor(req, reply, q.teamId, "REVIEW_TASKS_AND_QUEUES");
       if (!ctx) return;
-      const [policy, flags, version] = await Promise.all([
+      const canManage = contextHasCapability(ctx.authorized, "governance.policy.manage");
+      const [policy, flags, version, viewer, stepUpReadiness] = await Promise.all([
         resolveEffectiveSlaPolicy({ teamId: q.teamId }, prisma),
         loadWorkspaceReviewerOpsFlags(q.teamId),
         // T-041 (stage B) — the version a client sends back as expectedVersion,
         // so a save over a newer policy answers 409 instead of overwriting it.
         loadWorkspaceGovernancePolicyVersion(q.teamId),
+        // 2026-12-01 (§2.1) — what THIS viewer may do and what saving will ask
+        // of them, computed by the server from the proven capability set
+        // (grant-aware) and the step-up eligibility rule the save enforces.
+        projectPolicyViewer(
+          {
+            teamId: q.teamId,
+            userId: ctx.actorUserId,
+            sessionIdHash: req.user?.sessionIdHash ?? null,
+            canManage,
+            purpose: "GOVERNANCE_POLICY_UPDATE",
+            resourceKind: "workspace_reviewer_ops_policy",
+          },
+          prisma,
+        ),
+        // 2026-12-01 (§2.2) — members a step-up checkbox would affect and how
+        // many hold no factor its actions accept (counts only; managers only).
+        canManage ? computeReviewStepUpReadiness(q.teamId, prisma) : Promise.resolve(null),
       ]);
-      return reply.code(200).send({ policy, flags, version, teamId: q.teamId });
+      return reply.code(200).send({ policy, flags, version, teamId: q.teamId, viewer, stepUpReadiness });
     },
   );
 
@@ -2544,7 +2600,11 @@ export async function reviewerOpsRoutes(app: FastifyInstance) {
             .array(z.enum(["assignmentHours", "firstReviewHours", "completionHours", "escalationHours", "dueSoonHours"]))
             .max(5)
             .optional(),
-          /** Optional: a client that read the policy version can assert it. */
+          /**
+           * The policy version the client read. Required (2026-12-01): checked
+           * after the permission, so a caller without it learns nothing; a
+           * missing value answers 400 POLICY_EXPECTED_VERSION_REQUIRED.
+           */
           expectedVersion: z.number().int().min(0).optional(),
           flags: z
             .object({
@@ -2578,6 +2638,41 @@ export async function reviewerOpsRoutes(app: FastifyInstance) {
           error: { code: "REVIEW_PERMISSION_DENIED", reason: "governance_policy_manage_required" },
         });
       }
+      // 2026-12-01 — the version precondition is REQUIRED (no blind
+      // last-writer-wins for a client that omits it) and is checked BEFORE the
+      // step-up, so a stale save is refused without spending the person's
+      // confirmation. The CAS in the writer below stays authoritative.
+      if (body.expectedVersion === undefined) {
+        return reply.code(400).send({
+          error: {
+            code: "POLICY_EXPECTED_VERSION_REQUIRED",
+            message: "Reload the policy and save again: the version you are changing is required.",
+          },
+        });
+      }
+      {
+        const currentVersion = await loadWorkspaceGovernancePolicyVersion(body.teamId);
+        if (currentVersion !== body.expectedVersion) {
+          sendPolicyVersionConflict(
+            reply,
+            new GovernancePolicyVersionConflictError(body.expectedVersion, currentVersion),
+          );
+          return;
+        }
+      }
+      // 2026-12-01 — which confirmation saving asks for, by the SAME rule the
+      // step-up start and spend apply: a fresh primary reauthentication for an
+      // eligible Team manager without a factor, a second factor otherwise.
+      const reauthEligible = await evaluatePrimaryReauthEligibility(
+        {
+          teamId: body.teamId,
+          userId: ctx.actorUserId,
+          purpose: "GOVERNANCE_POLICY_UPDATE",
+          resourceKind: "workspace_reviewer_ops_policy",
+          sessionIdHash: req.user?.sessionIdHash ?? null,
+        },
+        prisma,
+      );
       const gate = await requireStepUpForSensitiveAction({
         req,
         reply,
@@ -2586,8 +2681,8 @@ export async function reviewerOpsRoutes(app: FastifyInstance) {
         purpose: "GOVERNANCE_POLICY_UPDATE",
         resourceKind: "workspace_reviewer_ops_policy",
         resourceId: body.teamId,
-        // T-028 / T-033 — saving always needs a second factor; say so.
-        reason: "save_policy_requires_mfa",
+        // T-028 / T-033 — saving always needs a confirmation; say which.
+        reason: reauthEligible.eligible ? "save_policy_requires_reauth" : "save_policy_requires_mfa",
       });
       if (gate.sent) return;
       const patch: GovernancePolicyPatch = {
@@ -2605,8 +2700,7 @@ export async function reviewerOpsRoutes(app: FastifyInstance) {
           patch.reviewRequiresCompleteCodingSince = null;
         }
       }
-      const expectedVersion =
-        body.expectedVersion ?? (await loadWorkspaceGovernancePolicyVersion(body.teamId));
+      const expectedVersion = body.expectedVersion;
       let written: Awaited<ReturnType<typeof updateWorkspaceGovernancePolicyWithVersion>>;
       try {
         written = await updateWorkspaceGovernancePolicyWithVersion({
@@ -3381,9 +3475,55 @@ export async function reviewerOpsRoutes(app: FastifyInstance) {
           })
         : [];
       const reviewerById = new Map(reviewers.map((r) => [r.id, r]));
+      // Team review experience (2026-12-01) — the coding each decision was
+      // recorded with (its own DECISION_LOGGED event; one decision per round
+      // and stage). Read-only: later coding edits never change it. A decision
+      // recorded before snapshots were taken for every decision has none (null).
+      const snapshotByDecision = new Map<string, unknown>();
+      for (const e of events) {
+        const v = (e.nextValue ?? {}) as { round?: unknown; decisionStage?: unknown; codingSnapshot?: unknown };
+        if (typeof v.round !== "number" || typeof v.decisionStage !== "string" || !v.codingSnapshot) continue;
+        const key = `${v.round}:${v.decisionStage}`;
+        if (!snapshotByDecision.has(key)) snapshotByDecision.set(key, v.codingSnapshot);
+      }
+      // Review follow-up (2026-12-01) — a snapshot stores each choice's VALUE;
+      // the history shows its label. The choice fields' options are read now
+      // (the field rows of a bound, published version are never edited) and
+      // added to the answer only: the stored snapshot is not changed. A
+      // field or option that no longer exists leaves the stored value shown.
+      const snapshotFieldIds = new Set<string>();
+      for (const snap of snapshotByDecision.values()) {
+        const values = (snap as { values?: unknown }).values;
+        if (!Array.isArray(values)) continue;
+        for (const val of values as Array<{ fieldId?: unknown; fieldType?: unknown }>) {
+          if (typeof val.fieldId === "string" && (val.fieldType === "SINGLE_SELECT" || val.fieldType === "MULTI_SELECT")) {
+            snapshotFieldIds.add(val.fieldId);
+          }
+        }
+      }
+      if (snapshotFieldIds.size > 0) {
+        const optionRows = await prisma.codingField.findMany({
+          where: { teamId: q.teamId, id: { in: [...snapshotFieldIds] } },
+          select: { id: true, options: true },
+        });
+        const optionsByField = new Map(optionRows.map((f) => [f.id, f.options]));
+        for (const [key, snap] of snapshotByDecision) {
+          const s = snap as { values?: unknown };
+          if (!Array.isArray(s.values)) continue;
+          snapshotByDecision.set(key, {
+            ...s,
+            values: (s.values as Array<{ fieldId?: unknown }>).map((val) =>
+              typeof val.fieldId === "string" && optionsByField.has(val.fieldId)
+                ? { ...val, options: optionsByField.get(val.fieldId) ?? null }
+                : val,
+            ),
+          });
+        }
+      }
       const decisionOut = (r: (typeof allRows)[number]) => {
         const rv = reviewerById.get(r.reviewerUserId) ?? null;
         return {
+          codingSnapshot: snapshotByDecision.get(`${r.round}:${r.stage}`) ?? null,
           id: r.id,
           stage: r.stage,
           round: r.round,

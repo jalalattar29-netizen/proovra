@@ -950,9 +950,10 @@ export const OPERATIONS_SOURCE_LIFECYCLES: readonly OperationsSourceLifecycle[] 
       producers: ["services/api/src/services/reviewer-ops/escalation-engine.service.ts"],
       discoveryState: "ACTIVE",
       legacyFingerprints: [{ kind: "PREFIX", prefix: "review-escalation" }],
-      // ACTIVE STATE. The fingerprint names one workflow, and that workflow's
-      // own status says whether it is still open. An escalation on a workflow
-      // that has since completed is over, and the workflow says so.
+      // ACTIVE STATE. The fingerprint names (reason, workflow); the escalation
+      // rows for that pair are the authority (OPS-018 probe), and a closed
+      // workflow ends it too. The escalation engine closes it in the same
+      // request as the escalation's resolve / suppress (2026-12-01).
       resolutionAuthority: "SOURCE_TRUTH",
       activityProbeKey: "review.workflow_open",
       recoveryPolicy: "PROBE_AUTO_RESOLVE",
@@ -969,7 +970,7 @@ export const OPERATIONS_SOURCE_LIFECYCLES: readonly OperationsSourceLifecycle[] 
       notApplicableDisposition: "ALLOW_OPERATOR_CLOSE",
       requiresResolutionNote: false,
       rationale:
-        "The fingerprint names one EvidenceReviewWorkflow, and its status column says whether the escalated review is still open.",
+        "The fingerprint names one (reason, EvidenceReviewWorkflow) pair; the condition is live while an escalation for that pair is still active (open, acknowledged or reassigned) and the review is not closed. Resolving or suppressing the escalation in Monitoring, or finishing the review, ends it.",
     },
     {
       sourceId: "review.escalation_storm",

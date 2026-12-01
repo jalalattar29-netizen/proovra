@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { apiFetch } from "../api";
+import { isCopilotState, type CopilotState } from "./aiAssistanceView";
 
 /**
  * Round 2 (2026-11-25, T-091) — whether each copilot may run for the viewer in
@@ -14,8 +15,18 @@ import { apiFetch } from "../api";
  * Closure 2026-11-29 (RP-16) — a failed read is "unknown", not "available": the
  * hook answers { unknown: true } and the panel says the policy could not be
  * checked instead of offering a copilot the route may refuse.
+ *
+ * Team review experience (2026-12-01) — the additive `copilotStates` says WHY a
+ * copilot is off (turned off for the workspace, AI off, not in the plan, role,
+ * provider unavailable). An older API omits it: `states` is then absent and the
+ * panel falls back to a generic "not turned on".
  */
-export type CopilotAvailability = { reviewer: boolean; case: boolean; unknown?: boolean };
+export type CopilotAvailability = {
+  reviewer: boolean;
+  case: boolean;
+  unknown?: boolean;
+  states?: { reviewer?: CopilotState; case?: CopilotState };
+};
 
 export function useCopilotAvailability(teamId: string | null | undefined): CopilotAvailability | null {
   const [value, setValue] = useState<CopilotAvailability | null>(null);
@@ -24,10 +35,22 @@ export function useCopilotAvailability(teamId: string | null | undefined): Copil
     let live = true;
     void apiFetch(`/v1/workspaces/ai-assistance-status?teamId=${encodeURIComponent(teamId)}`)
       .then((res) => {
-        const c = (res as { copilots?: Partial<CopilotAvailability> } | null)?.copilots;
+        const body = res as {
+          copilots?: Partial<CopilotAvailability>;
+          copilotStates?: { reviewer?: unknown; case?: unknown };
+        } | null;
+        const c = body?.copilots;
         if (!live) return;
         if (c && typeof c.reviewer === "boolean" && typeof c.case === "boolean") {
-          setValue({ reviewer: c.reviewer, case: c.case });
+          const s = body?.copilotStates;
+          const states =
+            s && (isCopilotState(s.reviewer) || isCopilotState(s.case))
+              ? {
+                  ...(isCopilotState(s.reviewer) ? { reviewer: s.reviewer } : {}),
+                  ...(isCopilotState(s.case) ? { case: s.case } : {}),
+                }
+              : undefined;
+          setValue({ reviewer: c.reviewer, case: c.case, ...(states ? { states } : {}) });
         } else {
           setValue({ reviewer: false, case: false, unknown: true });
         }

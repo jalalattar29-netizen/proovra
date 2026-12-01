@@ -1333,6 +1333,9 @@ export type {
   StepUpAssuranceLevel,
   StepUpPurpose,
   TrustedDeviceStatus,
+  PrimaryReauthMethod,
+  PrimaryReauthProof,
+  PolicyViewerVerification,
 } from "./identity-security.js";
 
 export {
@@ -1346,6 +1349,15 @@ export {
   stepUpFactorKindsAllowed,
   isLadderStepUpPurpose,
   stepUpMethodCategory,
+  // 2026-12-01 — primary reauthentication for Team policy managers.
+  PRIMARY_REAUTH_METHOD,
+  STEP_UP_PRIMARY_REAUTH_PURPOSES,
+  isPrimaryReauthPurpose,
+  PRIMARY_REAUTH_TTL_SECONDS,
+  PRIMARY_REAUTH_RECENT_SIGN_IN_SECONDS,
+  PRIMARY_REAUTH_PROOFS,
+  POLICY_VIEWER_VERIFICATIONS,
+  stepUpAcceptedFactorPhrase,
   STEP_UP_PURPOSE_FACTOR_POLICY,
   stepUpFactorKindsFor,
   MFA_POLICY_LEVELS,
@@ -1654,6 +1666,15 @@ export {
   listAllowedLifecycleTransitions,
   rollupReviewerOpsSlaState,
 } from "./reviewer-ops.js";
+
+// 2026-12-01 — escalation move verdicts, classed (state / permission / independence).
+export {
+  ESCALATION_MOVES,
+  ESCALATION_REFUSAL_CLASS,
+  escalationRefusalClass,
+  projectEscalationMoves,
+} from "./reviewer-ops.js";
+export type { EscalationMove, EscalationMoveVerdict, EscalationRefusalClass } from "./reviewer-ops.js";
 
 // Stage C (team remediation) — SLA truth, escalation selector, count units.
 export type {
@@ -2542,6 +2563,8 @@ export {
   REVIEWER_HOTKEY_CODES,
 } from "./reviewer-workspace.js";
 export type { ReviewerWorkspaceProjection } from "./reviewer-workspace.js";
+// Coding templates (2026-12-01) — the one draft-definition check (API + web).
+export * from "./coding-schema-draft.js";
 
 // -----------------------------------------------------------------------------
 // Phase 2B — External Reviewer Portal contracts
@@ -2947,6 +2970,8 @@ export {
   REVIEW_GOVERNED_ACTIONS,
   REVIEW_STEP_UP_ALWAYS_ON,
   REVIEW_STEP_UP_FLAG_KEYS,
+  REVIEW_STEP_UP_FLAG_PERMISSION,
+  reviewStepUpAlwaysOn,
   classifyReviewBulkRequest,
   policyFlagReason,
   reviewGateSessionWindowHours,

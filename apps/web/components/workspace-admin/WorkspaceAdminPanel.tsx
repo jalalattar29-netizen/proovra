@@ -637,7 +637,12 @@ function AccountabilityTab({ env }: { env: WorkspaceAdminEnvelope }) {
             data-workspace-reviewer-tile="overdue"
             data-cc-tile-severe={a.reviewerWorkload.overdueCount > 0 ? "true" : "false"}
           >
-            <span className="cc-tile-value">{a.reviewerWorkload.overdueCount}</span>
+            <span className="cc-tile-value">
+              {/* Review L-4 — a lower bound reads "N+", never a fake exact figure. */}
+              {a.reviewerWorkload.slaCountsCapped
+                ? `${a.reviewerWorkload.overdueCount}+`
+                : a.reviewerWorkload.overdueCount}
+            </span>
             <span className="cc-tile-label">Overdue</span>
           </div>
           <div

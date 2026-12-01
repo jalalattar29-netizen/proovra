@@ -144,9 +144,23 @@ function currentReturnPath(): string {
   return `${pathname}${search}${hash}`;
 }
 
+/**
+ * 2026-12-01 — a return destination is a SAME-ORIGIN PATH or nothing: it must
+ * start with one "/", carry no scheme, host, backslash or control character.
+ * Anything else falls back to "/" so a crafted value can never send the person
+ * to another site after enrolment or sign-in.
+ */
+export function safeSameOriginPath(value: string | null | undefined, fallback = "/"): string {
+  if (typeof value !== "string" || value.length === 0 || value.length > 2048) return fallback;
+  if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return fallback;
+  // eslint-disable-next-line no-control-regex
+  if (value.includes("\\") || /[\u0000-\u001f\u007f]/.test(value)) return fallback;
+  return value;
+}
+
 /** Settings → Security, remembering where to come back to (T-027). */
 export function stepUpEnrollmentHref(returnTo: string = currentReturnPath()): string {
-  return `/settings?returnTo=${encodeURIComponent(returnTo)}#security`;
+  return `/settings?returnTo=${encodeURIComponent(safeSameOriginPath(returnTo))}#security`;
 }
 
 /**
@@ -209,8 +223,18 @@ type ModalState =
       handoffUrl: string | null;
       /** A passkey ceremony or IdP window is in progress. */
       working: boolean;
+      /**
+       * 2026-12-01 — PRIMARY_REAUTH only: how this account can confirm it's
+       * them, as the server said (`password`, `sign_in_again`).
+       */
+      reauthMethods: string[];
     }
-  | { kind: "enrollment_required"; reason: string | null }
+  | {
+      kind: "enrollment_required";
+      reason: string | null;
+      /** 2026-12-01 — the factor kinds the server said this action accepts. */
+      acceptedFactors: string[] | null;
+    }
   | {
       /**
        * T-029 — the action needs a recent sign-in. The page and its typed
@@ -234,7 +258,12 @@ type ModalState =
     }
   | { kind: "retrying" };
 
-export type StepUpMethod = "PASSKEY" | "IDP_REAUTH" | "TOTP" | "SMS" | "WHATSAPP";
+/**
+ * 2026-12-01 — PRIMARY_REAUTH is not a second factor: it is the server's
+ * fresh primary reauthentication (password, or a new sign-in) offered only to
+ * an eligible Team policy manager without a factor. It is never a switch target.
+ */
+export type StepUpMethod = "PASSKEY" | "IDP_REAUTH" | "TOTP" | "SMS" | "WHATSAPP" | "PRIMARY_REAUTH";
 
 const METHOD_SWITCH_LABEL: Record<StepUpMethod, string> = {
   PASSKEY: "Use a passkey or security key instead",
@@ -242,6 +271,7 @@ const METHOD_SWITCH_LABEL: Record<StepUpMethod, string> = {
   TOTP: "Use an authenticator app instead",
   SMS: "Use a text message instead",
   WHATSAPP: "Use WhatsApp instead",
+  PRIMARY_REAUTH: "Confirm with your password or a fresh sign-in instead",
 };
 
 const METHOD_MISSING_NOTICE: Record<StepUpMethod, string> = {
@@ -250,6 +280,7 @@ const METHOD_MISSING_NOTICE: Record<StepUpMethod, string> = {
   TOTP: "This account has no authenticator app set up.",
   SMS: "This account has no verified phone set up.",
   WHATSAPP: "This account has no verified phone set up.",
+  PRIMARY_REAUTH: "A second factor is needed here.",
 };
 
 /** The message the IdP completion page posts to its opener. */
@@ -549,6 +580,7 @@ export function useStepUpAction({
           availableMethods?: StepUpMethod[];
           passkeyOptions?: Record<string, unknown> | null;
           handoffUrl?: string | null;
+          reauthMethods?: string[] | null;
         };
         if (flowRef.current !== flow) return;
         // A recent, sufficient Organization sign-in in THIS session can
@@ -574,6 +606,7 @@ export function useStepUpAction({
           passkeyOptions: json.passkeyOptions ?? null,
           handoffUrl: json.handoffUrl ?? null,
           working: false,
+          reauthMethods: Array.isArray(json.reauthMethods) ? json.reauthMethods : [],
         });
       } catch (err) {
         if (flowRef.current !== flow) return;
@@ -597,7 +630,23 @@ export function useStepUpAction({
           return;
         }
         if (enrollment) {
-          setState({ kind: "enrollment_required", reason: from.details.reason ?? null });
+          // 2026-12-01 — the refusal's own reason (e.g. elevated session risk)
+          // wins over the action's, and the accepted kinds are named exactly.
+          const raw = err as {
+            details?: Record<string, unknown>;
+            body?: { error?: { acceptedFactors?: unknown } };
+          };
+          const refusalReason =
+            raw.details && typeof raw.details.reason === "string" ? raw.details.reason : null;
+          const acceptedRaw = raw.body?.error?.acceptedFactors;
+          const accepted = Array.isArray(acceptedRaw)
+            ? (acceptedRaw as unknown[]).filter((k): k is string => typeof k === "string")
+            : null;
+          setState({
+            kind: "enrollment_required",
+            reason: refusalReason ?? from.details.reason ?? null,
+            acceptedFactors: accepted,
+          });
           return;
         }
         setState({
@@ -680,6 +729,74 @@ export function useStepUpAction({
     },
     [state, retryWithChallenge],
   );
+
+  /**
+   * 2026-12-01 — answer a PRIMARY_REAUTH challenge with the account's current
+   * password. The server spends the challenge on this one attempt and
+   * rate-limits attempts per account; a refusal offers "Start again". Nothing
+   * is saved unless the server approves, and the page (and its draft) stays.
+   */
+  const verifyPrimaryPassword = useCallback(
+    async (password: string) => {
+      if (state.kind !== "verifying" || state.method !== "PRIMARY_REAUTH") return;
+      const current = state;
+      const restartFrom = { details: current.details, teamId: current.teamId };
+      setState({ ...current, working: true, notice: null });
+      try {
+        const json = (await apiFetch("/v1/identity-security/step-up/check", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ teamId: current.teamId, challengeId: current.challengeId, password }),
+        })) as { status: string };
+        if (json.status !== "approved") throw Object.assign(new Error("denied"), { statusCode: 400 });
+      } catch (err) {
+        const e = err as ApiErrorLike;
+        setState({
+          kind: "failed",
+          reason:
+            e?.statusCode === 429
+              ? "Too many attempts. Wait a minute, then start again."
+              : e?.statusCode === 400
+                ? "That password was not accepted. Start again to try once more."
+                : toSafeUserError(e, { message: "Could not confirm it's you." }).message,
+          restart: restartFrom,
+        });
+        return;
+      }
+      await retryWithChallenge(current.challengeId);
+    },
+    [state, retryWithChallenge],
+  );
+
+  /**
+   * 2026-12-01 — confirm with a fresh sign-in instead (any primary method:
+   * password, Google, Apple), in a SEPARATE window — never a logout here. The
+   * new sign-in is a new session; Continue re-runs the action once, the server
+   * asks again, and the challenge for the new, minutes-old session is approved
+   * from the server-recorded sign-in time.
+   */
+  const signInAgainForReauth = useCallback(() => {
+    if (state.kind !== "verifying" || state.method !== "PRIMARY_REAUTH") return;
+    const opened = reauthWindow.open(REAUTH_SIGN_IN_HREF);
+    const flow = flowRef.current;
+    setState({
+      kind: "reauth_required",
+      details: { reason: "confirm_identity" },
+      userId: null,
+      signInOpened: true,
+      notice: opened
+        ? null
+        : "Your browser blocked the sign-in window. Use the link below to sign in in a new tab, then come back and choose Continue.",
+      working: false,
+    });
+    void apiFetch("/v1/auth/me")
+      .then((me) => {
+        const id = (me as { user?: { id?: unknown } } | null)?.user?.id;
+        if (flowRef.current !== flow || typeof id !== "string") return;
+        setState((s) => (s.kind === "reauth_required" ? { ...s, userId: id } : s));
+      })
+      .catch(() => undefined);
+  }, [state]);
 
   /**
    * 2026-10-28 — answer a PASSKEY challenge: the browser asks the
@@ -815,6 +932,8 @@ export function useStepUpAction({
       checkIdpStatus,
       openReauthSignIn,
       continueAfterReauth,
+      verifyPrimaryPassword,
+      signInAgainForReauth,
     }),
     [
       state,
@@ -829,6 +948,8 @@ export function useStepUpAction({
       checkIdpStatus,
       openReauthSignIn,
       continueAfterReauth,
+      verifyPrimaryPassword,
+      signInAgainForReauth,
     ],
   );
 }
@@ -880,8 +1001,15 @@ export function StepUpModal({
     checkIdpStatus,
     openReauthSignIn,
     continueAfterReauth,
+    verifyPrimaryPassword,
+    signInAgainForReauth,
   } = control;
   const [code, setCode] = useState("");
+  // 2026-12-01 — the password typed for a primary reauthentication. Held only
+  // in this field's state, sent once in a request body, cleared on every state
+  // change; never stored, never logged.
+  const [password, setPassword] = useState("");
+  const passwordRef = useRef<HTMLInputElement | null>(null);
   const codeRef = useRef<HTMLInputElement | null>(null);
   /**
    * The challenge is started exactly once per entry into `starting`.
@@ -903,7 +1031,10 @@ export function StepUpModal({
       }
     } else if (state.kind === "verifying" && isCodeMethod(state.method)) {
       setTimeout(() => codeRef.current?.focus(), 0);
+    } else if (state.kind === "verifying" && state.method === "PRIMARY_REAUTH") {
+      setTimeout(() => passwordRef.current?.focus(), 0);
     }
+    if (state.kind !== "verifying") setPassword("");
     // Re-armed on every exit from `starting`, so "Start again" after a
     // rejected code (failed -> starting) mints exactly one new challenge.
     if (state.kind !== "starting") startedRef.current = false;
@@ -930,8 +1061,10 @@ export function StepUpModal({
 
   if (state.kind === "idle") return null;
 
-  const purposeLabel =
-    state.kind === "starting" || state.kind === "verifying"
+  const primaryReauth = state.kind === "verifying" && state.method === "PRIMARY_REAUTH";
+  const purposeLabel = primaryReauth
+    ? "Confirm it's you"
+    : state.kind === "starting" || state.kind === "verifying"
       ? PURPOSE_LABEL[state.details.purpose] ?? "Complete sensitive action"
       : state.kind === "reauth_required"
         ? "Sign in again to continue"
@@ -943,8 +1076,9 @@ export function StepUpModal({
     state.kind === "starting" || state.kind === "verifying"
       ? stepUpReasonSentence(state.details.reason)
       : null;
-  const intro =
-    state.kind === "reauth_required"
+  const intro = primaryReauth
+    ? "Nothing is saved until you confirm. What you entered on this page stays as it is."
+    : state.kind === "reauth_required"
       ? "You're still signed in. Nothing happens until you sign in again and choose Continue."
       : state.kind === "enrollment_required"
         ? "Nothing has been changed. What you entered on this page stays as it is."
@@ -1036,7 +1170,7 @@ export function StepUpModal({
         {state.kind === "enrollment_required" ? (
           <div data-step-up-enrollment-required>
             <p data-step-up-enrollment-reason style={{ margin: 0, fontSize: 13, color: "#475569", lineHeight: 1.5 }}>
-              {stepUpEnrollmentSentence(state.reason)}
+              {stepUpEnrollmentSentence(state.reason, state.acceptedFactors)}
             </p>
             <p style={{ margin: "8px 0 0", fontSize: 13, color: "#475569", lineHeight: 1.5 }}>
               Set one up under{" "}
@@ -1122,6 +1256,66 @@ export function StepUpModal({
               )}
             </div>
           </div>
+        ) : null}
+
+        {state.kind === "verifying" && state.method === "PRIMARY_REAUTH" ? (
+          <form
+            data-step-up-form="primary-reauth"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (password.length > 0) void verifyPrimaryPassword(password);
+            }}
+          >
+            {state.reauthMethods.includes("password") ? (
+              <>
+                <label
+                  htmlFor="step-up-password"
+                  style={{ display: "block", fontSize: 12, color: "#475569", marginBottom: 4 }}
+                >
+                  Your password
+                </label>
+                <input
+                  id="step-up-password"
+                  ref={passwordRef}
+                  data-step-up-password-input
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  style={inputStyle}
+                />
+              </>
+            ) : (
+              <p data-step-up-reauth-no-password style={{ margin: 0, fontSize: 13, color: "#475569", lineHeight: 1.5 }}>
+                Sign in again (with Google, Apple or your email) in a separate window. You stay signed in here.
+              </p>
+            )}
+            <p style={noticeStyle}>
+              <button
+                type="button"
+                data-step-up-reauth-sign-in-instead
+                onClick={signInAgainForReauth}
+                style={switchButtonStyle}
+              >
+                {state.reauthMethods.includes("password") ? "Sign in again instead" : "Sign in again"}
+              </button>
+            </p>
+            <div style={actionsRow}>
+              <button type="button" onClick={cancel} data-step-up-cancel style={secondaryButtonStyle}>
+                Cancel
+              </button>
+              {state.reauthMethods.includes("password") ? (
+                <button
+                  type="submit"
+                  data-step-up-password-confirm
+                  style={primaryButtonStyle}
+                  disabled={password.length === 0 || state.working}
+                >
+                  {state.working ? "Checking…" : "Confirm"}
+                </button>
+              ) : null}
+            </div>
+          </form>
         ) : null}
 
         {state.kind === "verifying" && state.method === "PASSKEY" ? (
@@ -1265,7 +1459,7 @@ export function StepUpModal({
                 style={primaryButtonStyle}
                 disabled={code.trim().length === 0}
               >
-                Confirm + retry
+                Confirm
               </button>
             </div>
           </form>

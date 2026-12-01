@@ -55,6 +55,13 @@ export type CanonicalActionButtonProps = Omit<
   busy?: boolean;
   /** Why the control is disabled; ignored while enabled or busy. */
   disabledReason?: string | null;
+  /**
+   * Layout fix 9 (2026-12-01) — the id of VISIBLE text that already states the
+   * disabled reason (e.g. a note under the button). The button is then
+   * described by that text instead of a visually hidden copy, so the reason is
+   * read once and seen by everyone, not only on hover.
+   */
+  disabledReasonId?: string;
   children?: ReactNode;
 };
 
@@ -66,6 +73,7 @@ export const CanonicalActionButton = forwardRef<
     variant = "secondary",
     busy = false,
     disabledReason,
+    disabledReasonId,
     disabled,
     className,
     type = "button",
@@ -80,7 +88,7 @@ export const CanonicalActionButton = forwardRef<
       ? disabledReason.trim()
       : null;
   const describedBy =
-    [rest["aria-describedby"], reason ? reasonId : null].filter(Boolean).join(" ") ||
+    [rest["aria-describedby"], reason ? (disabledReasonId ?? reasonId) : null].filter(Boolean).join(" ") ||
     undefined;
   return (
     <>
@@ -98,7 +106,7 @@ export const CanonicalActionButton = forwardRef<
       >
         {children}
       </button>
-      {reason ? (
+      {reason && !disabledReasonId ? (
         <span id={reasonId} className="app-visually-hidden">
           {reason}
         </span>

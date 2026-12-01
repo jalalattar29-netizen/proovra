@@ -83,6 +83,7 @@ import { withDeadlockRetry } from "../assignment/deadlock-retry.js";
 import { reviewAssignmentRequiresPlacement } from "../assignment/placement-policy.js";
 import { isPlacedWorkspaceMember } from "./placement.js";
 import { revokeGrantsOfCreatorsWithoutReachTx } from "../cases/case-reach-share-revocation.js";
+import { readTimeSlaStatusById, SLA_FACT_SELECT } from "../reviewer-ops/review-sla-membership.js";
 
 /**
  * A GROUP'S CASE REACH ENDS FOR WHOEVER LEAVES IT (members re-audit 2, defect 4).
@@ -4103,7 +4104,8 @@ async function hydrateAssignmentTargets(
             ],
           },
           select: {
-            id: true,
+            ...SLA_FACT_SELECT,
+            teamId: true,
             status: true,
             slaStatus: true,
             dueAt: true,
@@ -4134,6 +4136,9 @@ async function hydrateAssignmentTargets(
       review: null,
     });
   }
+  // Review follow-up (D-16) — an open review's SLA status is the badge's
+  // reading now (the Inbox's), never the stored latch the sweep refreshes.
+  const slaNow = await readTimeSlaStatusById(reviews, client);
   for (const r of reviews) {
     out.set(targetKey("REVIEW", r.id), {
       resolved: true,
@@ -4147,7 +4152,7 @@ async function hydrateAssignmentTargets(
       // context a responsible group needs in order to decide what to do next,
       // and the link goes to the console that owns the actions.
       review: {
-        slaStatus: r.slaStatus ? String(r.slaStatus) : null,
+        slaStatus: slaNow.get(r.id) ?? null,
         dueAtUtc: r.dueAt,
         escalationLevel: r.escalationLevel,
       },

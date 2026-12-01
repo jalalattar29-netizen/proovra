@@ -80,7 +80,7 @@ describe("Phase O Stream C — Sentry NODE-1P /v1/coding/schemas/seed-defaults",
 
   it("seedDefaultSchemas does an idempotent natural-key lookup by (teamId, slug)", () => {
     expect(CODING_SCHEMA_SERVICE).toMatch(
-      /prisma\.codingSchema\.findFirst\([\s\S]{0,300}teamId:\s*input\.teamId[\s\S]{0,200}slug:\s*spec\.slug/,
+      /db\.codingSchema\.findMany\([\s\S]{0,300}teamId:\s*input\.teamId[\s\S]{0,200}slug:\s*spec\.slug/,
     );
   });
 

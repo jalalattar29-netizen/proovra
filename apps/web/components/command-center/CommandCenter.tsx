@@ -3241,13 +3241,13 @@ function ReviewerOrchestrationSection({
         <ReviewerStripTile
           keyId="overdue"
           label="Overdue"
-          value={d.overdueCount}
+          value={atLeastCount(d.overdueCount, d.slaCountsCapped)}
           severe={d.overdueCount > 0}
         />
         <ReviewerStripTile
           keyId="due_soon"
           label="Due soon"
-          value={d.dueSoonCount}
+          value={atLeastCount(d.dueSoonCount, d.slaCountsCapped)}
         />
         <ReviewerStripTile
           keyId="unassigned"
@@ -3285,7 +3285,7 @@ function ReviewerOrchestrationSection({
       ) : (
         <ul className="ec-reviewer-list" data-cc-reviewer-list>
           {d.topReviewers.map((r) => (
-            <ReviewerRow key={r.userId} reviewer={r} />
+            <ReviewerRow key={r.userId} reviewer={r} capped={d.slaCountsCapped === true} />
           ))}
         </ul>
       )}
@@ -3297,6 +3297,15 @@ function ReviewerOrchestrationSection({
   );
 }
 
+/**
+ * Review L-4 — a count the server could only bound from below (more deadline
+ * candidates than one count classifies) reads "N+", as on the review queue's
+ * Deadlines cards; never a fake exact figure.
+ */
+function atLeastCount(n: number, capped: boolean | undefined): string {
+  return capped ? `${n}+` : String(n);
+}
+
 function ReviewerStripTile({
   keyId,
   label,
@@ -3305,7 +3314,7 @@ function ReviewerStripTile({
 }: {
   keyId: string;
   label: string;
-  value: number;
+  value: number | string;
   severe?: boolean;
 }) {
   return (
@@ -3320,7 +3329,7 @@ function ReviewerStripTile({
   );
 }
 
-function ReviewerRow({ reviewer }: { reviewer: ReviewerOrchestrationRow }) {
+function ReviewerRow({ reviewer, capped = false }: { reviewer: ReviewerOrchestrationRow; capped?: boolean }) {
   return (
     <li
       className="ec-reviewer-row"
@@ -3338,11 +3347,11 @@ function ReviewerRow({ reviewer }: { reviewer: ReviewerOrchestrationRow }) {
       <div className="ec-reviewer-row-meta">
         {reviewer.overdueCount > 0 ? (
           <span className="ec-chip" data-cc-tile-severe="true">
-            {reviewer.overdueCount} overdue
+            {atLeastCount(reviewer.overdueCount, capped)} overdue
           </span>
         ) : null}
         {reviewer.dueSoonCount > 0 ? (
-          <span className="ec-chip">{reviewer.dueSoonCount} due soon</span>
+          <span className="ec-chip">{atLeastCount(reviewer.dueSoonCount, capped)} due soon</span>
         ) : null}
         {reviewer.inactive ? (
           <span className="ec-chip" data-cc-reviewer-inactive-chip="true">

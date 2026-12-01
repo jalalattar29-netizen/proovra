@@ -482,6 +482,8 @@ export type CommandCenterEnvelope = {
         queueDepth: number;
         overdueCount: number;
         dueSoonCount: number;
+        /** Review L-4 — present when the overdue / due-soon figures are lower bounds ("N+"). */
+        slaCountsCapped?: boolean;
         unassignedCount: number;
         openEscalationsCount: number;
         completedLast7dCount: number;
@@ -547,6 +549,8 @@ export type CommandCenterEnvelope = {
         assignedCount: number;
         inReviewCount: number;
         overdueCount: number;
+        /** Review L-4 — present when `overdueCount` is a lower bound ("N+"). */
+        slaCountsCapped?: boolean;
         openEscalationsCount: number;
       } | null;
     };

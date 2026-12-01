@@ -50,9 +50,13 @@ export function hoursOrNoData(ms: number | null | undefined): string | number {
   return Math.round(ms / 3_600_000);
 }
 
-/** SLA compliance; null means no review completed in the range (never 100% or 0%). */
+/**
+ * SLA compliance; null means no review with a deadline was completed in the
+ * range (never 100% or 0%). The rate's denominator is those reviews only: a
+ * review completed without any deadline was neither on time nor late.
+ */
 export function complianceLabel(rate: number | null | undefined): string {
-  if (typeof rate !== "number" || !Number.isFinite(rate)) return "No completed reviews in range";
+  if (typeof rate !== "number" || !Number.isFinite(rate)) return "No completed reviews with a deadline in range";
   return `${Math.round(rate * 100)}%`;
 }
 

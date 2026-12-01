@@ -1,7 +1,12 @@
-import { evaluateWorkspaceAiOperation } from "../billing-enforcement.service.js";
+import {
+  evaluateWorkspaceAiOperation,
+  workspaceIncludesAiCapability,
+} from "../billing-enforcement.service.js";
 import {
   evaluateWorkspaceAiPolicy,
+  isPlatformAiGloballyEnabled,
   resolveWorkspaceAiPolicy,
+  type AiPolicyDecision,
 } from "./workspace-ai-policy.service.js";
 import {
   projectAiAssistance,
@@ -67,6 +72,14 @@ export type AiAssistanceSettings = AiAssistanceProjection & {
    * instead of after a refused run. The routes still decide; this is a mirror.
    */
   copilots: { reviewer: boolean; case: boolean };
+  /**
+   * Team review experience (2026-12-01) — WHY each copilot is or is not
+   * offered, in product states (no decision code, no provider name), so the
+   * review card can say "turned off for this workspace" rather than a generic
+   * "off". Additive: `copilots` stays the boolean the panels gate on, and is
+   * `true` only when the state is ENABLED.
+   */
+  copilotStates: { reviewer: CopilotState; case: CopilotState };
   /** The fixed data-handling summary the AI Use Policy commits to. */
   processing: {
     mode: "METADATA_FIRST";
@@ -113,6 +126,54 @@ const FEATURES: ReadonlyArray<{
 ];
 
 /**
+ * Product state of one copilot for this viewer.
+ *
+ * - ENABLED — the route would run it (policy allows, provider is ready).
+ * - DISABLED_FOR_WORKSPACE — the workspace's copilot switch is off (default).
+ * - AI_OFF — the workspace's AI master switch is off.
+ * - NOT_INCLUDED_IN_PLAN — the workspace's plan does not include the copilot.
+ * - NOT_PERMITTED_FOR_ROLE — the workspace's allowed-roles list excludes the viewer.
+ * - PROVIDER_UNAVAILABLE — allowed by policy, but this deployment's AI provider
+ *   is not configured or not enabled (the platform check the capability
+ *   disclosure applies), so a run would fail.
+ */
+export type CopilotState =
+  | "ENABLED"
+  | "DISABLED_FOR_WORKSPACE"
+  | "AI_OFF"
+  | "NOT_INCLUDED_IN_PLAN"
+  | "NOT_PERMITTED_FOR_ROLE"
+  | "PROVIDER_UNAVAILABLE";
+
+/**
+ * Map an evaluator decision to a copilot product state. The plan is asked
+ * first: a plan without the copilot is "not included" whatever the switch
+ * says, so nobody is told to ask an owner for something the plan cannot give.
+ */
+export function copilotStateFor(input: {
+  decision: AiPolicyDecision["decision"];
+  planIncludesCopilot: boolean;
+  providerReady: boolean;
+}): CopilotState {
+  if (!input.planIncludesCopilot || input.decision === "PLAN_NOT_ENTITLED") {
+    return "NOT_INCLUDED_IN_PLAN";
+  }
+  switch (input.decision) {
+    case "ALLOWED":
+      return input.providerReady ? "ENABLED" : "PROVIDER_UNAVAILABLE";
+    case "WORKSPACE_DISABLED":
+      return "AI_OFF";
+    case "ROLE_NOT_PERMITTED":
+      return "NOT_PERMITTED_FOR_ROLE";
+    case "GLOBAL_DISABLED":
+    case "PROVIDER_NOT_CONFIGURED":
+      return "PROVIDER_UNAVAILABLE";
+    default:
+      return "DISABLED_FOR_WORKSPACE";
+  }
+}
+
+/**
  * Resolve the member-safe AI settings view for one workspace.
  *
  * DELIBERATELY SAYS NOTHING ABOUT EDITABILITY.
@@ -157,19 +218,32 @@ export async function buildAiAssistanceSettings(input: {
   const base = withAllowance(projectAiAssistance(decision, policy), allowance.denial);
   const planAllowed =
     allowance.denial !== "AI_NOT_INCLUDED" && allowance.denial !== "COMMERCIAL_LIFECYCLE_RESTRICTED";
-  const copilotAllowed = async (feature: "REVIEWER_COPILOT" | "CASE_COPILOT") =>
-    (
-      await evaluateWorkspaceAiPolicy({
-        teamId: input.teamId,
-        feature,
-        dataClass: "METADATA",
-        userRole: input.userRole ?? null,
-        planAllowed,
-      })
-    ).allowed === true;
+  // The copilot provider is ready only when platform AI is on AND keyed: the
+  // check the capability disclosure (`globalConfigured`) and the copilot
+  // provider itself apply. The evaluator does not impose it on copilots.
+  const providerReady = isPlatformAiGloballyEnabled();
+  const copilotState = async (feature: "REVIEWER_COPILOT" | "CASE_COPILOT"): Promise<CopilotState> => {
+    const d = await evaluateWorkspaceAiPolicy({
+      teamId: input.teamId,
+      feature,
+      dataClass: "METADATA",
+      userRole: input.userRole ?? null,
+      planAllowed,
+    });
+    // An allowed decision already proved plan eligibility (the evaluator asks
+    // it when the switch is on); otherwise ask the plan once.
+    const planIncludesCopilot =
+      planAllowed && (d.allowed || (await workspaceIncludesAiCapability(input.teamId, feature)));
+    return copilotStateFor({ decision: d.decision, planIncludesCopilot, providerReady });
+  };
+  const copilotStates = {
+    reviewer: await copilotState("REVIEWER_COPILOT"),
+    case: await copilotState("CASE_COPILOT"),
+  };
+  // Never offer a copilot the route would refuse or the provider would fail.
   const copilots = {
-    reviewer: await copilotAllowed("REVIEWER_COPILOT"),
-    case: await copilotAllowed("CASE_COPILOT"),
+    reviewer: copilotStates.reviewer === "ENABLED",
+    case: copilotStates.case === "ENABLED",
   };
 
   const features: AiAssistanceFeature[] = FEATURES.map((f) => {
@@ -194,6 +268,7 @@ export async function buildAiAssistanceSettings(input: {
     ...base,
     features,
     copilots,
+    copilotStates,
     processing: {
       mode: "METADATA_FIRST",
       rawEvidenceSentByDefault: false,

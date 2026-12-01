@@ -59,6 +59,11 @@ export type CodingSchemaRow = {
   status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
   description: string | null;
   fields: CodingFieldRow[];
+  /**
+   * Review L-1 (list rows only) — true only for a DRAFT an interrupted install
+   * left behind; install may publish it. An author's draft is false.
+   */
+  interruptedInstall?: boolean;
 };
 
 export async function fetchSchema(
@@ -423,6 +428,12 @@ export async function seedDefaultSchemas(
   created: number;
   /** Defaults installed again as a new published version. Absent on older APIs. */
   restored?: number;
+  /** Unfinished install drafts published. */
+  completed?: number;
+  /** Unfinished install drafts that do not validate. */
+  incomplete?: number;
+  /** Review L-1 — defaults with an author's draft and nothing published: left to the author. */
+  authorDrafts?: number;
   updated: number;
   existing: number;
   failed: number;
@@ -1226,6 +1237,21 @@ export type EscalationViewerAction = {
   action: "acknowledge" | "reassign" | "resolve" | "suppress";
   allowed: boolean;
   reason?: string;
+  /**
+   * 2026-12-01 — WHY it is unavailable, as a class (state / permission /
+   * independence / input / other). Older APIs omit it.
+   */
+  class?: "state" | "permission" | "independence" | "input" | "other";
+  /** On a closed escalation: the permission reason the viewer would ALSO have met. */
+  permissionReason?: string;
+};
+
+/** One entry of an escalation's history (raised, acknowledged, …). */
+export type EscalationHistoryEntry = {
+  event: "raised" | "acknowledged" | "reassigned" | "resolved" | "suppressed";
+  atUtc: string;
+  actorName: string | null;
+  targetName?: string | null;
 };
 
 /** Why an escalation requires an independent second decision (null = administrative). */
@@ -1240,6 +1266,16 @@ export type EscalationRowRemediation = {
   viewerActions?: EscalationViewerAction[];
   independenceCause?: EscalationIndependenceCause;
   independenceNote?: string | null;
+  /** 2026-12-01 — the viewer's permission allows at least one move (regardless of state). */
+  viewerCanAct?: boolean;
+  forcesIndependentReview?: boolean;
+  assignedToName?: string | null;
+  acknowledgedByName?: string | null;
+  resolvedByName?: string | null;
+  suppressedByName?: string | null;
+  history?: EscalationHistoryEntry[];
+  /** The linked operational incident with ITS OWN status. */
+  incident?: { id: string; status: string } | null;
 };
 
 /** F-06 — who requested the independent second decision, and when. */

@@ -54,6 +54,7 @@ import { workspaceEvidenceWhere } from "@proovra/shared-runtime";
 
 import { prisma as defaultPrisma } from "../../db.js";
 import { bump } from "../ops/metrics.service.js";
+import { readTimeSlaStatusById, SLA_FACT_SELECT } from "../reviewer-ops/review-sla-membership.js";
 
 // -----------------------------------------------------------------------------
 // Shape
@@ -415,7 +416,8 @@ export async function buildGovernanceSnapshot(
     client.evidenceReviewWorkflow.findUnique({
       where: { evidenceId: input.evidenceId },
       select: {
-        id: true,
+        ...SLA_FACT_SELECT,
+        teamId: true,
         status: true,
         assignedToUserId: true,
         slaStatus: true,
@@ -499,6 +501,10 @@ export async function buildGovernanceSnapshot(
     evidence.retentionUntilUtc != null &&
     evidence.retentionUntilUtc.getTime() < Date.now();
 
+  const workflowSlaStatus = workflow
+    ? ((await readTimeSlaStatusById([workflow], client)).get(workflow.id) ?? null)
+    : null;
+
   // 6) Assemble (without warnings yet — they're derived in step 7).
   const partial: Omit<GovernanceSnapshot, "warnings"> = {
     evidenceId: evidence.id,
@@ -514,7 +520,9 @@ export async function buildGovernanceSnapshot(
       status: workflow?.status ?? null,
       stage: workflow?.status ?? null,
       assignedReviewerUserId: workflow?.assignedToUserId ?? null,
-      slaStatus: workflow?.slaStatus ?? null,
+      // Review follow-up (D-16) — the badge's reading now for an open review
+      // (finished: its stored record), never the sweep's latch.
+      slaStatus: workflowSlaStatus,
       activeEscalationId: escalation?.id ?? null,
       activeEscalationSeverity: escalation?.severity ?? null,
     },

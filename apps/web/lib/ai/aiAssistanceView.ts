@@ -196,3 +196,75 @@ export function aiPolicyEntitlementRefusal(err: unknown): string[] | null {
     : [];
   return fields.length > 0 ? fields : [...PAID_AI_POLICY_SWITCHES];
 }
+
+// -----------------------------------------------------------------------------
+// Team review assistance (2026-12-01) — the Reviewer Copilot switch on a
+// Personal Workspace that has reviewer operations (the Team tier).
+//
+// Kept OUT of LAUNCHED_PERSONAL_AI_FEATURES on purpose: that list is the
+// personal feature set every PAYG/PRO/TEAM owner sees. The copilot belongs to
+// the review card, which exists only where the server projects
+// REVIEWER_OPS_VIEW, so the switch appears only there. Default OFF (the
+// policy row's default); the PUT route keeps OWNER/ADMIN authority and the
+// REVIEWER_COPILOT plan check.
+// -----------------------------------------------------------------------------
+
+export const TEAM_REVIEWER_COPILOT_FEATURE = {
+  key: "reviewerCopilotEnabled",
+  label: "Reviewer Copilot",
+  description:
+    "Prepares an advisory brief on the review page. It never records a decision, changes evidence, or creates criteria.",
+  disclosure:
+    "Sends record metadata only, never evidence files, to an external AI provider. Each run uses 1 AI operation.",
+} as const;
+
+/**
+ * Show the Reviewer Copilot switch in the personal Settings → AI view only
+ * where the review card can appear: the SERVER-projected REVIEWER_OPS_VIEW
+ * capability (reviewer operations, a Team-plan Personal Workspace). Absent or
+ * false → no switch.
+ */
+export function showPersonalReviewerCopilotSwitch(input: {
+  reviewerOpsView: boolean | null | undefined;
+}): boolean {
+  return input.reviewerOpsView === true;
+}
+
+/** Why the Reviewer Copilot is or is not offered (API `copilotStates`). */
+export type CopilotState =
+  | "ENABLED"
+  | "DISABLED_FOR_WORKSPACE"
+  | "AI_OFF"
+  | "NOT_INCLUDED_IN_PLAN"
+  | "NOT_PERMITTED_FOR_ROLE"
+  | "PROVIDER_UNAVAILABLE";
+
+export const COPILOT_STATES: ReadonlyArray<CopilotState> = [
+  "ENABLED",
+  "DISABLED_FOR_WORKSPACE",
+  "AI_OFF",
+  "NOT_INCLUDED_IN_PLAN",
+  "NOT_PERMITTED_FOR_ROLE",
+  "PROVIDER_UNAVAILABLE",
+];
+
+export function isCopilotState(value: unknown): value is CopilotState {
+  return typeof value === "string" && (COPILOT_STATES as ReadonlyArray<string>).includes(value);
+}
+
+/**
+ * The workspace's Reviewer Copilot setting in words, for a member who cannot
+ * change it. ENABLED / role / provider states all mean the owner turned it on.
+ */
+export function reviewerCopilotSettingLabel(state: CopilotState): string {
+  switch (state) {
+    case "DISABLED_FOR_WORKSPACE":
+      return "Off";
+    case "AI_OFF":
+      return "Off (AI assistance is off)";
+    case "NOT_INCLUDED_IN_PLAN":
+      return AI_SWITCH_NOT_INCLUDED_COPY;
+    default:
+      return "On";
+  }
+}

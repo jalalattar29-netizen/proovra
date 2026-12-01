@@ -461,6 +461,113 @@ export function listAllowedEscalationStatusTransitions(
 }
 
 // -----------------------------------------------------------------------------
+// Escalation moves — the per-row verdict Monitoring renders (2026-12-01)
+// -----------------------------------------------------------------------------
+
+/** The four moves a person can make on an escalation. */
+export const ESCALATION_MOVES = ["acknowledge", "reassign", "resolve", "suppress"] as const;
+export type EscalationMove = (typeof ESCALATION_MOVES)[number];
+
+/**
+ * WHY a move is unavailable, as a class — so a client never infers permission
+ * from state or the reverse:
+ *   state        the escalation's own status rules it out (closed; already acknowledged)
+ *   permission   the viewer's role / capability does not include it
+ *   independence the two-person rule: this viewer may not lift the requirement
+ *   input        the request itself was incomplete (a note, a target)
+ *   other        anything else (not found, a race the client must re-read)
+ */
+export type EscalationRefusalClass = "state" | "permission" | "independence" | "input" | "other";
+
+/** Every refusal reason an escalation move can meet, with its class. */
+export const ESCALATION_REFUSAL_CLASS: Readonly<Record<string, EscalationRefusalClass>> = {
+  escalation_not_active: "state",
+  already_acknowledged: "state",
+  review_escalation_terminal: "state",
+  review_invalid_transition: "state",
+  reviewer_required: "permission",
+  review_assign_required: "permission",
+  review_bulk_required: "permission",
+  owner_or_admin_required: "permission",
+  independent_resolver_required: "independence",
+  resolver_is_assignee: "independence",
+  resolver_decided_this_round: "independence",
+  review_note_required: "input",
+  review_assignee_not_eligible: "input",
+  review_assignee_not_placed: "input",
+  review_escalation_not_found: "other",
+};
+
+export function escalationRefusalClass(reason: string | null | undefined): EscalationRefusalClass {
+  return ESCALATION_REFUSAL_CLASS[String(reason ?? "")] ?? "other";
+}
+
+/**
+ * One move's verdict for one viewer. `reason`/`class` name the FIRST thing
+ * that blocks it. On a closed escalation that is always the state; the
+ * viewer's own permission is still evaluated and, when it would also have
+ * blocked the move, reported in `permissionReason` — so "Resolved, nothing
+ * further to do" (an owner) and "you could not have acted anyway" (a viewer)
+ * stay distinguishable.
+ */
+export type EscalationMoveVerdict = {
+  action: EscalationMove;
+  allowed: boolean;
+  reason?: string;
+  class?: EscalationRefusalClass;
+  permissionReason?: string;
+};
+
+/**
+ * THE projection rule, the same order the routes refuse in:
+ *   closed escalation (state) → the viewer's permission for the move (the
+ *   route guards: reviewer-capable; review.assign for reassign; OWNER/ADMIN +
+ *   review.escalate for suppress) → already acknowledged (state; only an
+ *   ACKNOWLEDGED row — a REASSIGNED one may be acknowledged, as the state
+ *   machine allows) → independence (resolve / suppress).
+ */
+export function projectEscalationMoves(input: {
+  status: ReviewEscalationStatus | string;
+  /** `evidence_request.review` — every move route requires it. */
+  reviewerCapable: boolean;
+  /** `review.assign` — the reassign route requires it. */
+  mayAssign: boolean;
+  /** OWNER/ADMIN holding `review.escalate` — the suppress route requires it. */
+  bulkAuthority: boolean;
+  /** escalationMoveRefusal for this viewer (resolve and suppress), or null. */
+  independenceRefusal: string | null;
+}): { viewerActions: EscalationMoveVerdict[]; viewerCanAct: boolean } {
+  const terminal = !(REVIEW_ESCALATION_ACTIVE_STATUSES as ReadonlyArray<string>).includes(String(input.status));
+  const permissionFor = (move: EscalationMove): string | null => {
+    if (!input.reviewerCapable) return "reviewer_required";
+    if (move === "reassign" && !input.mayAssign) return "review_assign_required";
+    if (move === "suppress" && !input.bulkAuthority) return "review_bulk_required";
+    return null;
+  };
+  const viewerActions = ESCALATION_MOVES.map((action): EscalationMoveVerdict => {
+    const permission = permissionFor(action);
+    if (terminal) {
+      return {
+        action,
+        allowed: false,
+        reason: "escalation_not_active",
+        class: "state",
+        ...(permission ? { permissionReason: permission } : {}),
+      };
+    }
+    if (permission) return { action, allowed: false, reason: permission, class: "permission" };
+    if (action === "acknowledge" && String(input.status) === "ACKNOWLEDGED") {
+      return { action, allowed: false, reason: "already_acknowledged", class: "state" };
+    }
+    if ((action === "resolve" || action === "suppress") && input.independenceRefusal) {
+      return { action, allowed: false, reason: input.independenceRefusal, class: "independence" };
+    }
+    return { action, allowed: true };
+  });
+  return { viewerActions, viewerCanAct: ESCALATION_MOVES.some((m) => permissionFor(m) === null) };
+}
+
+// -----------------------------------------------------------------------------
 // Reviewer action catalog (for action audit + UI button labelling)
 // -----------------------------------------------------------------------------
 
@@ -1451,10 +1558,14 @@ export type ReviewerPerformanceRow = {
   completedInRange: number;
   approvedInRange: number;
   rejectedInRange: number;
+  /** Active reviews whose badge reads Overdue now (finished reviews never count). */
   overdue: number;
   escalated: number;
   meanResolutionMs: number | null;
-  /** 0..1; null when the reviewer completed nothing in the range (TEAM-SPEC §2.8). */
+  /**
+   * 0..1 over the reviews completed in the range that HAD a deadline: the share
+   * that met every one of their deadlines. Null when none did (TEAM-SPEC §2.8).
+   */
   slaComplianceRate: number | null;
   /** 0..100; null when no workload snapshot exists for the reviewer. */
   capacityScore: number | null;

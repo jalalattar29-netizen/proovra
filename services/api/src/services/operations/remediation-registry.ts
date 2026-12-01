@@ -594,8 +594,9 @@ const SOURCE_ENTRIES: Readonly<Record<string, RemediationEntry>> = Object.freeze
   },
   "review.escalation": {
     disposition: "SAFE_DEEP_LINK",
-    deepLink: { href: "/review", label: "Open Review", requiredPermission: "review.decide" },
-    guidance: "A review was escalated. This closes when the escalated review is completed.",
+    deepLink: { href: "/reviewer-ops/sla?section=escalations", label: "Open escalations in Monitoring", requiredPermission: "review.decide" },
+    guidance:
+      "A review was escalated. The escalation is handled in Monitoring → Escalations: this condition closes as soon as that escalation is resolved or suppressed there, or when the review is finished. While the escalation is active it cannot be resolved or suppressed here. Closing it never decides the review or approves evidence.",
   },
   "coordination.backlog_stale": {
     disposition: "READ_ONLY_GUIDANCE",

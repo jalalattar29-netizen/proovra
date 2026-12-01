@@ -35,7 +35,7 @@ function stubStatus(answer: () => Response) {
   return calls;
 }
 
-function Page({ org = false }: { org?: boolean }) {
+function Page({ org = false, manager = false }: { org?: boolean; manager?: boolean }) {
   const copilots = useCopilotAvailability(TEAM);
   return (
     <ReviewerCopilotPanel
@@ -43,7 +43,9 @@ function Page({ org = false }: { org?: boolean }) {
       // Closure 2026-11-29 (RP-16) — the page's wiring: offered only when known on.
       aiEnabled={copilots?.reviewer === true}
       aiStatus={copilots === null ? "checking" : copilots.unknown ? "unknown" : "known"}
-      policySwitchHere={org}
+      offState={copilots?.states?.reviewer ?? null}
+      isOrganization={org}
+      canManageSettings={manager}
       evidence={[{ id: "e1000000-0000-4000-8000-0000000000c1", title: "Evidence ref 0000C1", analysisRevision: "rev-1", status: "IN_REVIEW" }]}
     />
   );
@@ -66,7 +68,7 @@ afterEach(() => {
 
 describe("T-091 — the Reviewer Copilot follows the workspace AI policy", () => {
   it("policy denies it in an organization: the panel says so before any run and names Settings → AI", async () => {
-    const calls = stubStatus(() => json(200, { status: "DISABLED", features: [], copilots: { reviewer: false, case: false } }));
+    const calls = stubStatus(() => json(200, { status: "DISABLED", features: [], copilots: { reviewer: false, case: false }, copilotStates: { reviewer: "DISABLED_FOR_WORKSPACE", case: "DISABLED_FOR_WORKSPACE" } }));
     render(<Page org />);
     await settle();
     expect(screen.getByText(OFF)).toBeTruthy();
@@ -74,15 +76,83 @@ describe("T-091 — the Reviewer Copilot follows the workspace AI policy", () =>
     expect(calls.some((c) => c === `/v1/workspaces/ai-assistance-status?teamId=${TEAM}`)).toBe(true);
   });
 
-  // Closure follow-up (2026-11-30, production): a Team (personal or owned)
-  // workspace's Settings → AI offers no Reviewer Copilot switch, so the panel
-  // does not send its owner there.
-  it("off in a Team workspace: the panel says it is off and does not point at a switch that is not there", async () => {
+  // Team review experience (2026-12-01): a Team owner or admin turns the
+  // copilot on in Settings → AI, so the panel names who can, and links there
+  // only for a viewer who may change it. One case per off state.
+  const off = (state: string) => () =>
+    json(200, { status: "AVAILABLE", features: [], copilots: { reviewer: false, case: false }, copilotStates: { reviewer: state, case: state } });
+
+  it("turned off for the workspace, viewer can manage settings: links to Settings → AI", async () => {
+    stubStatus(off("DISABLED_FOR_WORKSPACE"));
+    render(<Page manager />);
+    await settle();
+    expect(screen.getByText(/The Reviewer Copilot is turned off for this workspace./)).toBeTruthy();
+    const link = document.querySelector("[data-copilot-settings-link]");
+    expect(link?.getAttribute("href")).toBe("/settings#ai");
+    expect(screen.queryByText(/do not offer a switch/)).toBeNull();
+  });
+
+  it("turned off for the workspace, viewer cannot manage settings: asks an owner or admin, no link", async () => {
+    stubStatus(off("DISABLED_FOR_WORKSPACE"));
+    render(<Page />);
+    await settle();
+    expect(screen.getByText(/turned off for this workspace. Ask a workspace owner or admin./)).toBeTruthy();
+    expect(document.querySelector("[data-copilot-settings-link]")).toBeNull();
+    expect(screen.queryByText(/Settings → AI/)).toBeNull();
+  });
+
+  it("AI off for the workspace: says so, and asks an owner or admin", async () => {
+    stubStatus(off("AI_OFF"));
+    render(<Page />);
+    await settle();
+    expect(screen.getByText(/AI assistance is off for this workspace. Ask a workspace owner or admin./)).toBeTruthy();
+  });
+
+  it("not in the plan: says so, and does not send anyone to a switch", async () => {
+    stubStatus(off("NOT_INCLUDED_IN_PLAN"));
+    render(<Page manager />);
+    await settle();
+    expect(screen.getByText(/not included in this workspace.s plan/)).toBeTruthy();
+    expect(document.querySelector("[data-copilot-settings-link]")).toBeNull();
+  });
+
+  it("role not permitted: says the policy does not allow it for this role", async () => {
+    stubStatus(off("NOT_PERMITTED_FOR_ROLE"));
+    render(<Page />);
+    await settle();
+    expect(screen.getByText(/does not allow the Reviewer Copilot for your role/)).toBeTruthy();
+  });
+
+  it("provider unavailable: says the AI service is not available, not that anyone turned it off", async () => {
+    stubStatus(off("PROVIDER_UNAVAILABLE"));
+    render(<Page manager />);
+    await settle();
+    expect(screen.getByText(/AI service for the Reviewer Copilot is not available right now/)).toBeTruthy();
+    expect(screen.queryByText(/turned off/)).toBeNull();
+    expect(document.querySelector("[data-copilot-settings-link]")).toBeNull();
+  });
+
+  it("an older API without copilotStates: a plain \"not turned on\", no switch claim", async () => {
     stubStatus(() => json(200, { status: "AVAILABLE", features: [], copilots: { reviewer: false, case: false } }));
     render(<Page />);
     await settle();
-    expect(screen.getByText("The Reviewer Copilot is not turned on for this workspace, and its AI settings do not offer a switch for it.")).toBeTruthy();
-    expect(screen.queryByText(/Settings → AI/)).toBeNull();
+    expect(screen.getByText("The Reviewer Copilot is not turned on for this workspace.")).toBeTruthy();
+    expect(screen.queryByText(/do not offer a switch/)).toBeNull();
+  });
+
+  it("while the status is loading: says it is checking", async () => {
+    // Held, then released, so no in-flight read outlives this test.
+    let release: (r: Response) => void = () => {};
+    const held = new Promise<Response>((resolve) => {
+      release = resolve;
+    });
+    stubStatus(() => held as never);
+    render(<Page />);
+    await settle();
+    expect(document.querySelector('[data-copilot-unavailable="checking"]')).not.toBeNull();
+    expect(screen.getByText(/Checking whether the Reviewer Copilot is available/)).toBeTruthy();
+    release(off("DISABLED_FOR_WORKSPACE")());
+    await settle();
   });
 
   it("policy allows it: the panel is offered", async () => {

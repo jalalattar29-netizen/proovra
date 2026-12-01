@@ -153,11 +153,13 @@ describe("T-042 a mutation naming another workspace than the active-workspace he
     const bRow = await prisma.workspaceGovernancePolicy.findUnique({ where: { teamId: b.teamId }, select: { requireStepUpForApprove: true } });
     expect(bRow?.requireStepUpForApprove ?? false).toBe(false);
 
+    // 2026-12-01 — expectedVersion is required on every save.
+    const bVersion = (await call(u.token, "GET", `/v1/reviewer-ops/sla-policy?teamId=${b.teamId}`, undefined, { "x-proovra-workspace-id": b.teamId })).body.version;
     const same = await call(
       u.token,
       "POST",
       "/v1/reviewer-ops/sla-policy",
-      { teamId: b.teamId, flags: { requireStepUpForApprove: true } },
+      { teamId: b.teamId, expectedVersion: bVersion, flags: { requireStepUpForApprove: true } },
       { "x-proovra-workspace-id": b.teamId, "x-proovra-step-up-challenge-id": await policyChallenge(u, b.teamId) },
     );
     expect(same.status, same.raw.slice(0, 300)).toBe(200);
@@ -170,7 +172,7 @@ describe("T-042 a mutation naming another workspace than the active-workspace he
       u.token,
       "POST",
       "/v1/reviewer-ops/sla-policy",
-      { teamId: b.teamId, flags: { requireStepUpForApprove: false } },
+      { teamId: b.teamId, expectedVersion: same.body.version, flags: { requireStepUpForApprove: false } },
       { "x-proovra-step-up-challenge-id": await policyChallenge(u, b.teamId) },
     );
     expect(noHeader.status).toBe(200);

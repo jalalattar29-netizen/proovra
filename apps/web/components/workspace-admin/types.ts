@@ -113,6 +113,8 @@ export type WorkspaceAdminEnvelope = {
         queuedCount: number;
         assignedCount: number;
         overdueCount: number;
+        /** Review L-4 — present when `overdueCount` is a lower bound ("N+"). */
+        slaCountsCapped?: boolean;
         openEscalationsCount: number;
       } | null;
     };

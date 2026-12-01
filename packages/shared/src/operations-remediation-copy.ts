@@ -27,6 +27,7 @@ export const REMEDIATION_TEXT_TRANSLATIONS: Readonly<Record<string, Translation>
   "Open Billing": { de: "Abrechnung öffnen", ar: "فتح الفوترة" },
   "Open the record's artifacts": { de: "Artefakte des Datensatzes öffnen", ar: "فتح مخرجات السجل" },
   "Open Review": { de: "Prüfung öffnen", ar: "فتح المراجعة" },
+  "Open escalations in Monitoring": { de: "Eskalationen in der Überwachung öffnen", ar: "فتح التصعيدات في المراقبة" },
   "Open the record's integrity": { de: "Integrität des Datensatzes öffnen", ar: "فتح سلامة السجل" },
   "Open SSO health": { de: "SSO-Status öffnen", ar: "فتح حالة SSO" },
   "Open the record": { de: "Datensatz öffnen", ar: "فتح السجل" },
@@ -146,9 +147,9 @@ export const REMEDIATION_TEXT_TRANSLATIONS: Readonly<Record<string, Translation>
     de: "Prüfungen warten länger als das Prüffenster. Weisen Sie sie in der Prüfung zu oder schließen Sie sie ab; dies schließt sich, wenn die Anzahl unter den Schwellenwert fällt.",
     ar: "تنتظر مراجعات أطول من نافذة المراجعة. أسندها أو أكملها في المراجعة؛ وتُغلق هذه الحالة عندما ينخفض العدد عن الحد.",
   },
-  "A review was escalated. This closes when the escalated review is completed.": {
-    de: "Eine Prüfung wurde eskaliert. Dies schließt sich, wenn die eskalierte Prüfung abgeschlossen ist.",
-    ar: "صُعّدت مراجعة. تُغلق هذه الحالة عند اكتمال المراجعة المصعّدة.",
+  "A review was escalated. The escalation is handled in Monitoring → Escalations: this condition closes as soon as that escalation is resolved or suppressed there, or when the review is finished. While the escalation is active it cannot be resolved or suppressed here. Closing it never decides the review or approves evidence.": {
+    de: "Eine Prüfung wurde eskaliert. Die Eskalation wird unter Überwachung → Eskalationen bearbeitet: Diese Bedingung schließt sich, sobald die Eskalation dort gelöst oder unterdrückt wird oder die Prüfung abgeschlossen ist. Solange die Eskalation aktiv ist, kann die Bedingung hier weder gelöst noch unterdrückt werden. Das Schließen entscheidet nie über die Prüfung und genehmigt keine Beweise.",
+    ar: "صُعّدت مراجعة. يُعالَج التصعيد في المراقبة ← التصعيدات: تُغلق هذه الحالة فور حلّ التصعيد أو كتمه هناك، أو عند إنهاء المراجعة. ما دام التصعيد نشطًا لا يمكن حلّ هذه الحالة أو كتمها هنا. إغلاقها لا يحسم المراجعة ولا يعتمد أي دليل.",
   },
   "Comments and annotations have stayed unresolved longer than the coordination window. Resolve them on their records and cases; this closes when the unresolved count falls below the threshold.": {
     de: "Kommentare und Anmerkungen sind länger als das Abstimmungsfenster ungelöst. Lösen Sie sie bei ihren Datensätzen und Fällen; dies schließt sich, wenn die Anzahl unter den Schwellenwert fällt.",

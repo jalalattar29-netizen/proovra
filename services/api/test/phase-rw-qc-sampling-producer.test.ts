@@ -106,7 +106,8 @@ vi.mock("../src/services/reviewer-ops/workload.service.js", () => ({
 
 vi.mock("../src/services/reviewer-ops/sla-policy.service.js", () => ({
   loadWorkspaceReviewerOpsFlags: vi.fn(),
-  resolveEffectiveSlaPolicy: vi.fn(),
+  // D-16 — the projection reads the workspace's due-soon window.
+  resolveEffectiveSlaPolicy: vi.fn(async () => ({ policy: { dueSoonHours: 6 }, sources: { template: {}, workspace: {}, env: {} } })),
 }));
 
 vi.mock("../src/services/reviewer-ops/reminder-engine.service.js", () => ({

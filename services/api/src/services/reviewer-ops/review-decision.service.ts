@@ -803,15 +803,25 @@ export async function recordReviewDecision(
       throw new ReviewDecisionAuthorityError("stale_decision", { reason: "concurrent_change" });
     }
     const updated = await tx.evidenceReviewWorkflow.findUniqueOrThrow({ where: { id: wf.id } });
-    // F-20 — the round's coding, frozen with the decision that FINISHES it
-    // (immutable on the event log; a reopened review keeps it and its next
-    // finalizing decision records a new one).
+    // F-20 — the coding as it stood when THIS decision was recorded, frozen on
+    // its own DECISION_LOGGED event (immutable; read under the same row lock
+    // and transaction as the decision).
+    //
+    // Team review experience (2026-12-01) — EVERY recorded decision (first,
+    // independent second, adjudication), not only the one that finishes the
+    // round. Coding values belong to the review and are shared by its
+    // reviewers, so without its own copy a first decision's assessment would
+    // read as whatever a later reviewer coded. The event's nextValue is an
+    // existing JSON column: no migration. `codingSnapshotFinal` keeps the
+    // F-20 meaning (this decision finished the round) explicit.
     const finalStage = mapDbStatusToReviewStage(String(updated.status));
-    const codingSnapshot =
+    const finishesRound =
       String(updated.status) !== String(wf.status) &&
-      (finalStage === "APPROVED_INTERNAL" || finalStage === "REJECTED_INSUFFICIENT")
-        ? await buildCodingSnapshot(tx as unknown as PrismaClient, { teamId: input.teamId, workflowId: wf.id })
-        : null;
+      (finalStage === "APPROVED_INTERNAL" || finalStage === "REJECTED_INSUFFICIENT");
+    const codingSnapshot = await buildCodingSnapshot(tx as unknown as PrismaClient, {
+      teamId: input.teamId,
+      workflowId: wf.id,
+    });
     // Every recorded submission is on the reviewer audit + tenant audit, in
     // this transaction: a verdict as a decision, a request for information as
     // what it is. Never forensic custody (owner decision 2026-10-24); never
@@ -860,7 +870,7 @@ export async function recordReviewDecision(
               }
             : { secondReviewCause: null }),
           ...(input.source ? { source: input.source } : {}),
-          ...(codingSnapshot ? { codingSnapshot } : {}),
+          ...(codingSnapshot ? { codingSnapshot, codingSnapshotFinal: finishesRound } : {}),
         } as Prisma.InputJsonValue,
         note: rationale.slice(0, 1000) || null,
       },

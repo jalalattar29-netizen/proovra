@@ -68,6 +68,14 @@ export interface AppAnchoredOverlayProps {
    * only case that can overhang the viewport.
    */
   matchAnchorWidth?: boolean;
+  /**
+   * Layout fix 6 (2026-12-01) — open downward whenever the overlay can be made
+   * to fit there: if the room below is short, the page is scrolled just enough
+   * (never pushing the anchor under the sticky header) before flipping is
+   * considered. Used by the row menu, whose first items are the ones that
+   * vanished under the header at 200 % zoom when it flipped upward.
+   */
+  preferBelow?: boolean;
   [dataAttr: `data-${string}`]: unknown;
   [ariaAttr: `aria-${string}`]: unknown;
 }
@@ -78,7 +86,27 @@ type Coords = {
   width?: number;
   top?: number;
   bottom?: number;
+  /** Set only when the overlay cannot show all of its content: it scrolls. */
+  maxHeight?: number;
 };
+
+/** Breathing room kept between the overlay and a viewport / header edge. */
+const EDGE_GAP = 8;
+/** Gap between the anchor and the overlay. */
+const ANCHOR_GAP = 6;
+
+/**
+ * The part of the viewport's top that a sticky header covers. The app shell
+ * declares it once as the document's `scroll-padding-top` (the same value
+ * that keeps scrolled-to targets out from under the header, WCAG 2.4.11), so
+ * the overlay reads that instead of knowing about the header.
+ */
+function obscuredTopInset(): number {
+  if (typeof window === "undefined" || typeof document === "undefined") return 0;
+  const raw = window.getComputedStyle(document.documentElement).scrollPaddingTop;
+  const px = Number.parseFloat(raw ?? "");
+  return Number.isFinite(px) && px > 0 ? px : 0;
+}
 
 export function AppAnchoredOverlay({
   anchorRef,
@@ -91,10 +119,15 @@ export function AppAnchoredOverlay({
   overlayRef,
   flipThreshold = 280,
   matchAnchorWidth = true,
+  preferBelow = false,
   ...passthrough
 }: AppAnchoredOverlayProps) {
   const [coords, setCoords] = React.useState<Coords | null>(null);
   const localRef = React.useRef<HTMLDivElement | null>(null);
+  // One measured pass per opening (the content's real height), and at most one
+  // page scroll to make room below.
+  const measuredRef = React.useRef(false);
+  const scrolledRef = React.useRef(false);
 
   const setOverlayEl = React.useCallback(
     (el: HTMLDivElement | null) => {
@@ -107,11 +140,42 @@ export function AppAnchoredOverlay({
   const position = React.useCallback(() => {
     const el = anchorRef.current;
     if (!el) return;
-    const r = el.getBoundingClientRect();
-    const spaceBelow = window.innerHeight - r.bottom;
+    let r = el.getBoundingClientRect();
+    const inset = obscuredTopInset();
+    // The content's natural height once it has rendered (the overlay itself
+    // may be capped); before that, the caller's threshold stands in for it.
+    const content = localRef.current?.firstElementChild as HTMLElement | null | undefined;
+    const measured = content ? content.getBoundingClientRect().height : 0;
+    const need = measured > 0 ? measured : flipThreshold;
+    let spaceBelow = window.innerHeight - r.bottom - ANCHOR_GAP - EDGE_GAP;
+    if (preferBelow && measured > 0 && need > spaceBelow && !scrolledRef.current) {
+      // Make room below by scrolling the page, but never so far that the
+      // anchor itself slides under the sticky header.
+      scrolledRef.current = true;
+      const room = r.top - inset - EDGE_GAP;
+      const by = Math.min(need - spaceBelow, Math.max(0, room));
+      if (by > 0 && typeof window.scrollBy === "function") {
+        try {
+          window.scrollBy({ top: by, left: 0, behavior: "auto" });
+        } catch {
+          /* no scrolling here (e.g. a test DOM) — the cap below still applies */
+        }
+        r = el.getBoundingClientRect();
+        spaceBelow = window.innerHeight - r.bottom - ANCHOR_GAP - EDGE_GAP;
+      }
+    }
+    // The room above ends at the sticky header, not at the viewport edge.
+    const spaceAbove = r.top - ANCHOR_GAP - inset - EDGE_GAP;
     // Flip upward only when there is clearly not enough room below AND more
     // room above — otherwise a slightly short viewport makes the menu jump.
-    const openUp = spaceBelow < flipThreshold && r.top > spaceBelow;
+    // A prefer-below overlay flips only when it then fits completely.
+    const openUp = preferBelow
+      ? need > spaceBelow && need <= spaceAbove
+      : spaceBelow < need && spaceAbove > spaceBelow;
+    const room = Math.max(0, openUp ? spaceAbove : spaceBelow);
+    // Whatever does not fit scrolls inside the overlay instead of hiding
+    // under the header or past the viewport edge.
+    const maxHeight = measured > 0 && measured > room ? Math.max(room, 96) : undefined;
     // Horizontal anchoring. Width-matching overlays always pin inline-start,
     // as they always have; a self-sized one pins to whichever edge keeps it
     // inside the viewport.
@@ -122,16 +186,18 @@ export function AppAnchoredOverlay({
         : { left: r.left };
     setCoords(
       openUp
-        ? { ...horizontal, bottom: window.innerHeight - r.top + 6 }
-        : { ...horizontal, top: r.bottom + 6 },
+        ? { ...horizontal, bottom: window.innerHeight - r.top + ANCHOR_GAP, maxHeight }
+        : { ...horizontal, top: r.bottom + ANCHOR_GAP, maxHeight },
     );
-  }, [anchorRef, flipThreshold, matchAnchorWidth]);
+  }, [anchorRef, flipThreshold, matchAnchorWidth, preferBelow]);
 
   // Pin to the anchor while open. `true` on the scroll listener catches
   // scrolling inside any ancestor, not just the page.
   React.useEffect(() => {
     if (!open) {
       setCoords(null);
+      measuredRef.current = false;
+      scrolledRef.current = false;
       return;
     }
     position();
@@ -143,6 +209,13 @@ export function AppAnchoredOverlay({
       window.removeEventListener("resize", onReflow);
     };
   }, [open, position]);
+
+  // Second pass, once the content exists: place it by its real height.
+  React.useLayoutEffect(() => {
+    if (!open || !coords || measuredRef.current) return;
+    measuredRef.current = true;
+    position();
+  }, [open, coords, position]);
 
   React.useEffect(() => {
     if (!open || !onPointerDownOutside) return;
@@ -172,6 +245,7 @@ export function AppAnchoredOverlay({
         width: coords.width,
         top: coords.top,
         bottom: coords.bottom,
+        ...(coords.maxHeight !== undefined ? { maxHeight: coords.maxHeight, overflowY: "auto" as const } : null),
       }}
       {...passthrough}
     >

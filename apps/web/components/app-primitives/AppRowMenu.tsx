@@ -50,6 +50,12 @@ export type AppRowAction = {
   separated?: boolean;
   /** The action is committing; the item shows a spinner and cannot re-fire. */
   pending?: boolean;
+  /**
+   * A short note under the label, exposed as the item's accessible
+   * description (`aria-describedby`) — typically WHY a disabled item is
+   * unavailable, so a refused action stays discoverable instead of vanishing.
+   */
+  description?: string;
 };
 
 export interface AppRowMenuProps {
@@ -192,6 +198,9 @@ export function AppRowMenu({
         open={open}
         onPointerDownOutside={() => setOpen(false)}
         flipThreshold={260}
+        /* Layout fix 6: open downward, scrolling the page a little if needed,
+           so the first items never end up under the sticky header. */
+        preferBelow
         /* The menu is WIDER than its trigger, so the overlay must size to the
            menu rather than to the anchor. That is also what lets it pin to
            whichever horizontal edge keeps the panel on screen — a trigger in
@@ -224,6 +233,7 @@ export function AppRowMenu({
                   }`}
                   disabled={action.disabled || action.pending}
                   aria-busy={action.pending || undefined}
+                  aria-describedby={action.description ? `${menuId}-desc-${i}` : undefined}
                   onClick={() => {
                     // The menu closes FIRST so a slow handler can never be
                     // fired twice from a still-open panel.
@@ -234,7 +244,16 @@ export function AppRowMenu({
                   {...{ [d("row-action")]: action.key }}
                 >
                   {action.pending ? pendingIcon : null}
-                  <span>{action.pending ? pendingLabel : action.label}</span>
+                  {action.description ? (
+                    <span className="app-menu__item-text">
+                      <span>{action.pending ? pendingLabel : action.label}</span>
+                      <span id={`${menuId}-desc-${i}`} className="app-menu__item-desc">
+                        {action.description}
+                      </span>
+                    </span>
+                  ) : (
+                    <span>{action.pending ? pendingLabel : action.label}</span>
+                  )}
                 </button>
               </li>
             </React.Fragment>

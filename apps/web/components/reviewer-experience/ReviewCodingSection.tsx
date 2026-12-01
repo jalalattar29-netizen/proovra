@@ -30,13 +30,24 @@
  *     only lands for the context it was made for, so switching review,
  *     workspace or schema never sends an edit to the wrong one.
  *
+ * Team review experience (2026-12-01, diagnosis D-2 / D-3):
+ *   * A failed REFRESH (the read after a save, a Reload, a page refresh) never
+ *     unmounts a panel that is already shown: the drafts, the save states and
+ *     the decision-boundary registration stay; a "Could not refresh" line
+ *     offers Retry. Only a first load that fails shows the load failure.
+ *   * A schema change made elsewhere (another tab, another reviewer) while the
+ *     reviewer has unsaved entries is NOT applied silently: the current panel
+ *     stays with the entries visible, and a notice names the new schema and
+ *     lets the reviewer switch when ready. With nothing unsaved the new schema
+ *     is shown at once, and the change is said.
+ *
  * A coded value is the reviewer's assessment, never the decision.
  */
 
 import { reviewerDenialMessage } from "@proovra/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { apiFetch } from "../../lib/api";
+import { apiFetch, type ApiError } from "../../lib/api";
 import {
   clearCodingValue,
   fetchSchema,
@@ -69,6 +80,9 @@ export type OtherSchemaCodingValue = {
   fieldType: string;
 };
 
+type ReadyLoad = Extract<CodingLoad, { kind: "ready" }>;
+type UnboundLoad = Extract<CodingLoad, { kind: "unbound" }>;
+
 type CodingLoad =
   | { kind: "loading" }
   | { kind: "unbound"; otherSchemaValues: OtherSchemaCodingValue[] }
@@ -85,7 +99,19 @@ type CodingLoad =
       unfulfilled: Set<string>;
       writable: CodingWritable;
     }
-  | { kind: "failed" };
+  | { kind: "failed" }
+  /**
+   * The server refused the read for this viewer (plan or permission). It is
+   * not a load failure: Retry would only be refused again. The schema card
+   * above states the reason.
+   */
+  | { kind: "refused" };
+
+/** A 403 refusal is a plan or permission answer, not a transient failure. */
+function isRefusal(err: unknown): boolean {
+  // ApiError carries statusCode; a lost answer is status 0 (NETWORK_ERROR).
+  return typeof err === "object" && err !== null && (err as Partial<ApiError>).statusCode === 403;
+}
 
 type CodingRead = {
   schemaBinding?: { id: string; label: string } | null;
@@ -112,6 +138,13 @@ function outcomeOf(res: CodingWriteResult | CodingClearResult): CodingWriteOutco
   return outcomeFromDenial(res.denial);
 }
 
+/** D-3 — what a schema change made elsewhere is called. */
+function schemaChangeText(next: ReadyLoad | UnboundLoad): string {
+  return next.kind === "unbound"
+    ? "The coding schema was removed from this review in another tab or by another reviewer."
+    : `This review's coding schema was changed to ${next.schemaLabel} in another tab or by another reviewer.`;
+}
+
 export function ReviewCodingSection({
   teamId,
   workflowId,
@@ -124,7 +157,25 @@ export function ReviewCodingSection({
   /** Review remediation F-16 — lets the page warn before an in-app navigation. */
   onUnsavedChange?: (hasUnsaved: boolean) => void;
 }) {
-  const [load, setLoad] = useState<CodingLoad>({ kind: "loading" });
+  const [load, setLoadState] = useState<CodingLoad>({ kind: "loading" });
+  const loadRef = useRef<CodingLoad>(load);
+  const setLoad = useCallback((next: CodingLoad) => {
+    loadRef.current = next;
+    setLoadState(next);
+  }, []);
+  /** D-2 — the last refresh failed; the panel shown stays as it was. */
+  const [refreshFailed, setRefreshFailed] = useState(false);
+  /** D-3 — a newer binding read while the reviewer had unsaved entries. */
+  const [pendingSwitch, setPendingSwitch] = useState<ReadyLoad | UnboundLoad | null>(null);
+  /** D-3 — the schema changed elsewhere and the new one is shown. */
+  const [schemaNote, setSchemaNote] = useState<string | null>(null);
+  const unsavedRef = useRef(false);
+  const onUnsavedRef = useRef(onUnsavedChange);
+  onUnsavedRef.current = onUnsavedChange;
+  const handleUnsaved = useCallback((hasUnsaved: boolean) => {
+    unsavedRef.current = hasUnsaved;
+    onUnsavedRef.current?.(hasUnsaved);
+  }, []);
   const readSeq = useRef(0);
   const context = `${teamId}:${workflowId}`;
   const contextRef = useRef(context);
@@ -137,6 +188,27 @@ export function ReviewCodingSection({
     };
   }, []);
 
+  /**
+   * Land a successful read. A panel already shown for this review keeps its
+   * entries when the binding changed underneath it (D-3).
+   */
+  const land = useCallback(
+    (next: ReadyLoad | UnboundLoad, madeFor: string) => {
+      setRefreshFailed(false);
+      const prev = loadRef.current;
+      const shown = prev.kind === "ready" && prev.context === madeFor ? prev : null;
+      const changed = shown !== null && (next.kind === "unbound" || next.schemaId !== shown.schemaId);
+      if (shown && changed && unsavedRef.current) {
+        setPendingSwitch(next);
+        return;
+      }
+      setPendingSwitch(null);
+      if (shown && changed) setSchemaNote(schemaChangeText(next));
+      setLoad(next);
+    },
+    [setLoad],
+  );
+
   const readOnce = useCallback(async (current: () => boolean, madeFor: string) => {
     try {
       const res = (await apiFetch(
@@ -146,12 +218,12 @@ export function ReviewCodingSection({
       const binding = res?.schemaBinding ?? null;
       const otherSchemaValues = Array.isArray(res?.otherSchemaValues) ? res.otherSchemaValues : [];
       if (!binding) {
-        if (current()) setLoad({ kind: "unbound", otherSchemaValues });
+        if (current()) land({ kind: "unbound", otherSchemaValues }, madeFor);
         return;
       }
       const schema = await fetchSchema(binding.id, teamId);
       if (!current()) return;
-      setLoad({
+      land({
         kind: "ready",
         context: madeFor,
         schemaId: binding.id,
@@ -164,11 +236,16 @@ export function ReviewCodingSection({
         // An older API without `writable` keeps the fields editable; the
         // write door still decides.
         writable: res?.writable ?? { allowed: true, reason: null },
-      });
-    } catch {
-      if (current()) setLoad({ kind: "failed" });
+      }, madeFor);
+    } catch (err) {
+      if (!current()) return;
+      // D-2 — a refresh that fails never takes away a panel that is shown
+      // (its drafts, save states and decision-boundary registration).
+      const prev = loadRef.current;
+      if (prev.kind === "ready" && prev.context === madeFor) setRefreshFailed(true);
+      else setLoad(isRefusal(err) ? { kind: "refused" } : { kind: "failed" });
     }
-  }, [teamId, workflowId]);
+  }, [land, setLoad, teamId, workflowId]);
 
   const read = useCallback(async () => {
     // Only the latest read may land (writes trigger reads that can overlap).
@@ -191,7 +268,10 @@ export function ReviewCodingSection({
   // while the new one loads.
   useEffect(() => {
     setLoad({ kind: "loading" });
-  }, [context]);
+    setRefreshFailed(false);
+    setPendingSwitch(null);
+    setSchemaNote(null);
+  }, [context, setLoad]);
 
   useEffect(() => {
     void read();
@@ -244,6 +324,47 @@ export function ReviewCodingSection({
           </button>
         </div>
       ) : null}
+      {load.kind === "refused" ? (
+        <p className="app-field-help" data-review-coding-refused>
+          Coding is not available to you in this workspace.
+        </p>
+      ) : null}
+      {refreshFailed && load.kind === "ready" ? (
+        <div role="alert" className="app-field-error" data-review-coding-refresh-failed style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          <span>Could not refresh Coding. Your entries are kept.</span>
+          <button type="button" className="app-secondary-action" data-review-coding-refresh-retry onClick={() => void read()}>
+            Retry
+          </button>
+        </div>
+      ) : null}
+      {pendingSwitch && load.kind === "ready" ? (
+        <div role="alert" className="app-field-error" data-review-coding-schema-changed style={{ display: "grid", gap: 6, minWidth: 0, overflowWrap: "anywhere" }}>
+          <span>
+            {schemaChangeText(pendingSwitch)} Your unsaved entries below are kept, but they may not save to the old schema.
+            Copy what you need, then show the new schema.
+          </span>
+          <span>
+            <button
+              type="button"
+              className="app-secondary-action"
+              data-review-coding-switch-schema
+              onClick={() => {
+                const next = pendingSwitch;
+                setPendingSwitch(null);
+                setSchemaNote(schemaChangeText(next));
+                setLoad(next);
+              }}
+            >
+              Show the new schema
+            </button>
+          </span>
+        </div>
+      ) : null}
+      {schemaNote && !pendingSwitch ? (
+        <p className="app-field-help" data-review-coding-schema-note style={{ marginTop: 0, overflowWrap: "anywhere" }}>
+          {schemaNote}
+        </p>
+      ) : null}
       {load.kind === "ready" && load.context === context ? (
         <section className="app-panel" aria-labelledby="review-coding-title" data-review-coding-panel>
           <div className="app-panel__head">
@@ -256,6 +377,10 @@ export function ReviewCodingSection({
             <p className="app-field-help" style={{ marginTop: 0 }}>
               Coded values record your assessment of this review. They do not decide it.
             </p>
+            <p className="app-field-help" data-review-coding-shared-note style={{ marginTop: 0 }}>
+              Everyone reviewing this review edits the same values. Each recorded decision keeps a copy of the values at that
+              moment, so later edits never change it.
+            </p>
             <CodingPanel
               key={`${load.context}:${load.schemaId}`}
               contextKey={`${load.context}:${load.schemaId}`}
@@ -267,7 +392,7 @@ export function ReviewCodingSection({
               onWrite={onWrite}
               onClear={onClear}
               writable={load.writable}
-              onUnsavedChange={onUnsavedChange}
+              onUnsavedChange={handleUnsaved}
             />
           </div>
         </section>

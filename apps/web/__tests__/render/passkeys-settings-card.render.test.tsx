@@ -75,7 +75,7 @@ function stepUpRoutes(path: string, init?: RequestInit) {
 async function verifyStepUp() {
   const input = await screen.findByLabelText("Code from your authenticator app");
   fireEvent.change(input, { target: { value: "123456" } });
-  fireEvent.click(screen.getByRole("button", { name: "Confirm + retry" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
 }
 
 beforeEach(() => {

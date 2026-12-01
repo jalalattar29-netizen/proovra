@@ -47,9 +47,11 @@ The Phase 25 escalation engine writes one durable row per `(workflow, reason, da
 | `GOVERNANCE_BLOCKED` | Workspace admin must adjust policy via `/reviewer-ops/policy`. |
 | `REPEATED_REJECTION_LOOP` | Suspend the workflow; involve workspace admin. |
 
-3. **Bulk-resolve where safe.** For `WORKFLOW_STALLED` escalations that have an unrelated workflow already in `APPROVED_INTERNAL`, use the escalation console multi-select → "Resolve". Each resolve requires a non-empty resolution note (operator audit trail).
+3. **Resolve one at a time.** There is no multi-select in Monitoring → Escalations: open the row's **Actions** menu → **Resolve** for each escalation whose cause is handled (for example a `WORKFLOW_STALLED` escalation whose review is already `APPROVED_INTERNAL`). Each resolve requires a resolution note (operator audit trail). Resolving an escalation that requires an independent second decision lifts that requirement, so only an owner or admin who is not the reviewer and did not decide this round may do it; the dialog says so.
 
-4. **Suppress only as last resort.** `SUPPRESSED` removes the row from backlog metrics; use it for known false positives. Suppression reason is mandatory + audited.
+4. **Suppress only as last resort.** `SUPPRESSED` removes the row from backlog metrics; use it for known false positives. Only an owner or admin may suppress. The suppression reason is mandatory and audited.
+
+5. **The linked incident follows.** A HIGH or CRITICAL escalation also shows as a condition in Operations. It closes in the same request when its escalation is resolved or suppressed (its history says so; it does not claim a technical repair). While the escalation is active, Operations refuses to resolve or suppress that condition and links back to the escalation.
 
 ## Mitigation
 
@@ -65,7 +67,7 @@ The Phase 25 escalation engine writes one durable row per `(workflow, reason, da
 
 ## Rollback / safety
 
-- `acknowledge` / `reassign` are reversible; `resolve` / `suppress` are terminal.
+- `acknowledge` and `reassign` keep the escalation active (a reassigned escalation can be acknowledged again; an acknowledgement is not undone, but the escalation stays active and keeps counting); `resolve` and `suppress` are terminal and cannot be undone.
 - Suppression reason text is bounded (400 chars) and scrubbed by the engine; you cannot accidentally leak overclaim wording.
 - All escalation history is retained — no rows are ever deleted.
 

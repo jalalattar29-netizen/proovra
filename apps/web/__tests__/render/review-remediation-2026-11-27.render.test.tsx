@@ -18,6 +18,7 @@ import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { chooseListbox } from "./_listbox";
+import { chooseEscalationMove, escalationMenuItem, openEscalationMenu } from "./_escalation-menu";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: () => {}, replace: () => {}, back: () => {} }),
@@ -168,18 +169,24 @@ describe("F-03 Monitoring escalations follow the row's viewerActions", () => {
     routes["GET /v1/reviewer-ops/escalations?"] = () => ({ status: 200, body: { escalations: [escalation()], total: 1 } });
     render(shell(<EscalationsSection />));
     await settle();
-    // Closure 2026-11-29 (UX-10) — a refused move is not offered as a button;
-    // the row explains it ONCE, naming every move that reason blocks.
-    expect(document.querySelector("[data-escalation-action-resolve]")).toBeNull();
-    expect(document.querySelector("[data-escalation-action-suppress]")).toBeNull();
-    expect((document.querySelector("[data-escalation-action-acknowledge]") as HTMLButtonElement).disabled).toBe(false);
-    expect((document.querySelector("[data-escalation-action-reassign]") as HTMLButtonElement).disabled).toBe(false);
+    // 2026-12-01 — the moves live in the row's Actions menu: a move refused by
+    // the independence rule is listed DISABLED with its short reason as the
+    // accessible description; the allowed moves stay enabled.
+    await openEscalationMenu();
+    expect(escalationMenuItem("resolve")!.disabled).toBe(true);
+    expect(escalationMenuItem("suppress")!.disabled).toBe(true);
+    expect(escalationMenuItem("resolve")!.getAttribute("aria-describedby")).toBeTruthy();
+    expect(escalationMenuItem("acknowledge")!.disabled).toBe(false);
+    expect(escalationMenuItem("reassign")!.disabled).toBe(false);
+    // The details explain it ONCE, naming every move that reason blocks, in
+    // the escalation's own words (not the generic review copy).
+    await chooseEscalationMove("details");
     const reasons = Array.from(document.querySelectorAll("[data-escalation-action-reason]"));
     expect(reasons).toHaveLength(1);
     expect(reasons[0]!.getAttribute("data-escalation-action-reason")).toBe("Resolve,Suppress");
-    expect(reasons[0]!.textContent).toMatch(/^Resolve and Suppress: .*the reviewer it constrains cannot resolve it/);
+    expect(reasons[0]!.getAttribute("data-escalation-restriction-class")).toBe("independence");
+    expect(reasons[0]!.textContent).toMatch(/^Resolve and Suppress \(independence rule\): You are assigned to this review/);
     // The independence cause, in words, in the row's details.
-    fireEvent.click(document.querySelector("[data-escalation-details-toggle]")!);
     expect(document.querySelector("[data-escalation-independence-text]")!.textContent).toMatch(
       /^Requires an independent second decision because an independent review was requested\. Note: High-value matter/,
     );
@@ -192,13 +199,14 @@ describe("F-03 Monitoring escalations follow the row's viewerActions", () => {
     routes["GET /v1/reviewer-ops/escalations?"] = () => ({ status: 200, body: { escalations: [legacy], total: 1 } });
     render(shell(<EscalationsSection />));
     await settle();
-    fireEvent.click(document.querySelector("[data-escalation-details-toggle]")!);
+    await chooseEscalationMove("details");
     expect(document.querySelector("[data-escalation-independence-text]")!.textContent).toBe(
       "Administrative — does not change who decides the review.",
     );
     // No "needs an independent decision" tag on an administrative escalation.
     expect(document.querySelector("[data-escalation-independence]")).toBeNull();
-    expect((document.querySelector("[data-escalation-action-resolve]") as HTMLButtonElement).disabled).toBe(false);
+    await openEscalationMenu();
+    expect(escalationMenuItem("resolve")!.disabled).toBe(false);
     expect(document.querySelector("[data-escalation-action-reason]")).toBeNull();
   });
 
@@ -213,17 +221,21 @@ describe("F-03 Monitoring escalations follow the row's viewerActions", () => {
     });
     render(shell(<EscalationsSection />));
     await settle();
-    expect(document.querySelector("[data-escalation-action-acknowledge]")).toBeNull();
-    fireEvent.click(document.querySelector("[data-escalation-action-resolve]")!);
+    await openEscalationMenu();
+    expect(escalationMenuItem("acknowledge")).toBeNull();
+    await chooseEscalationMove("resolve");
     await settle();
     fireEvent.change(document.querySelector("[data-reviewer-reason-input]")!, { target: { value: "Handled" } });
     await act(async () => {
       fireEvent.click(document.querySelector("[data-reviewer-reason-submit]")!);
     });
     await settle();
-    expect(document.querySelector('[role="alert"].app-alert--danger')!.textContent).toMatch(
-      /^You decided this review, so you cannot resolve the escalation/,
+    // 2026-12-01 — the refusal is shown INSIDE the dialog, in the
+    // escalation's own words, and the typed note is kept.
+    expect(document.querySelector("[data-reviewer-reason-error]")!.textContent).toMatch(
+      /^You decided this review in its current round/,
     );
+    expect((document.querySelector("[data-reviewer-reason-input]") as HTMLTextAreaElement).value).toBe("Handled");
   });
 });
 
@@ -240,10 +252,12 @@ describe("Closure 2026-11-29 (E-2 / E-4) — escalation Reassign picks a member"
     routes[`POST /v1/reviewer-ops/escalations/${ESC}/reassign`] = () => ({ status: 200, body: { ok: true } });
     render(shell(<EscalationsSection />));
     await settle();
-    fireEvent.click(document.querySelector("[data-escalation-action-reassign]")!);
+    await chooseEscalationMove("reassign");
     await settle();
     const dialog = document.querySelector('[role="dialog"]') as HTMLElement;
-    expect(dialog.textContent).toMatch(/Reassign this escalation/);
+    expect(dialog.textContent).toMatch(/Reassign the escalation on (Evidence|Review) ref/);
+    // The picker asks for THIS escalation's verdicts (eligibility + placement).
+    expect(calls.some((c) => c.path.startsWith("/v1/reviewer-ops/assignable-reviewers") && c.path.includes(`escalationId=${ESC}`))).toBe(true);
     expect(dialog.textContent).not.toMatch(/user id/i);
     const picker = dialog.querySelector("[data-reviewer-reassign-picker]") as HTMLElement;
     chooseListbox(picker, OTHER);
@@ -252,7 +266,7 @@ describe("Closure 2026-11-29 (E-2 / E-4) — escalation Reassign picks a member"
       fireEvent.click(confirm);
     });
     await settle();
-    expect(document.querySelector("[data-escalation-notice]")!.textContent).toBe("Escalation reassigned.");
+    expect(document.querySelector("[data-escalation-notice]")!.textContent).toMatch(/^Escalation on (Evidence|Review) ref \S+ reassigned\.$/);
     expect(calls.find((c) => c.method === "POST" && c.path === `/v1/reviewer-ops/escalations/${ESC}/reassign`)?.body).toEqual({
       teamId: WS,
       newAssigneeUserId: OTHER,

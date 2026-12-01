@@ -28,7 +28,9 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 import type { ReviewerCapability } from "@proovra/shared";
 
+import { AppStatusText } from "../../../../components/app-primitives/AppStatusText";
 import { apiFetch } from "../../../../lib/api";
+import { PLAN_REFUSAL_COPY, isPlanRefusal } from "../../../../lib/feedback/plan-refusal";
 import { toSafeUserError } from "../../../../lib/feedback/toSafeUserError";
 import { fetchReviewerWorkspace } from "../../../../lib/reviewer-workspace/reviewer-api";
 import { useConfirmAction } from "../../../../components/ui/ConfirmActionModal";
@@ -43,8 +45,12 @@ export type SchemaBinding = {
 type Load<T> =
   | { kind: "loading" }
   | { kind: "ready"; value: T }
-  | { kind: "denied" }
+  /** Coding templates (2026-12-01) — `plan`: the workspace's plan does not include review coding. */
+  | { kind: "denied"; plan?: boolean }
   | { kind: "failed"; message: string };
+
+/** Coding templates (2026-12-01) — who sets coding schemas up (`review.schema.author` = workspace OWNER). */
+export const SCHEMA_SETUP_BY_OWNER = "A workspace owner can set one up.";
 
 type PublishedSchema = { id: string; label: string; version: number };
 
@@ -132,7 +138,9 @@ function BindingWorkspace({
       if (alive.current) {
         const status = statusOf(err);
         setBinding(
-          status === 403 || status === 404
+          isPlanRefusal(err)
+            ? { kind: "denied", plan: true }
+            : status === 403 || status === 404
             ? { kind: "denied" }
             : {
                 kind: "failed",
@@ -299,7 +307,11 @@ function BindingWorkspace({
         <div className="app-panel__body" style={{ display: "grid", gap: 8, minWidth: 0 }}>
         {binding.kind === "loading" ? <p role="status">Loading the coding schema…</p> : null}
         {binding.kind === "denied" ? (
-          <p role="alert">This review&apos;s coding schema is not available to you in this workspace.</p>
+          <p role="alert" data-coding-schema-denied={binding.plan ? "plan" : "permission"}>
+            {binding.plan
+              ? PLAN_REFUSAL_COPY
+              : "This review's coding schema is not available to you in this workspace."}
+          </p>
         ) : null}
         {binding.kind === "failed" ? <p role="alert">{binding.message}</p> : null}
         {binding.kind === "ready" ? (
@@ -307,6 +319,20 @@ function BindingWorkspace({
             {current
               ? `${current.label} (version ${current.version})`
               : "No coding schema is bound, so reviewers see no coding fields for this review."}
+            {current && current.status === "ARCHIVED" ? (
+              <>
+                {" "}
+                <AppStatusText tone="slate" data-coding-schema-archived-version>
+                  Archived version
+                </AppStatusText>
+              </>
+            ) : null}
+          </p>
+        ) : null}
+        {binding.kind === "ready" && current && current.status === "ARCHIVED" && !closed ? (
+          <p className="app-field-help" data-coding-schema-archived-note style={{ margin: 0 }}>
+            This version was archived after the review was bound to it. The review keeps it and its coded values;
+            it can no longer be chosen for other reviews.
           </p>
         ) : null}
         {binding.kind === "ready" && closed ? (
@@ -321,7 +347,7 @@ function BindingWorkspace({
               Coding is optional: this review can be decided without it.{" "}
               {canAuthorSchemas
                 ? "No coding schema is published in this workspace."
-                : "No coding schema is published in this workspace; a workspace owner or admin can set one up."}
+                : `No coding schema is published in this workspace. ${SCHEMA_SETUP_BY_OWNER}`}
             </span>
             {canAuthorSchemas ? (
               <span>
@@ -374,7 +400,7 @@ function BindingWorkspace({
             {choices.kind === "ready" && choices.value.length === 0 ? (
               <p>
                 No schema is installed in this workspace yet.{" "}
-                {canAuthorSchemas ? <Link href={setupHref}>Set up coding schemas</Link> : "A workspace owner or admin can set one up."}
+                {canAuthorSchemas ? <Link href={setupHref}>Set up coding schemas</Link> : SCHEMA_SETUP_BY_OWNER}
               </p>
             ) : null}
             {choices.kind === "ready" && choices.value.length > 0 ? (

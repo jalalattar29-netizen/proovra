@@ -379,7 +379,11 @@ describe("Phase O Stream A — /v1/orgs/:id/members (NODE-1D)", () => {
 describe("Phase O Stream C — POST /v1/coding/schemas/seed-defaults (NODE-1P)", () => {
   it("seed service is idempotent via natural-key findFirst + skip-or-create", () => {
     expect(CODING_SCHEMA_SERVICE).toMatch(
-      /prisma\.codingSchema\.findFirst\(\s*\{\s*where:\s*\{\s*teamId:\s*input\.teamId,\s*slug:\s*spec\.slug/,
+      /db\.codingSchema\.findMany\(\s*\{\s*where:\s*\{\s*teamId:\s*input\.teamId,\s*slug:\s*spec\.slug/,
+    );
+    // Coding templates (2026-12-01): the lookup runs under the (team, slug)
+    // advisory lock, so concurrent installs cannot both create.
+    expect(CODING_SCHEMA_SERVICE).toMatch(/pg_advisory_xact_lock\(hashtextextended\(/
     );
     // Skip path (legacy `existing` counter retained for web client).
     expect(CODING_SCHEMA_SERVICE).toMatch(/existing:\s*updated/);
@@ -395,28 +399,28 @@ describe("Phase O Stream C — POST /v1/coding/schemas/seed-defaults (NODE-1P)",
   });
 
   it("seed payload provides every CodingSchema required + R7-additive field (teamId/slug/label/category/description/createdByUserId)", () => {
-    // The `createSchema` call inside seedDefaultSchemas must pass
+    // The `insertDraftVersion` call inside seedDefaultSchemas must pass
     // every column that lacks a DB default. We pin the keys:
     expect(CODING_SCHEMA_SERVICE).toMatch(
-      /createSchema\(\s*\{[\s\S]{0,400}teamId:\s*input\.teamId/,
+      /insertDraftVersion\(db,\s*\{[\s\S]{0,400}teamId:\s*input\.teamId/,
     );
     expect(CODING_SCHEMA_SERVICE).toMatch(
-      /createSchema\(\s*\{[\s\S]{0,400}authorUserId:\s*input\.authorUserId/,
+      /insertDraftVersion\(db,\s*\{[\s\S]{0,400}authorUserId:\s*input\.authorUserId/,
     );
     expect(CODING_SCHEMA_SERVICE).toMatch(
-      /createSchema\(\s*\{[\s\S]{0,400}slug:\s*spec\.slug/,
+      /insertDraftVersion\(db,\s*\{[\s\S]{0,400}slug:\s*spec\.slug/,
     );
     expect(CODING_SCHEMA_SERVICE).toMatch(
-      /createSchema\(\s*\{[\s\S]{0,400}label:\s*spec\.label/,
+      /insertDraftVersion\(db,\s*\{[\s\S]{0,400}label:\s*spec\.label/,
     );
     expect(CODING_SCHEMA_SERVICE).toMatch(
-      /createSchema\(\s*\{[\s\S]{0,400}category:\s*spec\.category/,
+      /insertDraftVersion\(db,\s*\{[\s\S]{0,400}category:\s*spec\.category/,
     );
     expect(CODING_SCHEMA_SERVICE).toMatch(
-      /createSchema\(\s*\{[\s\S]{0,400}description:\s*spec\.description/,
+      /insertDraftVersion\(db,\s*\{[\s\S]{0,400}description:\s*spec\.description/,
     );
     expect(CODING_SCHEMA_SERVICE).toMatch(
-      /createSchema\(\s*\{[\s\S]{0,400}fields:\s*spec\.fields/,
+      /insertDraftVersion\(db,\s*\{[\s\S]{0,400}fields:\s*spec\.fields/,
     );
   });
 

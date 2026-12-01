@@ -1411,7 +1411,9 @@ function ReviewWorkspacePageInner() {
               reviewId={workflowId}
               aiEnabled={copilots?.reviewer === true}
               aiStatus={copilots === null ? "checking" : copilots.unknown ? "unknown" : "known"}
-              policySwitchHere={platform?.envelope?.contextOptions?.activeContext?.kind === "ORGANIZATION"}
+              offState={copilots?.states?.reviewer ?? null}
+              isOrganization={platform?.envelope?.contextOptions?.activeContext?.kind === "ORGANIZATION"}
+              canManageSettings={platform?.envelope?.capabilities?.SETTINGS_MANAGE === true}
               evidence={[
                 {
                   id: p.evidenceId,

@@ -109,14 +109,52 @@ export const REVIEW_ACTIONS_WITHOUT_STEP_UP: ReadonlyArray<string> = Object.free
 ]);
 
 /**
+ * 2026-12-01 — the permission whose holders a checkbox affects (for the
+ * "members without an accepted factor" readiness count). Bulk doors decide,
+ * close and code reviews, so they count decision holders.
+ */
+export const REVIEW_STEP_UP_FLAG_PERMISSION: Readonly<
+  Record<ReviewStepUpFlagKey, "review.decide" | "review.escalate">
+> = Object.freeze({
+  requireStepUpForApprove: "review.decide",
+  requireStepUpForReject: "review.decide",
+  requireStepUpForEscalationResolve: "review.escalate",
+  requireStepUpForBulk: "review.decide",
+});
+
+const ALWAYS_ON_RISK =
+  "Genuinely elevated sign-in risk (for example sessions from several networks or countries at once) asks for a second factor, or for a fresh sign-in when the risk is high.";
+const ALWAYS_ON_WINDOW =
+  "A sign-in older than the action's session window asks you to sign in again: 8 hours for single-review actions, 4 hours for bulk actions and escalation suppression.";
+
+/**
  * The layers that apply whatever the checkboxes say. Stated on the settings
- * page so "off" is never read as "never asks".
+ * page so "off" is never read as "never asks". The third line is generic;
+ * `reviewStepUpAlwaysOn(verification)` says exactly what saving asks of the
+ * viewer the server described.
  */
 export const REVIEW_STEP_UP_ALWAYS_ON: ReadonlyArray<string> = Object.freeze([
-  "Genuinely elevated sign-in risk (for example sessions from several networks or countries at once) asks for a second factor, or for a fresh sign-in when the risk is high.",
-  "A sign-in older than the action's session window asks you to sign in again: 8 hours for single-review actions, 4 hours for bulk actions and escalation suppression.",
-  "Saving these settings always needs a second factor, because it can lower protection.",
+  ALWAYS_ON_RISK,
+  ALWAYS_ON_WINDOW,
+  "Saving these settings always asks you to confirm it's you, because it can lower protection: with a second factor where you have one or your organization requires one, otherwise with your password or a fresh sign-in.",
 ]);
+
+/**
+ * 2026-12-01 — the always-on lines for one viewer, from the server-computed
+ * verification (GET sla-policy `viewer.verification`). Never claims a second
+ * factor is needed when the server will accept a fresh reauthentication.
+ */
+export function reviewStepUpAlwaysOn(
+  verification: "factor" | "reauth" | "enroll_required" | "refused" | null | undefined,
+): ReadonlyArray<string> {
+  const save =
+    verification === "reauth"
+      ? "Saving these settings always asks you to confirm it's you (your password or a fresh sign-in), because it can lower protection."
+      : verification === "factor" || verification === "enroll_required"
+        ? "Saving these settings always asks for a second factor here, because it can lower protection."
+        : REVIEW_STEP_UP_ALWAYS_ON[2]!;
+  return [ALWAYS_ON_RISK, ALWAYS_ON_WINDOW, save];
+}
 
 /**
  * THE ONE CLASSIFICATION OF A BULK-DOOR REQUEST (T-030, T-036).
@@ -150,6 +188,8 @@ export type StepUpRefusalReason =
   | "session_age_window"
   | "legacy_session"
   | "save_policy_requires_mfa"
+  // 2026-12-01 — saving asks for a fresh primary reauthentication (no factor held).
+  | "save_policy_requires_reauth"
   | "action_requires_step_up";
 
 export function policyFlagReason(flag: ReviewStepUpFlagKey): StepUpRefusalReason {

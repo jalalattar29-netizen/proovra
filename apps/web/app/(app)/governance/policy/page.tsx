@@ -67,6 +67,8 @@ type Flags = {
 type ApiResponse = {
   policy: Policy;
   flags: Flags;
+  /** The policy version a save sends back as expectedVersion (required since 2026-12-01). */
+  version?: number;
 };
 
 // Phase 38.11 — wrap in canonical PageRouteGate.
@@ -85,6 +87,7 @@ function GovernancePolicyPageInner() {
   const [flags, setFlags] = useState<Flags | null>(null);
   const [overrides, setOverrides] = useState<Partial<Policy["policy"]>>({});
   const [flagDraft, setFlagDraft] = useState<Partial<Flags>>({});
+  const [version, setVersion] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -98,6 +101,7 @@ function GovernancePolicyPageInner() {
       .then((r: ApiResponse) => {
         setPolicy(r.policy);
         setFlags(r.flags);
+        setVersion(typeof r.version === "number" ? r.version : null);
         setOverrides(r.policy.sources.workspace ?? {});
         setFlagDraft({});
         setError(null);
@@ -131,6 +135,9 @@ function GovernancePolicyPageInner() {
           headers: { "Content-Type": "application/json", ...(stepUpHeaders ?? {}) },
           body: JSON.stringify({
             teamId,
+            // 2026-12-01 — the server requires the version this page read
+            // (a save over a newer policy answers 409, never overwrites).
+            expectedVersion: version ?? 0,
             overrides:
               Object.keys(cleanOverrides).length > 0 ? cleanOverrides : undefined,
             flags: Object.keys(flagDraft).length > 0 ? flagDraft : undefined,
@@ -139,6 +146,7 @@ function GovernancePolicyPageInner() {
       );
       setPolicy(res.policy);
       setFlags(res.flags);
+      if (typeof res.version === "number") setVersion(res.version);
       setNotice("Policy saved.");
     } catch (err) {
       if (isStepUpCancelled(err)) return;
@@ -148,7 +156,7 @@ function GovernancePolicyPageInner() {
     } finally {
       setBusy(false);
     }
-  }, [teamId, overrides, flagDraft, stepUp]);
+  }, [teamId, overrides, flagDraft, stepUp, version]);
 
   // PageRouteGate already guaranteed ALLOWED. If teamId is null the
   // envelope hasn't hydrated yet — render the bounded loading shell.

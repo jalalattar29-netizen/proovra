@@ -115,7 +115,13 @@ describe("C H-3 — one set of review counts across Team and Enterprise surfaces
     const s = await teamSpace("counts");
     const later = new Date(Date.now() + 48 * HOUR);
     await workflow(s, { status: "NOT_STARTED", extra: { slaStatus: "BREACHED", firstResponseDueAtUtc: new Date(Date.now() - HOUR), dueAt: later } });
-    await workflow(s, { status: "RESPONSE_RECEIVED", assignedToUserId: s.owner.userId, extra: { slaStatus: "DUE_SOON", dueAt: later } });
+    // D-16 — every figure reads the deadline now, so the due-soon fixture is a
+    // review whose deadline IS inside the 6 h window (the stored latch agrees).
+    await workflow(s, {
+      status: "RESPONSE_RECEIVED",
+      assignedToUserId: s.owner.userId,
+      extra: { slaStatus: "DUE_SOON", dueAt: new Date(Date.now() + 2 * HOUR), slaDueSoonHours: 6 },
+    });
     const escalated = await workflow(s, { status: "IN_REVIEW", assignedToUserId: s.owner.userId, extra: { slaStatus: "ON_TRACK", dueAt: later } });
     await workflow(s, { status: "QUEUED", extra: { slaStatus: "ON_TRACK", dueAt: later } });
     await workflow(s, { status: "REJECTED_INSUFFICIENT", extra: { completedAtUtc: new Date(Date.now() - HOUR) } });

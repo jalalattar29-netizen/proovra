@@ -90,8 +90,17 @@ const settle = () => act(async () => new Promise((r) => setTimeout(r, 0)));
 
 describe("UX-01 — policy save without a second factor", () => {
   it("keeps edits, offers a usable continuation, and restores the draft on the same version", async () => {
-    routes["GET /v1/identity/mfa/factors"] = () => ({ status: 200, body: { hasMfa: false } });
-    routes[`GET /v1/reviewer-ops/sla-policy?teamId=${A}`] = () => ({ status: 200, body: policy(3) });
+    // 2026-12-01 — what saving asks is the SERVER's answer (`viewer`), not a
+    // client-side factor count: here a factor is required and none is held.
+    const viewer = (verification: string) => ({
+      canManage: true,
+      reason: null,
+      verification,
+      acceptedFactors: ["TOTP", "SMS", "WHATSAPP"],
+      reauthMethods: [],
+      enrollReason: null,
+    });
+    routes[`GET /v1/reviewer-ops/sla-policy?teamId=${A}`] = () => ({ status: 200, body: { ...policy(3), viewer: viewer("enroll_required") } });
     const view = render(<ReviewerSlaPolicyPanel teamId={A} canEdit />);
     await screen.findByText("Review SLA policy");
     await settle();
@@ -116,7 +125,7 @@ describe("UX-01 — policy save without a second factor", () => {
     view.unmount();
 
     // Coming back (same version, a factor now set up): the draft is restored and Save works.
-    routes["GET /v1/identity/mfa/factors"] = () => ({ status: 200, body: { hasMfa: true } });
+    routes[`GET /v1/reviewer-ops/sla-policy?teamId=${A}`] = () => ({ status: 200, body: { ...policy(3), viewer: viewer("factor") } });
     routes["POST /v1/reviewer-ops/sla-policy"] = () => ({ status: 200, body: policy(4, { assignmentHours: 8 }) });
     render(<ReviewerSlaPolicyPanel teamId={A} canEdit />);
     await screen.findByText("Your unsaved changes were kept. Review them and save.");
@@ -200,7 +209,11 @@ describe("UX-04 — the coding card says what is missing and how to set it up", 
     );
     await waitFor(() => expect(document.querySelector("[data-coding-schema-none-published]")).toBeTruthy());
     expect(document.querySelector("[data-coding-schema-setup]")).toBeNull();
-    expect(document.querySelector("[data-coding-schema-none-published]")!.textContent).toMatch(/owner or admin can set one up/);
+    // Coding templates (2026-12-01) — only a workspace OWNER holds
+    // review.schema.author; an ADMIN cannot set schemas up, so the copy names the owner alone.
+    const text = document.querySelector("[data-coding-schema-none-published]")!.textContent!;
+    expect(text).toMatch(/A workspace owner can set one up\./);
+    expect(text).not.toMatch(/admin/);
   });
 
   it("a finished review is closed: no binding control", async () => {

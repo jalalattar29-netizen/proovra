@@ -10,7 +10,8 @@ name: updated-report-journey
 # the stack's loopback API. Nothing contacts Production, and no secret is used:
 # every key is minted inside the stack for the length of the job.
 #
-# Every Playwright spec runs (55 tests; fewer passed fails the job): the
+# Every Playwright spec runs (at least 55 tests must pass, a floor and not the
+# exact count, which was 65 on 2026-11-30; fewer passed fails the job): the
 # report-and-package truth proof (fresh v1/v2/v3 packages: seal, key binding,
 # disclosure profiles, canonical trust states, cross-artifact consistency),
 # the accessibility contract, the incident-shaped journey (v1 issued with an
@@ -160,14 +161,35 @@ jobs:
       - name: Run the journey and the failure matrix
         run: |
           set +e
-          pnpm exec playwright test --project=updated-report --reporter=line,json 2>&1 | tee /tmp/journey.log
+          # A report left by an earlier run in the same workspace (self-hosted
+          # runner, re-run) must never stand in for this run's: "missing" must
+          # mean "this run wrote none".
+          rm -f /tmp/journey-results.json
+          # The JSON report goes to its own file. On stdout it was mixed into the
+          # log with its metadata (the commit message on a push, the PR diff on a
+          # pull request), and the old count, the last "<n> passed" anywhere in
+          # the log, read that text instead of the result (2026-11-29/30: two
+          # runs failed with every test passed).
+          PLAYWRIGHT_JSON_OUTPUT_NAME=/tmp/journey-results.json \
+            pnpm exec playwright test --project=updated-report --reporter=line,json 2>&1 | tee /tmp/journey.log
           status=${PIPESTATUS[0]}
-          # A long harness that "passes" without running is not a pass: count.
-          passed=$(grep -Eo '[0-9]+ passed' /tmp/journey.log | tail -1 | grep -Eo '[0-9]+')
-          echo "passed=${passed:-0}"
-          if [ "$status" -ne 0 ] || [ "${passed:-0}" -lt 55 ]; then
-            grep -E "✘|Error:|Expected|Received|  [0-9]+\) " /tmp/journey.log | head -60 \
-              | sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g' | xargs -0 -I{} echo "::error title=updated-report journey failed (passed=${passed:-0})::{}"
+          # A long harness that "passes" without running is not a pass: count,
+          # from the report's own stats (scripts/ci/playwright-json-result.mjs).
+          # 55 is a FLOOR, not the exact count (65 on 2026-11-30). On every
+          # refusal (missing/malformed report, failed tests, errors outside a
+          # test, too few) the script prints its own ::error line with the reason.
+          result=$(node scripts/ci/playwright-json-result.mjs /tmp/journey-results.json 55 "updated-report journey result refused (playwright exit $status)")
+          counted=$?
+          echo "$result"
+          passed=$(printf '%s\n' "$result" | sed -n 's/^passed=\([0-9]*\).*/\1/p' | head -1)
+          if [ "$status" -ne 0 ] || [ "$counted" -ne 0 ]; then
+            details=$(grep -E "✘|Error:|Expected|Received|  [0-9]+\) " /tmp/journey.log 2>/dev/null | head -60)
+            if [ -z "$details" ]; then
+              # Never a silent failure: xargs on empty input used to print no annotation.
+              details="playwright exit $status, result check exit $counted; no failure lines in the line-reporter log (see journey-results.json and journey.log in the artifact)"
+            fi
+            msg=$(printf '%s' "$details" | sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g')
+            echo "::error title=updated-report journey failed (passed=${passed:-0})::$msg"
             exit 1
           fi
           echo "::notice title=updated-report journey::${passed} tests passed"
@@ -190,6 +212,7 @@ jobs:
             rga-proof/
             test-results/
             /tmp/journey.log
+            /tmp/journey-results.json
             /tmp/stack.log
             /tmp/web.log
           if-no-files-found: ignore

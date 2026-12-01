@@ -5,9 +5,9 @@
   "supersedes": "audit-output/phase12-final-remediation/route-consumers/route-consumers.json",
   "schemaVersion": "test-caller-diagnostic@1",
   "analyzerHash": "20982627ed761fe269f015163b836b3b9fe3fbf295d59b936be52fcf3494ab2c",
-  "capabilityRouteInventoryHash": "58643c5b251f75427300ab8f84ed9b4f794db74af93384f8c974b7ffb1a5e75a",
+  "capabilityRouteInventoryHash": "a2721202620aa831e1948726b6969af9464d751495dc71daeba1ec3aad658912",
   "totals": {
-    "routes": 1279,
+    "routes": 1280,
     "routesWithAnyTestCaller": 59,
     "testOnlyRoutes": 8,
     "testCallSites": 156,
@@ -3714,6 +3714,12 @@
       "testCallerFiles": [
         "services/api/test/phase-37-95-cross-tenant-runtime-probe.integration.test.ts"
       ]
+    },
+    {
+      "routeId": "PATCH /v1/coding/schemas/:id",
+      "testCallerCount": 0,
+      "testOnly": false,
+      "testCallerFiles": []
     },
     {
       "routeId": "PATCH /v1/collaboration-teams/:teamId",
@@ -7821,5 +7827,5 @@
       "testCallerFiles": []
     }
   ],
-  "contentHash": "28c07ad48c3242d091c7b000025974c062d17b55d25c0b5e936f0b813cc7658a"
+  "contentHash": "eb01c176ebbc08ac97ddf9601d594ed7048e3d96076f6166147eb4bc7bc2199d"
 }

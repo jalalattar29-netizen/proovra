@@ -101,6 +101,13 @@ import {
   hasActiveEscalationWhere,
 } from "./review-count-definitions.js";
 import { withReadTimeSlaFacts } from "./review-sla-read-facts.js";
+import {
+  filterSlaView,
+  resolvePolicyDueSoonHours,
+  resolveSlaReadWindow,
+  slaViewCandidateWhere,
+  type SlaView,
+} from "./review-sla-membership.js";
 import { REVIEW_ESCALATION_ACTIVE_STATUSES, selectGoverningEscalation } from "@proovra/shared";
 import {
   snapshotWorkspaceWorkload,
@@ -218,7 +225,16 @@ export type ReviewerOpsWorkflowProjection = {
 
 export function buildWorkflowProjection(
   row: DbWorkflow,
-  opts?: { hasOpenEscalation?: boolean; nowUtc?: Date },
+  opts?: {
+    hasOpenEscalation?: boolean;
+    nowUtc?: Date;
+    /**
+     * D-16 — the workspace's due-soon window (hours), for a row whose own
+     * window is not stamped yet: the window the sweep and the Overdue / Due
+     * soon views read. Without it the shared 6 h default applies.
+     */
+    dueSoonHours?: number;
+  },
 ): ReviewerOpsWorkflowProjection {
   const stage = mapDbStatusToReviewStage(row.status as string);
   const lifecycleState = deriveLifecycleState(
@@ -229,6 +245,7 @@ export function buildWorkflowProjection(
     reviewSlaInputFromRow(row, {
       nowUtc: opts?.nowUtc,
       hasOpenEscalation: opts?.hasOpenEscalation,
+      dueSoonHours: opts?.dueSoonHours,
     }),
   );
   return {
@@ -258,7 +275,7 @@ export function buildWorkflowProjection(
 export async function projectWorkflow(
   row: DbWorkflow,
   client: PrismaClient,
-  opts?: { hasOpenEscalation?: boolean; nowUtc?: Date },
+  opts?: { hasOpenEscalation?: boolean; nowUtc?: Date; dueSoonHours?: number },
 ): Promise<ReviewerOpsWorkflowProjection> {
   const [facts] = await withReadTimeSlaFacts([row], client);
   const hasOpenEscalation =
@@ -266,7 +283,20 @@ export async function projectWorkflow(
     (row.teamId
       ? !!(await findOpenEscalationForWorkflow({ teamId: row.teamId, workflowId: row.id }, client))
       : false);
-  return buildWorkflowProjection(facts!, { ...opts, hasOpenEscalation });
+  const dueSoonHours = opts?.dueSoonHours ?? (await policyDueSoonHoursFor(row, client));
+  return buildWorkflowProjection(facts!, { ...opts, hasOpenEscalation, dueSoonHours });
+}
+
+/**
+ * D-16 — the workspace window for a row with no stamped window (the only rows
+ * it changes); undefined otherwise, so no policy read is spent on stamped rows.
+ */
+async function policyDueSoonHoursFor(
+  row: { teamId: string | null; slaDueSoonHours?: number | null },
+  client: PrismaClient,
+): Promise<number | undefined> {
+  if (row.slaDueSoonHours != null || !row.teamId) return undefined;
+  return resolvePolicyDueSoonHours(row.teamId, client);
 }
 
 // -----------------------------------------------------------------------------
@@ -387,6 +417,11 @@ async function listReviewerOpsQueueInner(
   if (isHandoffQueue(input.queue)) {
     return listHandoffQueue({ ...input, queue: input.queue, limit }, client);
   }
+  // D-16 — Overdue / Due soon are the badge's reading now, never the stored
+  // latch (which only the sweep refreshes).
+  if (input.queue === "OVERDUE" || input.queue === "DUE_SOON") {
+    return listSlaViewQueue({ ...input, queue: input.queue, limit }, client);
+  }
   // WORKFLOW-013 — every work queue shows open work. Only Completed recently looks
   // at finished reviews; it sets its own filter below.
   const baseWhere: Record<string, unknown> = {
@@ -403,12 +438,6 @@ async function listReviewerOpsQueueInner(
       break;
     case "UNASSIGNED":
       baseWhere.assignedToUserId = null;
-      break;
-    case "OVERDUE":
-      baseWhere.slaStatus = { in: ["OVERDUE", "BREACHED"] };
-      break;
-    case "DUE_SOON":
-      baseWhere.slaStatus = "DUE_SOON";
       break;
     case "ESCALATED":
       // T-050 / T-052 (stage C) — "escalated" is decided by query (EXISTS an
@@ -487,36 +516,59 @@ async function listReviewerOpsQueueInner(
   const hasMore = rows.length > limit;
   if (hasMore) rows.pop();
 
-  // Single batch query for any open escalations.
+  const now = new Date();
+  const dueSoonHours = rows.some((r) => r.slaDueSoonHours == null)
+    ? await resolvePolicyDueSoonHours(input.teamId, client)
+    : undefined;
+  const projected = await projectQueuePage(rows, { teamId: input.teamId, now, dueSoonHours }, client);
+  emitQueueViewed(input, projected.length);
+
+  return {
+    rows: projected,
+    nextCursor: hasMore && rows.length > 0 ? rows[rows.length - 1].id : null,
+  };
+}
+
+/**
+ * One page of queue rows as the Inbox shows them: read-time SLA facts, whether
+ * an escalation is active (one batch query), the assignee's name, and the
+ * badge computed at `now` with the workspace's due-soon window.
+ */
+async function projectQueuePage(
+  rows: ReadonlyArray<DbWorkflow>,
+  ctx: { teamId: string; now: Date; dueSoonHours?: number },
+  client: PrismaClient,
+): Promise<ReviewerOpsQueueRow[]> {
   const workflowIds = rows.map((r) => r.id);
   const openEsc =
     workflowIds.length === 0
       ? []
       : await client.reviewEscalation.findMany({
           where: {
-            teamId: input.teamId,
+            teamId: ctx.teamId,
             workflowId: { in: workflowIds },
             status: { in: [...REVIEW_ESCALATION_ACTIVE_STATUSES] },
           },
           select: { workflowId: true },
         });
   const escSet = new Set(openEsc.map((e) => e.workflowId));
-
-  const now = new Date();
   // Stage C follow-up — read-time SLA facts for rows the repair has not touched.
   const factRows = await withReadTimeSlaFacts(rows, client);
   // T-086 (stage D) — the assignee as the server names them, in the row.
   const assigneeIdentities = await loadReviewerIdentities(factRows.map((r) => r.assignedToUserId), client);
-  const projected = factRows.map((r) =>
+  return factRows.map((r) =>
     withAssigneeIdentity(
       buildWorkflowProjection(r, {
         hasOpenEscalation: escSet.has(r.id),
-        nowUtc: now,
+        nowUtc: ctx.now,
+        dueSoonHours: ctx.dueSoonHours,
       }),
       assigneeIdentities,
     ),
   );
+}
 
+function emitQueueViewed(input: { teamId: string; meUserId: string; queue: string }, returned: number): void {
   bump("reviewer_queue_viewed_total");
   safeEmitSecurityEvent({
     teamId: input.teamId,
@@ -524,15 +576,126 @@ async function listReviewerOpsQueueInner(
     severity: "INFO",
     details: {
       queue: input.queue,
-      returned: projected.length,
+      returned,
       actorUserId: input.meUserId,
     },
   });
+}
 
+// -----------------------------------------------------------------------------
+// D-16 — Overdue / Due soon views, read at request time.
+//
+// SQL narrows to the candidate superset (open, not paused, an own deadline
+// inside the view's horizon, the caller's reach) in the Inbox order; each batch
+// is classified with the badge's function at ONE `now` and the workspace's
+// window, and the page is projected with the same `now` and window, so every
+// row in the view carries the badge the view promises. The scan is bounded; a
+// page cut short by the bound still hands back a cursor (the last id scanned).
+// -----------------------------------------------------------------------------
+
+const SLA_VIEW_SCAN_BATCH = 100;
+const SLA_VIEW_SCAN_MAX = 1000;
+
+/** `priority desc` in REVIEW_QUEUE_ORDER: the enum's declaration order, highest last. */
+const PRIORITY_ORDER = ["LOW", "NORMAL", "HIGH", "URGENT"] as const;
+
+/**
+ * Review L-3 — the rows strictly after `cursorId` in REVIEW_QUEUE_ORDER
+ * (dueAt asc nulls last, priority desc, updatedAt desc, id desc), as a filter.
+ * The cursor row's own values are read unfiltered (team-scoped), so it may
+ * have left the view. An unknown cursor (another workspace, deleted) matches
+ * nothing after it: the walk ends.
+ */
+async function keysetAfter(
+  client: PrismaClient,
+  teamId: string,
+  cursorId: string,
+): Promise<Record<string, unknown>> {
+  const c = await client.evidenceReviewWorkflow.findFirst({
+    where: { id: cursorId, teamId },
+    select: { id: true, dueAt: true, priority: true, updatedAt: true },
+  });
+  if (!c) return { id: { in: [] } };
+  const rank = PRIORITY_ORDER.indexOf(String(c.priority) as (typeof PRIORITY_ORDER)[number]);
+  const lowerPriorities = rank > 0 ? PRIORITY_ORDER.slice(0, rank) : [];
+  const sameDue = { dueAt: c.dueAt };
+  const within = [
+    ...(lowerPriorities.length > 0 ? [{ ...sameDue, priority: { in: [...lowerPriorities] } }] : []),
+    { ...sameDue, priority: c.priority, updatedAt: { lt: c.updatedAt } },
+    { ...sameDue, priority: c.priority, updatedAt: c.updatedAt, id: { lt: c.id } },
+  ];
   return {
-    rows: projected,
-    nextCursor: hasMore && rows.length > 0 ? rows[rows.length - 1].id : null,
+    OR: c.dueAt === null ? within : [{ dueAt: { gt: c.dueAt } }, { dueAt: null }, ...within],
   };
+}
+
+async function listSlaViewQueue(
+  input: ReviewerOpsQueueInput & { queue: SlaView; limit: number },
+  client: PrismaClient,
+): Promise<{ rows: ReadonlyArray<ReviewerOpsQueueRow>; nextCursor: string | null }> {
+  const now = new Date();
+  const window = await resolveSlaReadWindow(input.teamId, client);
+  const where = {
+    AND: [
+      { teamId: input.teamId },
+      slaViewCandidateWhere(input.queue, now, window),
+      { evidence: evidenceVisibleThroughCasesWhere(input.meUserId) },
+    ],
+  };
+  const kept: DbWorkflow[] = [];
+  let cursor: string | null =
+    typeof input.cursor === "string" && input.cursor.length > 0 ? input.cursor : null;
+  let scanned = 0;
+  let exhausted = false;
+  while (kept.length <= input.limit && scanned < SLA_VIEW_SCAN_MAX) {
+    const take = Math.min(SLA_VIEW_SCAN_BATCH, SLA_VIEW_SCAN_MAX - scanned);
+    /*
+     * Review L-3 — keyset paging, never Prisma's `cursor` + `skip: 1`. That
+     * pair assumed the cursor row was still in the view; once it had left
+     * (assigned, decided, paused, or no longer due soon as time passes) the
+     * next page lost rows. The page now continues strictly after the cursor
+     * row's position in REVIEW_QUEUE_ORDER, read from the row itself whatever
+     * the view's filter says about it.
+     */
+    const after = cursor ? await keysetAfter(client, input.teamId, cursor) : null;
+    const batch: DbWorkflow[] = await client.evidenceReviewWorkflow.findMany({
+      where: (after ? { AND: [...where.AND, after] } : where) as never,
+      orderBy: REVIEW_QUEUE_ORDER,
+      take,
+    });
+    const members = new Set(
+      (await filterSlaView(input.queue, batch, { now, policyDueSoonHours: window.policyDueSoonHours }, client)).map(
+        (r) => r.id,
+      ),
+    );
+    for (const row of batch) {
+      scanned += 1;
+      cursor = row.id;
+      if (members.has(row.id)) {
+        kept.push(row);
+        if (kept.length > input.limit) break;
+      }
+    }
+    if (batch.length < take) {
+      exhausted = kept.length <= input.limit;
+      break;
+    }
+  }
+  let nextCursor: string | null = null;
+  if (kept.length > input.limit) {
+    kept.pop();
+    nextCursor = kept.length > 0 ? kept[kept.length - 1]!.id : cursor;
+  } else if (!exhausted) {
+    // The scan bound was reached before the end: continue from where it stopped.
+    nextCursor = cursor;
+  }
+  const projected = await projectQueuePage(
+    kept,
+    { teamId: input.teamId, now, dueSoonHours: window.policyDueSoonHours },
+    client,
+  );
+  emitQueueViewed(input, projected.length);
+  return { rows: projected, nextCursor };
 }
 
 /**
@@ -667,33 +830,13 @@ async function listHandoffQueue(
     // The scan bound was reached before the end: continue from where it stopped.
     nextCursor = cursor;
   }
-  const ids = kept.map((r) => r.id);
-  const openEsc =
-    ids.length === 0
-      ? []
-      : await client.reviewEscalation.findMany({
-          where: {
-            teamId: input.teamId,
-            workflowId: { in: ids },
-            status: { in: [...REVIEW_ESCALATION_ACTIVE_STATUSES] },
-          },
-          select: { workflowId: true },
-        });
-  const escSet = new Set(openEsc.map((e) => e.workflowId));
   const now = new Date();
-  bump("reviewer_queue_viewed_total");
-  safeEmitSecurityEvent({
-    teamId: input.teamId,
-    eventType: "reviewer_queue_viewed",
-    severity: "INFO",
-    details: { queue: input.queue, returned: kept.length, actorUserId: input.meUserId },
-  });
-  const keptWithFacts = await withReadTimeSlaFacts(kept, client);
-  const assigneeIdentities = await loadReviewerIdentities(keptWithFacts.map((r) => r.assignedToUserId), client);
+  emitQueueViewed(input, kept.length);
+  const dueSoonHours = kept.some((r) => r.slaDueSoonHours == null)
+    ? await resolvePolicyDueSoonHours(input.teamId, client)
+    : undefined;
   return {
-    rows: keptWithFacts.map((r) =>
-      withAssigneeIdentity(buildWorkflowProjection(r, { hasOpenEscalation: escSet.has(r.id), nowUtc: now }), assigneeIdentities),
-    ),
+    rows: await projectQueuePage(kept, { teamId: input.teamId, now, dueSoonHours }, client),
     nextCursor,
   };
 }
@@ -1064,6 +1207,7 @@ export async function getReviewerOpsWorkspace(
   );
   const projection = buildWorkflowProjection((await withReadTimeSlaFacts([row], client))[0]!, {
     hasOpenEscalation: !!open,
+    dueSoonHours: await policyDueSoonHoursFor(row, client),
   });
   // Allowed transitions = the shared lifecycle matrix for the current
   // lifecycle state. The route layer enforces step-up where needed.

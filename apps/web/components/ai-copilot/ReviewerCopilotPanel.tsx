@@ -11,10 +11,12 @@
  */
 import { AppStatusText } from "../app-primitives/AppStatusText";
 import { AppListbox } from "../app-primitives/AppListbox";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { buildCopilotIdempotencyKey, identifierLabel } from "@proovra/shared";
 import { aiPanelFailure } from "../../lib/ai/assistant-state";
+import type { CopilotState } from "../../lib/ai/aiAssistanceView";
 
 import { apiFetch, isApiResponseError } from "../../lib/api";
 import { useActiveWorkspaceId } from "../../lib/platform-context";
@@ -132,18 +134,30 @@ export function ReviewerCopilotPanel({
   criteriaVersion = "v1",
   aiEnabled = true,
   aiStatus = "known",
-  policySwitchHere = false,
+  offState,
+  isOrganization = false,
+  canManageSettings = false,
   onInteraction,
 }: {
   /** Closure 2026-11-29 (RP-16) — whether the AI policy has been read. */
   aiStatus?: "known" | "checking" | "unknown";
   /**
-   * Closure follow-up (2026-11-30, production) — whether this workspace's
-   * Settings → AI page offers the Reviewer Copilot switch. Only the organization
-   * governance view does; a personal or owned (Team) workspace's page does not, so
-   * the panel must not send its owner there.
+   * Team review experience (2026-12-01) — why the copilot is off, from the
+   * member-safe status (`copilotStates.reviewer`). Absent on an older API:
+   * the panel then says only that it is not turned on.
    */
-  policySwitchHere?: boolean;
+  offState?: CopilotState | null;
+  /**
+   * An Enterprise organization workspace: its copy points at the
+   * organization's AI governance settings, as before.
+   */
+  isOrganization?: boolean;
+  /**
+   * The server-projected SETTINGS_MANAGE capability: only a viewer who may
+   * change the workspace AI settings is linked to them. Everyone else is told
+   * to ask a workspace owner or admin.
+   */
+  canManageSettings?: boolean;
   reviewId: string;
   evidence: ReviewerCopilotEvidence[];
   criteriaVersion?: string;
@@ -334,14 +348,12 @@ export function ReviewerCopilotPanel({
     return (
       <section className="app-panel app-panel__body" aria-label="Reviewer Copilot">
         <Header criteriaLabel={criteriaLabel} expanded onToggle={() => {}} />
-        <p style={{ opacity: 0.7 }} data-copilot-unavailable={aiStatus}>
+        <p style={{ opacity: 0.7 }} data-copilot-unavailable={aiStatus} data-copilot-off-state={aiStatus === "known" ? (offState ?? "unspecified") : undefined}>
           {aiStatus === "checking"
             ? "Checking whether the Reviewer Copilot is available to you in this workspace…"
             : aiStatus === "unknown"
               ? "Whether the Reviewer Copilot is available here could not be checked, so it is not offered. Reload the page to try again."
-              : policySwitchHere
-                ? "The Reviewer Copilot is not available to you in this workspace: the workspace AI policy turns it off, or does not allow it for your role or plan. An owner can change this in Settings → AI."
-                : "The Reviewer Copilot is not turned on for this workspace, and its AI settings do not offer a switch for it."}
+              : <CopilotOffCopy offState={offState ?? null} isOrganization={isOrganization} canManageSettings={canManageSettings} />}
         </p>
       </section>
     );
@@ -550,6 +562,61 @@ export function ReviewerCopilotPanel({
  * metadata only, and WHICH criteria (the selected set and version, or "No
  * criteria set"). "AI-generated" labels results only. Plain status text.
  */
+/**
+ * Why the Reviewer Copilot is not offered, in one or two short sentences.
+ *
+ * Team review experience (2026-12-01) — a Team (Personal Workspace) owner or
+ * admin turns the copilot on in Settings → AI, so the panel says who can and
+ * where. Only a viewer holding SETTINGS_MANAGE is linked there; everyone else
+ * is told to ask an owner or admin. An organization keeps its governance
+ * wording. Never points a Team user at an Enterprise-only setting.
+ */
+function CopilotOffCopy({
+  offState,
+  isOrganization,
+  canManageSettings,
+}: {
+  offState: CopilotState | null;
+  isOrganization: boolean;
+  canManageSettings: boolean;
+}) {
+  const settingsLink = (
+    <Link href="/settings#ai" data-copilot-settings-link>
+      Settings → AI
+    </Link>
+  );
+  const whoCanChange = canManageSettings ? (
+    <>An owner or admin can turn it on in {settingsLink}.</>
+  ) : (
+    <>Ask a workspace owner or admin.</>
+  );
+  if (offState === "PROVIDER_UNAVAILABLE") {
+    return <>The AI service for the Reviewer Copilot is not available right now. Try again later.</>;
+  }
+  if (offState === "NOT_INCLUDED_IN_PLAN") {
+    return <>The Reviewer Copilot is not included in this workspace&apos;s plan.</>;
+  }
+  if (offState === "NOT_PERMITTED_FOR_ROLE") {
+    return <>The workspace AI policy does not allow the Reviewer Copilot for your role.</>;
+  }
+  if (isOrganization) {
+    return (
+      <>
+        The Reviewer Copilot is not available to you in this workspace: the workspace AI policy turns it
+        off, or does not allow it for your role or plan. An owner can change this in Settings → AI.
+      </>
+    );
+  }
+  if (offState === "AI_OFF") {
+    return <>AI assistance is off for this workspace. {whoCanChange}</>;
+  }
+  if (offState === "DISABLED_FOR_WORKSPACE") {
+    return <>The Reviewer Copilot is turned off for this workspace. {whoCanChange}</>;
+  }
+  // An older API without copilotStates: say only what is known.
+  return <>The Reviewer Copilot is not turned on for this workspace.</>;
+}
+
 function Header({ criteriaLabel, expanded, onToggle }: { criteriaLabel: string; expanded: boolean; onToggle: () => void }) {
   return (
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>

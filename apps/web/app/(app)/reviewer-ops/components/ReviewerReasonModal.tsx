@@ -27,7 +27,7 @@
  */
 
 import { toSafeUserError } from "../../../../lib/feedback/toSafeUserError";
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
 import { Modal } from "../../../../components/cases-experience/matter-modals/Modal";
 
 export type ReviewerReasonKind =
@@ -125,6 +125,8 @@ export function ReviewerReasonModal({
   onCancel,
   onSubmit,
   error: externalError,
+  context,
+  titleOverride,
 }: {
   kind: ReviewerReasonKind | null;
   open: boolean;
@@ -135,6 +137,13 @@ export function ReviewerReasonModal({
    * reads it where the typed reason is.
    */
   error?: string | null;
+  /**
+   * 2026-12-01 — facts the person must read before confirming (which record
+   * the move is about, what it changes), rendered above the field.
+   */
+  context?: ReactNode;
+  /** A title naming the subject, e.g. "Resolve escalation Review ref 1a2b3c". */
+  titleOverride?: string;
 }) {
   const [value, setValue] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -195,7 +204,7 @@ export function ReviewerReasonModal({
   return (
     <Modal
       open={open}
-      title={config.title}
+      title={titleOverride ?? config.title}
       description={config.description}
       onClose={onCancel}
       testid={`reviewer-reason-${config.kind.toLowerCase()}`}
@@ -244,6 +253,7 @@ export function ReviewerReasonModal({
         <p className="app-dialog__subtitle" data-reviewer-reason-desc style={{ marginTop: 0 }}>
           {config.description}
         </p>
+        {context ? <div data-reviewer-reason-context>{context}</div> : null}
         <label htmlFor={inputId} className="app-field-label">
           {config.fieldLabel}
         </label>

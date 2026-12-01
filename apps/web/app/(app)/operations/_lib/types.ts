@@ -364,6 +364,11 @@ export type IncidentTimelineEntry = {
 export type IncidentDetail = Incident & {
   timeline: IncidentTimelineEntry[];
   timelineComplete: boolean;
+  /**
+   * 2026-12-01 — a review-escalation condition names the review escalation(s)
+   * it stands for, each with ITS OWN status (older APIs omit it).
+   */
+  reviewEscalations?: Array<{ id: string; status: string; workflowId: string }>;
 };
 
 /** `GET /v1/ops/incidents/:id` — the detail plus its remediation projection. */

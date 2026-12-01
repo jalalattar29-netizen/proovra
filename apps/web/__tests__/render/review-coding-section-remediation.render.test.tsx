@@ -11,7 +11,11 @@ const mocks = vi.hoisted(() => ({
   fetch: vi.fn(),
   onBound: null as null | (() => void),
 }));
-vi.mock("../../lib/api", () => ({ apiFetch: mocks.fetch }));
+vi.mock("../../lib/api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/api")>()),
+  apiFetch: mocks.fetch,
+}));
+import { ApiError } from "../../lib/api";
 vi.mock("../../app/(app)/reviewer-ops/components/CodingSchemaBindingPanel", () => ({
   CodingSchemaBindingPanel: ({ onBound }: { onBound?: () => void }) => {
     mocks.onBound = onBound ?? null;
@@ -80,6 +84,15 @@ describe("ReviewCodingSection — remediation", () => {
     coding = bound();
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     await waitFor(() => expect(document.querySelector("[data-coding-panel]")).not.toBeNull());
+  });
+
+  it("a plan or permission refusal is not a load failure: no Retry, a plain reason", async () => {
+    coding = new ApiError({ error: { code: "FORBIDDEN", message: "forbidden" } } as never, 403);
+    render(<ReviewCodingSection teamId={teamId} workflowId={workflowId} />);
+    await screen.findByText("Coding is not available to you in this workspace.");
+    expect(screen.queryByText("The coding for this review could not be loaded.")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    expect(document.querySelector('[data-review-coding-state="refused"]')).not.toBeNull();
   });
 
   it("passes writable through: a closed review is read-only with the reason", async () => {

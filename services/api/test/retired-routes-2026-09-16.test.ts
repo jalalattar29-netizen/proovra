@@ -206,13 +206,9 @@ const CASES: Case[] = [
     code: "COLLABORATION_TEAM_ACCESS_REVIEW_RETIRED",
     canonical: "/v1/teams/{workspaceId}/access-review",
   },
-  // 3b. Owner decision — custom coding-schema publish.
-  {
-    method: "POST",
-    url: `/v1/coding/schemas/${ID}/publish?teamId=${TEAM}`,
-    code: "CODING_SCHEMA_PUBLISH_RETIRED",
-    canonical: "/v1/coding/schemas/seed-defaults",
-  },
+  // 3b. (Restored 2026-12-01 — coding templates: custom coding-schema publish
+  //     is a live route again; its behaviour is proven in
+  //     coding-schema-lifecycle.integration.test.ts, so it is no tombstone.)
   // 9. Defect (D7, 2026-09-17) — an enqueue nothing processed.
   {
     method: "POST",
@@ -364,9 +360,9 @@ describe("retired routes (2026-09-16) — typed 410 tombstones", () => {
     expect(H.dbCalls.length).toBeGreaterThan(0);
   });
 
-  it("covers the 30 retired registrations", () => {
-    expect(CASES).toHaveLength(30);
-    expect(new Set(CASES.map((c) => `${c.method} ${c.url}`)).size).toBe(30);
+  it("covers the 29 retired registrations", () => {
+    expect(CASES).toHaveLength(29);
+    expect(new Set(CASES.map((c) => `${c.method} ${c.url}`)).size).toBe(29);
   });
 
   for (const c of CASES) {

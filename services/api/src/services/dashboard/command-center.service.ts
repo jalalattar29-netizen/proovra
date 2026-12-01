@@ -35,6 +35,7 @@ import { OTS_ANCHORING_RECORD_SELECT, resolveRecordOtsAnchoring } from "@proovra
  */
 import { workspaceIncidentWhereWith } from "../observability/incident-scope.js";
 import { openReviewWhere } from "../reviewer-ops/review-count-definitions.js";
+import { countSlaViewsByAssignee, resolveSlaReadWindow } from "../reviewer-ops/review-sla-membership.js";
 import {
   DESTRUCTION_REVIEW_AWAITING_DECISION,
   DESTRUCTION_REVIEW_PROPOSED,
@@ -950,6 +951,11 @@ export type CommandCenterEnvelope = {
         queueDepth: number;
         overdueCount: number;
         dueSoonCount: number;
+        /**
+         * Review L-4 — present (true) when the overdue / due-soon figures,
+         * workspace or per reviewer, are lower bounds (count cap reached).
+         */
+        slaCountsCapped?: true;
         unassignedCount: number;
         openEscalationsCount: number;
         completedLast7dCount: number;
@@ -1023,6 +1029,8 @@ export type CommandCenterEnvelope = {
         assignedCount: number;
         inReviewCount: number;
         overdueCount: number;
+        /** Review L-4 — present (true) when `overdueCount` is a lower bound. */
+        slaCountsCapped?: true;
         openEscalationsCount: number;
       } | null;
     };
@@ -1822,36 +1830,26 @@ async function runReviewerOrchestration(
 
     let topReviewers: ReviewerOrchestrationRow[] = [];
     let inactiveReviewerCount = 0;
+    let reviewerSlaCapped = false;
     if (reviewerIds.length > 0) {
-      const [users, overdueGroups, dueSoonGroups, lastActions] =
+      const [users, perReviewerSla, lastActions] =
         await Promise.all([
           prisma.user.findMany({
             where: { id: { in: reviewerIds } },
             select: { id: true, email: true, displayName: true },
             take: TOP_REVIEWERS_LIMIT,
           }),
-          prisma.evidenceReviewWorkflow.groupBy({
-            by: ["assignedToUserId"],
-            where: {
-              teamId,
-        AND: [{ evidence: reach.evidence }],
-              assignedToUserId: { in: reviewerIds },
-              ...openReviewWhere(),
-              slaStatus: { in: ["OVERDUE", "BREACHED"] },
-            },
-            _count: { _all: true },
-          }),
-          prisma.evidenceReviewWorkflow.groupBy({
-            by: ["assignedToUserId"],
-            where: {
-              teamId,
-        AND: [{ evidence: reach.evidence }],
-              assignedToUserId: { in: reviewerIds },
-              ...openReviewWhere(),
-              slaStatus: "DUE_SOON",
-            },
-            _count: { _all: true },
-          }),
+          // Review follow-up (D-16) — each reviewer's overdue / due-soon chip
+          // is the badge's reading at the snapshot's `now` (read-time facts,
+          // the workspace's window), the same figures the Inbox views and the
+          // tiles above show, never the stored latch the sweep refreshes.
+          resolveSlaReadWindow(teamId, prisma as never).then((w) =>
+            countSlaViewsByAssignee(
+              { teamId, AND: [{ evidence: reach.evidence }], assignedToUserId: { in: reviewerIds } },
+              { now, window: w },
+              prisma as never,
+            ),
+          ),
           prisma.evidenceReviewWorkflow.groupBy({
             by: ["assignedToUserId"],
             where: {
@@ -1864,15 +1862,12 @@ async function runReviewerOrchestration(
           }),
         ]);
       const userById = new Map(users.map((u) => [u.id, u]));
+      reviewerSlaCapped = perReviewerSla.capped;
       const overdueById = new Map(
-        overdueGroups
-          .filter((g) => g.assignedToUserId)
-          .map((g) => [g.assignedToUserId as string, g._count._all]),
+        [...perReviewerSla.byAssignee].map(([id, c]) => [id, c.overdue] as const),
       );
       const dueSoonById = new Map(
-        dueSoonGroups
-          .filter((g) => g.assignedToUserId)
-          .map((g) => [g.assignedToUserId as string, g._count._all]),
+        [...perReviewerSla.byAssignee].map(([id, c]) => [id, c.dueSoon] as const),
       );
       const lastActionById = new Map(
         lastActions
@@ -1912,6 +1907,7 @@ async function runReviewerOrchestration(
         queueDepth,
         overdueCount,
         dueSoonCount,
+        ...(counters.slaCountsCapped || reviewerSlaCapped ? { slaCountsCapped: true as const } : {}),
         unassignedCount,
         openEscalationsCount,
         completedLast7dCount,
@@ -3027,6 +3023,7 @@ async function runLegacyReviewerWorkload(
         assignedCount,
         inReviewCount,
         overdueCount,
+        ...(counters.slaCountsCapped ? { slaCountsCapped: true as const } : {}),
         openEscalationsCount,
       },
     };
