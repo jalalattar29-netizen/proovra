@@ -783,21 +783,6 @@ describe("Phase O — CI gate on post-baseline migrations", () => {
     "20280809000000_worker_sweep_cursors": new Set([
       "CREATE_TABLE_IF_NOT_EXISTS",
     ]),
-    // 2026-12-02 — the review insert drift repair. ALTER_TABLE_DROP_COLUMN retires
-    // the legacy camelCase DUPLICATES of saved_search_views ("teamId",
-    // "createdByUserId", "queryJson", "createdAt", "updatedAt") that production
-    // carries beside the mapped snake_case columns; three are NOT NULL with no
-    // default, so every saved-view create fails (P2011, Sentry 165133362) — the
-    // same class as Point 4 above. Zero runtime readers or writers (Prisma maps
-    // only the snake_case columns). Every drop is behind a guard IN THE SAME DO
-    // BLOCK that RAISES and drops nothing when: a counterpart is missing or of
-    // another type; any row's legacy value differs from its counterpart; anything
-    // but the column's own default and single-column foreign key depends on it;
-    // or the current columns lack their foreign keys. On a database built from
-    // the migrations the block does nothing. Refusal paths exercised in
-    // test/review-insert-drift-repair.integration.test.ts (schema unchanged
-    // after each refusal).
-    "20281202090000_review_insert_drift_repair": new Set(["ALTER_TABLE_DROP_COLUMN"]),
   };
 
   it("every migration with timestamp > baseline has ZERO CRITICAL findings", async () => {

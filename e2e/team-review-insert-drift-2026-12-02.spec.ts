@@ -92,6 +92,11 @@ async function shot(page: Page, name: string): Promise<void> {
   await page.screenshot({ path: join(dir, `${name}.png`) });
 }
 
+/** Legacy duplicates still NOT NULL (the defect); the repair relaxes them and removes nothing. */
+const legacyRequired = () =>
+  sql(
+    `SELECT count(*)::int AS n FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'saved_search_views' AND column_name IN ('teamId','createdByUserId','queryJson') AND is_nullable = 'NO'`,
+  )[0]!.n as number;
 const legacyPresent = () =>
   sql(
     `SELECT count(*)::int AS n FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'saved_search_views' AND column_name IN ('teamId','createdByUserId','queryJson')`,
@@ -128,6 +133,7 @@ test.describe("production drift — before the repair", () => {
 
   test("D1 — the first saved view fails as in production; the log names teamId; the entries are kept", async ({ browser }) => {
     expect(legacyPresent(), "the drift is present").toBe(3);
+    expect(legacyRequired(), "the legacy duplicates are NOT NULL").toBe(3);
     const { s, teamId } = await owner();
     // The API directly: 500 DATABASE_ERROR with a request id.
     const res = await s.api.post("/v1/reviewer-ops/saved-views", {
@@ -196,7 +202,8 @@ test.describe("production drift — after the repair", () => {
   test.skip(PHASE !== "after", "TY_DRIFT_PHASE=after only");
 
   test("A1 — the first saved view saves, reads back after reload, applies, and a duplicate is refused", async ({ browser }) => {
-    expect(legacyPresent(), "the legacy columns are retired").toBe(0);
+    expect(legacyPresent(), "the repair removes nothing").toBe(3);
+    expect(legacyRequired(), "the legacy duplicates are no longer NOT NULL").toBe(0);
     const { s, teamId } = await owner();
     const { ctx, page } = await signedInPage(browser, s);
     await page.goto("/review?view=OVERDUE");

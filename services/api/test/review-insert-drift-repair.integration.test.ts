@@ -1,9 +1,18 @@
 /**
- * 2026-12-02 — 20281202090000_review_insert_drift_repair, run for real against
- * PostgreSQL on scratch databases (created and dropped here): the canonical
- * shape (fresh migrations), the production drift read on 2026-12-02, and the
- * cases its preconditions must refuse. The migration runs as `prisma migrate
- * deploy` runs it: one transaction, so a refusal changes nothing.
+ * 2026-12-02 — the review insert drift repair, run for real against PostgreSQL on
+ * scratch databases (created and dropped here), as `prisma migrate deploy` runs a
+ * migration (one transaction, so a refusal changes nothing):
+ *
+ *   REPAIR  20281202090000_review_insert_drift_repair (non-destructive):
+ *     no-op on the canonical shape; on the production drift of 2026-12-02 it
+ *     relaxes the legacy duplicates, restores the policy column's nullability and
+ *     the policy keys, after which the code's inserts succeed; idempotent; the
+ *     release gate refuses before and passes after; refuses on duplicate policies.
+ *   CONTRACT_DROP draft (docs/review/team-review-r697-2026-12-02/
+ *     saved-search-views-legacy-contract-drop.draft.sql, a LATER release):
+ *     after the repair it retires the duplicates, keeping rows whose duplicates are
+ *     NULL or equal; it refuses, changing nothing, on a differing value and on an
+ *     index over a duplicate.
  */
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -14,11 +23,16 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { acquireIntegrationDatabase, type IntegrationDatabase } from "./integration-harness.js";
 
-const MIGRATION = readFileSync(
+const REPAIR = readFileSync(
   fileURLToPath(new URL("../prisma/migrations/20281202090000_review_insert_drift_repair/migration.sql", import.meta.url)),
   "utf8",
 );
+const CONTRACT = readFileSync(
+  fileURLToPath(new URL("../../../docs/review/team-review-r697-2026-12-02/saved-search-views-legacy-contract-drop.draft.sql", import.meta.url)),
+  "utf8",
+);
 const DRIFT = readFileSync(fileURLToPath(new URL("./fixtures/production-review-insert-drift-2026-12-02.sql", import.meta.url)), "utf8");
+const LEGACY = ["teamId", "createdByUserId", "queryJson", "createdAt", "updatedAt"];
 
 /** The two tables as the migrations build them (only what the repair reads). */
 const CANONICAL = `
@@ -63,15 +77,20 @@ async function fresh(setup: string): Promise<pg.Client> {
   url.pathname = `/${name}`;
   const c = new pg.Client({ connectionString: url.toString() });
   await c.connect();
-  await c.query(setup);
+  try {
+    await c.query(setup);
+  } catch (e) {
+    await c.end();
+    throw e;
+  }
   return c;
 }
 
 /** As `prisma migrate deploy` runs a migration: one transaction. */
-async function migrate(c: pg.Client): Promise<void> {
+async function apply(c: pg.Client, sql: string): Promise<void> {
   await c.query("BEGIN");
   try {
-    await c.query(MIGRATION);
+    await c.query(sql);
     await c.query("COMMIT");
   } catch (e) {
     await c.query("ROLLBACK");
@@ -95,6 +114,22 @@ async function shape(c: pg.Client) {
   return { cols: cols.rows, cons: cons.rows, idx: idx.rows };
 }
 
+type Shape = Awaited<ReturnType<typeof shape>>;
+const nullable = (s: Shape, column: string) => s.cols.find((r: { column_name: string }) => r.column_name === column)?.is_nullable;
+
+/** The code's own inserts (mapped columns only) — what failed in production. */
+async function codeInserts(c: pg.Client): Promise<void> {
+  const team = randomUUID();
+  const user = randomUUID();
+  await c.query(`INSERT INTO teams (id) VALUES ($1)`, [team]);
+  await c.query(`INSERT INTO users (id) VALUES ($1)`, [user]);
+  await c.query(
+    `INSERT INTO saved_search_views (team_id, created_by_user_id, name, query_json, created_at, updated_at) VALUES ($1, $2, 'v', '{}', now(), now())`,
+    [team, user],
+  );
+  await c.query(`INSERT INTO workspace_governance_policies (team_id, updated_at) VALUES ($1, now())`, [team]);
+}
+
 beforeAll(async () => {
   db = await acquireIntegrationDatabase();
 }, 300_000);
@@ -105,105 +140,55 @@ afterAll(async () => {
   await db.release();
 });
 
-describe("review insert drift repair migration", () => {
+describe("REPAIR 20281202090000_review_insert_drift_repair", () => {
   it("a database built from the migrations is left exactly as it was", async () => {
     const c = await fresh(CANONICAL);
     try {
       const before = await shape(c);
-      await migrate(c);
+      await apply(c, REPAIR);
       expect(await shape(c)).toEqual(before);
     } finally {
       await c.end();
     }
   });
 
-  it("the production drift (empty tables): legacy columns and their keys retired, the policy column nullable, keys and unique indexes in place; a second run changes nothing", async () => {
+  it("the production drift: the code's inserts fail before, succeed after; nothing is removed; a second run changes nothing", async () => {
     const c = await fresh(CANONICAL + DRIFT);
     try {
+      await expect(codeInserts(c)).rejects.toThrow(/null value in column "teamId" of relation "saved_search_views"/);
       const drifted = await shape(c);
-      expect(drifted.cols.map((r) => r.column_name)).toEqual(expect.arrayContaining(["teamId", "createdByUserId", "queryJson", "createdAt", "updatedAt"]));
-      await migrate(c);
+      await apply(c, REPAIR);
       const after = await shape(c);
-      const names = after.cols.filter((r) => r.table_name === "saved_search_views").map((r) => r.column_name);
-      for (const legacy of ["teamId", "createdByUserId", "queryJson", "createdAt", "updatedAt"]) expect(names).not.toContain(legacy);
-      expect(after.cols.find((r) => r.column_name === "metadata_redaction_default")!.is_nullable).toBe("YES");
-      expect(after.cons.map((r) => r.conname)).toEqual(
-        expect.arrayContaining([
-          "saved_search_views_team_id_fkey",
-          "saved_search_views_created_by_user_id_fkey",
-          "workspace_governance_policies_team_id_fkey",
-          "workspace_governance_policies_updated_by_user_id_fkey",
-        ]),
+      expect(after.cols.map((r: { column_name: string }) => r.column_name)).toEqual(drifted.cols.map((r: { column_name: string }) => r.column_name));
+      for (const k of drifted.cons) expect(after.cons).toContainEqual(k);
+      for (const legacy of ["teamId", "createdByUserId", "queryJson"]) expect(nullable(after, legacy)).toBe("YES");
+      for (const mapped of ["team_id", "created_by_user_id", "query_json"]) expect(nullable(after, mapped)).toBe("NO");
+      expect(nullable(after, "metadata_redaction_default")).toBe("YES");
+      expect(after.cons.map((r: { conname: string }) => r.conname)).toEqual(
+        expect.arrayContaining(["workspace_governance_policies_team_id_fkey", "workspace_governance_policies_updated_by_user_id_fkey"]),
       );
-      expect(after.cons.map((r) => r.conname)).not.toContain("saved_search_views_teamId_fkey");
-      expect(after.idx.map((r) => r.indexname)).toEqual(
-        expect.arrayContaining(["saved_search_views_team_user_name_uk", "workspace_governance_policies_team_id_key"]),
-      );
-      // The inserts that failed in production now succeed (the code's columns only).
-      const team = randomUUID();
-      const user = randomUUID();
-      await c.query(`INSERT INTO teams (id) VALUES ($1)`, [team]);
-      await c.query(`INSERT INTO users (id) VALUES ($1)`, [user]);
-      await c.query(`INSERT INTO saved_search_views (team_id, created_by_user_id, name, query_json, created_at, updated_at) VALUES ($1, $2, 'v', '{}', now(), now())`, [team, user]);
-      await c.query(`INSERT INTO workspace_governance_policies (team_id, updated_at) VALUES ($1, now())`, [team]);
-      // Idempotent.
+      await codeInserts(c);
       const once = await shape(c);
-      await migrate(c);
+      await apply(c, REPAIR);
       expect(await shape(c)).toEqual(once);
     } finally {
       await c.end();
     }
   });
 
-  it("a row whose legacy values equal the current ones is kept; the repair proceeds", async () => {
-    const team = randomUUID();
-    const user = randomUUID();
-    const c = await fresh(
-      CANONICAL +
-        DRIFT.replace(/ADD COLUMN "teamId" uuid NOT NULL/, 'ADD COLUMN "teamId" uuid')
-          .replace(/ADD COLUMN "createdByUserId" uuid NOT NULL/, 'ADD COLUMN "createdByUserId" uuid')
-          .replace(/ADD COLUMN "queryJson" jsonb NOT NULL/, 'ADD COLUMN "queryJson" jsonb') +
-        `INSERT INTO teams (id) VALUES ('${team}'); INSERT INTO users (id) VALUES ('${user}');
-         INSERT INTO saved_search_views (team_id, created_by_user_id, name, query_json, created_at, updated_at, "teamId", "createdByUserId", "queryJson", "createdAt", "updatedAt")
-         VALUES ('${team}', '${user}', 'kept', '{"a":1}', '2026-12-01T00:00:00Z', '2026-12-01T00:00:00Z', '${team}', '${user}', '{"a":1}', '2026-12-01T00:00:00Z', '2026-12-01T00:00:00Z');`,
-    );
+  it("the release gate refuses the drifted database and passes the repaired one (the two 20281202090000 requirements)", async () => {
+    const gate = await import("../scripts/runtime-schema-requirements.mjs");
+    const ours = new Set(["saved_search_views.no_unmapped_required_column", "workspace_governance_policies.metadata_redaction_default.nullable"]);
+    const c = await fresh(CANONICAL + DRIFT);
     try {
-      await migrate(c);
-      const rows = await c.query(`SELECT name, query_json FROM saved_search_views`);
-      expect(rows.rows).toEqual([{ name: "kept", query_json: { a: 1 } }]);
-    } finally {
-      await c.end();
-    }
-  });
-
-  it("refuses, changing nothing, when a legacy value differs from the current one", async () => {
-    const team = randomUUID();
-    const other = randomUUID();
-    const user = randomUUID();
-    const c = await fresh(
-      CANONICAL +
-        DRIFT.replace(/ADD COLUMN "teamId" uuid NOT NULL/, 'ADD COLUMN "teamId" uuid')
-          .replace(/ADD COLUMN "createdByUserId" uuid NOT NULL/, 'ADD COLUMN "createdByUserId" uuid')
-          .replace(/ADD COLUMN "queryJson" jsonb NOT NULL/, 'ADD COLUMN "queryJson" jsonb') +
-        `INSERT INTO teams (id) VALUES ('${team}'), ('${other}'); INSERT INTO users (id) VALUES ('${user}');
-         INSERT INTO saved_search_views (team_id, created_by_user_id, name, query_json, created_at, updated_at, "teamId", "createdByUserId", "queryJson")
-         VALUES ('${team}', '${user}', 'differs', '{}', now(), now(), '${other}', '${user}', '{}');`,
-    );
-    try {
-      const before = await shape(c);
-      await expect(migrate(c)).rejects.toThrow(/have teamId different from team_id; manual review required/);
-      expect(await shape(c)).toEqual(before);
-    } finally {
-      await c.end();
-    }
-  });
-
-  it("refuses, changing nothing, when an index depends on a legacy column", async () => {
-    const c = await fresh(CANONICAL + DRIFT + `CREATE INDEX legacy_team_idx ON saved_search_views ("teamId");`);
-    try {
-      const before = await shape(c);
-      await expect(migrate(c)).rejects.toThrow(/objects depend on legacy saved_search_views columns .*legacy_team_idx/);
-      expect(await shape(c)).toEqual(before);
+      const probe = async (sql: string) => (await c.query(sql)).rowCount! > 0;
+      const before = await gate.checkRuntimeSchemaRequirements(probe);
+      expect(before.missing.map((r: { id: string }) => r.id).filter((id: string) => ours.has(id)).sort()).toEqual([...ours].sort());
+      expect(before.indeterminate.filter((id: string) => ours.has(id))).toEqual([]);
+      await apply(c, REPAIR);
+      const after = await gate.checkRuntimeSchemaRequirements(probe);
+      expect(after.missing.map((r: { id: string }) => r.id).filter((id: string) => ours.has(id))).toEqual([]);
+      expect(after.indeterminate.filter((id: string) => ours.has(id))).toEqual([]);
     } finally {
       await c.end();
     }
@@ -218,27 +203,83 @@ describe("review insert drift repair migration", () => {
     );
     try {
       const before = await shape(c);
-      await expect(migrate(c)).rejects.toThrow(/team\(s\) have more than one workspace_governance_policies row/);
+      await expect(apply(c, REPAIR)).rejects.toThrow(/team\(s\) have more than one workspace_governance_policies row/);
+      expect(await shape(c)).toEqual(before);
+    } finally {
+      await c.end();
+    }
+  });
+});
+
+describe("CONTRACT_DROP draft (later release): retire the legacy duplicates", () => {
+  it("after the repair and the code's writes (duplicates NULL), it retires the five duplicates and their keys; rows kept; a second run changes nothing", async () => {
+    const c = await fresh(CANONICAL + DRIFT);
+    try {
+      await apply(c, REPAIR);
+      await codeInserts(c);
+      await apply(c, CONTRACT);
+      const after = await shape(c);
+      const cols = after.cols.filter((r: { table_name: string }) => r.table_name === "saved_search_views").map((r: { column_name: string }) => r.column_name);
+      for (const legacy of LEGACY) expect(cols).not.toContain(legacy);
+      const names = after.cons.map((r: { conname: string }) => r.conname);
+      expect(names).not.toContain("saved_search_views_teamId_fkey");
+      expect(names).not.toContain("saved_search_views_createdByUserId_fkey");
+      expect(names).toEqual(expect.arrayContaining(["saved_search_views_team_id_fkey", "saved_search_views_created_by_user_id_fkey"]));
+      expect((await c.query(`SELECT count(*)::int AS n FROM saved_search_views`)).rows[0].n).toBe(1);
+      await apply(c, CONTRACT);
+      expect(await shape(c)).toEqual(after);
+    } finally {
+      await c.end();
+    }
+  });
+
+  it("a row whose duplicates equal the mapped values is kept", async () => {
+    const team = randomUUID();
+    const user = randomUUID();
+    const c = await fresh(
+      CANONICAL +
+        DRIFT +
+        `INSERT INTO teams (id) VALUES ('${team}'); INSERT INTO users (id) VALUES ('${user}');
+         INSERT INTO saved_search_views (team_id, created_by_user_id, name, query_json, created_at, updated_at, "teamId", "createdByUserId", "queryJson")
+         VALUES ('${team}', '${user}', 'kept', '{"a":1}', now(), now(), '${team}', '${user}', '{"a":1}');`,
+    );
+    try {
+      await apply(c, REPAIR);
+      await apply(c, CONTRACT);
+      expect((await c.query(`SELECT name, query_json FROM saved_search_views`)).rows).toEqual([{ name: "kept", query_json: { a: 1 } }]);
+    } finally {
+      await c.end();
+    }
+  });
+
+  it("refuses, changing nothing, when a duplicate differs from its mapped value", async () => {
+    const team = randomUUID();
+    const other = randomUUID();
+    const user = randomUUID();
+    const c = await fresh(
+      CANONICAL +
+        DRIFT +
+        `INSERT INTO teams (id) VALUES ('${team}'), ('${other}'); INSERT INTO users (id) VALUES ('${user}');
+         INSERT INTO saved_search_views (team_id, created_by_user_id, name, query_json, created_at, updated_at, "teamId", "createdByUserId", "queryJson")
+         VALUES ('${team}', '${user}', 'differs', '{}', now(), now(), '${other}', '${user}', '{}');`,
+    );
+    try {
+      await apply(c, REPAIR);
+      const before = await shape(c);
+      await expect(apply(c, CONTRACT)).rejects.toThrow(/have teamId different from team_id; manual review required/);
       expect(await shape(c)).toEqual(before);
     } finally {
       await c.end();
     }
   });
 
-  it("the release gate refuses the drifted database and passes the repaired one (the two 20281202090000 requirements)", async () => {
-    const gate = await import("../scripts/runtime-schema-requirements.mjs");
-    const ours = new Set(["saved_search_views.no_unmapped_required_column", "workspace_governance_policies.metadata_redaction_default.nullable"]);
-    const c = await fresh(CANONICAL + DRIFT);
+  it("refuses, changing nothing, when an index depends on a duplicate", async () => {
+    const c = await fresh(CANONICAL + DRIFT + `CREATE INDEX legacy_team_idx ON saved_search_views ("teamId");`);
     try {
-      const probe = async (sql: string) => (await c.query(sql)).rowCount! > 0;
-      const before = await gate.checkRuntimeSchemaRequirements(probe);
-      const missingBefore = before.missing.map((r: { id: string }) => r.id).filter((id: string) => ours.has(id));
-      expect(missingBefore.sort()).toEqual([...ours].sort());
-      expect(before.indeterminate.filter((id: string) => ours.has(id))).toEqual([]);
-      await migrate(c);
-      const after = await gate.checkRuntimeSchemaRequirements(probe);
-      expect(after.missing.map((r: { id: string }) => r.id).filter((id: string) => ours.has(id))).toEqual([]);
-      expect(after.indeterminate.filter((id: string) => ours.has(id))).toEqual([]);
+      await apply(c, REPAIR);
+      const before = await shape(c);
+      await expect(apply(c, CONTRACT)).rejects.toThrow(/objects depend on .*legacy_team_idx/);
+      expect(await shape(c)).toEqual(before);
     } finally {
       await c.end();
     }

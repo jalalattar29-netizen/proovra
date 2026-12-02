@@ -47,8 +47,12 @@ Local work only. Nothing pushed, released, migrated or written to production. Ba
 - Production also has **no FKs** on `workspace_governance_policies`. Both tables had **0 rows**.
 
 **Production database work IS required.** The forward repair is migration
-`20281202090000_review_insert_drift_repair`. Its preconditions, compatibility, tests, release
-interaction and exact owner procedure are in `PRODUCTION-REPAIR.md`. Reproduced on an isolated
+`20281202090000_review_insert_drift_repair`, a non-destructive REPAIR: it relaxes NOT NULL on the
+three unmapped legacy duplicates (after checking each has a same-type mapped twin), restores the
+policy column's nullability, and ensures the unique indexes and policy FKs. Nothing is dropped.
+Retiring the duplicates is a later CONTRACT_DROP, kept as a reviewed draft
+(`saved-search-views-legacy-contract-drop.draft.sql`). Its preconditions, compatibility, tests,
+release interaction and exact owner procedure are in `PRODUCTION-REPAIR.md`. Reproduced on an isolated
 database carrying the exact drift (`test/fixtures/production-review-insert-drift-2026-12-02.sql`):
 
 - the real API failed both first creates, and the log named `teamId` and
