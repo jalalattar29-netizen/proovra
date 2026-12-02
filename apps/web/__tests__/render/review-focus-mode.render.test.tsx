@@ -345,7 +345,7 @@ describe("T-082 — coding on the shared Review page", () => {
       });
       expect(panel.querySelector("[data-coding-panel]")).not.toBeNull();
       expect(panel.textContent).toContain("Relevance");
-      expect(panel.textContent).toMatch(/do not decide it/);
+      expect(panel.textContent).toMatch(/does not decide the review/);
     });
   }
 });

@@ -545,6 +545,8 @@ const MSG = {
   assignedOpenBody: t("An open discussion is assigned to you. Status: {status}.", "Ihnen ist eine offene Diskussion zugewiesen. Status: {status}.", "نقاش مفتوح مُسند إليك. الحالة: {status}."),
   assignedEscalatedBody: t("An escalated discussion is assigned to you. Status: {status}.", "Ihnen ist eine eskalierte Diskussion zugewiesen. Status: {status}.", "نقاش مُصعَّد مُسند إليك. الحالة: {status}."),
   escalationTitle: t("Escalation assigned to you: {reason}", "Ihnen zugewiesene Eskalation: {reason}", "تصعيد مُسند إليك: {reason}"),
+  // 2026-12-02 — a committed reassignment names itself to the new assignee.
+  escalationReassignedTitle: t("Escalation reassigned to you: {reason}", "Ihnen neu zugewiesene Eskalation: {reason}", "تصعيد أُعيد إسناده إليك: {reason}"),
   escalationWorkspaceTitle: t("Review escalated to your workspace's admins: {reason}", "An die Admins Ihres Arbeitsbereichs eskalierte Prüfung: {reason}", "مراجعة مُصعَّدة إلى مسؤولي مساحة عملك: {reason}"),
   accessSubjectTitle: t("Your access is being reviewed", "Ihr Zugriff wird geprüft", "تجري مراجعة وصولك"),
   accessInitiatorTitle: t("An access review you initiated is pending", "Eine von Ihnen eingeleitete Zugriffsprüfung steht aus", "مراجعة وصول بدأتها معلّقة"),
@@ -761,7 +763,7 @@ export function renderNotificationMessage(
       return {
         // An UNASSIGNED escalation reaches the workspace's owners and admins
         // (2026-10-23) and says so; an assigned one is the reader's own.
-        title: f(p.toWorkspace === 1 ? MSG.escalationWorkspaceTitle : MSG.escalationTitle, {
+        title: f(p.toWorkspace === 1 ? MSG.escalationWorkspaceTitle : p.reassigned === 1 ? MSG.escalationReassignedTitle : MSG.escalationTitle, {
           reason: sentenceCase(reviewEscalationReasonPhrase(l, str(p.reason) ?? "")),
         }),
         // The escalation's own stored summary, verbatim.

@@ -79,7 +79,7 @@ describe("ReviewCodingSection — remediation", () => {
   it("states a load failure with Retry instead of staying silent", async () => {
     coding = Object.assign(new Error("boom"), { statusCode: 500 });
     render(<ReviewCodingSection teamId={teamId} workflowId={workflowId} />);
-    const alert = await screen.findByText("The coding for this review could not be loaded.");
+    const alert = await screen.findByText("The assessment for this review could not be loaded.");
     expect(alert.closest('[role="alert"]')).not.toBeNull();
     coding = bound();
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
@@ -89,8 +89,8 @@ describe("ReviewCodingSection — remediation", () => {
   it("a plan or permission refusal is not a load failure: no Retry, a plain reason", async () => {
     coding = new ApiError({ error: { code: "FORBIDDEN", message: "forbidden" } } as never, 403);
     render(<ReviewCodingSection teamId={teamId} workflowId={workflowId} />);
-    await screen.findByText("Coding is not available to you in this workspace.");
-    expect(screen.queryByText("The coding for this review could not be loaded.")).toBeNull();
+    await screen.findByText("The assessment is not available to you in this workspace.");
+    expect(screen.queryByText("The assessment for this review could not be loaded.")).toBeNull();
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
     expect(document.querySelector('[data-review-coding-state="refused"]')).not.toBeNull();
   });
@@ -98,7 +98,7 @@ describe("ReviewCodingSection — remediation", () => {
   it("passes writable through: a closed review is read-only with the reason", async () => {
     coding = bound({ writable: { allowed: false, reason: "workflow_closed" } });
     render(<ReviewCodingSection teamId={teamId} workflowId={workflowId} />);
-    await screen.findByText("This review is closed. Coding is read-only.");
+    await screen.findByText("This review is closed. The assessment is read-only.");
     expect(document.querySelector("textarea")).toBeNull();
   });
 
@@ -126,7 +126,7 @@ describe("ReviewCodingSection — remediation", () => {
     });
     expect(details.tagName).toBe("DETAILS");
     expect(details.open).toBe(false);
-    expect(details.querySelector("summary")!.textContent).toContain("Values from a previously bound schema (not current)");
+    expect(details.querySelector("summary")!.textContent).toContain("Values from an earlier template (not current)");
     expect(details.textContent).toContain("Old note");
     // Not inside the current coding panel.
     expect(document.querySelector("[data-coding-panel]")!.textContent).not.toContain("Old note");
@@ -143,5 +143,68 @@ describe("ReviewCodingSection — remediation", () => {
       expect(posts).toHaveLength(1);
       expect(JSON.parse(String(posts[0]![1].body))).toEqual({ fieldId: "f-notes", clear: true });
     });
+  });
+});
+
+describe("2026-12-02 — Assessment: hide/show never unbinds; saved is not complete", () => {
+  afterEach(() => {
+    try {
+      window.localStorage.clear();
+    } catch {
+      /* none */
+    }
+  });
+
+  it("Hide assessment collapses the fields without any request; the template and the values stay; Show brings them back", async () => {
+    coding = bound();
+    render(<ReviewCodingSection teamId={teamId} workflowId={workflowId} />);
+    const hide = await screen.findByRole("button", { name: "Hide assessment" });
+    expect(hide.getAttribute("aria-expanded")).toBe("true");
+    const before = mocks.fetch.mock.calls.length;
+    fireEvent.click(hide);
+    const body = document.getElementById("review-coding-body")!;
+    expect(body.hidden).toBe(true);
+    // Still mounted (drafts, saves and the leave guard keep working), still bound.
+    expect(body.querySelector("[data-coding-panel]")).not.toBeNull();
+    expect(screen.getByText("General Evidence Review")).toBeTruthy();
+    expect(mocks.fetch.mock.calls.slice(before).filter(([, init]) => init?.method && init.method !== "GET")).toHaveLength(0);
+    const show = screen.getByRole("button", { name: "Show assessment" });
+    expect(show.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(show);
+    expect(document.getElementById("review-coding-body")!.hidden).toBe(false);
+  });
+
+  it("the choice is remembered for this review in this browser", async () => {
+    coding = bound();
+    const first = render(<ReviewCodingSection teamId={teamId} workflowId={workflowId} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Hide assessment" }));
+    first.unmount();
+    render(<ReviewCodingSection teamId={teamId} workflowId={workflowId} />);
+    await screen.findByRole("button", { name: "Show assessment" });
+    expect(document.getElementById("review-coding-body")!.hidden).toBe(true);
+  });
+
+  it("the header counts the required fields still empty; a complete assessment says so", async () => {
+    const twoRequired = {
+      ...schema,
+      fields: [
+        { id: "f-a", slug: "a", label: "Risk", fieldType: "TEXT", required: true, orderIndex: 0, helpText: null, options: null },
+        { id: "f-b", slug: "b", label: "Scope", fieldType: "TEXT", required: true, orderIndex: 1, helpText: null, options: null },
+        { id: "f-notes", slug: "notes", label: "Notes", fieldType: "TEXT", required: false, orderIndex: 2, helpText: null, options: null },
+      ],
+    };
+    mocks.fetch.mockImplementation(async (path: string) => {
+      if (path === codingUrl) return coding;
+      if (path.startsWith(`/v1/coding/schemas/${schemaId}`)) return { schema: twoRequired };
+      return {};
+    });
+    coding = bound({ coverage: { unfulfilledFieldIds: ["f-a", "f-b"] } });
+    const view = render(<ReviewCodingSection teamId={teamId} workflowId={workflowId} />);
+    await waitFor(() => expect(document.querySelector("[data-coding-completion]")!.textContent).toBe("2 required fields remaining"));
+    expect(document.querySelector("[data-coding-completion]")!.getAttribute("data-coding-completion")).toBe("incomplete");
+    view.unmount();
+    coding = bound({ coverage: { unfulfilledFieldIds: [] } });
+    render(<ReviewCodingSection teamId={teamId} workflowId={workflowId} />);
+    await waitFor(() => expect(document.querySelector("[data-coding-completion]")!.textContent).toBe("All required fields filled"));
   });
 });

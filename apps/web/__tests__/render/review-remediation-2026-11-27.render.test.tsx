@@ -444,7 +444,7 @@ describe("Review settings — Review policy toggles", () => {
     const section = document.querySelector("[data-review-policy-section]")!;
     expect(section.textContent).toMatch(/Every review needs an independent second decision/);
     expect(section.textContent).toMatch(/Reviewers must be placed in a Collaboration Team/);
-    expect(section.textContent).toMatch(/Approving or rejecting requires complete coding \(applies to reviews started after you turn it on\)/);
+    expect(section.textContent).toMatch(/Approving or rejecting requires a complete assessment \(applies to reviews started after you turn it on\)/);
     expect(section.textContent).toMatch(/Requesting information is never blocked/);
     expect(section.textContent).toMatch(/On since /);
     const independent = document.querySelector('[data-review-policy-flag-input="reviewRequiresIndependentApproval"]') as HTMLInputElement;

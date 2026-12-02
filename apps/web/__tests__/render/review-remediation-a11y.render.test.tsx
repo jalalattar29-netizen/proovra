@@ -438,7 +438,7 @@ describe("review dialogs — a popup inside the dialog owns Escape", () => {
 // 3. F-23 — the assistant's inline entry
 // ---------------------------------------------------------------------------
 
-describe("F-23 — assistant inline entry on Review pages", () => {
+describe("F-23 / 2026-12-02 — the floating launcher on Review pages, and the inline entry component", () => {
   afterEach(() => {
     delete document.documentElement.dataset.assistantInline;
     delete document.documentElement.dataset.assistantInlineCount;
@@ -450,27 +450,62 @@ describe("F-23 — assistant inline entry on Review pages", () => {
     expect(document.documentElement.dataset.assistantInline).toBeUndefined();
   });
 
-  it("a Review page header carries the entry; the floating launcher is gone while it is mounted", async () => {
-    const { rerender } = render(
+  it("2026-12-02 — a Review page header carries no inline entry: the floating launcher stays, as on every page", async () => {
+    render(
       <>
         <ReviewPageHeader title="Inbox" />
         <ProovraChatWidget />
       </>,
     );
-    await waitFor(() => expect(document.querySelector("[data-review-page-header] [data-assistant-inline-entry]")).not.toBeNull());
-    expect(document.documentElement.dataset.assistantInline).toBe("true");
-    expect(document.querySelector(".assistant-launcher")).toBeNull();
-    expect(document.querySelector(".assistant-launcher-slot")).toBeNull();
-
-    // Leaving the Review page (no header) brings the launcher back.
-    rerender(
-      <>
-        <div>Another page</div>
-        <ProovraChatWidget />
-      </>,
-    );
     await waitFor(() => expect(document.querySelector(".assistant-launcher")).not.toBeNull());
+    expect(document.querySelector("[data-review-page-header] [data-assistant-inline-entry]")).toBeNull();
     expect(document.documentElement.dataset.assistantInline).toBeUndefined();
+  });
+
+  it("2026-12-02 — the launcher yields while it lies over a page control, and returns when the corner is clear", async () => {
+    const at = (x: number, y: number, w: number, h: number) =>
+      ({ x, y, left: x, top: y, width: w, height: h, right: x + w, bottom: y + h, toJSON: () => ({}) }) as DOMRect;
+    let buttonRect = at(900, 700, 120, 40);
+    const spy = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      if (this.classList.contains("assistant-launcher-slot")) return at(940, 690, 48, 48);
+      if (this.hasAttribute("data-page-save")) return buttonRect;
+      return at(0, 0, 0, 0);
+    });
+    try {
+      render(
+        <>
+          <main>
+            <button type="button" data-page-save>
+              Save
+            </button>
+          </main>
+          <ProovraChatWidget />
+        </>,
+      );
+      await waitFor(() => expect(document.querySelector(".assistant-launcher-slot")!.getAttribute("data-assistant-yield")).toBe("true"), {
+        timeout: 3000,
+      });
+      // The control scrolls away from the corner: the launcher is back.
+      buttonRect = at(100, 100, 120, 40);
+      window.dispatchEvent(new Event("scroll"));
+      await waitFor(() => expect(document.querySelector(".assistant-launcher-slot")!.hasAttribute("data-assistant-yield")).toBe(false), {
+        timeout: 3000,
+      });
+      // It stays a real, focusable control either way.
+      expect(document.querySelector(".assistant-launcher")!.getAttribute("aria-label")).toBe("Open assistant");
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("2026-12-02 — the yielded launcher is transparent and click-through, and shows itself on keyboard focus", () => {
+    const css = readFileSync(resolve(__dirname, "../../components/ai/assistant.css"), "utf8");
+    const i = css.indexOf('.assistant-launcher-slot[data-assistant-yield="true"] {');
+    expect(i).toBeGreaterThan(-1);
+    const rule = css.slice(i, css.indexOf("}", i));
+    expect(rule).toMatch(/opacity:\s*0/);
+    expect(rule).toMatch(/pointer-events:\s*none/);
+    expect(css).toMatch(/\.assistant-launcher-slot\[data-assistant-yield="true"\]:focus-within \{\s*opacity:\s*1;\s*pointer-events:\s*auto;/);
   });
 
   it("the entry opens the same panel by keyboard; Escape closes it and focus returns to the entry", async () => {

@@ -27,7 +27,6 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 
-import { AssistantInlineEntry } from "../ai/AssistantInlineEntry";
 import { PageHeader } from "../ui/PageShell";
 import { useReviewDestination } from "./reviewDestination";
 import { routeIconFor } from "../../lib/navigation/routeIcons";
@@ -47,9 +46,9 @@ export interface ReviewPageHeaderProps {
   backToHub?: boolean;
   className?: string;
   /**
-   * F-23 (review remediation 2026-11-27) — the assistant's inline entry in
-   * the header actions, which replaces the floating launcher on Review pages
-   * (it covered form fields and actions). Default on; `false` opts out.
+   * Retired 2026-12-02: Review pages use the platform's floating support
+   * launcher like every other page (it now yields to page controls instead of
+   * covering them). Kept so existing callers compile; it renders nothing.
    */
   assistantEntry?: boolean;
 }
@@ -85,7 +84,6 @@ export function ReviewPageHeader({
   back,
   backToHub,
   className,
-  assistantEntry = true,
 }: ReviewPageHeaderProps) {
   return (
     <div
@@ -105,16 +103,7 @@ export function ReviewPageHeader({
         subtitle={subtitle}
         contextStrip={contextStrip}
         primaryAction={primaryAction}
-        secondaryActions={
-          assistantEntry ? (
-            <>
-              {secondaryActions}
-              <AssistantInlineEntry />
-            </>
-          ) : (
-            secondaryActions
-          )
-        }
+        secondaryActions={secondaryActions}
       />
     </div>
   );

@@ -145,7 +145,7 @@ function BindingWorkspace({
             : {
                 kind: "failed",
                 message: toSafeUserError(err, {
-                  message: "The coding schema for this review could not be loaded.",
+                  message: "The template for this review could not be loaded.",
                 }).message,
               },
         );
@@ -187,7 +187,7 @@ function BindingWorkspace({
             : {
                 kind: "failed",
                 message: toSafeUserError(err, {
-                  message: "Published schemas could not be loaded. Try again.",
+                  message: "Published templates could not be loaded. Try again.",
                 }).message,
               },
         );
@@ -211,20 +211,20 @@ function BindingWorkspace({
       : caps === "failed"
         ? "Your reviewer permissions could not be loaded. Refresh the page to try again."
         : !canBind
-          ? "Only reviewers who can assign reviews can change the coding schema."
+          ? "Only reviewers who can assign reviews can change the template."
           : undefined;
   const current = binding.kind === "ready" ? binding.value : null;
   const toggleReason =
     permissionReason ??
-    (binding.kind !== "ready" ? "Load the current coding schema first." : undefined);
+    (binding.kind !== "ready" ? "Load the current template first." : undefined);
   const submitReason = busy
     ? undefined
     : choices.kind !== "ready"
-      ? "Load the published schemas first."
+      ? "Load the published templates first."
       : !selected
-        ? "Choose a published schema."
+        ? "Choose a published template."
         : current?.id === selected
-          ? "This review already uses that schema."
+          ? "This review already uses that template."
           : permissionReason;
 
   function close() {
@@ -242,11 +242,11 @@ function BindingWorkspace({
     setFailure("");
     try {
       const ok = await confirm({
-        title: current ? "Change this review's coding schema?" : "Bind a coding schema to this review?",
+        title: current ? "Change this review's template?" : "Use this template for this review?",
         description: current
-          ? `Reviewers will code against "${schema.label}" instead of "${current.label}". The fields they see change; values already coded are kept.`
-          : `Reviewers will see the coding fields of "${schema.label}" for this review.`,
-        confirmLabel: current ? "Change schema" : "Bind schema",
+          ? `The assessment will use "${schema.label}" instead of "${current.label}". The fields change; values already entered are kept.`
+          : `This review's assessment will use the fields of "${schema.label}".`,
+        confirmLabel: current ? "Change template" : "Use template",
         tone: current ? "warning" : "neutral",
       });
       if (!ok || !alive.current) return;
@@ -261,15 +261,15 @@ function BindingWorkspace({
         const status = statusOf(err);
         setFailure(
           code === "SCHEMA_NOT_FOUND"
-            ? "That schema is no longer published in this workspace. Choose another."
+            ? "That template is no longer published in this workspace. Choose another."
             : code === "WORKFLOW_NOT_FOUND"
               ? "This review no longer exists in this workspace."
               : code === "WORKFLOW_CLOSED"
-                ? "This review is finished, so its coding schema can no longer be changed. Reopen it first."
+                ? "This review is finished, so its template can no longer be changed. Reopen it first."
               : status === 403
-                ? "Only reviewers who can assign reviews can change the coding schema."
+                ? "Only reviewers who can assign reviews can change the template."
                 : toSafeUserError(err, {
-                    message: "The coding schema could not be bound. Nothing was changed.",
+                    message: "The template could not be applied. Nothing was changed.",
                   }).message,
         );
         return;
@@ -277,7 +277,7 @@ function BindingWorkspace({
       const reread = await readBinding();
       if (!alive.current) return;
       if (reread?.id === schema.id) {
-        setNotice(`Coding schema set to "${reread.label}". Reviewers now see its coding fields.`);
+        setNotice(`Template set to "${reread.label}". Its assessment fields are shown below.`);
         setOpen(false);
         setSelected("");
         toggleRef.current?.focus();
@@ -285,8 +285,8 @@ function BindingWorkspace({
       } else {
         setFailure(
           reread === undefined
-            ? "The schema was sent, but this review could not be reloaded to confirm it. Refresh before continuing."
-            : "The schema was sent, but this review does not show it yet. Refresh before continuing.",
+            ? "The template was sent, but this review could not be reloaded to confirm it. Refresh before continuing."
+            : "The template was sent, but this review does not show it yet. Refresh before continuing.",
         );
       }
     } finally {
@@ -302,15 +302,15 @@ function BindingWorkspace({
         style={{ minWidth: 0, overflowWrap: "anywhere", marginBottom: 12 }}
       >
         <div className="app-panel__head">
-          <h3 id={`${formId}-title`} className="app-panel__title">Coding schema</h3>
+          <h3 id={`${formId}-title`} className="app-panel__title">Template</h3>
         </div>
         <div className="app-panel__body" style={{ display: "grid", gap: 8, minWidth: 0 }}>
-        {binding.kind === "loading" ? <p role="status">Loading the coding schema…</p> : null}
+        {binding.kind === "loading" ? <p role="status">Loading the template…</p> : null}
         {binding.kind === "denied" ? (
           <p role="alert" data-coding-schema-denied={binding.plan ? "plan" : "permission"}>
             {binding.plan
               ? PLAN_REFUSAL_COPY
-              : "This review's coding schema is not available to you in this workspace."}
+              : "This review's template is not available to you in this workspace."}
           </p>
         ) : null}
         {binding.kind === "failed" ? <p role="alert">{binding.message}</p> : null}
@@ -318,7 +318,7 @@ function BindingWorkspace({
           <p data-coding-schema-current>
             {current
               ? `${current.label} (version ${current.version})`
-              : "No coding schema is bound, so reviewers see no coding fields for this review."}
+              : "No template is in use, so this review has no assessment fields."}
             {current && current.status === "ARCHIVED" ? (
               <>
                 {" "}
@@ -331,28 +331,28 @@ function BindingWorkspace({
         ) : null}
         {binding.kind === "ready" && current && current.status === "ARCHIVED" && !closed ? (
           <p className="app-field-help" data-coding-schema-archived-note style={{ margin: 0 }}>
-            This version was archived after the review was bound to it. The review keeps it and its coded values;
-            it can no longer be chosen for other reviews.
+            This version was archived after this review started using it. The review keeps it and its values; it can
+            no longer be chosen for other reviews.
           </p>
         ) : null}
         {binding.kind === "ready" && closed ? (
           <p className="app-field-help" data-coding-schema-closed style={{ margin: 0 }}>
-            This review is finished, so its coding schema is part of its record and cannot be changed. Reopen the
-            review to code it under another schema.
+            This review is finished, so its template is part of its record and cannot be changed. Reopen the review
+            to use another template.
           </p>
         ) : null}
         {binding.kind === "ready" && !closed && !current && nonePublished ? (
           <div className="app-field-help" data-coding-schema-none-published style={{ margin: 0, display: "grid", gap: 6 }}>
             <span>
-              Coding is optional: this review can be decided without it.{" "}
+              An assessment is optional: this review can be decided without one.{" "}
               {canAuthorSchemas
-                ? "No coding schema is published in this workspace."
-                : `No coding schema is published in this workspace. ${SCHEMA_SETUP_BY_OWNER}`}
+                ? "No review template is published in this workspace."
+                : `No review template is published in this workspace. ${SCHEMA_SETUP_BY_OWNER}`}
             </span>
             {canAuthorSchemas ? (
               <span>
                 <Link href={setupHref} className="app-secondary-action" data-coding-schema-setup>
-                  Set up coding schemas
+                  Set up review templates
                 </Link>
               </span>
             ) : null}
@@ -373,7 +373,7 @@ function BindingWorkspace({
             onClick={() => (open ? close() : setOpen(true))}
             data-coding-schema-binding-toggle
           >
-            {current ? "Change coding schema" : "Choose coding schema"}
+            {current ? "Change template" : "Use a template"}
           </button>
           {toggleReason ? (
             <span id={`${formId}-toggle-reason`} className="app-field-help" style={{ margin: 0 }}>
@@ -386,30 +386,38 @@ function BindingWorkspace({
           <form
             id={`${formId}-form`}
             aria-busy={busy}
+            aria-label="Choose a template"
+            onKeyDown={(e) => {
+              // 2026-12-02 — Escape anywhere in the open picker closes it; nothing is sent.
+              if (e.key === "Escape" && !busy && !e.defaultPrevented) {
+                e.preventDefault();
+                close();
+              }
+            }}
             onSubmit={(e) => {
               e.preventDefault();
               void bind();
             }}
             style={{ display: "grid", gap: 8, marginTop: 8, minWidth: 0 }}
           >
-            {choices.kind === "loading" ? <p role="status">Loading published schemas…</p> : null}
+            {choices.kind === "loading" ? <p role="status">Loading published templates…</p> : null}
             {choices.kind === "denied" ? (
-              <p role="alert">You do not have access to this workspace&apos;s coding schemas.</p>
+              <p role="alert">You do not have access to this workspace&apos;s review templates.</p>
             ) : null}
             {choices.kind === "failed" ? <p role="alert">{choices.message}</p> : null}
             {choices.kind === "ready" && choices.value.length === 0 ? (
               <p>
-                No schema is installed in this workspace yet.{" "}
-                {canAuthorSchemas ? <Link href={setupHref}>Set up coding schemas</Link> : SCHEMA_SETUP_BY_OWNER}
+                No template is installed in this workspace yet.{" "}
+                {canAuthorSchemas ? <Link href={setupHref}>Set up review templates</Link> : SCHEMA_SETUP_BY_OWNER}
               </p>
             ) : null}
             {choices.kind === "ready" && choices.value.length > 0 ? (
               <>
-                <label className="app-field-label" htmlFor={`${formId}-schema`}>Published schema</label>
+                <label className="app-field-label" htmlFor={`${formId}-schema`}>Published template</label>
                 <AppListbox
                   value={selected}
                   options={[
-                    { value: "", label: "Choose a schema…" },
+                    { value: "", label: "Choose a template…" },
                     ...choices.value.map((s) => ({ value: s.id, label: `${s.label} (version ${s.version})` })),
                   ]}
                   onChange={(next) => setSelected(next)}
@@ -417,9 +425,6 @@ function BindingWorkspace({
                   disabled={busy}
                   triggerRef={selectRef}
                   style={{ maxWidth: "100%" }}
-                  triggerProps={{ onKeyDown: (e) => {
-                                      if (e.key === "Escape") close();
-                                    } }}
                 />
               </>
             ) : null}
@@ -436,13 +441,13 @@ function BindingWorkspace({
               >
                 {busy ? (
                   <>
-                    <span className="app-spinner" aria-hidden="true" /> Binding…
+                    <span className="app-spinner" aria-hidden="true" /> Applying…
                   </>
                 ) : (
-                  "Bind schema"
+                  "Use template"
                 )}
               </button>
-              <button type="button" className="app-ghost-action" onClick={close} disabled={busy}>
+              <button type="button" className="app-secondary-action" onClick={close} disabled={busy} data-coding-schema-binding-cancel>
                 Cancel
               </button>
               {submitReason && !busy ? (

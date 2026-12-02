@@ -204,6 +204,7 @@ type Probe = {
   dpr: number;
   docOverflowPx: number;
   launcherVisible: number;
+  launcherPresent: number;
   inlineEntryVisible: number;
   overlaps: string[];
 };
@@ -216,9 +217,19 @@ async function probe(page: Page): Promise<Probe> {
       const cs = getComputedStyle(el);
       return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none";
     };
+    // 2026-12-02 — a launcher that yields (transparent and click-through while it lies
+    // over a control) does not obstruct: it is neither seen nor hit.
+    const obstructs = (el: Element) => {
+      for (let n: Element | null = el; n; n = n.parentElement) {
+        const cs = getComputedStyle(n);
+        if (Number(cs.opacity) === 0 || cs.pointerEvents === "none") return false;
+        if (n.classList.contains("assistant-dock")) break;
+      }
+      return true;
+    };
     const inView = (r: DOMRect) => r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
     // Everything the floating assistant draws while its panel is closed.
-    const floaters = Array.from(document.querySelectorAll(".assistant-dock *")).filter(visible);
+    const floaters = Array.from(document.querySelectorAll(".assistant-dock *")).filter((el) => visible(el) && obstructs(el));
     const launcherVisible = Array.from(document.querySelectorAll(".assistant-launcher")).filter(visible).length;
     const controls = Array.from(
       document.querySelectorAll(
@@ -240,6 +251,7 @@ async function probe(page: Page): Promise<Probe> {
       dpr: window.devicePixelRatio,
       docOverflowPx: document.documentElement.scrollWidth - window.innerWidth,
       launcherVisible,
+      launcherPresent: document.querySelectorAll(".assistant-launcher").length,
       inlineEntryVisible: Array.from(document.querySelectorAll("[data-assistant-inline-entry]")).filter(visible).length,
       overlaps,
     };
@@ -428,11 +440,14 @@ for (const layout of LAYOUTS) {
           expect(first.dpr).toBe(2);
         }
         expect(first.docOverflowPx, `${p.name}: horizontal overflow`).toBeLessThanOrEqual(1);
-        // F-23 — Review pages carry the inline entry and no floating launcher.
-        expect(first.launcherVisible, `${p.name}: floating launcher`).toBe(0);
-        expect(first.inlineEntryVisible, `${p.name}: inline assistant entry`).toBeGreaterThanOrEqual(1);
+        // 2026-12-02 — Review pages use the platform's floating launcher (no inline
+        // header entry); it yields wherever it would lie over a control.
+        expect(first.launcherPresent, `${p.name}: floating launcher`).toBeGreaterThanOrEqual(1);
+        expect(first.inlineEntryVisible, `${p.name}: inline assistant entry`).toBe(0);
         for (const f of [0, 0.25, 0.5, 0.75, 1]) {
           await scrollTo(page, f);
+          // The launcher re-checks on the next frame after a scroll and fades in 120 ms.
+          await page.waitForTimeout(400);
           const at = await probe(page);
           expect(at.overlaps, `${p.name} at ${f * 100}% scroll`).toEqual([]);
           expect(at.docOverflowPx).toBeLessThanOrEqual(1);

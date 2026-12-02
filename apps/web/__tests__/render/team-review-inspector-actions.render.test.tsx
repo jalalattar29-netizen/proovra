@@ -764,7 +764,7 @@ describe("review remediation 2026-11-27 (page)", () => {
       });
     await renderPage();
     await decide("APPROVE");
-    await waitFor(() => expect(formError()).toMatch(/^Not recorded: this workspace requires the coding assessment to be complete/));
+    await waitFor(() => expect(formError()).toMatch(/^Not recorded: this workspace requires a complete assessment/));
     expect(document.querySelector("[data-decision-form-missing-fields]")?.textContent).toBe("Custody chain");
   });
 
@@ -838,14 +838,14 @@ describe("F-16 in-app navigation guard", () => {
     expect(back).toBeTruthy();
     mocks.unsavedCoding = true;
     fireEvent.click(back);
-    const dialog = await screen.findByRole("dialog", { name: "Leave with unsaved coding?" });
+    const dialog = await screen.findByRole("dialog", { name: "Leave with an unsaved assessment?" });
     expect(confirmSpy).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: "Stay on this review" }));
-    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Leave with unsaved coding?" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Leave with an unsaved assessment?" })).toBeNull());
     // Nothing unsaved: no question.
     mocks.unsavedCoding = false;
     fireEvent.click(back);
-    expect(screen.queryByRole("dialog", { name: "Leave with unsaved coding?" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Leave with an unsaved assessment?" })).toBeNull();
     confirmSpy.mockRestore();
   });
 });

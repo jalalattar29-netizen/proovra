@@ -195,7 +195,7 @@ export const REVIEW_REFUSAL_MESSAGES: Readonly<Record<string, string>> = {
   reviewer_not_eligible:
     "You are no longer eligible to review this record (membership, review permission, access to the evidence or a required team placement changed). Ask an assignment manager to reassign it.",
   coding_incomplete:
-    "This workspace requires the coding assessment to be complete before approving or rejecting. Fill the required fields listed below, or request information instead.",
+    "This workspace requires a complete assessment before approving or rejecting. Fill the required fields listed below, or request information instead.",
   review_is_resolved: "This review was already decided in another tab or by another reviewer.",
   no_challengeable_decision: "There is no recorded decision you can challenge on this review.",
   not_requester: "Only the reviewer who requested the information can withdraw the request.",

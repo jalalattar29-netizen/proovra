@@ -689,8 +689,8 @@ export function LeaveUnsavedCodingDialog({
   return (
     <Modal
       open
-      title="Leave with unsaved coding?"
-      description="Some coded values are still saving or were not saved. If you leave now, those changes may be lost."
+      title="Leave with an unsaved assessment?"
+      description="Some assessment values are still saving or were not saved. If you leave now, those changes may be lost."
       onClose={onStay}
       testid="reviewer-leave-unsaved-coding"
       footer={

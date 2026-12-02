@@ -28,8 +28,8 @@ const archiveUrl = `/v1/coding/schemas/${schemaId}/archive?teamId=${teamId}`;
 const codingUrl = `/v1/reviewer/work/${workflowId}/coding?teamId=${teamId}`;
 const publishedUrl = `/v1/coding/schemas?teamId=${teamId}&status=PUBLISHED`;
 const bindUrl = `/v1/reviewer/work/${workflowId}/bind-schema?teamId=${teamId}`;
-const ARCHIVED = 'Schema "Privilege review" archived. The saved list shows it as archived.';
-const BOUND = 'Coding schema set to "Privilege review". Reviewers now see its coding fields.';
+const ARCHIVED = 'Template "Privilege review" archived. The saved list shows it as archived.';
+const BOUND = 'Template set to "Privilege review". Its assessment fields are shown below.';
 
 function schema(status: string) {
   return { id: schemaId, slug: "privilege_review", label: "Privilege review", category: "PRIVILEGE", version: 1, status, description: null, fields: [] };
@@ -77,7 +77,7 @@ describe("coding schema archive", () => {
     render(<CodingSchemasPage />);
     fireEvent.click(await archiveButton());
     await screen.findByText(ARCHIVED);
-    expect(mocks.confirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Archive the schema "Privilege review"?', tone: "danger" }));
+    expect(mocks.confirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Archive the template "Privilege review"?', tone: "danger" }));
     expect(writes(archiveUrl)).toHaveLength(1);
     const calls = mocks.fetch.mock.calls.map((c) => c[0] as string);
     expect(calls.lastIndexOf(listUrl)).toBeGreaterThan(calls.indexOf(archiveUrl));
@@ -123,29 +123,29 @@ describe("coding schema archive", () => {
       throw { statusCode: 403 };
     });
     render(<CodingSchemasPage />);
-    await screen.findByText("You do not have access to coding schemas in this workspace.");
-    expect(screen.queryByText("No coding schemas are available in this workspace yet.")).toBeNull();
+    await screen.findByText("You do not have access to review templates in this workspace.");
+    expect(screen.queryByText("No review templates are available in this workspace yet.")).toBeNull();
   });
 });
 
 describe("coding schema binding on a review", () => {
   async function openBinding(onBound?: () => void) {
     render(<CodingSchemaBindingPanel teamId={teamId} workflowId={workflowId} onBound={onBound} />);
-    await screen.findByText("No coding schema is bound, so reviewers see no coding fields for this review.");
-    const toggle = screen.getByRole("button", { name: "Choose coding schema" });
+    await screen.findByText("No template is in use, so this review has no assessment fields.");
+    const toggle = screen.getByRole("button", { name: "Use a template" });
     await waitFor(() => expect(toggle.hasAttribute("disabled")).toBe(false));
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(toggle);
     await waitFor(() => expect(toggle.getAttribute("aria-expanded")).toBe("true"));
-    const select = await screen.findByLabelText("Published schema");
+    const select = await screen.findByLabelText("Published template");
     await waitFor(() => expect(document.activeElement).toBe(select));
     return { toggle, select };
   }
 
   it("binds the chosen published schema and announces only after the reread shows it", async () => {
     const { select } = await openBinding();
-    const submit = screen.getByRole("button", { name: "Bind schema" });
-    expect(submit.getAttribute("data-disabled-reason")).toBe("Choose a published schema.");
+    const submit = screen.getByRole("button", { name: "Use template" });
+    expect(submit.getAttribute("data-disabled-reason")).toBe("Choose a published template.");
     chooseListbox(select, schemaId);
     fireEvent.click(submit);
     await screen.findByText(BOUND);
@@ -154,14 +154,14 @@ describe("coding schema binding on a review", () => {
     const calls = mocks.fetch.mock.calls.map((c) => c[0] as string);
     expect(calls.lastIndexOf(codingUrl)).toBeGreaterThan(calls.indexOf(bindUrl));
     expect(screen.getByText("Privilege review (version 1)")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Change coding schema" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Change template" })).toBeTruthy();
   });
 
   it("calls onBound once the reread confirms the bind (Review remediation F-19)", async () => {
     const onBound = vi.fn();
     const { select } = await openBinding(onBound);
     chooseListbox(select, schemaId);
-    fireEvent.click(screen.getByRole("button", { name: "Bind schema" }));
+    fireEvent.click(screen.getByRole("button", { name: "Use template" }));
     await screen.findByText(BOUND);
     expect(onBound).toHaveBeenCalledTimes(1);
   });
@@ -171,7 +171,7 @@ describe("coding schema binding on a review", () => {
     const onBound = vi.fn();
     const { select } = await openBinding(onBound);
     chooseListbox(select, schemaId);
-    fireEvent.click(screen.getByRole("button", { name: "Bind schema" }));
+    fireEvent.click(screen.getByRole("button", { name: "Use template" }));
     await waitFor(() => expect(mocks.confirm).toHaveBeenCalled());
     expect(writes(bindUrl)).toHaveLength(0);
     expect(onBound).not.toHaveBeenCalled();
@@ -181,38 +181,64 @@ describe("coding schema binding on a review", () => {
     mocks.confirm.mockResolvedValue(false);
     const { select } = await openBinding();
     chooseListbox(select, schemaId);
-    fireEvent.click(screen.getByRole("button", { name: "Bind schema" }));
+    fireEvent.click(screen.getByRole("button", { name: "Use template" }));
     await waitFor(() => expect(mocks.confirm).toHaveBeenCalled());
     expect(writes(bindUrl)).toHaveLength(0);
     expect(screen.queryByText(BOUND)).toBeNull();
+  });
+
+  it("2026-12-02 — Cancel is a visible secondary button; Escape anywhere in the open picker closes it; neither sends anything", async () => {
+    mocks.state.bound = otherId;
+    render(<CodingSchemaBindingPanel teamId={teamId} workflowId={workflowId} />);
+    const toggle = await screen.findByRole("button", { name: "Change template" });
+    await waitFor(() => expect(toggle.hasAttribute("disabled")).toBe(false));
+    const before = mocks.fetch.mock.calls.length;
+    fireEvent.click(toggle);
+    const select = await screen.findByLabelText("Published template");
+    const cancel = document.querySelector("[data-coding-schema-binding-cancel]") as HTMLButtonElement;
+    expect(cancel.className).toContain("app-secondary-action");
+    expect(cancel.textContent).toBe("Cancel");
+    // Escape from the submit button (not only from the listbox trigger) closes the picker.
+    chooseListbox(select, schemaId);
+    const submit = screen.getByRole("button", { name: "Use template" });
+    submit.focus();
+    fireEvent.keyDown(submit, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByLabelText("Published template")).toBeNull());
+    expect(document.activeElement).toBe(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    // Nothing was bound, nothing confirmed; the current template is unchanged.
+    expect(writes(bindUrl)).toHaveLength(0);
+    expect(mocks.confirm).not.toHaveBeenCalled();
+    expect(mocks.fetch.mock.calls.slice(before).some(([, init]) => init?.method === "POST")).toBe(false);
+    expect(screen.getByText("Relevance (version 1)")).toBeTruthy();
   });
 
   it("cancelling the form restores focus to its toggle", async () => {
     const { toggle } = await openBinding();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(document.activeElement).toBe(toggle);
-    expect(screen.queryByLabelText("Published schema")).toBeNull();
+    expect(screen.queryByLabelText("Published template")).toBeNull();
   });
 
   it("warns before replacing an existing binding", async () => {
     mocks.state.bound = otherId;
     render(<CodingSchemaBindingPanel teamId={teamId} workflowId={workflowId} />);
-    const toggle = await screen.findByRole("button", { name: "Change coding schema" });
+    const toggle = await screen.findByRole("button", { name: "Change template" });
     await waitFor(() => expect(toggle.hasAttribute("disabled")).toBe(false));
     fireEvent.click(toggle);
-    const select = await screen.findByLabelText("Published schema");
+    const select = await screen.findByLabelText("Published template");
     chooseListbox(select, otherId);
-    expect(screen.getByRole("button", { name: "Bind schema" }).getAttribute("data-disabled-reason")).toBe("This review already uses that schema.");
+    expect(screen.getByRole("button", { name: "Use template" }).getAttribute("data-disabled-reason")).toBe("This review already uses that template.");
     chooseListbox(select, schemaId);
-    fireEvent.click(screen.getByRole("button", { name: "Bind schema" }));
+    fireEvent.click(screen.getByRole("button", { name: "Use template" }));
     await screen.findByText(BOUND);
-    expect(mocks.confirm).toHaveBeenCalledWith(expect.objectContaining({ title: "Change this review's coding schema?", tone: "warning" }));
+    expect(mocks.confirm).toHaveBeenCalledWith(expect.objectContaining({ title: "Change this review's template?", tone: "warning" }));
   });
 
   it.each([
-    ["SCHEMA_NOT_FOUND", 409, "That schema is no longer published in this workspace. Choose another."],
+    ["SCHEMA_NOT_FOUND", 409, "That template is no longer published in this workspace. Choose another."],
     ["WORKFLOW_NOT_FOUND", 409, "This review no longer exists in this workspace."],
-    ["NOT_PERMITTED", 403, "Only reviewers who can assign reviews can change the coding schema."],
+    ["NOT_PERMITTED", 403, "Only reviewers who can assign reviews can change the template."],
   ])("maps %s to operator language", async (code, statusCode, text) => {
     mocks.fetch.mockImplementation(async (path: string, init?: RequestInit) => {
       if (path === bindUrl && init?.method === "POST") throw { statusCode, code };
@@ -222,7 +248,7 @@ describe("coding schema binding on a review", () => {
     });
     const { select } = await openBinding();
     chooseListbox(select, schemaId);
-    fireEvent.click(screen.getByRole("button", { name: "Bind schema" }));
+    fireEvent.click(screen.getByRole("button", { name: "Use template" }));
     expect((await screen.findByText(text)).getAttribute("role")).toBe("alert");
     expect(screen.queryByText(BOUND)).toBeNull();
   });
@@ -235,7 +261,7 @@ describe("coding schema binding on a review", () => {
     });
     const { select } = await openBinding();
     chooseListbox(select, schemaId);
-    fireEvent.click(screen.getByRole("button", { name: "Bind schema" }));
+    fireEvent.click(screen.getByRole("button", { name: "Use template" }));
     await screen.findByText(/does not show it yet/);
     expect(screen.queryByText(BOUND)).toBeNull();
   });
@@ -243,8 +269,8 @@ describe("coding schema binding on a review", () => {
   it("explains why a reviewer without assign rights cannot bind", async () => {
     capabilities = ["review.code"];
     render(<CodingSchemaBindingPanel teamId={teamId} workflowId={workflowId} />);
-    const toggle = await screen.findByRole("button", { name: "Choose coding schema" });
-    await waitFor(() => expect(toggle.getAttribute("data-disabled-reason")).toBe("Only reviewers who can assign reviews can change the coding schema."));
+    const toggle = await screen.findByRole("button", { name: "Use a template" });
+    await waitFor(() => expect(toggle.getAttribute("data-disabled-reason")).toBe("Only reviewers who can assign reviews can change the template."));
   });
 
   it("never renders a refused or failed binding read as unbound", async () => {
@@ -253,7 +279,7 @@ describe("coding schema binding on a review", () => {
       throw { statusCode: 403 };
     });
     render(<CodingSchemaBindingPanel teamId={teamId} workflowId={workflowId} />);
-    await screen.findByText(/coding schema is not available to you/);
+    await screen.findByText(/template is not available to you/);
     expect(screen.queryByText(/No coding schema is bound/)).toBeNull();
   });
 
@@ -266,10 +292,10 @@ describe("coding schema binding on a review", () => {
     render(<CodingSchemaBindingPanel teamId={teamId} workflowId={workflowId} />);
     // Closure 2026-11-29 (UX-04) — no Bind form that can never work: a schema
     // author gets a setup link that returns to this review; coding is optional.
-    const link = await screen.findByRole("link", { name: "Set up coding schemas" });
+    const link = await screen.findByRole("link", { name: "Set up review templates" });
     expect(decodeURIComponent(link.getAttribute("href")!)).toBe(`/review/settings?section=schemas&returnTo=/reviewer-ops/${workflowId}`);
-    expect(screen.queryByRole("button", { name: "Choose coding schema" })).toBeNull();
-    expect(document.querySelector("[data-coding-schema-none-published]")!.textContent).toMatch(/Coding is optional/);
+    expect(screen.queryByRole("button", { name: "Use a template" })).toBeNull();
+    expect(document.querySelector("[data-coding-schema-none-published]")!.textContent).toMatch(/An assessment is optional/);
   });
 
   it("the review page mounts the binding panel (inside the shared coding section, T-082)", () => {

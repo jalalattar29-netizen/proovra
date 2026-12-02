@@ -577,3 +577,24 @@
 .assistant-inline-entry svg {
   flex: none;
 }
+
+/* ---------------------------------------------------------------------------
+   2026-12-02 — THE LAUNCHER YIELDS. While the launcher's box lies over a page
+   control (ProovraChatWidget sets data-assistant-yield), it is transparent and
+   click-through, so the control is seen and clicked. It keeps its place in the
+   tab order and shows itself while it has keyboard focus.
+--------------------------------------------------------------------------- */
+.assistant-launcher-slot[data-assistant-yield="true"] {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+.assistant-launcher-slot[data-assistant-yield="true"]:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .assistant-launcher-slot[data-assistant-yield="true"] {
+    transition: none;
+  }
+}

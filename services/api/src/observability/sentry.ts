@@ -256,6 +256,23 @@ export function apiSentryBeforeSend<T>(event: T, hint?: { originalException?: un
   return scrubTelemetryEvent(event);
 }
 
+/**
+ * 2026-12-02 — annotate the CURRENT REQUEST's event with safe identifiers
+ * (codes, column and table names; never values). The request's own Sentry
+ * isolation scope is what the Fastify integration's capture uses, and that
+ * capture runs after the error handler, so a context set here reaches it.
+ */
+export function annotateRequestEvent(name: string, data: Record<string, string | null>, tags: Record<string, string> = {}): void {
+  if (!sentryReady) return;
+  try {
+    const scope = Sentry.getIsolationScope();
+    scope.setContext(name, scrubTelemetryValue(data) as Record<string, unknown>);
+    for (const [k, v] of Object.entries(tags)) scope.setTag(k, v);
+  } catch {
+    /* telemetry is best-effort */
+  }
+}
+
 export function captureException(
   err: unknown,
   context?: Record<string, unknown>

@@ -116,7 +116,8 @@ describe("Phase O Stage 4 — central error handler other Prisma → 500 DATABAS
     // Schema drift is operator-known + repaired by Phase 2 migration —
     // no Sentry noise. Any OTHER Prisma error is a real bug → Sentry.
     expect(SERVER).toMatch(
-      /errorCode: "DATABASE_ERROR"[\s\S]{0,1400}captureException\(err, requestContext\);/,
+      // 2026-12-02 — the capture also carries the SQLSTATE, column and relation.
+      /errorCode: "DATABASE_ERROR"[\s\S]{0,2400}captureException\(err, \{ \.\.\.requestContext, dbSqlState: diag\.database\.sqlState, dbColumn: diag\.database\.column, dbRelation: diag\.database\.relation \}\);/,
     );
   });
 

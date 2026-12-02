@@ -54,6 +54,7 @@ import {
 } from "@proovra/shared/user-facing-errors";
 
 import { apiFetch, setApiToken } from "../../lib/api";
+import { isPersistenceFailure } from "../../lib/feedback/save-failure";
 import { getPasskeyAssertion } from "../../lib/identity/webauthn";
 import { useDialogFocus } from "../../lib/ui/dialogFocus";
 
@@ -406,8 +407,14 @@ export function useStepUpAction({
       onFailureRef.current = null;
       setState({
         kind: "failed",
-        reason:
-          toSafeUserError(err, { message: "Action failed after step-up." }).message,
+        // 2026-12-02 — a server/connection failure after the confirmation is not
+        // explained with the generic "evidence data" sentence: the page that asked
+        // states what failed in its own words; this dialog only says so neutrally.
+        reason: isPersistenceFailure(err)
+          ? `The action did not complete. Close this to return to the page; what you entered there is kept.${
+              toSafeUserError(err).supportReference ? ` Reference: ${toSafeUserError(err).supportReference}` : ""
+            }`
+          : toSafeUserError(err, { message: "Action failed after step-up." }).message,
         // The elevation was spent on this attempt; there is nothing to
         // restart from inside the modal.
         restart: null,

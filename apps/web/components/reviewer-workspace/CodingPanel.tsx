@@ -288,18 +288,18 @@ export function codingReadSettled(token: number): void {
 export function codingSubmissionNote(phase: CodingSubmissionPhase): string {
   switch (phase) {
     case "saving":
-      return "Saving your coding before the decision is recorded. Coding is paused until the decision is recorded or held.";
+      return "Saving your assessment before the decision is recorded. The assessment is paused until the decision is recorded or held.";
     case "recording":
-      return "Recording the decision. Coding is paused until it is recorded or cancelled.";
+      return "Recording the decision. The assessment is paused until it is recorded or cancelled.";
     case "recorded":
-      return "Decision recorded. Updating Coding…";
+      return "Decision recorded. Updating the assessment…";
   }
 }
 
 /** The line a held decision shows (IR-02). */
 export function codingHoldMessage(fields: readonly string[]): string {
   const names = fields.length === 1 ? fields[0] : `${fields.slice(0, -1).join(", ")} and ${fields[fields.length - 1]}`;
-  return `Not recorded yet: your coding for ${names} ${fields.length === 1 ? "is" : "are"} not saved. Retry or reload ${fields.length === 1 ? "that field" : "those fields"} in Coding (your entry is kept), then record the decision again.`;
+  return `Not recorded yet: your assessment of ${names} ${fields.length === 1 ? "is" : "are"} not saved. Retry or reload ${fields.length === 1 ? "that field" : "those fields"} in the assessment (your entry is kept), then record the decision again.`;
 }
 
 /** True while any mounted coding panel has a pending, failed or edited field. */
@@ -311,15 +311,15 @@ export function hasUnsavedCoding(): boolean {
 export function codingReadOnlyMessage(reason: string | null | undefined): string {
   switch (reason) {
     case "workflow_closed":
-      return "This review is closed. Coding is read-only.";
+      return "This review is closed. The assessment is read-only.";
     case "not_included":
-      return "Coding is not included in this workspace's plan. Coding is read-only.";
+      return "Assessments are not included in this workspace's plan. The assessment is read-only.";
     case "no_permission":
-      return "Your role does not allow coding this review. Coding is read-only.";
+      return "Your role does not allow editing this assessment. It is read-only.";
     case "no_schema":
-      return "No coding schema is bound to this review.";
+      return "This review has no template, so there is no assessment to fill.";
     default:
-      return "Coding is read-only.";
+      return "The assessment is read-only.";
   }
 }
 
@@ -347,11 +347,23 @@ export function codingNumericBounds(field: Pick<CodingFieldRow, "options">): { m
   };
 }
 
-export const VERDICT_FIELD_QUALIFIER = " — assessment (recommendation), not the decision";
+/**
+ * 2026-12-02 — customer wording: the reviewer's verdict field is their RECOMMENDATION.
+ * The default templates label it "Verdict"; that catalog label is shown as
+ * "Recommendation". A label a template author wrote is shown as written.
+ */
+export const RECOMMENDATION_HELP = "Your recommendation. The review decision is recorded separately.";
 
-/** The label a field is shown with (REVIEWER_VERDICT gets the qualifier). */
+/** The label a field is shown with. */
 export function codingFieldDisplayLabel(field: Pick<CodingFieldRow, "label" | "fieldType">): string {
-  return field.fieldType === "REVIEWER_VERDICT" ? `${field.label}${VERDICT_FIELD_QUALIFIER}` : field.label;
+  if (field.fieldType === "REVIEWER_VERDICT" && field.label.trim().toLowerCase() === "verdict") return "Recommendation";
+  return field.label;
+}
+
+/** The help shown under a field: the template's, else (for the recommendation) the separation note. */
+export function codingFieldHelp(field: Pick<CodingFieldRow, "fieldType" | "helpText">): string | null {
+  if (field.helpText) return field.helpText;
+  return field.fieldType === "REVIEWER_VERDICT" ? RECOMMENDATION_HELP : null;
 }
 
 // =============================================================================
@@ -891,6 +903,15 @@ export function CodingPanel({
   const panelState: "failed" | "unsaved" | "saving" | "saved" | "idle" =
     failedCount > 0 ? "failed" : unsavedAny ? "unsaved" : savingAny ? "saving" : savedAny ? "saved" : "idle";
   const fieldsWord = (n: number) => `${n} field${n === 1 ? "" : "s"}`;
+  // 2026-12-02 — SAVED is not COMPLETE: the required fields still empty (the
+  // server's coverage, re-read after every save) are stated beside the save state.
+  const requiredRemaining = fields.filter((f) => f.required && unfulfilledFieldIds.has(f.id)).length;
+  const completionText =
+    fields.some((f) => f.required)
+      ? requiredRemaining > 0
+        ? `${requiredRemaining} required field${requiredRemaining === 1 ? "" : "s"} remaining`
+        : "All required fields filled"
+      : "";
   const panelStateText =
     panelState === "failed"
       ? conflictCount === failedCount
@@ -901,7 +922,9 @@ export function CodingPanel({
         : panelState === "saving"
           ? "Saving…"
           : panelState === "saved"
-            ? "All changes saved"
+            ? requiredRemaining > 0
+              ? `Saved · ${completionText}`
+              : "All changes saved"
             : "";
 
   return (
@@ -928,9 +951,9 @@ export function CodingPanel({
       }}
     >
       <header style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-        <strong style={{ fontSize: 13, letterSpacing: 0.4 }}>Coding</strong>
-        <small style={{ color: "#475569" }}>
-          {fields.length} field{fields.length === 1 ? "" : "s"}
+        <strong style={{ fontSize: 13, letterSpacing: 0.4 }}>Assessment</strong>
+        <small style={{ color: "#475569" }} data-coding-completion={requiredRemaining > 0 ? "incomplete" : "complete"}>
+          {completionText || `${fields.length} field${fields.length === 1 ? "" : "s"}`}
         </small>
       </header>
       {readOnly ? (
@@ -943,7 +966,7 @@ export function CodingPanel({
           style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8, minWidth: 0 }}
         >
           <p data-coding-autosave-help style={{ margin: 0, fontSize: 12, color: "#475569", flex: "1 1 200px", minWidth: 0 }}>
-            Changes save automatically. Text and numbers save when you leave the field.
+            Saves automatically. Text and numbers save when you leave the field.
           </p>
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             {/* Visible state only: the one polite live region below announces changes. */}
@@ -1131,7 +1154,7 @@ function FieldRow({
           <FieldStatusLine field={field} status={status} editing={editing} retry={retry} reload={reload} canReload={canReload} />
         )}
       </div>
-      {field.helpText ? <small style={{ color: "#64748b", fontSize: 11 }}>{field.helpText}</small> : null}
+      {codingFieldHelp(field) ? <small style={{ color: "#64748b", fontSize: 11 }}>{codingFieldHelp(field)}</small> : null}
       {readOnly ? (
         // Layout fix 1: keep the stored line breaks and let each value pick
         // its own direction (Arabic/Hebrew read right-to-left).

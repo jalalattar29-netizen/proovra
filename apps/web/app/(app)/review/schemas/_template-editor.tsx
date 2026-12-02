@@ -57,7 +57,7 @@ export const CODING_FIELD_TYPE_LABELS: Record<CodingFieldType, string> = {
   MULTI_SELECT: "Several choices",
   BOOLEAN: "Yes or no",
   CONFIDENCE_SCORE: "Confidence (0–100)",
-  REVIEWER_VERDICT: "Reviewer assessment",
+  REVIEWER_VERDICT: "Recommendation",
   RISK_LEVEL: "Risk level",
   ESCALATION_LEVEL: "Escalation level (0–3)",
 };
@@ -220,7 +220,7 @@ export function templateRefusalText(err: unknown): string {
     default:
       break;
   }
-  if (statusOf(err) === 403) return "Only a workspace owner can create or change coding templates.";
+  if (statusOf(err) === 403) return "Only a workspace owner can create or change review templates.";
   if (statusOf(err) === 404) return "This template no longer exists in this workspace.";
   return toSafeUserError(err, { message: "The template could not be saved. Nothing was changed; try again." }).message;
 }
@@ -721,7 +721,7 @@ export function CodingTemplateEditor({
                           c.value,
                           (v) => updateChoice(i, k, { value: v, valueTouched: true }),
                           `${p}.options.${k}.value`,
-                          "Stored with the coded value.",
+                          "Stored with the entered value.",
                           { maxLength: 63 },
                         )}
                         {/* Layout fix 12 (2026-12-01): a real button (the

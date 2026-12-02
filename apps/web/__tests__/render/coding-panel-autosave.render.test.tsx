@@ -259,7 +259,7 @@ describe("CodingPanel — read-only and naming (F-15, F-18)", () => {
         writable={{ allowed: false, reason: "workflow_closed" }}
       />,
     );
-    expect(screen.getByText("This review is closed. Coding is read-only.")).toBeTruthy();
+    expect(screen.getByText("This review is closed. The assessment is read-only.")).toBeTruthy();
     expect(document.querySelector("textarea")).toBeNull();
     expect(screen.queryAllByRole("radio")).toHaveLength(0);
     const shown = Array.from(document.querySelectorAll("[data-coding-read-only-value]")).map((e) => e.textContent);
@@ -270,14 +270,15 @@ describe("CodingPanel — read-only and naming (F-15, F-18)", () => {
     render(
       <CodingPanel fields={[NOTES]} values={[]} unfulfilledFieldIds={new Set()} onWrite={vi.fn()} writable={{ allowed: false, reason: "no_permission" }} />,
     );
-    expect(screen.getByText(/Your role does not allow coding this review/)).toBeTruthy();
+    expect(screen.getByText(/Your role does not allow editing this assessment/)).toBeTruthy();
   });
 
-  it("labels a REVIEWER_VERDICT field as an assessment, not the decision", () => {
-    render(<CodingPanel fields={[field("f-v", "REVIEWER_VERDICT", "Verdict")]} values={[]} unfulfilledFieldIds={new Set()} onWrite={vi.fn()} />);
-    expect(document.getElementById("coding-field-label-f-v")!.textContent).toBe(
-      "Verdict — assessment (recommendation), not the decision",
-    );
+  it("2026-12-02 — the catalog's verdict field reads Recommendation, with a note that the decision is recorded separately; an author's label is kept", () => {
+    render(<CodingPanel fields={[field("f-v", "REVIEWER_VERDICT", "Verdict"), field("f-w", "REVIEWER_VERDICT", "Claims outcome")]} values={[]} unfulfilledFieldIds={new Set()} onWrite={vi.fn()} />);
+    expect(document.getElementById("coding-field-label-f-v")!.textContent).toBe("Recommendation");
+    expect(document.getElementById("coding-field-label-f-w")!.textContent).toBe("Claims outcome");
+    expect(document.body.textContent).toContain("Your recommendation. The review decision is recorded separately.");
+    expect(document.body.textContent).not.toContain("not the decision");
   });
 
   it("a missing required field is a warning about the assessment, not a decision gate", () => {

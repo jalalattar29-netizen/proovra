@@ -175,7 +175,7 @@ async function captureAll(page: Page, f: Fixture, vp: string): Promise<void> {
   if ((await notes.inputValue()) === "") {
     await notes.fill("Layout capture note — مراجعة 🔍\nsecond line");
     await page.locator("[data-coding-save-now]").click();
-    await expect(page.locator("[data-coding-panel-state]")).toHaveText("All changes saved", { timeout: 30_000 });
+    await expect(page.locator("[data-coding-panel-state]")).toHaveAttribute("data-coding-panel-state", "saved", { timeout: 30_000 });
   }
   await settle(page);
   await capture(page, "review-detail", vp);

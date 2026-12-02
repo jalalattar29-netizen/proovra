@@ -165,9 +165,9 @@ function SchemasWorkspace({ teamId }: { teamId: string }) {
           message: isPlanRefusal(err)
             ? PLAN_REFUSAL_COPY
             : statusOf(err) === 403
-              ? "You do not have access to coding schemas in this workspace."
+              ? "You do not have access to review templates in this workspace."
               : toSafeUserError(err, {
-                  message: "Schema list could not be loaded. Try again or verify workspace access.",
+                  message: "The template list could not be loaded. Try again or check your workspace access.",
                 }).message,
         });
       }
@@ -205,7 +205,7 @@ function SchemasWorkspace({ teamId }: { teamId: string }) {
       if (res.degraded || res.reason === "SCHEMA_NOT_READY") {
         setBanner({
           tone: "degraded",
-          text: "Schema seed is degraded: reviewer-workspace schema columns are not ready in this environment yet. No success state is being claimed.",
+          text: "The default templates cannot be installed in this environment yet. Nothing was installed.",
         });
       } else {
         setBanner({
@@ -339,12 +339,12 @@ function SchemasWorkspace({ teamId }: { teamId: string }) {
           title:
             schema.status === "DRAFT"
               ? `Archive draft version ${schema.version} of "${schema.label}"?`
-              : `Archive the schema "${schema.label}"?`,
+              : `Archive the template "${schema.label}"?`,
           description:
             schema.status === "DRAFT"
               ? "The draft is kept as an archived version and can no longer be edited or published."
-              : "It can no longer be bound to a review workflow. Workflows already bound to it and every value already coded against it are kept.",
-          confirmLabel: "Archive schema",
+              : "It can no longer be chosen for a review. Reviews already using it, and every value entered, are kept.",
+          confirmLabel: "Archive template",
           tone: "danger",
         });
         if (!ok || !alive.current) return;
@@ -367,9 +367,9 @@ function SchemasWorkspace({ teamId }: { teamId: string }) {
                 : codeOf(err) === "CODING_SCHEMA_ALREADY_ARCHIVED"
                   ? "This version was already archived. The list has been refreshed."
                   : status === 409 || status === 404
-                    ? "This schema no longer exists in this workspace. The list has been refreshed."
+                    ? "This template no longer exists in this workspace. The list has been refreshed."
                     : toSafeUserError(err, {
-                        message: "The schema could not be archived. Nothing was changed.",
+                        message: "The template could not be archived. Nothing was changed.",
                       }).message,
           });
           if (status === 409 || status === 404) await refresh();
@@ -382,7 +382,7 @@ function SchemasWorkspace({ teamId }: { teamId: string }) {
           reread?.status === "ARCHIVED"
             ? {
                 tone: "success",
-                text: `Schema "${schema.label}" archived. The saved list shows it as archived.${
+                text: `Template "${schema.label}" archived. The saved list shows it as archived.${
                   boundOpenReviews > 0
                     ? ` ${boundOpenReviews} open review${boundOpenReviews === 1 ? " still uses" : "s still use"} this version and keep${boundOpenReviews === 1 ? "s" : ""} it.`
                     : ""
@@ -391,8 +391,8 @@ function SchemasWorkspace({ teamId }: { teamId: string }) {
             : {
                 tone: "error",
                 text: rows
-                  ? "The archive request was sent, but the saved list does not show the schema as archived yet. Refresh before acting on it."
-                  : "The archive request was sent, but the schema list could not be reloaded to confirm it. Refresh before acting on it.",
+                  ? "The archive request was sent, but the saved list does not show the template as archived yet. Refresh before acting on it."
+                  : "The archive request was sent, but the template list could not be reloaded to confirm it. Refresh before acting on it.",
               },
         );
       } finally {
@@ -439,7 +439,7 @@ function SchemasWorkspace({ teamId }: { teamId: string }) {
     : 0;
   const seedReason =
     missingDefaults === null
-      ? "Loading the schemas in this workspace…"
+      ? "Loading the templates in this workspace…"
       : authorReason
         ? authorReason
         : missingDefaults === 0 && againDefaults === 0 && unfinishedDefaults === 0
@@ -557,20 +557,19 @@ function SchemasWorkspace({ teamId }: { teamId: string }) {
 
       <section className="app-panel">
         <div className="app-panel__head">
-          <h2 className="app-panel__title">Workspace-scoped schemas</h2>
+          <h2 className="app-panel__title">Templates in this workspace</h2>
         </div>
         <div className="app-panel__body app-field-help" style={{ display: "grid", gap: 4, margin: 0 }}>
           <span>
             {list.kind === "ready"
               ? `${rows.length} visible in this workspace.`
               : list.kind === "loading"
-                ? "Loading schemas…"
-                : "Schema count unavailable."}
+                ? "Loading templates…"
+                : "Template count unavailable."}
           </span>
           <span>
-            Coding fields appear on a review&apos;s page once that review is bound to
-            one of these schemas. Bind a schema from the review&apos;s page. Coded values
-            record the reviewer&apos;s assessment; they do not decide the review.
+            Choose a template on a review&apos;s page to show its assessment fields there.
+            An assessment records the reviewer&apos;s view; it does not decide the review.
           </span>
         </div>
       </section>
@@ -591,12 +590,12 @@ function SchemasWorkspace({ teamId }: { teamId: string }) {
       ) : rows.length === 0 ? (
               <div data-coding-schemas-empty>
                 <OperationalEmptyState
-                  kicker="Coding schemas"
-                  title="No coding schemas are available in this workspace yet."
+                  kicker="Review templates"
+                  title="No review templates are available in this workspace yet."
                   reason={
                     canAuthor
-                      ? "Reviewer coding appears when a workflow is bound to a published schema. Install the default templates or create a new template."
-                      : "Reviewer coding appears when a workflow is bound to a published schema. A workspace owner can install the default templates or create one."
+                      ? "A review shows assessment fields once it uses a published template. Install the default templates or create one."
+                      : "A review shows assessment fields once it uses a published template. A workspace owner can install the default templates or create one."
                   }
                   actions={[
                     { label: "Open Reviewer Workspace", href: "/review/workspace" },
@@ -609,7 +608,7 @@ function SchemasWorkspace({ teamId }: { teamId: string }) {
         // TEAM-UI-SPEC §4 — the shared responsive cutover (`.app-table[data-responsive]`):
         // each schema collapses to a labelled card at ≤ 720 px, nothing clips at 320 px.
         <div data-coding-schemas-table-wrap className="app-table-surface app-table-surface--scroll">
-          <table className="app-table" data-responsive="" aria-label="Coding schemas">
+          <table className="app-table" data-responsive="" aria-label="Review templates">
             <thead>
               <tr>
                 <th scope="col">Label</th>
@@ -624,7 +623,7 @@ function SchemasWorkspace({ teamId }: { teamId: string }) {
               {rows.map((s) => {
                 const reason =
                   authorReason ??
-                  (archivingId && archivingId !== s.id ? "Another schema is being archived." : undefined);
+                  (archivingId && archivingId !== s.id ? "Another template is being archived." : undefined);
                 const draft = draftOf(s.slug);
                 const unfinishedDefault = isUnfinishedInstall(s);
                 const newestVersion = !rows.some((r) => r.slug === s.slug && r.version > s.version);

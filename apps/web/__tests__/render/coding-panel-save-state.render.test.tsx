@@ -2,7 +2,7 @@
  * Team review experience (2026-12-01) — the coding panel's save state is
  * understandable and never claims more than the server confirmed.
  *
- *   * a permanent "Changes save automatically" line, and the rule that text
+ *   * a permanent "Saves automatically" line, and the rule that text
  *     and numbers save when the reviewer leaves the field;
  *   * ONE panel-level state: Unsaved changes / Saving… / All changes saved /
  *     Could not save — "All changes saved" only after the server confirmed
@@ -98,7 +98,10 @@ function codingRead() {
     })),
     revisions: Object.fromEntries(s.revisions),
     otherSchemaValues: [],
-    coverage: { unfulfilledFieldIds: [] },
+    // The server's coverage: required fields with no stored value.
+    coverage: {
+      unfulfilledFieldIds: (s.schemaId === SCHEMA_B ? FIELDS_B : FIELDS).filter((f) => f.required && !s.values.has(f.id)).map((f) => f.id),
+    },
     writable: { allowed: true, reason: null },
   };
 }
@@ -313,7 +316,7 @@ describe("panel-level save state", () => {
   it("says changes save automatically, and that text and numbers save when leaving the field", async () => {
     await mount();
     const help = document.querySelector("[data-coding-autosave-help]")!.textContent!;
-    expect(help).toContain("Changes save automatically.");
+    expect(help).toContain("Saves automatically.");
     expect(help).toContain("when you leave the field");
     expect(panelState()).toBe("idle");
   });
@@ -328,7 +331,18 @@ describe("panel-level save state", () => {
     expect(panelStateText()).toBe("Saving…");
     await release(0);
     await waitFor(() => expect(panelState()).toBe("saved"));
-    expect(panelStateText()).toBe("All changes saved");
+    // 2026-12-02 — saved is not complete: the required Count is still empty.
+    await waitFor(() => expect(panelStateText()).toBe("Saved · 1 required field remaining"));
+    expect(panelStateText()).not.toBe("All changes saved");
+  });
+
+  it("2026-12-02 — 'All changes saved' only once nothing is pending AND no required field is empty", async () => {
+    await mount();
+    typeInto(count(), "4");
+    await release(0);
+    await waitFor(() => expect(panelState()).toBe("saved"));
+    await waitFor(() => expect(panelStateText()).toBe("All changes saved"));
+    expect(document.querySelector("[data-coding-completion]")!.textContent).toBe("All required fields filled");
   });
 
   it("text still focused after another field saved: never 'All changes saved'", async () => {

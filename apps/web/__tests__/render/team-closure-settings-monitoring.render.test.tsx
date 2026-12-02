@@ -190,10 +190,10 @@ describe("UX-04 — the coding card says what is missing and how to set it up", 
       if (!el) throw new Error("not yet");
       return el;
     })) as HTMLAnchorElement;
-    expect(link.textContent).toBe("Set up coding schemas");
+    expect(link.textContent).toBe("Set up review templates");
     expect(decodeURIComponent(link.getAttribute("href")!)).toBe(`/review/settings?section=schemas&returnTo=/reviewer-ops/${W}`);
     expect(document.querySelector("[data-coding-schema-binding-toggle]")).toBeNull();
-    expect(document.querySelector("[data-coding-schema-none-published]")!.textContent).toMatch(/Coding is optional/);
+    expect(document.querySelector("[data-coding-schema-none-published]")!.textContent).toMatch(/An assessment is optional/);
   });
 
   it("nothing published + no authoring permission → an explanation, no link and no form", async () => {

@@ -141,8 +141,8 @@ function outcomeOf(res: CodingWriteResult | CodingClearResult): CodingWriteOutco
 /** D-3 — what a schema change made elsewhere is called. */
 function schemaChangeText(next: ReadyLoad | UnboundLoad): string {
   return next.kind === "unbound"
-    ? "The coding schema was removed from this review in another tab or by another reviewer."
-    : `This review's coding schema was changed to ${next.schemaLabel} in another tab or by another reviewer.`;
+    ? "The template was removed from this review in another tab or by another reviewer."
+    : `This review's template was changed to ${next.schemaLabel} in another tab or by another reviewer.`;
 }
 
 export function ReviewCodingSection({
@@ -158,6 +158,29 @@ export function ReviewCodingSection({
   onUnsavedChange?: (hasUnsaved: boolean) => void;
 }) {
   const [load, setLoadState] = useState<CodingLoad>({ kind: "loading" });
+  // 2026-12-02 — a reader's own "hide the assessment" choice, remembered per review in this
+  // browser only (a convenience; never stored on the review, never unbinds the template).
+  const hiddenKey = `proovra:review-assessment-hidden:${workflowId}`;
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    try {
+      setHidden(window.localStorage.getItem(hiddenKey) === "1");
+    } catch {
+      /* storage unavailable: shown */
+    }
+  }, [hiddenKey]);
+  const setHiddenPersisted = useCallback(
+    (next: boolean) => {
+      setHidden(next);
+      try {
+        if (next) window.localStorage.setItem(hiddenKey, "1");
+        else window.localStorage.removeItem(hiddenKey);
+      } catch {
+        /* storage unavailable: this page only */
+      }
+    },
+    [hiddenKey],
+  );
   const loadRef = useRef<CodingLoad>(load);
   const setLoad = useCallback((next: CodingLoad) => {
     loadRef.current = next;
@@ -310,7 +333,7 @@ export function ReviewCodingSection({
       <CodingSchemaBindingPanel teamId={teamId} workflowId={workflowId} onBound={onBound} refreshKey={refreshKey} />
       {load.kind === "failed" ? (
         <div role="alert" className="app-field-error" data-review-coding-load-failed style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-          <span>The coding for this review could not be loaded.</span>
+          <span>The assessment for this review could not be loaded.</span>
           <button
             type="button"
             className="app-secondary-action"
@@ -326,12 +349,12 @@ export function ReviewCodingSection({
       ) : null}
       {load.kind === "refused" ? (
         <p className="app-field-help" data-review-coding-refused>
-          Coding is not available to you in this workspace.
+          The assessment is not available to you in this workspace.
         </p>
       ) : null}
       {refreshFailed && load.kind === "ready" ? (
         <div role="alert" className="app-field-error" data-review-coding-refresh-failed style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-          <span>Could not refresh Coding. Your entries are kept.</span>
+          <span>Could not refresh the assessment. Your entries are kept.</span>
           <button type="button" className="app-secondary-action" data-review-coding-refresh-retry onClick={() => void read()}>
             Retry
           </button>
@@ -340,8 +363,8 @@ export function ReviewCodingSection({
       {pendingSwitch && load.kind === "ready" ? (
         <div role="alert" className="app-field-error" data-review-coding-schema-changed style={{ display: "grid", gap: 6, minWidth: 0, overflowWrap: "anywhere" }}>
           <span>
-            {schemaChangeText(pendingSwitch)} Your unsaved entries below are kept, but they may not save to the old schema.
-            Copy what you need, then show the new schema.
+            {schemaChangeText(pendingSwitch)} Your unsaved entries below are kept, but they may not save to the old template.
+            Copy what you need, then show the new template.
           </span>
           <span>
             <button
@@ -355,7 +378,7 @@ export function ReviewCodingSection({
                 setLoad(next);
               }}
             >
-              Show the new schema
+              Show the new template
             </button>
           </span>
         </div>
@@ -367,19 +390,28 @@ export function ReviewCodingSection({
       ) : null}
       {load.kind === "ready" && load.context === context ? (
         <section className="app-panel" aria-labelledby="review-coding-title" data-review-coding-panel>
-          <div className="app-panel__head">
+          <div className="app-panel__head" style={{ flexWrap: "wrap" }}>
             <h2 id="review-coding-title" className="app-panel__title">
-              Coding
+              Assessment
             </h2>
-            <span className="app-field-help">{load.schemaLabel}</span>
+            <span className="app-field-help" style={{ marginLeft: "auto", minWidth: 0, overflowWrap: "anywhere" }}>{load.schemaLabel}</span>
+            <button
+              type="button"
+              className="app-ghost-action"
+              aria-expanded={!hidden}
+              aria-controls="review-coding-body"
+              data-review-coding-visibility={hidden ? "hidden" : "shown"}
+              onClick={() => setHiddenPersisted(!hidden)}
+            >
+              {hidden ? "Show assessment" : "Hide assessment"}
+            </button>
           </div>
-          <div className="app-panel__body" style={{ minWidth: 0 }}>
-            <p className="app-field-help" style={{ marginTop: 0 }}>
-              Coded values record your assessment of this review. They do not decide it.
-            </p>
+          {/* Hiding only collapses the view: the panel stays mounted (drafts, saves and the
+              leave-page guard keep working) and the template stays in use. */}
+          <div id="review-coding-body" className="app-panel__body" style={{ minWidth: 0 }} hidden={hidden}>
             <p className="app-field-help" data-review-coding-shared-note style={{ marginTop: 0 }}>
-              Everyone reviewing this review edits the same values. Each recorded decision keeps a copy of the values at that
-              moment, so later edits never change it.
+              Your assessment does not decide the review. Everyone on this review edits the same values; each recorded
+              decision keeps a copy.
             </p>
             <CodingPanel
               key={`${load.context}:${load.schemaId}`}
@@ -400,7 +432,7 @@ export function ReviewCodingSection({
       {others.length > 0 ? (
         <details className="app-panel" data-review-coding-other-schema style={{ marginTop: 12 }}>
           <summary style={{ cursor: "pointer", padding: "10px 14px" }}>
-            Values from a previously bound schema (not current) — {others.length}
+            Values from an earlier template (not current) — {others.length}
           </summary>
           <dl style={{ margin: 0, padding: "0 14px 12px", display: "grid", gap: 6 }}>
             {others.map((o) => (
@@ -408,7 +440,7 @@ export function ReviewCodingSection({
                 <dt style={{ fontWeight: 600, fontSize: 12 }}>
                   {o.fieldLabel}
                   <span className="app-field-help" style={{ marginLeft: 6 }}>
-                    {o.schemaLabel ?? "Earlier schema"} (version {o.schemaVersion})
+                    {o.schemaLabel ?? "Earlier template"} (version {o.schemaVersion})
                   </span>
                 </dt>
                 <dd style={{ margin: 0, fontSize: 13 }}>

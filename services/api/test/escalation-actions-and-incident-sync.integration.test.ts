@@ -214,6 +214,27 @@ describe("A. per-move classes across the five states", () => {
     const reassigned = (row.history as Array<{ event: string; actorName: string | null; targetName?: string | null }>).find((h) => h.event === "reassigned");
     expect(reassigned?.actorName).toBe("Esc owner");
     expect(reassigned?.targetName).toBeTruthy();
+    // 2026-12-02 — the committed reassignment reaches the new assignee in the app (the
+    // bell's escalation source, same visibility rules), named as a reassignment; the
+    // person who moved it is not notified about their own move.
+    const actors = [ws.owner, ws.admin, ws.member, ws.viewer].filter(Boolean) as Actor[];
+    const assignee = actors.find((a) => a.userId === target!.userId);
+    if (assignee) {
+      const inbox = await call(assignee.token, "GET", "/v1/me/inbox");
+      expect(inbox.status, JSON.stringify(inbox.body)).toBe(200);
+      const item = (inbox.body.items as Array<{ id: string; title: string; message?: { key: string; params: Record<string, unknown> } }>).find(
+        (i) => i.id === `review_escalation:${escalationId}`,
+      );
+      expect(item, "the new assignee's bell lists the reassigned escalation").toBeTruthy();
+      expect(item!.title).toMatch(/^Escalation reassigned to you: /);
+      expect(item!.message).toMatchObject({ key: "escalation.assigned", params: { reassigned: 1 } });
+    }
+    if (target!.userId !== ws.owner.userId) {
+      const ownerInbox = await call(ws.owner.token, "GET", "/v1/me/inbox");
+      expect(ownerInbox.status).toBe(200);
+      const own = (ownerInbox.body.items as Array<{ id: string }>).find((i) => i.id === `review_escalation:${escalationId}`);
+      expect(own, "the actor's own bell does not list the escalation they handed on").toBeUndefined();
+    }
     // An ineligible person (if any) is refused by the move exactly as marked.
     const refusedPerson = people.find((p) => !p.eligible);
     if (refusedPerson) {

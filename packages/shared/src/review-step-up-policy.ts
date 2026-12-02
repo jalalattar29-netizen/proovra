@@ -88,7 +88,7 @@ export const REVIEW_GOVERNED_ACTIONS: ReadonlyArray<{ gate: ReviewGateAction; la
   { gate: "escalationSuppress", label: "Suppress an escalation" },
   { gate: "bulk", label: "Bulk decisions and bulk close" },
   { gate: "bulk", label: "Bulk priority, pause, request information and escalate" },
-  { gate: "bulk", label: "Bulk coding" },
+  { gate: "bulk", label: "Bulk assessment tagging" },
 ]);
 
 /** The governed-action labels for one checkbox, in table order. */

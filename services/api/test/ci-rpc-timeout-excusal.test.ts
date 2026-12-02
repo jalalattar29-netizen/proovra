@@ -47,9 +47,60 @@ describe("AUD-50 vitest RPC-timeout excusal", () => {
     expect(decide(log).status).toBe(1);
   });
 
-  it("ci.yml decides through this script, not an inline line count", () => {
+  it("ci.yml decides through this script with the JSON report, not an inline line count", () => {
     const ci = readFileSync(fileURLToPath(new URL("../../../.github/workflows/ci.yml", import.meta.url)), "utf8");
-    expect(ci).toContain("scripts/ci/vitest-rpc-timeout-excusal.sh /tmp/api-test.log");
+    expect(ci).toContain("scripts/ci/vitest-rpc-timeout-excusal.sh /tmp/api-test.log /tmp/api-test.json");
+    expect(ci).toMatch(/rm -f \/tmp\/api-test\.json\n\s+pnpm --filter proovra-api test -- [^\n]*--reporter=json --outputFile\.json=\/tmp\/api-test\.json/);
     expect(ci).not.toMatch(/\[ "\$known" -ge "\$caught" \]/);
+  });
+
+  // 2026-12-02 — the pass/fail facts come from vitest's JSON report when it is given.
+  const decideJson = (log: string, report: unknown | null) => {
+    const f = join(dir, `${Math.random().toString(36).slice(2)}.log`);
+    writeFileSync(f, log);
+    const j = join(dir, `${Math.random().toString(36).slice(2)}.json`);
+    if (report !== null) writeFileSync(j, typeof report === "string" ? report : JSON.stringify(report));
+    const r = spawnSync("bash", [SCRIPT, f, j], { encoding: "utf8" });
+    return { status: r.status, out: r.stdout.trim() };
+  };
+  const TWO_TIMEOUTS = `Vitest caught 2 unhandled errors during the test run.
+${HEADER}
+${TIMEOUT}
+${HEADER}
+${TIMEOUT}
+`;
+  const cleanReport = { numTotalTests: 23000, numFailedTests: 0, numFailedTestSuites: 0, testResults: [{ status: "passed" }, { status: "passed" }] };
+
+  it("JSON: excuses the known timeout when the report proves every test passed — with NO summary text in the log", () => {
+    const d = decideJson(TWO_TIMEOUTS, cleanReport);
+    expect(d.status).toBe(0);
+    expect(d.out).toMatch(/^EXCUSED source=json/);
+  });
+
+  it("JSON: a summary line in the log cannot stand in for the report (failed test in the report)", () => {
+    const d = decideJson(`${TWO_TIMEOUTS}${SUMMARY}`, { ...cleanReport, numFailedTests: 1, numFailedTestSuites: 1, testResults: [{ status: "failed" }] });
+    expect(d.status).toBe(1);
+    expect(d.out).toMatch(/source=json .*summary_failed=failed:/);
+  });
+
+  it("JSON: a missing, unreadable or malformed report is never excused", () => {
+    expect(decideJson(`${TWO_TIMEOUTS}${SUMMARY}`, null).status).toBe(1);
+    expect(decideJson(`${TWO_TIMEOUTS}${SUMMARY}`, "{not json").status).toBe(1);
+    expect(decideJson(`${TWO_TIMEOUTS}${SUMMARY}`, { numTotalTests: 1 }).status).toBe(1);
+  });
+
+  it("JSON: zero tests, or a file that did not pass, is never excused", () => {
+    expect(decideJson(TWO_TIMEOUTS, { ...cleanReport, numTotalTests: 0 }).status).toBe(1);
+    expect(decideJson(TWO_TIMEOUTS, { ...cleanReport, testResults: [{ status: "passed" }, { status: "failed" }] }).status).toBe(1);
+  });
+
+  it("JSON: the unhandled-error block rule still applies (a real error beside the timeout)", () => {
+    const log = `Vitest caught 2 unhandled errors during the test run.
+${HEADER}
+${TIMEOUT}
+⎯⎯⎯⎯⎯⎯ Unhandled Rejection ⎯⎯⎯⎯⎯⎯⎯
+TypeError: boom
+`;
+    expect(decideJson(log, cleanReport).status).toBe(1);
   });
 });

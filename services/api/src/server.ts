@@ -32,7 +32,7 @@ import { ZodError } from "zod";
 import { prisma } from "./db.js";
 import { usersRoutes } from "./routes/users.routes.js";
 import { platformContextRoutes } from "./routes/platform-context.routes.js";
-import { captureException, initSentry } from "./observability/sentry.js";
+import { annotateRequestEvent, captureException, initSentry } from "./observability/sentry.js";
 import { runBackgroundOperation } from "./runtime/background-work.js";
 import { readFastifyClientError } from "./observability/fastify-client-error.js";
 // CR1 Phase D — legacy `auditMiddleware` removed. The canonical audit
@@ -532,7 +532,32 @@ type PrismaKnownDiagnostic = {
   code: string;
   meta: { column: string | null; table: string | null; modelName: string | null };
   message: string;
+  /**
+   * 2026-12-02 — what PostgreSQL said, through @prisma/adapter-pg's
+   * `meta.driverAdapterError.cause`: its SQLSTATE, and for a NOT NULL violation
+   * (23502) the column and relation named in its message. Identifiers only; the
+   * DETAIL ("Failing row contains …", row values) is never read. The adapter
+   * itself reports such a violation as "(not available)" (it looks for "Key (…)").
+   */
+  database: { sqlState: string | null; column: string | null; relation: string | null };
 };
+
+/** The request's Sentry event carries the same safe identifiers (see annotateRequestEvent). */
+function annotateDatabaseDiagnostic(diag: PrismaKnownDiagnostic): void {
+  const d = diag.database;
+  annotateRequestEvent(
+    "database",
+    { prismaCode: diag.code, model: diag.meta.modelName, sqlState: d.sqlState, column: d.column, relation: d.relation },
+    { "db.prisma_code": diag.code, ...(d.sqlState ? { "db.sqlstate": d.sqlState } : {}) },
+  );
+}
+
+/** The column and relation of a PostgreSQL NOT NULL message, or nulls. Pure; exported for tests. */
+export function notNullViolationTarget(message: unknown): { column: string | null; relation: string | null } {
+  if (typeof message !== "string") return { column: null, relation: null };
+  const m = /null value in column "([^"]{1,120})"(?: of relation "([^"]{1,120})")? violates not-null constraint/.exec(message);
+  return { column: m?.[1] ?? null, relation: m?.[2] ?? null };
+}
 
 function isPrismaKnownRequestError(err: unknown): err is Error & {
   code: string;
@@ -544,7 +569,7 @@ function isPrismaKnownRequestError(err: unknown): err is Error & {
   return typeof candidate.code === "string";
 }
 
-function readPrismaDiagnostic(
+export function readPrismaDiagnostic(
   err: Error & { code: string; meta?: Record<string, unknown> },
 ): PrismaKnownDiagnostic {
   const meta = (err.meta ?? {}) as { column?: unknown; table?: unknown; modelName?: unknown };
@@ -552,6 +577,10 @@ function readPrismaDiagnostic(
     const value = meta[key];
     return typeof value === "string" ? value.slice(0, 120) : null;
   };
+  const cause = ((err.meta ?? {}) as { driverAdapterError?: { cause?: { originalCode?: unknown; originalMessage?: unknown } } })
+    .driverAdapterError?.cause;
+  const sqlState = typeof cause?.originalCode === "string" ? cause.originalCode.slice(0, 10) : null;
+  const target = sqlState === "23502" ? notNullViolationTarget(cause?.originalMessage) : { column: null, relation: null };
   return {
     code: err.code,
     meta: {
@@ -560,6 +589,7 @@ function readPrismaDiagnostic(
       modelName: readMetaString("modelName"),
     },
     message: typeof err.message === "string" ? err.message.slice(0, 300) : "",
+    database: { sqlState, column: target.column, relation: target.relation },
   };
 }
 
@@ -1104,10 +1134,12 @@ allowedHeaders: [
           prismaMissingTable: diag.meta.table,
           prismaModelName: diag.meta.modelName,
           prismaMessage: diag.message,
+          db: diag.database,
         },
         "request.failed.database_error",
       );
-      captureException(err, requestContext);
+      annotateDatabaseDiagnostic(diag);
+      captureException(err, { ...requestContext, dbSqlState: diag.database.sqlState, dbColumn: diag.database.column, dbRelation: diag.database.relation });
       return reply.code(500).send({
         error: {
           code: "DATABASE_ERROR",

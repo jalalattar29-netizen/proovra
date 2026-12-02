@@ -38,6 +38,7 @@ import {
 import { apiFetch } from "../../lib/api";
 import { formatUserDateTime } from "../../lib/date";
 import { toSafeUserError } from "../../lib/feedback/toSafeUserError";
+import { saveFailureMessage } from "../../lib/feedback/save-failure";
 import "./review-surfaces.css";
 import {
   StepUpModal,
@@ -96,8 +97,8 @@ const REVIEW_POLICY_FIELDS: ReadonlyArray<{ key: ReviewPolicyKey; label: string;
   },
   {
     key: "reviewRequiresCompleteCoding",
-    label: "Approving or rejecting requires complete coding (applies to reviews started after you turn it on)",
-    help: "When on, approve and reject are refused until the required coding fields are filled. Requesting information is never blocked. Reviews already started before you turn it on are not affected.",
+    label: "Approving or rejecting requires a complete assessment (applies to reviews started after you turn it on)",
+    help: "When on, approve and reject are refused until the required assessment fields are filled. Requesting information is never blocked. Reviews already started before you turn it on are not affected.",
   },
 ];
 
@@ -439,7 +440,7 @@ export function ReviewerSlaPolicyPanel({
         });
         return;
       }
-      setError({ teamId: boundTeamId, text: toSafeUserError(err, { message: "Could not save the review SLA policy." }).message });
+      setError({ teamId: boundTeamId, text: saveFailureMessage(err, "settings") });
     } finally {
       setBusy(false);
     }

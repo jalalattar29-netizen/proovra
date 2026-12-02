@@ -2519,7 +2519,7 @@ export const ROUTE_REGISTRY: ReadonlyArray<RouteDefinition> = [
   {
     id: "workspace.coding_schemas",
     href: "/review/schemas",
-    label: "Coding schemas",
+    label: "Review templates",
     description: "The fields reviewers record on each review (a Review settings section).",
     domain: "REVIEW_OPERATIONS",
     requiredCapabilities: ["REVIEWER_OPS_VIEW"],
@@ -2627,7 +2627,7 @@ export const ROUTE_REGISTRY: ReadonlyArray<RouteDefinition> = [
     id: "review.settings",
     href: "/review/settings",
     label: "Review settings",
-    description: "The review policy, reviewer criteria and coding schemas.",
+    description: "The review policy, reviewer criteria and review templates.",
     domain: "REVIEW_OPERATIONS",
     requiredCapabilities: ["REVIEWER_OPS_VIEW"],
     requiredPlanFeature: "reviewerOperationsIncluded",

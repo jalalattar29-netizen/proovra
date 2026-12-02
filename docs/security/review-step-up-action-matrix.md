@@ -42,7 +42,7 @@ step-up.
 | Suppress an escalation | Escalation | `REVIEWER_OPS_ESCALATION_RESOLVE` | 4 h |
 | Bulk decisions and bulk close | Bulk | `REVIEWER_OPS_BULK_ACTION` | 4 h |
 | Bulk priority, pause, request information and escalate | Bulk | `REVIEWER_OPS_BULK_ACTION` | 4 h |
-| Bulk coding | Bulk | `REVIEWER_OPS_BULK_ACTION` | 4 h |
+| Bulk assessment tagging | Bulk | `REVIEWER_OPS_BULK_ACTION` | 4 h |
 | Save Review settings | always (cannot be switched off) | `GOVERNANCE_POLICY_UPDATE` | — |
 
 A single Archive is sent to the bulk door as `scope: "single"` with exactly one

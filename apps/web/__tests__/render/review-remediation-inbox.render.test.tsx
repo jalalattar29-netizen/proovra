@@ -455,7 +455,7 @@ describe("F-34 — bulk results", () => {
     const apply = $("[data-inbox-bulk-tag-apply]") as HTMLButtonElement;
     expect(apply.textContent).toBe("Set assessment tag");
     expect($("[data-inbox-bulk-tag-help]")!.textContent).toBe(
-      "Tags the coded assessment only — it does not record a review decision.",
+      "Tags the assessment only — it does not record a review decision.",
     );
     await click("[data-inbox-bulk-tag-select]");
     await click(document.querySelector('[role="option"][data-value="REJECT"]') as HTMLElement);
@@ -593,7 +593,7 @@ describe("Closure 2026-11-29 — paging, tags and saved views", () => {
     const apply = $("[data-inbox-bulk-tag-apply]") as HTMLButtonElement | null;
     if (apply) {
       expect(apply.disabled).toBe(true);
-      expect($("[data-inbox-bulk-tag-help]")!.textContent).toMatch(/None of the selected reviews has a coding schema/);
+      expect($("[data-inbox-bulk-tag-help]")!.textContent).toMatch(/None of the selected reviews uses a template/);
     }
   });
 

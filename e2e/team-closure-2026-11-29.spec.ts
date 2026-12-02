@@ -206,7 +206,7 @@ test("C1 — one-member Team from nothing: policy, criteria, coding setup, metri
   await expect(page.locator("[data-decision-panel]")).toBeVisible({ timeout: 45_000 });
   const setup = page.locator("[data-coding-schema-setup]");
   await expect(setup).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator("[data-coding-schema-none-published]")).toContainText("Coding is optional");
+  await expect(page.locator("[data-coding-schema-none-published]")).toContainText("An assessment is optional");
   await shot(page, "c1-coding-none-published-1440", true);
   await setup.click();
   await page.waitForURL(/section=schemas/);
@@ -225,7 +225,7 @@ test("C1 — one-member Team from nothing: policy, criteria, coding setup, metri
   await picker.click();
   await page.locator('[role="option"]').nth(1).click();
   await page.locator("[data-coding-schema-binding-submit]").click();
-  const confirmBind = page.getByRole("button", { name: /Bind schema|Change schema/ }).last();
+  const confirmBind = page.getByRole("button", { name: /Use template|Change template/ }).last();
   if (await confirmBind.isVisible().catch(() => false)) await confirmBind.click();
   await expect(page.locator("[data-coding-schema-current]")).toContainText("version", { timeout: 30_000 });
   await shot(page, "c1-coding-bound-1440", true);
@@ -402,7 +402,7 @@ test("C4 — bulk tag partial failure keeps the failed row and offers Retry fail
   await page.goto("/review");
   await page.locator(`[data-inbox-row-checkbox="${withSchema}"]`).check({ timeout: 45_000 });
   await page.locator(`[data-inbox-row-checkbox="${withoutSchema}"]`).check();
-  await expect(page.locator("[data-inbox-bulk-tag-help]")).toContainText("1 of the selected reviews has no coding schema");
+  await expect(page.locator("[data-inbox-bulk-tag-help]")).toContainText("1 of the selected reviews has no template");
   await page.locator("[data-inbox-bulk-tag-select]").click();
   await page.locator('[role="option"]').first().click();
   await page.locator("[data-inbox-bulk-tag-apply]").click();
@@ -610,7 +610,7 @@ test("C7 — all templates archived: install again, back to the review, bind, fi
 
   // PC-2 — the card says "published"; the settings page offers the restore; back; bind.
   const card = page.locator("[data-coding-schema-none-published]");
-  await expect(card).toContainText("No coding schema is published in this workspace.", { timeout: 30_000 });
+  await expect(card).toContainText("No review template is published in this workspace.", { timeout: 30_000 });
   await shot(page, "c7-coding-none-published-all-archived-1440", true);
   await page.locator("[data-coding-schema-setup]").click();
   await page.waitForURL(/section=schemas/);
@@ -645,7 +645,7 @@ test("C7 — all templates archived: install again, back to the review, bind, fi
   await page.locator("[data-coding-schema-binding] [aria-haspopup='listbox']").first().click();
   await page.getByRole("option", { name: /General Evidence Review/ }).click();
   await page.locator("[data-coding-schema-binding-submit]").click();
-  const confirmBind = page.getByRole("button", { name: /Bind schema|Change schema/ }).last();
+  const confirmBind = page.getByRole("button", { name: /Use template|Change template/ }).last();
   if (await confirmBind.isVisible().catch(() => false)) await confirmBind.click();
   await expect(page.locator("[data-coding-schema-current]")).toHaveText("General Evidence Review (version 2)", { timeout: 30_000 });
 
@@ -727,7 +727,7 @@ test("C8 — archived and published templates mixed: the bulk install stays off 
   await page.locator("[data-coding-schema-binding] [aria-haspopup='listbox']").first().click();
   await page.getByRole("option", { name: /General Evidence Review/ }).click();
   await page.locator("[data-coding-schema-binding-submit]").click();
-  const confirmBind = page.getByRole("button", { name: /Bind schema|Change schema/ }).last();
+  const confirmBind = page.getByRole("button", { name: /Use template|Change template/ }).last();
   if (await confirmBind.isVisible().catch(() => false)) await confirmBind.click();
   await expect(page.locator("[data-coding-schema-current]")).toHaveText("General Evidence Review (version 2)", { timeout: 30_000 });
   await expect(page.locator("[data-coding-fields] [data-coding-field-row]")).toHaveCount(4, { timeout: 30_000 });

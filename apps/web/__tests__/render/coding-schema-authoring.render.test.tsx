@@ -374,7 +374,7 @@ describe("authoring — drafts, versions and conflicts", () => {
     await flush();
     expect(confirmMock).toHaveBeenCalledWith(expect.objectContaining({ tone: "danger" }));
     expect(q("[data-coding-seed-banner]")!.textContent).toBe(
-      'Schema "Template claims" archived. The saved list shows it as archived. 2 open reviews still use this version and keep it.',
+      'Template "Template claims" archived. The saved list shows it as archived. 2 open reviews still use this version and keep it.',
     );
     expect(q(`[data-coding-schema-row="${v1.id}"]`)!.closest("tr")!.textContent).toMatch(/Archived version/);
   });
@@ -577,7 +577,7 @@ describe("the review's schema card — states A, E, F, H and an archived binding
     render(<CodingSchemaBindingPanel teamId={TEAM} workflowId={WF} />);
     await waitFor(() => expect(q("[data-coding-schema-archived-version]")).not.toBeNull());
     expect(q("[data-coding-schema-current]")!.textContent).toBe("Claims photo coding (version 1) Archived version");
-    expect(q("[data-coding-schema-archived-note]")!.textContent).toMatch(/The review keeps it and its coded values/);
+    expect(q("[data-coding-schema-archived-note]")!.textContent).toMatch(/The review keeps it and its values/);
   });
 
   it("F — a plan refusal states the plan, not a permission problem or a load failure", async () => {

@@ -43,7 +43,7 @@ type SettingsSection = (typeof SECTIONS)[number];
 const SECTION_LABELS: Readonly<Record<SettingsSection, string>> = {
   policy: "Policy",
   criteria: "Reviewer criteria",
-  schemas: "Coding schemas",
+  schemas: "Review templates",
 };
 const SECTION_ROUTE: Readonly<Record<SettingsSection, string>> = {
   policy: "review.settings",
@@ -85,7 +85,7 @@ function ReviewSettingsInner() {
       header={
         <ReviewPageHeader
           title="Review settings"
-          subtitle="The policy, reviewer criteria and coding schemas that govern reviews in this workspace."
+          subtitle="The policy, reviewer criteria and review templates that govern reviews in this workspace."
         />
       }
     >

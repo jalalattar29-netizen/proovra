@@ -2552,6 +2552,7 @@ export async function buildInboxAggregation(
                     severity: true,
                     safeSummary: true,
                     assignedToUserId: true,
+                    status: true,
                     createdAt: true,
                     updatedAt: true,
                   },
@@ -3484,7 +3485,10 @@ export async function buildInboxAggregation(
           category: "review_escalation",
           tone: escalationToneMap[esc.severity] ?? "warning",
           title: esc.assignedToUserId
-            ? `Escalation assigned to you: ${humanizeEscalationReason(esc.reason)}`
+            ? // 2026-12-02 — a committed reassignment says so to its new assignee.
+              esc.status === "REASSIGNED"
+              ? `Escalation reassigned to you: ${humanizeEscalationReason(esc.reason)}`
+              : `Escalation assigned to you: ${humanizeEscalationReason(esc.reason)}`
             : // Only a reviewer's Escalate is "a review escalated"; an unassigned
               // escalation raised by the engine (SLA, policy) says so (audit F12).
               esc.reason === "REVIEWER_ESCALATED"
@@ -3497,6 +3501,7 @@ export async function buildInboxAggregation(
               // T-083 (stage D) — catalog words, never the engine's.
               summary: presentReviewEscalationSummary(esc.safeSummary),
               ...(esc.assignedToUserId ? {} : { toWorkspace: 1 }),
+              ...(esc.assignedToUserId && esc.status === "REASSIGNED" ? { reassigned: 1 } : {}),
             },
           },
           body: presentReviewEscalationSummary(esc.safeSummary),

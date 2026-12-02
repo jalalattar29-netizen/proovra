@@ -33,6 +33,8 @@ let storedApprove = false;
 let viewer: Record<string, unknown> | undefined;
 let readiness: Record<string, unknown> | null = null;
 let passwordOk = true;
+/** 2026-12-02 — the next accepted save fails as the production insert did (500, a request id). */
+let persistFails = false;
 /** The next /step-up/start answer: PENDING (password) or APPROVED (fresh sign-in). */
 let startStatus: "PENDING" | "APPROVED" = "PENDING";
 
@@ -76,6 +78,7 @@ beforeEach(() => {
   viewer = REAUTH_VIEWER;
   readiness = null;
   passwordOk = true;
+  persistFails = false;
   startStatus = "PENDING";
   try {
     window.sessionStorage.clear();
@@ -108,6 +111,9 @@ beforeEach(() => {
             },
           },
         });
+      }
+      if (persistFails) {
+        return json(500, { error: { code: "INTERNAL_ERROR", message: "Internal Server Error", requestId: "req-7f3a" } });
       }
       const flags = (body?.flags ?? {}) as Record<string, unknown>;
       const overrides = (body?.overrides ?? {}) as Record<string, unknown>;
@@ -217,6 +223,28 @@ describe("a Team owner without a second factor confirms it's them to save", () =
     expect(q('[data-review-sla-policy-saved-value="firstReviewHours"]')!.textContent).toMatch(/Saved: 30 h/);
     expect(q("[data-review-sla-policy-draft-state]")!.textContent).toBe("Saved. Showing the stored values.");
     expect(document.body.textContent).toMatch(/Review settings saved/);
+  });
+
+  it("2026-12-02 — a save the server fails to store says so for these settings, keeps the draft, shows no success and names a reference", async () => {
+    render(<ReviewerSlaPolicyPanel teamId={T} canEdit />);
+    await settle();
+    await editFirstReview("31");
+    persistFails = true;
+    await clickSave();
+    await act(async () => {
+      fireEvent.change(q<HTMLInputElement>("[data-step-up-password-input]")!, { target: { value: "right-password" } });
+    });
+    await act(async () => {
+      fireEvent.submit(q("[data-step-up-form='primary-reauth']")!);
+    });
+    await settle();
+    const text = document.body.textContent ?? "";
+    expect(text).toContain("Couldn't save these settings. Your changes are kept. Reference: req-7f3a");
+    expect(text).not.toMatch(/evidence data/);
+    expect(text).not.toMatch(/Review settings saved/);
+    expect(q<HTMLInputElement>('[data-review-sla-policy-field="firstReviewHours"]')!.value).toBe("31");
+    expect(q("[data-review-sla-policy-draft-state]")!.getAttribute("data-review-sla-policy-draft-state")).toBe("unsaved");
+    expect(storedFirstReview).toBe(24);
   });
 
   it("cancelling the confirmation keeps the draft and saves nothing; no navigation away", async () => {

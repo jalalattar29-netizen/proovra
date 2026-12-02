@@ -174,6 +174,59 @@ export function ProovraChatWidget() {
     entry?.focus();
   }, [open]);
 
+  // ---- the launcher yields to the page ---------------------------------------
+  /*
+   * 2026-12-02 — THE LAUNCHER NEVER SITS OVER A CONTROL. The floating launcher
+   * is the one support entry on every page (Review included). While its box
+   * intersects a visible link, button or field of the page (at any scroll
+   * position, width or zoom), it yields: transparent and click-through, so the
+   * control underneath is seen and clicked. It stays in the tab order and shows
+   * itself on keyboard focus. It returns as soon as the corner is clear. The open
+   * panel never yields. Checked on scroll, resize and a light interval.
+   */
+  const [yielded, setYielded] = useState(false);
+  useEffect(() => {
+    if (typeof window === "undefined" || inline || open) {
+      setYielded(false);
+      return;
+    }
+    const CONTROLS =
+      "a[href], button, input:not([type=hidden]), textarea, select, [role=button], [role=tab], [role=radio], [role=combobox], [role=menuitem], [contenteditable=true]";
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      const slot = dockRef.current?.querySelector<HTMLElement>(".assistant-launcher-slot");
+      if (!slot) return;
+      const a = slot.getBoundingClientRect();
+      if (a.width === 0 || a.height === 0) return;
+      let over = false;
+      for (const el of Array.from(document.querySelectorAll<HTMLElement>(CONTROLS))) {
+        if (dockRef.current?.contains(el)) continue;
+        const b = el.getBoundingClientRect();
+        if (b.width === 0 || b.height === 0) continue;
+        if (!(a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom)) continue;
+        const cs = getComputedStyle(el);
+        if (cs.visibility === "hidden" || cs.display === "none") continue;
+        over = true;
+        break;
+      }
+      setYielded((prev) => (prev === over ? prev : over));
+    };
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(check);
+    };
+    schedule();
+    window.addEventListener("scroll", schedule, { capture: true, passive: true });
+    window.addEventListener("resize", schedule, { passive: true });
+    const timer = window.setInterval(schedule, 700);
+    return () => {
+      window.removeEventListener("scroll", schedule, { capture: true } as EventListenerOptions);
+      window.removeEventListener("resize", schedule);
+      window.clearInterval(timer);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [inline, open]);
+
   // ---- the one-time nudge -------------------------------------------------
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -548,7 +601,7 @@ export function ProovraChatWidget() {
       ) : null}
 
       {inline ? null : (
-      <div className="assistant-launcher-slot">
+      <div className="assistant-launcher-slot" data-assistant-yield={yielded ? "true" : undefined}>
         {showHint && !open ? (
           <div className="assistant-hint" role="status">
             Need help?

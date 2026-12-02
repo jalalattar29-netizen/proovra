@@ -431,7 +431,7 @@ describe("IR-02 — flushPendingCoding saves what is entered and reports what is
   });
 
   it("the hold message names several fields readably", () => {
-    expect(codingHoldMessage(["Notes", "Risk level", "Count"])).toContain("your coding for Notes, Risk level and Count are not saved");
+    expect(codingHoldMessage(["Notes", "Risk level", "Count"])).toContain("your assessment of Notes, Risk level and Count are not saved");
   });
 });
 
@@ -468,7 +468,7 @@ describe("IR-02 closure — no edit can enter Coding during a decision submissio
     expect(fieldset.disabled).toBe(true);
     expect(notes().matches(":disabled")).toBe(true);
     expect(count().matches(":disabled")).toBe(true);
-    expect(document.querySelector('[data-coding-submission-note="saving"]')?.textContent).toContain("Coding is paused");
+    expect(document.querySelector('[data-coding-submission-note="saving"]')?.textContent).toContain("assessment is paused");
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0]!.body.value).toEqual({ text: "entered before" });
     await release(0);
@@ -552,7 +552,7 @@ describe("IR-02 closure — the decision form never starts overlapping submissio
     fireEvent.submit(form);
     fireEvent.submit(form);
     expect(onSubmit).toHaveBeenCalledTimes(1);
-    await act(async () => finish("Not recorded yet: your coding for Notes is not saved."));
+    await act(async () => finish("Not recorded yet: your assessment of Notes is not saved."));
     expect((document.querySelector("[data-decision-form-rationale]") as HTMLTextAreaElement).value).toBe("consistent");
     expect(document.querySelector("[data-decision-form-error]")?.textContent).toContain("Not recorded yet");
   });

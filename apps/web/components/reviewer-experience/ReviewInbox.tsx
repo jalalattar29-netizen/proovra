@@ -42,6 +42,7 @@ import { apiFetch } from "../../lib/api";
 import { formatUserDate } from "../../lib/date";
 import { PLAN_REFUSAL_COPY, isPlanRefusal } from "../../lib/feedback/plan-refusal";
 import { toSafeUserError } from "../../lib/feedback/toSafeUserError";
+import { saveFailureMessage } from "../../lib/feedback/save-failure";
 import { mayDeleteReviewerSavedView } from "../../lib/evidence/saved-view-sharing";
 import { useActiveSpaceId, useCan, usePlanFeatureGate } from "../../lib/platform-context";
 import { useOptionalPlatformContext } from "../../lib/platform-context/PlatformContextProvider";
@@ -101,7 +102,7 @@ import "./review-surfaces.css";
 const INBOX_PAGE_SIZE = 50;
 const EMPTY_ROWS: QueueRow[] = [];
 const TAG_NONE_BOUND =
-  "None of the selected reviews has a coding schema, so there is nothing to tag. Choose a coding schema on a review first.";
+  "None of the selected reviews uses a template, so there is nothing to tag. Choose a template on a review first.";
 /** Bulk server cap. */
 const BULK_ACTION_CAP = 100;
 
@@ -147,7 +148,7 @@ const BULK_TAGS = REVIEWER_VERDICTS.filter((v) => v !== "PENDING") as ReadonlyAr
  * assessment only; the control says so and never reads as a decision.
  */
 export const BULK_ASSESSMENT_TAG_LABEL = "Set assessment tag";
-export const BULK_ASSESSMENT_TAG_HELP = "Tags the coded assessment only — it does not record a review decision.";
+export const BULK_ASSESSMENT_TAG_HELP = "Tags the assessment only — it does not record a review decision.";
 
 /** Closure 2026-11-29 (D-08) — views whose queue the server refuses without review.assign. */
 const ASSIGNER_ONLY_VIEWS: ReadonlySet<string> = new Set(
@@ -183,9 +184,9 @@ function bulkReasonLabel(code: string | null | undefined): string {
     case "workflow_closed":
       return "the review is closed";
     case "SCHEMA_NOT_FOUND":
-      return "no coding schema is bound to this review";
+      return "this review uses no template";
     case "VERDICT_REQUIRED":
-      return "the bound coding schema has no assessment field";
+      return "this review's template has no recommendation field";
     case "RATE_LIMITED":
       return "too many reviews in one request (at most 100)";
     case "STEP_UP_REQUIRED":
@@ -747,7 +748,7 @@ export function ReviewInbox() {
                       {tagUnbound.all
                         ? TAG_NONE_BOUND
                         : tagUnbound.count > 0
-                          ? `${BULK_ASSESSMENT_TAG_HELP} ${tagUnbound.count} of the selected reviews ${tagUnbound.count === 1 ? "has" : "have"} no coding schema and will not change.`
+                          ? `${BULK_ASSESSMENT_TAG_HELP} ${tagUnbound.count} of the selected reviews ${tagUnbound.count === 1 ? "has" : "have"} no template and will not change.`
                           : BULK_ASSESSMENT_TAG_HELP}
                     </span>
                   </span>
@@ -1208,7 +1209,7 @@ export function SavedViewsPanel({
       } else if (e?.code === "REVIEW_PERMISSION_DENIED" || e?.statusCode === 403) {
         setError("Your role cannot save views in this workspace.");
       } else {
-        setError(toSafeUserError(err, { message: "Could not save the view." }).message);
+        setError(saveFailureMessage(err, "view"));
       }
     } finally {
       setBusy(false);

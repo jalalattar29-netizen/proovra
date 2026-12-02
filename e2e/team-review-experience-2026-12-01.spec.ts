@@ -408,7 +408,7 @@ test("J2 — custom template: author, publish, bind, fill (Arabic/multiline/emoj
   await page.locator("[data-coding-schema-binding] [aria-haspopup='listbox']").first().click();
   await page.getByRole("option", { name: new RegExp(label) }).click();
   await page.locator("[data-coding-schema-binding-submit]").click();
-  const confirmBind = page.getByRole("button", { name: /Bind schema|Change schema/ }).last();
+  const confirmBind = page.getByRole("button", { name: /Use template|Change template/ }).last();
   if (await confirmBind.isVisible().catch(() => false)) await confirmBind.click();
   await expect(page.locator("[data-coding-schema-current]")).toContainText(label, { timeout: 30_000 });
   expect(String(sql(`SELECT coding_schema_id::text AS s FROM evidence_review_workflows WHERE id = $1`, [wf])[0]?.s)).toBe(schemaId);
@@ -425,7 +425,7 @@ test("J2 — custom template: author, publish, bind, fill (Arabic/multiline/emoj
   await summary.fill(arabic);
   await expect(summary).toBeFocused();
   await expect(panelState).toHaveAttribute("data-coding-panel-state", "unsaved");
-  await expect(panelState).not.toHaveText("All changes saved");
+  await expect(panelState).not.toHaveAttribute("data-coding-panel-state", "saved");
   await expect(row("Summary").locator('[data-coding-field-status="unsaved"]')).toBeVisible();
   await shotKeepFocus(page, J, "j2-unsaved-while-typing-1440");
 
@@ -436,7 +436,7 @@ test("J2 — custom template: author, publish, bind, fill (Arabic/multiline/emoj
   });
   await summary.blur();
   await expect(panelState).toHaveAttribute("data-coding-panel-state", "saved", { timeout: 30_000 });
-  await expect(panelState).toHaveText("All changes saved");
+  await expect(panelState).toHaveAttribute("data-coding-panel-state", "saved");
   const writesAfterSummary = valueWrites.length;
   const count = row("Count").locator("input");
   await count.fill("42");
@@ -459,10 +459,10 @@ test("J2 — custom template: author, publish, bind, fill (Arabic/multiline/emoj
   const notes = row("Notes").locator("textarea");
   await notes.click();
   await notes.fill("Line one\nLine two 👍");
-  await expect(panelState).not.toHaveText("All changes saved");
+  await expect(panelState).not.toHaveAttribute("data-coding-panel-state", "saved");
   await expect(page.locator("[data-coding-save-now]")).toBeEnabled();
   await page.locator("[data-coding-save-now]").click();
-  await expect(panelState).toHaveText("All changes saved", { timeout: 30_000 });
+  await expect(panelState).toHaveAttribute("data-coding-panel-state", "saved", { timeout: 30_000 });
   await shot(page, J, "j2-all-changes-saved-1440", true);
 
   // Reload: values persisted (UI + DB).
@@ -575,14 +575,14 @@ test("J3 — default recovery: all six archived → install → bind → fill �
   await page.locator("[data-coding-schema-binding] [aria-haspopup='listbox']").first().click();
   await page.getByRole("option", { name: /General Evidence Review/ }).click();
   await page.locator("[data-coding-schema-binding-submit]").click();
-  const confirmBind = page.getByRole("button", { name: /Bind schema|Change schema/ }).last();
+  const confirmBind = page.getByRole("button", { name: /Use template|Change template/ }).last();
   if (await confirmBind.isVisible().catch(() => false)) await confirmBind.click();
   await expect(page.locator("[data-coding-schema-current]")).toHaveText("General Evidence Review (version 2)", { timeout: 30_000 });
   const notesRow = page.locator("[data-coding-fields] [data-coding-field-row]").filter({ hasText: "Reviewer notes" });
   const text = `J3 note ${Date.now()}`;
   await notesRow.locator("textarea").fill(text);
   await page.locator("[data-coding-save-now]").click();
-  await expect(page.locator("[data-coding-panel-state]")).toHaveText("All changes saved", { timeout: 30_000 });
+  await expect(page.locator("[data-coding-panel-state]")).toHaveAttribute("data-coding-panel-state", "saved", { timeout: 30_000 });
   await page.reload();
   await expect(page.locator("[data-coding-fields] [data-coding-field-row]").filter({ hasText: "Reviewer notes" }).locator("textarea")).toHaveValue(text, { timeout: 45_000 });
   const stored = sql(

@@ -662,7 +662,10 @@ jobs:
         run: |
           set +e
           start=$(date +%s)
-          pnpm --filter proovra-api test -- --reporter=dot --maxWorkers=2 > /tmp/api-test.log 2>&1
+          # 2026-12-02 — a JSON report beside the dot log: the excusal reads the
+          # pass/fail counts from it, never from summary text.
+          rm -f /tmp/api-test.json
+          pnpm --filter proovra-api test -- --reporter=dot --reporter=json --outputFile.json=/tmp/api-test.json --maxWorkers=2 > /tmp/api-test.log 2>&1
           rc=$?
           set -e
           end=$(date +%s)
@@ -693,7 +696,7 @@ jobs:
             # tests (services/api/test/ci-rpc-timeout-excusal.test.ts). It counts
             # unhandled-error BLOCKS, not signature lines: one timeout printed
             # twice beside a real error was excused by the line count.
-            if bash scripts/ci/vitest-rpc-timeout-excusal.sh /tmp/api-test.log; then
+            if bash scripts/ci/vitest-rpc-timeout-excusal.sh /tmp/api-test.log /tmp/api-test.json; then
               echo "::warning::proovra-api: every test passed; exit $rc came from the known vitest onTaskUpdate RPC timeout (every unhandled error matched the known signature). Treated as pass; summary below."
               grep -aE "Test Files|Tests |Errors" /tmp/api-test.log | tail -4
               rc=0
@@ -714,7 +717,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: api-test-log
-          path: /tmp/api-test.log
+          path: |
+            /tmp/api-test.log
+            /tmp/api-test.json
           if-no-files-found: ignore
 
       - name: Build Shared
