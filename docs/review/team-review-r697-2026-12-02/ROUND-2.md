@@ -34,50 +34,45 @@ Local work only. Nothing pushed, released, migrated or written to production. Ba
   reproduces in the isolated stack (§2): an injected 23502 gives the identical
   "(not available)" P2011.
 
-**What is NOT yet established: the failing column.** Both candidates are still open.
+**The causes, confirmed by the owner's read-only diagnostic (2026-12-02, production, exit 0).** Neither is an `id` default (both ids default to `gen_random_uuid()`).
 
-- `id` may have lost its default in production. Both create paths omit `id`.
-- Alternatively, a NOT NULL column may exist only in production. This database has had drift
-  repaired before (camelCase columns, missing `id` defaults: `docs/operations/live-schema-compatibility-repair.md`).
+- **Saved view.** `saved_search_views` carries the legacy camelCase columns `"teamId"`,
+  `"createdByUserId"`, `"queryJson"` (NOT NULL, no default), plus `"createdAt"` / `"updatedAt"`
+  (with defaults), beside the mapped snake_case columns. Each set has its own FKs; there are no
+  triggers. Prisma writes `team_id`, so `"teamId"` stays NULL: 23502.
+- **Policy.** `workspace_governance_policies.metadata_redaction_default` is NOT NULL with no default,
+  while the schema and every migration declare it nullable (NULL = no override = the default
+  redaction policy). The first create leaves it NULL: 23502. The password confirmation is not
+  involved: it succeeds, then the write fails.
+- Production also has **no FKs** on `workspace_governance_policies`. Both tables had **0 rows**.
 
-The existing `full-production-schema-audit.mjs` cannot tell them apart: it neither compares
-column defaults nor reports database-only columns.
+**Production database work IS required.** The forward repair is migration
+`20281202090000_review_insert_drift_repair`. Its preconditions, compatibility, tests, release
+interaction and exact owner procedure are in `PRODUCTION-REPAIR.md`. Reproduced on an isolated
+database carrying the exact drift (`test/fixtures/production-review-insert-drift-2026-12-02.sql`):
 
-**Read-only diagnostic for the owner.** `services/api/scripts/diagnose-insert-defaults.cjs`
-(also in `D:\pw\ty-notes\prod-diag\`).
+- the real API failed both first creates, and the log named `teamId` and
+  `metadata_redaction_default`;
+- after `safe-migrate deploy` both succeed.
 
-- It runs in a READ ONLY transaction, inside the running API container:
+**How the drift went unnoticed, and what now catches it.**
 
-  ```
-  docker exec -i -w /app/services/api <api-container> node - < diagnose-insert-defaults.cjs
-  ```
+- `full-production-schema-audit.mjs` reports three new CRITICAL kinds:
+  - `EXTRA_REQUIRED_COLUMN`: NOT NULL, no default, not mapped by the model;
+  - `REQUIRED_DB_OPTIONAL_PRISMA_NO_DEFAULT`;
+  - `MISSING_DB_DEFAULT` for `dbgenerated` / `autoincrement` fields.
 
-- For both tables it prints the columns (type, nullability, default, identity), triggers,
-  constraints and row counts.
-- It also prints every table whose `id` has no default, whether `gen_random_uuid()` is available,
-  and the state of the eight related migrations.
-- It prints no row contents and no connection string.
+  Scalar list columns now count as mapped. On the isolated drift DB the audit names exactly the
+  production blockers, and they are gone after the repair.
+- The runtime schema gate declares two requirements supplied by the repair, so a release of this
+  change set is refused until the migration has run. Before: FAIL naming the migration; after:
+  PASS (116).
+- The audit also reports two latent mismatches present in **every** database built from the
+  migrations: `departments.organization_id` and `delegated_admin_grants.organization_id` are NOT
+  NULL with no default, while the schema says optional. Every current writer supplies the value,
+  so nothing fails today. Left as a follow-up; not part of this repair.
 
-**Production database work: required or not is decided by that output.** The forward repair
-applies only to the condition it shows.
-
-- **If `id` has no default** on either table, the repair is an additive, idempotent migration:
-  - A `DO` block sets `DEFAULT gen_random_uuid()` only where `column_default IS NULL`. Every
-    `id` table the diagnostic lists is handled in the same reviewed migration.
-  - **Compatibility:** no row changes and no lock beyond a catalog update. The running image and
-    the next image both work, before and after.
-  - **Verification:** rerun the diagnostic (default present), then the owner saves a view and the
-    policy once in the app.
-  - **Release interaction:** the release chain never migrates. An image that carries a new
-    migration is refused by the runtime schema gate until the owner runs `safe-migrate` from that
-    image (docs/operations/automatic-backend-release.md), so the deployment cannot outrun the
-    prerequisite.
-- **If a production-only NOT NULL column exists,** its meaning decides the repair: drop it if
-  obsolete, or default/backfill it. That needs the owner's review of what the column is. NOT NULL
-  is never dropped blindly, and no placeholder value is written.
-- **If neither appears**, a trigger or constraint in the output is the next lead.
-
-**What this change set does about it (no database change).**
+**What the code changes do (beside the repair).**
 
 - **Next time the column is named.** `server.ts` `readPrismaDiagnostic` now reads
   `meta.driverAdapterError.cause`. It keeps the SQLSTATE plus, for 23502, the column and relation
@@ -100,8 +95,7 @@ applies only to the condition it shows.
 - Nothing hides the exception or reports success after a failed write. The API still answers 500
   `DATABASE_ERROR` and captures to Sentry.
 
-These failures are **not repaired in production** by this change set: they need the database
-facts above, and possibly the reviewed repair.
+These failures are **not repaired in production** until the owner runs the migration (PRODUCTION-REPAIR.md).
 
 ## 2. First-create journeys (isolated stack; a new workspace has no views and no policy row)
 
@@ -206,8 +200,8 @@ There was no such test for the review policy before; the existing race test cove
 
 ## Remaining
 
-- The production failures (§1): the diagnostic output, then possibly the reviewed repair.
-  **Owner action.**
+- The production failures (§1): approval of the push, then the migration by the owner
+  (PRODUCTION-REPAIR.md). **Owner action.**
 - Google/Apple sign-in in the reauth window and the Copilot stub journey are local-stack only.
 - Emails for a reassigned escalation: none (the in-app notice is the channel chosen).
 - RP-7: separate; it does not unblock the pinned round.

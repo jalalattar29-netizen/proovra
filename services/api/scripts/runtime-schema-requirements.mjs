@@ -913,6 +913,24 @@ export const RUNTIME_SCHEMA_REQUIREMENTS = Object.freeze([
     "complete-coding enforcement applies only to rounds started after it was enabled",
     "20281127120000_review_remediation_policy",
   ),
+  // 20281202090000 — the review insert drift repair (production 2026-12-02, P2011 on the first creates).
+  {
+    id: "saved_search_views.no_unmapped_required_column",
+    kind: "constraint",
+    detail:
+      'public."saved_search_views" must have no NOT NULL column without a default that the SavedSearchView model does not write',
+    requiredBy:
+      'every saved Review view create writes only the columns of its model; a required legacy column (production: "teamId", "createdByUserId", "queryJson") refuses it with P2011 (Sentry 165133362)',
+    suppliedBy: "20281202090000_review_insert_drift_repair",
+  },
+  {
+    id: "workspace_governance_policies.metadata_redaction_default.nullable",
+    kind: "constraint",
+    detail: 'column public."workspace_governance_policies"."metadata_redaction_default" must be nullable',
+    requiredBy:
+      "the first review policy save creates a row with no redaction override (NULL = the default policy); NOT NULL refuses it with P2011 (Sentry 165134509)",
+    suppliedBy: "20281202090000_review_insert_drift_repair",
+  },
 ]);
 
 /**
@@ -1474,6 +1492,30 @@ const PROBES = Object.freeze({
       JOIN pg_enum e ON e.enumtypid = t.oid
      WHERE t.typname = 'GovernanceReconciliationKind'
        AND e.enumlabel = 'ARCHIVE_RESTORE'
+     LIMIT 1`,
+
+  // 20281202090000 — satisfied when the table exists and no required column lies outside the model.
+  "saved_search_views.no_unmapped_required_column": `
+    SELECT 1
+     WHERE to_regclass('public.saved_search_views') IS NOT NULL
+       AND NOT EXISTS (
+         SELECT 1
+           FROM information_schema.columns
+          WHERE table_schema = 'public'
+            AND table_name = 'saved_search_views'
+            AND is_nullable = 'NO'
+            AND column_default IS NULL
+            AND is_identity = 'NO'
+            AND is_generated = 'NEVER'
+            AND column_name NOT IN ('id', 'team_id', 'created_by_user_id', 'name', 'description', 'visibility',
+                                    'scope', 'query_json', 'pinned', 'last_used_at_utc', 'created_at', 'updated_at'))`,
+  "workspace_governance_policies.metadata_redaction_default.nullable": `
+    SELECT 1
+      FROM information_schema.columns
+     WHERE table_schema = 'public'
+       AND table_name = 'workspace_governance_policies'
+       AND column_name = 'metadata_redaction_default'
+       AND is_nullable = 'YES'
      LIMIT 1`,
 });
 

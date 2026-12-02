@@ -264,3 +264,22 @@ script never silently picks one.
   but compares against the live schema.
 - ❌ Does NOT log `DATABASE_URL`. Only the redacted
   `<host>:<port>/<db>` triple is printed.
+
+## Insert blockers (added 2026-12-02)
+
+Three CRITICAL kinds catch a database that refuses the code's INSERT outright. Production failed the
+first saved Review view and the first review policy this way (P2011; see
+`docs/review/team-review-r697-2026-12-02/PRODUCTION-REPAIR.md`).
+
+| Kind | Means | Production example |
+|---|---|---|
+| `EXTRA_REQUIRED_COLUMN` | A NOT NULL column, no default, not identity/generated, that the model does not map. Scalar list columns (`String[]`) count as mapped. Every create through the model leaves it NULL. | `saved_search_views."teamId"`, `"createdByUserId"`, `"queryJson"` |
+| `REQUIRED_DB_OPTIONAL_PRISMA_NO_DEFAULT` | Optional in the schema, NOT NULL with no default in the database. A create that omits it fails. Rated LOW (`NULLABLE_DB_NOT_NULL_PRISMA_OPTIONAL`) only when the column has a default. | `workspace_governance_policies.metadata_redaction_default` |
+| `MISSING_DB_DEFAULT` | `@default(dbgenerated(…))` or `@default(autoincrement())` in the schema, no database default. The code omits the column. | — |
+
+Each suggestion is an operator decision, never an automatic fix. Retire or relax only with a guarded
+migration whose preconditions RAISE, as in `20281202090000_review_insert_drift_repair`.
+
+Known on every database built from the migrations (not insert failures today; every writer supplies
+the value): `departments.organization_id` and `delegated_admin_grants.organization_id` are
+`REQUIRED_DB_OPTIONAL_PRISMA_NO_DEFAULT`.

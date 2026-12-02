@@ -186,8 +186,12 @@ function databaseWith(present: {
   identityLinkConsents?: boolean;
   // 20281123020000..060000 — the ids (CLOSURE_OBJECTS) of the objects present.
   closure?: ReadonlyArray<string>;
+  // 20281202090000 — the review insert drift repair (both of its requirements).
+  reviewInsertDriftRepair?: boolean;
 }) {
   return async (sql: string): Promise<boolean> => {
+    if (sql.includes("'saved_search_views'") && sql.includes("NOT EXISTS")) return present.reviewInsertDriftRepair === true;
+    if (sql.includes("'metadata_redaction_default'")) return present.reviewInsertDriftRepair === true;
     const closure = CLOSURE_OBJECTS.find(([, , shape]) => shape.test(sql));
     if (closure) return (present.closure ?? []).includes(closure[0]);
     const release = RELEASE_0376721_OBJECTS.find(([, shape]) => shape.test(sql));
@@ -421,6 +425,7 @@ const FULLY_MIGRATED = {
   derivedStorageReservation: true,
   identityLinkConsents: true,
   closure: CLOSURE_IDS,
+  reviewInsertDriftRepair: true,
 };
 
 describe("runtime schema requirements", () => {
@@ -1035,5 +1040,24 @@ describe("the preflight consumes the declaration", () => {
     const rescue = block.slice(block.indexOf("} catch {"), block.indexOf("} finally {"));
     expect(rescue).toContain('status: "FAIL"');
     expect(rescue).toContain("treated as absent");
+  });
+});
+
+/**
+ * 2026-12-02 — production refused the first saved Review view and the first
+ * review policy (P2011): a legacy required column on saved_search_views and a
+ * NOT NULL metadata_redaction_default. An image carrying the repair migration is
+ * refused until it has run, naming the migration.
+ */
+describe("runtime schema requirements — review insert drift repair (20281202090000)", () => {
+  it("a database without the repair is refused, naming both requirements and the migration", async () => {
+    const { checkRuntimeSchemaRequirements, describeRuntimeSchemaFailure } = await load();
+    const result = await checkRuntimeSchemaRequirements(databaseWith({ ...FULLY_MIGRATED, reviewInsertDriftRepair: false }));
+    expect(result.ok).toBe(false);
+    expect(result.missing.map((m) => m.id).sort()).toEqual([
+      "saved_search_views.no_unmapped_required_column",
+      "workspace_governance_policies.metadata_redaction_default.nullable",
+    ]);
+    expect(describeRuntimeSchemaFailure(result)).toContain("20281202090000_review_insert_drift_repair");
   });
 });

@@ -43,7 +43,7 @@
  *   ... --parse-only
  */
 
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -156,6 +156,10 @@ function parseModelBody(name, body, modelNames, enumNames, enumDbNames) {
   let ignored = false;
   const fields = [];
   const indexes = [];
+  // 2026-12-02 — the columns of SCALAR list fields (`String[]` -> text[]). Real
+  // columns the model writes, kept apart from `fields` (whose checks expect
+  // scalars) so the unmapped-required-column check does not report them.
+  const scalarListColumns = [];
 
   const rawLines = body.split("\n");
   for (const raw of rawLines) {
@@ -223,8 +227,15 @@ function parseModelBody(name, body, modelNames, enumNames, enumDbNames) {
     // Field-level @ignore — skip entirely.
     if (/@ignore\b/.test(attrs)) continue;
 
-    // List fields are virtual relations — no DB column.
-    if (isList) continue;
+    // List fields: a list of MODELS is a virtual relation (no DB column); a list
+    // of scalars is an array column, recorded as mapped (see scalarListColumns).
+    if (isList) {
+      if (!modelNames.has(baseType)) {
+        const listMap = /@map\("([^"]+)"\)/.exec(attrs);
+        scalarListColumns.push(listMap ? listMap[1] : fieldName);
+      }
+      continue;
+    }
 
     // Relation field — ANY field whose type matches a known model is a
     // relation regardless of whether `@relation` is present. Reverse
@@ -272,7 +283,7 @@ function parseModelBody(name, body, modelNames, enumNames, enumDbNames) {
     });
   }
 
-  return { name, table, ignored, fields, indexes };
+  return { name, table, ignored, fields, indexes, scalarListColumns };
 }
 
 /**
@@ -410,6 +421,15 @@ export function classifyFinding(finding) {
       return RISK.HIGH;
     case "NULLABLE_DB_NOT_NULL_PRISMA_OPTIONAL":
       return RISK.LOW;
+    // 2026-12-02 (production P2011, Sentry 165133362 / 165134509) — three ways a
+    // database refuses the code's INSERT outright. Each is CRITICAL: the write fails
+    // every time, whatever the data.
+    case "REQUIRED_DB_OPTIONAL_PRISMA_NO_DEFAULT":
+      return RISK.CRITICAL;
+    case "EXTRA_REQUIRED_COLUMN":
+      return RISK.CRITICAL;
+    case "MISSING_DB_DEFAULT":
+      return RISK.CRITICAL;
     case "MISSING_INDEX":
       return RISK.LOW;
     case "MISSING_ENUM_VALUE":
@@ -438,6 +458,12 @@ export function suggestRepair(finding) {
       return `-- TYPE_MISMATCH on ${finding.table}.${finding.column}: DB type ${finding.actualType}, Prisma expects ${finding.expectedTypes?.join("|")}. Operator decision required.`;
     case "NULLABLE_DB_NULLABLE_PRISMA_REQUIRED":
       return `-- NULLABLE_DB_NULLABLE_PRISMA_REQUIRED on ${finding.table}.${finding.column}: data backfill + SET NOT NULL deferred until readiness proven.`;
+    case "REQUIRED_DB_OPTIONAL_PRISMA_NO_DEFAULT":
+      return `-- REQUIRED_DB_OPTIONAL_PRISMA_NO_DEFAULT on ${finding.table}.${finding.column}: the schema declares it optional, the database requires it and has no default, so a create that omits it fails. Operator decision: restore the declared nullability (a guarded migration) — never invent a default.`;
+    case "EXTRA_REQUIRED_COLUMN":
+      return `-- EXTRA_REQUIRED_COLUMN ${finding.table}.${finding.column}: required, no default, and not mapped by model ${finding.model}, so every create fails. Operator decision: retire it with a guarded migration once nothing depends on it and its data is accounted for — never drop it blindly.`;
+    case "MISSING_DB_DEFAULT":
+      return `-- MISSING_DB_DEFAULT on ${finding.table}.${finding.column}: the schema declares @default(${finding.expectedDefault}…), the code omits the column, the database has no default. Operator decision: restore the default with a guarded migration.`;
     case "MISSING_INDEX":
       return `-- MISSING_INDEX suggested on ${finding.table}(${finding.columns?.join(",")}): operator-tunable; not runtime-required.`;
     default:
@@ -630,7 +656,7 @@ async function fetchDbMetadata(pool) {
   const c = await safeQuery(
     pool,
     `SELECT table_name, column_name, data_type, udt_name,
-            is_nullable, column_default
+            is_nullable, column_default, is_identity, is_generated
        FROM information_schema.columns
       WHERE table_schema = 'public'
       ORDER BY table_name, ordinal_position`,
@@ -643,6 +669,8 @@ async function fetchDbMetadata(pool) {
       udt_name: r.udt_name,
       is_nullable: r.is_nullable === "YES",
       column_default: r.column_default,
+      // 2026-12-02 — an identity or generated column fills itself.
+      self_filled: r.is_identity === "YES" || (r.is_generated != null && r.is_generated !== "NEVER"),
     });
   }
 
@@ -699,7 +727,7 @@ async function fetchMigrationHistory(pool) {
   }
 }
 
-function buildFindings(parsed, db) {
+export function buildFindings(parsed, db) {
   const findings = [];
   const findingsByRisk = { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0 };
   let columnsExpected = 0;
@@ -817,8 +845,11 @@ function buildFindings(parsed, db) {
         findingsByRisk[f.risk]++;
       }
       if (field.optional && !actual.is_nullable) {
+        // NOT NULL with no default while Prisma treats the field as optional: a
+        // create that omits it (or sets null) is refused — not "over-strict".
+        const blocksInsert = actual.column_default == null && !actual.self_filled;
         const f = {
-          kind: "NULLABLE_DB_NOT_NULL_PRISMA_OPTIONAL",
+          kind: blocksInsert ? "REQUIRED_DB_OPTIONAL_PRISMA_NO_DEFAULT" : "NULLABLE_DB_NOT_NULL_PRISMA_OPTIONAL",
           model: model.name,
           table: model.table,
           fieldName: field.fieldName,
@@ -828,6 +859,42 @@ function buildFindings(parsed, db) {
         findings.push(f);
         findingsByRisk[f.risk]++;
       }
+
+      // A default the code relies on (dbgenerated / autoincrement: Prisma omits the
+      // column) that the database does not have.
+      if (
+        field.defaultExpr &&
+        /^(dbgenerated|autoincrement)\(/.test(field.defaultExpr) &&
+        actual.column_default == null &&
+        !actual.self_filled
+      ) {
+        const f = {
+          kind: "MISSING_DB_DEFAULT",
+          model: model.name,
+          table: model.table,
+          fieldName: field.fieldName,
+          column: field.column,
+          expectedDefault: field.defaultExpr,
+        };
+        f.risk = classifyFinding(f);
+        findings.push(f);
+        findingsByRisk[f.risk]++;
+      }
+    }
+  }
+
+  // 2026-12-02 — a NOT NULL column with no default that the model does not map:
+  // every create through the model leaves it NULL and is refused (production:
+  // saved_search_views."teamId" / "createdByUserId" / "queryJson").
+  for (const model of parsed.models) {
+    if (model.ignored || !db.tables.has(model.table)) continue;
+    const mapped = new Set([...model.fields.map((fl) => fl.column), ...(model.scalarListColumns ?? [])]);
+    for (const col of db.columnsByTable.get(model.table) ?? []) {
+      if (mapped.has(col.name) || col.is_nullable || col.column_default != null || col.self_filled) continue;
+      const f = { kind: "EXTRA_REQUIRED_COLUMN", model: model.name, table: model.table, column: col.name, actualType: col.data_type };
+      f.risk = classifyFinding(f);
+      findings.push(f);
+      findingsByRisk[f.risk]++;
     }
   }
 
