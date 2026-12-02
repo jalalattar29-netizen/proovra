@@ -5,7 +5,7 @@
   "note": "GENERATED. Every field below is derived from the tree at run time by the AST analyzers. Human judgement lives ONLY in scripts/capability-authority/manifests/*, each entry carrying the source evidence it was read from. Do not hand-edit this file.",
   "generatorHash": "e505c1f1736b2ac5208be3386e64e438da63200d3bdde7e12d668973a11a8c2b",
   "routeInventoryHash": "a2721202620aa831e1948726b6969af9464d751495dc71daeba1ec3aad658912",
-  "consumerInventoryHash": "42df895418bd587af81579a604c8a69f44fac3daf551b7feff6f7b395ca6185b",
+  "consumerInventoryHash": "81ee3fbec7da06a7859cceabe3ecfc57085d622fd8cc6e5e9f455c857457368c",
   "dispositionsHash": "1e26b4cb3bd4ec080dea1dfa692e4c4ddf5660d5f20b7bf3fdbaac801d799273",
   "totals": {
     "RegisteredRoutes": 1280,
@@ -124,7 +124,7 @@
     "UnprocessedQueueFamilies": 0,
     "MutationReachabilityUnresolved": 0,
     "MutationUnresolvedByReason": {
-      "METHOD_ON_VALUE": 13255,
+      "METHOD_ON_VALUE": 13258,
       "UNRESOLVED_IDENTIFIER": 1906
     },
     "MutationFixpointRounds": 11,
@@ -724,7 +724,7 @@
       "method": "DELETE",
       "route": "/v1/reviewer-ops/saved-views/:id",
       "registeringFile": "services/api/src/routes/reviewer-ops.routes.ts",
-      "productConsumer": "apps/web/components/reviewer-experience/ReviewInbox.tsx:1222",
+      "productConsumer": "apps/web/components/reviewer-experience/ReviewInbox.tsx:1223",
       "machineConsumer": null,
       "authorization": "AUTHENTICATED",
       "classification": "TARGET_COMPLETE",
@@ -6268,7 +6268,7 @@
       "method": "GET",
       "route": "/v1/reviewer-ops/qc/pending-count",
       "registeringFile": "services/api/src/routes/reviewer-ops.routes.ts",
-      "productConsumer": "apps/web/components/reviewer-experience/ReviewInbox.tsx:424",
+      "productConsumer": "apps/web/components/reviewer-experience/ReviewInbox.tsx:425",
       "machineConsumer": null,
       "authorization": "AUTHENTICATED",
       "classification": "TARGET_COMPLETE",
@@ -6328,7 +6328,7 @@
       "method": "GET",
       "route": "/v1/reviewer-ops/saved-views",
       "registeringFile": "services/api/src/routes/reviewer-ops.routes.ts",
-      "productConsumer": "apps/web/components/reviewer-experience/ReviewInbox.tsx:446",
+      "productConsumer": "apps/web/components/reviewer-experience/ReviewInbox.tsx:447",
       "machineConsumer": null,
       "authorization": "AUTHENTICATED",
       "classification": "TARGET_COMPLETE",
@@ -14332,7 +14332,7 @@
       "method": "POST",
       "route": "/v1/reviewer-ops/reviews/:workflowId/assign",
       "registeringFile": "services/api/src/routes/reviewer-ops.routes.ts",
-      "productConsumer": "apps/web/components/reviewer-experience/ReviewInbox.tsx:487",
+      "productConsumer": "apps/web/components/reviewer-experience/ReviewInbox.tsx:488",
       "machineConsumer": null,
       "authorization": "AUTHENTICATED",
       "classification": "TARGET_COMPLETE",
@@ -14452,7 +14452,7 @@
       "method": "POST",
       "route": "/v1/reviewer-ops/saved-views",
       "registeringFile": "services/api/src/routes/reviewer-ops.routes.ts",
-      "productConsumer": "apps/web/components/reviewer-experience/ReviewInbox.tsx:1195",
+      "productConsumer": "apps/web/components/reviewer-experience/ReviewInbox.tsx:1196",
       "machineConsumer": null,
       "authorization": "AUTHENTICATED",
       "classification": "TARGET_COMPLETE",
@@ -32628,8 +32628,8 @@
       }
     },
     {
-      "writerId": "services/api/src/routes/me-inbox.routes.ts#collaborationTeamNotification.updateMany@5005",
-      "terminalLocation": "services/api/src/routes/me-inbox.routes.ts:5005",
+      "writerId": "services/api/src/routes/me-inbox.routes.ts#collaborationTeamNotification.updateMany@5010",
+      "terminalLocation": "services/api/src/routes/me-inbox.routes.ts:5010",
       "file": "services/api/src/routes/me-inbox.routes.ts",
       "enclosingDeclaration": "meInboxRoutes",
       "kind": "DATABASE",
@@ -32661,8 +32661,8 @@
       }
     },
     {
-      "writerId": "services/api/src/routes/me-inbox.routes.ts#collaborationTeamNotification.updateMany@5215",
-      "terminalLocation": "services/api/src/routes/me-inbox.routes.ts:5215",
+      "writerId": "services/api/src/routes/me-inbox.routes.ts#collaborationTeamNotification.updateMany@5220",
+      "terminalLocation": "services/api/src/routes/me-inbox.routes.ts:5220",
       "file": "services/api/src/routes/me-inbox.routes.ts",
       "enclosingDeclaration": "applyStateMutation",
       "kind": "DATABASE",
@@ -32701,81 +32701,81 @@
       }
     },
     {
-      "writerId": "services/api/src/routes/me-inbox.routes.ts#discussionMention.updateMany@5012",
-      "terminalLocation": "services/api/src/routes/me-inbox.routes.ts:5012",
-      "file": "services/api/src/routes/me-inbox.routes.ts",
-      "enclosingDeclaration": "meInboxRoutes",
-      "kind": "DATABASE",
-      "target": "discussionMention",
-      "mutationKind": "updateMany",
-      "primaryFamily": "CASE",
-      "insideTransaction": true,
-      "entryRoutes": [
-        "POST /v1/me/inbox/mark-all-read"
-      ],
-      "entryJobs": [],
-      "entryModules": [
-        "MODULE services/api/src/routes/me-inbox.routes.ts"
-      ],
-      "entrySchedules": [],
-      "invariants": {
-        "authorizationAuthority": "NAMED_AUTHORITY",
-        "authorizationBeforeMutation": true,
-        "ungovernedEntryRoutes": [],
-        "tenantBinding": "BOUND",
-        "tenantUnboundEntryRoutes": [],
-        "organizationLifecycleRequirement": "ENFORCED",
-        "transactionAuthority": "INSIDE_TRANSACTION",
-        "externalSideEffectBoundary": "NOT_APPLICABLE",
-        "idempotencyAuthority": "NOT_DECLARED",
-        "retrySemantics": "NOT_APPLICABLE",
-        "payloadVersionAuthority": "NOT_APPLICABLE",
-        "canonicalOrLegacy": "UNREGISTERED"
-      }
-    },
-    {
-      "writerId": "services/api/src/routes/me-inbox.routes.ts#discussionMention.updateMany@5228",
-      "terminalLocation": "services/api/src/routes/me-inbox.routes.ts:5228",
-      "file": "services/api/src/routes/me-inbox.routes.ts",
-      "enclosingDeclaration": "applyStateMutation",
-      "kind": "DATABASE",
-      "target": "discussionMention",
-      "mutationKind": "updateMany",
-      "primaryFamily": "CASE",
-      "insideTransaction": true,
-      "entryRoutes": [
-        "POST /v1/me/inbox/items/:itemKey/archive",
-        "POST /v1/me/inbox/items/:itemKey/dismiss",
-        "POST /v1/me/inbox/items/:itemKey/read",
-        "POST /v1/me/inbox/items/:itemKey/remind",
-        "POST /v1/me/inbox/items/:itemKey/snooze",
-        "POST /v1/me/inbox/items/:itemKey/unarchive",
-        "POST /v1/me/inbox/items/:itemKey/undismiss",
-        "POST /v1/me/inbox/items/:itemKey/unread"
-      ],
-      "entryJobs": [],
-      "entryModules": [
-        "MODULE services/api/src/routes/me-inbox.routes.ts"
-      ],
-      "entrySchedules": [],
-      "invariants": {
-        "authorizationAuthority": "AUTHENTICATED_SUBJECT",
-        "authorizationBeforeMutation": true,
-        "ungovernedEntryRoutes": [],
-        "tenantBinding": "BOUND",
-        "tenantUnboundEntryRoutes": [],
-        "organizationLifecycleRequirement": "ENFORCED",
-        "transactionAuthority": "INSIDE_TRANSACTION",
-        "externalSideEffectBoundary": "NOT_APPLICABLE",
-        "idempotencyAuthority": "NOT_DECLARED",
-        "retrySemantics": "NOT_APPLICABLE",
-        "payloadVersionAuthority": "NOT_APPLICABLE",
-        "canonicalOrLegacy": "UNREGISTERED"
-      }
-    },
-    {
-      "writerId": "services/api/src/routes/me-inbox.routes.ts#inboxItemState.createMany@5017",
+      "writerId": "services/api/src/routes/me-inbox.routes.ts#discussionMention.updateMany@5017",
       "terminalLocation": "services/api/src/routes/me-inbox.routes.ts:5017",
+      "file": "services/api/src/routes/me-inbox.routes.ts",
+      "enclosingDeclaration": "meInboxRoutes",
+      "kind": "DATABASE",
+      "target": "discussionMention",
+      "mutationKind": "updateMany",
+      "primaryFamily": "CASE",
+      "insideTransaction": true,
+      "entryRoutes": [
+        "POST /v1/me/inbox/mark-all-read"
+      ],
+      "entryJobs": [],
+      "entryModules": [
+        "MODULE services/api/src/routes/me-inbox.routes.ts"
+      ],
+      "entrySchedules": [],
+      "invariants": {
+        "authorizationAuthority": "NAMED_AUTHORITY",
+        "authorizationBeforeMutation": true,
+        "ungovernedEntryRoutes": [],
+        "tenantBinding": "BOUND",
+        "tenantUnboundEntryRoutes": [],
+        "organizationLifecycleRequirement": "ENFORCED",
+        "transactionAuthority": "INSIDE_TRANSACTION",
+        "externalSideEffectBoundary": "NOT_APPLICABLE",
+        "idempotencyAuthority": "NOT_DECLARED",
+        "retrySemantics": "NOT_APPLICABLE",
+        "payloadVersionAuthority": "NOT_APPLICABLE",
+        "canonicalOrLegacy": "UNREGISTERED"
+      }
+    },
+    {
+      "writerId": "services/api/src/routes/me-inbox.routes.ts#discussionMention.updateMany@5233",
+      "terminalLocation": "services/api/src/routes/me-inbox.routes.ts:5233",
+      "file": "services/api/src/routes/me-inbox.routes.ts",
+      "enclosingDeclaration": "applyStateMutation",
+      "kind": "DATABASE",
+      "target": "discussionMention",
+      "mutationKind": "updateMany",
+      "primaryFamily": "CASE",
+      "insideTransaction": true,
+      "entryRoutes": [
+        "POST /v1/me/inbox/items/:itemKey/archive",
+        "POST /v1/me/inbox/items/:itemKey/dismiss",
+        "POST /v1/me/inbox/items/:itemKey/read",
+        "POST /v1/me/inbox/items/:itemKey/remind",
+        "POST /v1/me/inbox/items/:itemKey/snooze",
+        "POST /v1/me/inbox/items/:itemKey/unarchive",
+        "POST /v1/me/inbox/items/:itemKey/undismiss",
+        "POST /v1/me/inbox/items/:itemKey/unread"
+      ],
+      "entryJobs": [],
+      "entryModules": [
+        "MODULE services/api/src/routes/me-inbox.routes.ts"
+      ],
+      "entrySchedules": [],
+      "invariants": {
+        "authorizationAuthority": "AUTHENTICATED_SUBJECT",
+        "authorizationBeforeMutation": true,
+        "ungovernedEntryRoutes": [],
+        "tenantBinding": "BOUND",
+        "tenantUnboundEntryRoutes": [],
+        "organizationLifecycleRequirement": "ENFORCED",
+        "transactionAuthority": "INSIDE_TRANSACTION",
+        "externalSideEffectBoundary": "NOT_APPLICABLE",
+        "idempotencyAuthority": "NOT_DECLARED",
+        "retrySemantics": "NOT_APPLICABLE",
+        "payloadVersionAuthority": "NOT_APPLICABLE",
+        "canonicalOrLegacy": "UNREGISTERED"
+      }
+    },
+    {
+      "writerId": "services/api/src/routes/me-inbox.routes.ts#inboxItemState.createMany@5022",
+      "terminalLocation": "services/api/src/routes/me-inbox.routes.ts:5022",
       "file": "services/api/src/routes/me-inbox.routes.ts",
       "enclosingDeclaration": "meInboxRoutes",
       "kind": "DATABASE",
@@ -32807,8 +32807,8 @@
       }
     },
     {
-      "writerId": "services/api/src/routes/me-inbox.routes.ts#inboxItemState.updateMany@5032",
-      "terminalLocation": "services/api/src/routes/me-inbox.routes.ts:5032",
+      "writerId": "services/api/src/routes/me-inbox.routes.ts#inboxItemState.updateMany@5037",
+      "terminalLocation": "services/api/src/routes/me-inbox.routes.ts:5037",
       "file": "services/api/src/routes/me-inbox.routes.ts",
       "enclosingDeclaration": "meInboxRoutes",
       "kind": "DATABASE",
@@ -32840,8 +32840,8 @@
       }
     },
     {
-      "writerId": "services/api/src/routes/me-inbox.routes.ts#inboxItemState.upsert@5237",
-      "terminalLocation": "services/api/src/routes/me-inbox.routes.ts:5237",
+      "writerId": "services/api/src/routes/me-inbox.routes.ts#inboxItemState.upsert@5242",
+      "terminalLocation": "services/api/src/routes/me-inbox.routes.ts:5242",
       "file": "services/api/src/routes/me-inbox.routes.ts",
       "enclosingDeclaration": "applyStateMutation",
       "kind": "DATABASE",
@@ -33020,8 +33020,8 @@
       }
     },
     {
-      "writerId": "services/api/src/routes/me-inbox.routes.ts#operationsInboxSnapshot.updateMany@5037",
-      "terminalLocation": "services/api/src/routes/me-inbox.routes.ts:5037",
+      "writerId": "services/api/src/routes/me-inbox.routes.ts#operationsInboxSnapshot.updateMany@5042",
+      "terminalLocation": "services/api/src/routes/me-inbox.routes.ts:5042",
       "file": "services/api/src/routes/me-inbox.routes.ts",
       "enclosingDeclaration": "meInboxRoutes",
       "kind": "DATABASE",
@@ -33053,8 +33053,8 @@
       }
     },
     {
-      "writerId": "services/api/src/routes/me-inbox.routes.ts#operationsInboxSnapshot.updateMany@5258",
-      "terminalLocation": "services/api/src/routes/me-inbox.routes.ts:5258",
+      "writerId": "services/api/src/routes/me-inbox.routes.ts#operationsInboxSnapshot.updateMany@5263",
+      "terminalLocation": "services/api/src/routes/me-inbox.routes.ts:5263",
       "file": "services/api/src/routes/me-inbox.routes.ts",
       "enclosingDeclaration": "applyStateMutation",
       "kind": "DATABASE",
@@ -119324,7 +119324,7 @@
       "productConsumers": [
         {
           "file": "apps/web/components/reviewer-experience/ReviewInbox.tsx",
-          "line": 1222,
+          "line": 1223,
           "caller": "remove",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -119334,7 +119334,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/components/reviewer-experience/ReviewInbox.tsx:1222 (remove, WEB)",
+      "dispositionEvidence": "apps/web/components/reviewer-experience/ReviewInbox.tsx:1223 (remove, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -123856,7 +123856,7 @@
         },
         {
           "file": "apps/web/components/ai/ProovraChatWidget.tsx",
-          "line": 214,
+          "line": 267,
           "caller": "ProovraChatWidget",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -123866,7 +123866,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/mobile/src/ui/native-chat-assistant.tsx:216 (NativeChatAssistant, MOBILE); apps/web/components/ai/ProovraChatWidget.tsx:214 (ProovraChatWidget, WEB)",
+      "dispositionEvidence": "apps/mobile/src/ui/native-chat-assistant.tsx:216 (NativeChatAssistant, MOBILE); apps/web/components/ai/ProovraChatWidget.tsx:267 (ProovraChatWidget, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -124687,7 +124687,7 @@
         },
         {
           "file": "apps/web/components/identity-security/StepUpModal.tsx",
-          "line": 354,
+          "line": 355,
           "caller": "useStepUpAction",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -124695,7 +124695,7 @@
         },
         {
           "file": "apps/web/components/identity-security/StepUpModal.tsx",
-          "line": 544,
+          "line": 551,
           "caller": "useStepUpAction",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -139144,7 +139144,7 @@
         },
         {
           "file": "apps/web/components/identity-security/StepUpModal.tsx",
-          "line": 965,
+          "line": 972,
           "caller": "useStepUpAction",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -139154,7 +139154,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/mobile/src/ui/challenge-step-up.tsx:212 (useChallengeStepUp, MOBILE); apps/web/components/identity-security/StepUpModal.tsx:965 (useStepUpAction, WEB)",
+      "dispositionEvidence": "apps/mobile/src/ui/challenge-step-up.tsx:212 (useChallengeStepUp, MOBILE); apps/web/components/identity-security/StepUpModal.tsx:972 (useStepUpAction, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -143968,7 +143968,7 @@
       "method": "GET",
       "path": "/v1/me/inbox",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/me-inbox.routes.ts:4128",
+      "registrationEvidence": "services/api/src/routes/me-inbox.routes.ts:4133",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuthAndLegal -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -144141,7 +144141,7 @@
       "method": "GET",
       "path": "/v1/me/inbox/summary",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/me-inbox.routes.ts:4768",
+      "registrationEvidence": "services/api/src/routes/me-inbox.routes.ts:4773",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuthAndLegal -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -152792,7 +152792,7 @@
       "productConsumers": [
         {
           "file": "apps/web/components/reviewer-experience/ReviewInbox.tsx",
-          "line": 424,
+          "line": 425,
           "caller": "ReviewInbox",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -152802,7 +152802,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/components/reviewer-experience/ReviewInbox.tsx:424 (ReviewInbox, WEB)",
+      "dispositionEvidence": "apps/web/components/reviewer-experience/ReviewInbox.tsx:425 (ReviewInbox, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -152872,7 +152872,7 @@
         },
         {
           "file": "apps/web/components/reviewer-experience/ReviewInbox.tsx",
-          "line": 275,
+          "line": 276,
           "caller": "ReviewInbox",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -152880,7 +152880,7 @@
         },
         {
           "file": "apps/web/components/reviewer-experience/ReviewInbox.tsx",
-          "line": 343,
+          "line": 344,
           "caller": "ReviewInbox",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -152890,7 +152890,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/app/(app)/review/workspace/page.tsx:55 (FocusModeRedirect, WEB); apps/web/app/(app)/reviewer-ops/[reviewId]/page.tsx:616 (ReviewWorkspacePageInner, WEB); apps/web/components/reviewer-experience/ReviewInbox.tsx:275 (ReviewInbox, WEB)",
+      "dispositionEvidence": "apps/web/app/(app)/review/workspace/page.tsx:55 (FocusModeRedirect, WEB); apps/web/app/(app)/reviewer-ops/[reviewId]/page.tsx:616 (ReviewWorkspacePageInner, WEB); apps/web/components/reviewer-experience/ReviewInbox.tsx:276 (ReviewInbox, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -153151,7 +153151,7 @@
       "productConsumers": [
         {
           "file": "apps/web/components/reviewer-experience/ReviewInbox.tsx",
-          "line": 446,
+          "line": 447,
           "caller": "ReviewInbox",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -153161,7 +153161,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/components/reviewer-experience/ReviewInbox.tsx:446 (ReviewInbox, WEB)",
+      "dispositionEvidence": "apps/web/components/reviewer-experience/ReviewInbox.tsx:447 (ReviewInbox, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -153221,7 +153221,7 @@
         },
         {
           "file": "apps/web/components/reviewer-experience/ReviewerSlaPolicyPanel.tsx",
-          "line": 293,
+          "line": 294,
           "caller": "ReviewerSlaPolicyPanel",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -153229,7 +153229,7 @@
         },
         {
           "file": "apps/web/components/reviewer-experience/ReviewerSlaPolicyPanel.tsx",
-          "line": 344,
+          "line": 345,
           "caller": "onVisible",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -153237,7 +153237,7 @@
         },
         {
           "file": "apps/web/components/reviewer-experience/ReviewerSlaPolicyPanel.tsx",
-          "line": 403,
+          "line": 404,
           "caller": "ReviewerSlaPolicyPanel",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -153247,7 +153247,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/app/(app)/governance/policy/page.tsx:97 (GovernancePolicyPageInner, WEB); apps/web/components/reviewer-experience/ReviewerSlaPolicyPanel.tsx:293 (ReviewerSlaPolicyPanel, WEB); apps/web/components/reviewer-experience/ReviewerSlaPolicyPanel.tsx:344 (onVisible, WEB)",
+      "dispositionEvidence": "apps/web/app/(app)/governance/policy/page.tsx:97 (GovernancePolicyPageInner, WEB); apps/web/components/reviewer-experience/ReviewerSlaPolicyPanel.tsx:294 (ReviewerSlaPolicyPanel, WEB); apps/web/components/reviewer-experience/ReviewerSlaPolicyPanel.tsx:345 (onVisible, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -153987,7 +153987,7 @@
         },
         {
           "file": "apps/web/components/reviewer-experience/ReviewCodingSection.tsx",
-          "line": 214,
+          "line": 237,
           "caller": "ReviewCodingSection",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -154005,7 +154005,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/app/(app)/reviewer-ops/components/CodingSchemaBindingPanel.tsx:130 (BindingWorkspace, WEB); apps/web/components/reviewer-experience/ReviewCodingSection.tsx:214 (ReviewCodingSection, WEB); apps/web/lib/reviewer-workspace/reviewer-api.ts:119 (fetchCodingState, WEB)",
+      "dispositionEvidence": "apps/web/app/(app)/reviewer-ops/components/CodingSchemaBindingPanel.tsx:130 (BindingWorkspace, WEB); apps/web/components/reviewer-experience/ReviewCodingSection.tsx:237 (ReviewCodingSection, WEB); apps/web/lib/reviewer-workspace/reviewer-api.ts:119 (fetchCodingState, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -166747,7 +166747,7 @@
         },
         {
           "file": "apps/web/components/ai/ProovraChatWidget.tsx",
-          "line": 332,
+          "line": 385,
           "caller": "ProovraChatWidget",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -166757,7 +166757,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/mobile/src/ui/native-chat-assistant.tsx:272 (send, MOBILE); apps/web/components/ai/ProovraChatWidget.tsx:332 (ProovraChatWidget, WEB)",
+      "dispositionEvidence": "apps/mobile/src/ui/native-chat-assistant.tsx:272 (send, MOBILE); apps/web/components/ai/ProovraChatWidget.tsx:385 (ProovraChatWidget, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -188162,7 +188162,7 @@
         },
         {
           "file": "apps/web/components/identity-security/StepUpModal.tsx",
-          "line": 777,
+          "line": 784,
           "caller": "useStepUpAction",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -188170,7 +188170,7 @@
         },
         {
           "file": "apps/web/components/identity-security/StepUpModal.tsx",
-          "line": 830,
+          "line": 837,
           "caller": "useStepUpAction",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -188178,7 +188178,7 @@
         },
         {
           "file": "apps/web/components/identity-security/StepUpModal.tsx",
-          "line": 916,
+          "line": 923,
           "caller": "useStepUpAction",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -188188,7 +188188,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/mobile/src/ui/challenge-step-up.tsx:244 (useChallengeStepUp, MOBILE); apps/web/components/identity-security/StepUpModal.tsx:777 (useStepUpAction, WEB); apps/web/components/identity-security/StepUpModal.tsx:830 (useStepUpAction, WEB)",
+      "dispositionEvidence": "apps/mobile/src/ui/challenge-step-up.tsx:244 (useChallengeStepUp, MOBILE); apps/web/components/identity-security/StepUpModal.tsx:784 (useStepUpAction, WEB); apps/web/components/identity-security/StepUpModal.tsx:837 (useStepUpAction, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -188434,7 +188434,7 @@
         },
         {
           "file": "apps/web/components/identity-security/StepUpModal.tsx",
-          "line": 643,
+          "line": 650,
           "caller": "useStepUpAction",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -188444,7 +188444,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/mobile/src/ui/challenge-step-up.tsx:114 (useChallengeStepUp, MOBILE); apps/web/components/identity-security/StepUpModal.tsx:643 (useStepUpAction, WEB)",
+      "dispositionEvidence": "apps/mobile/src/ui/challenge-step-up.tsx:114 (useChallengeStepUp, MOBILE); apps/web/components/identity-security/StepUpModal.tsx:650 (useStepUpAction, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -195159,7 +195159,7 @@
       "method": "POST",
       "path": "/v1/me/inbox/items/:itemKey/archive",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/me-inbox.routes.ts:5414",
+      "registrationEvidence": "services/api/src/routes/me-inbox.routes.ts:5419",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuthAndLegal -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -195223,7 +195223,7 @@
       "method": "POST",
       "path": "/v1/me/inbox/items/:itemKey/dismiss",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/me-inbox.routes.ts:5431",
+      "registrationEvidence": "services/api/src/routes/me-inbox.routes.ts:5436",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuthAndLegal -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -195279,7 +195279,7 @@
       "method": "POST",
       "path": "/v1/me/inbox/items/:itemKey/read",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/me-inbox.routes.ts:5318",
+      "registrationEvidence": "services/api/src/routes/me-inbox.routes.ts:5323",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuthAndLegal -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -195351,7 +195351,7 @@
       "method": "POST",
       "path": "/v1/me/inbox/items/:itemKey/remind",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/me-inbox.routes.ts:5416",
+      "registrationEvidence": "services/api/src/routes/me-inbox.routes.ts:5421",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuthAndLegal -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -195407,7 +195407,7 @@
       "method": "POST",
       "path": "/v1/me/inbox/items/:itemKey/snooze",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/me-inbox.routes.ts:5433",
+      "registrationEvidence": "services/api/src/routes/me-inbox.routes.ts:5438",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuthAndLegal -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -195454,7 +195454,7 @@
       "method": "POST",
       "path": "/v1/me/inbox/items/:itemKey/unarchive",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/me-inbox.routes.ts:5415",
+      "registrationEvidence": "services/api/src/routes/me-inbox.routes.ts:5420",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuthAndLegal -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -195518,7 +195518,7 @@
       "method": "POST",
       "path": "/v1/me/inbox/items/:itemKey/undismiss",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/me-inbox.routes.ts:5432",
+      "registrationEvidence": "services/api/src/routes/me-inbox.routes.ts:5437",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuthAndLegal -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -195565,7 +195565,7 @@
       "method": "POST",
       "path": "/v1/me/inbox/items/:itemKey/unread",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/me-inbox.routes.ts:5330",
+      "registrationEvidence": "services/api/src/routes/me-inbox.routes.ts:5335",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuthAndLegal -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -195629,7 +195629,7 @@
       "method": "POST",
       "path": "/v1/me/inbox/mark-all-read",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/me-inbox.routes.ts:4898",
+      "registrationEvidence": "services/api/src/routes/me-inbox.routes.ts:4903",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuthAndLegal -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -206421,7 +206421,7 @@
       "productConsumers": [
         {
           "file": "apps/web/components/reviewer-experience/ReviewInbox.tsx",
-          "line": 487,
+          "line": 488,
           "caller": "runRowAssign",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -206431,7 +206431,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/components/reviewer-experience/ReviewInbox.tsx:487 (runRowAssign, WEB)",
+      "dispositionEvidence": "apps/web/components/reviewer-experience/ReviewInbox.tsx:488 (runRowAssign, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -207446,7 +207446,7 @@
       "productConsumers": [
         {
           "file": "apps/web/components/reviewer-experience/ReviewInbox.tsx",
-          "line": 1195,
+          "line": 1196,
           "caller": "create",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -207456,7 +207456,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/components/reviewer-experience/ReviewInbox.tsx:1195 (create, WEB)",
+      "dispositionEvidence": "apps/web/components/reviewer-experience/ReviewInbox.tsx:1196 (create, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -207519,7 +207519,7 @@
         },
         {
           "file": "apps/web/components/reviewer-experience/ReviewerSlaPolicyPanel.tsx",
-          "line": 378,
+          "line": 379,
           "caller": "ReviewerSlaPolicyPanel",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -207529,7 +207529,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/app/(app)/governance/policy/page.tsx:133 (GovernancePolicyPageInner, WEB); apps/web/components/reviewer-experience/ReviewerSlaPolicyPanel.tsx:378 (ReviewerSlaPolicyPanel, WEB)",
+      "dispositionEvidence": "apps/web/app/(app)/governance/policy/page.tsx:133 (GovernancePolicyPageInner, WEB); apps/web/components/reviewer-experience/ReviewerSlaPolicyPanel.tsx:379 (ReviewerSlaPolicyPanel, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
