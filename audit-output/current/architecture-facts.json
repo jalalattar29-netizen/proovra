@@ -223,7 +223,7 @@
       "problemCount": 0
     },
     "auditGovernance": {
-      "AuditFilesInventoried": 548,
+      "AuditFilesInventoried": 549,
       "AuditFilesUnclassified": 0,
       "AuditArtifactProducersUnknown": 0,
       "AuditArtifactConsumersUnknown": 0,
@@ -272,7 +272,7 @@
       "ProductionRuntimeFilesModifiedByPhase0": 0,
       "ProductBehaviorTestsRemoved": 0,
       "HistoricalMigrationsModifiedByPhase0": 0,
-      "ProductBehaviorTestsInventoried": 455
+      "ProductBehaviorTestsInventoried": 456
     },
     "proofFreshness": {
       "domainProofsRead": 10,
@@ -343,8 +343,8 @@
       "binding": "CONTENT_ONLY",
       "bindingValue": null,
       "schemaVersion": null,
-      "contentHash": "ec1dad3166ad9dcd4ad562bc1d616b8668d87b1adf21d0d3c6aa3219c04cc1ac",
-      "byteLength": 1457690,
+      "contentHash": "0ae324ef3d01162f6aea40d5915c9e9936375b6f91c6b3cf96d730ce5d32d6c0",
+      "byteLength": 1462496,
       "present": true,
       "freshness": "BOUND_BY_CONTENT",
       "why": "One record per migration directory on disk. The source engine never classifies migrations; this is the database domain's own authority."
