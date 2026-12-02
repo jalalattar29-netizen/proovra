@@ -1590,6 +1590,8 @@ describe("Phase 32.7.2 — no new Prisma migration was authored", () => {
       "20281124010000_review_first_decided_at",
       // Review remediation (2026-11-27): explicit independence + Review policies. EXPAND.
       "20281127120000_review_remediation_policy",
+      // Review insert drift (2026-12-02): legacy duplicates relaxed, policy nullability and keys restored. REPAIR.
+      "20281202090000_review_insert_drift_repair",
     ]);
 
   /** The gate itself, unchanged: exact-name membership, nothing else. */
