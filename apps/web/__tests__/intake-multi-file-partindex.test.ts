@@ -82,13 +82,14 @@ test("T-154: a DOCUMENT-only link filters the picker to document types; no restr
   assert.equal(acceptAttributeForKinds(["PHOTO", "VIDEO"]), "image/*,video/*");
 });
 
-test("the picker and the drop area share one selection path (addFiles), which seeds from nextPartIndex", () => {
+test("the picker and the drop area share one selection path (addFiles) into the upload queue", () => {
   const add = functionSource(SRC, "addFiles", "page.tsx");
-  assert.match(add, /let nextIndex = nextPartIndex\(parts\);/);
-  assert.match(add, /if \(await stageFile\(f, nextIndex\)\) \{\s*nextIndex \+= 1;/);
-  assert.match(add, /This link accepts up to \$\{cap\} files\./);
-  assert.match(SRC, /await addFiles\(Array\.from\(e\.target\.files \?\? \[\]\)\)/);
-  assert.match(SRC, /void addFiles\(Array\.from\(e\.dataTransfer\?\.files \?\? \[\]\)\)/);
+  // Every file is handed to the queue, which gives each its own part index
+  // (see intake-upload-queue.test.ts); every file NOT added is named.
+  assert.match(add, /const result = queue\.add\(files\);/);
+  assert.match(add, /describeRefusedSelection\(result\.refused/);
+  assert.match(SRC, /addFiles\(Array\.from\(e\.target\.files \?\? \[\]\)\)/);
+  assert.match(SRC, /addFiles\(Array\.from\(e\.dataTransfer\?\.files \?\? \[\]\)\)/);
   assert.match(SRC, /<input[\s\S]{0,300}type="file"[\s\S]{0,200}multiple/);
 });
 
@@ -103,9 +104,9 @@ test("intake part submission includes silent captureTimezone + captureLocale", (
     /captureLocale:[\s\S]{0,120}navigator\.language/,
     "intake POST body must send captureLocale from navigator.language",
   );
-  const stageBody = functionSource(SRC, "stageFile", "page.tsx");
+  const stageBody = functionSource(SRC, "ensureQueue", "page.tsx");
   assert.ok(
     !/rawIp\b|rawUserAgent\b/.test(stageBody),
-    "intake stageFile must not send raw IP / raw User-Agent in the body",
+    "the intake registration must not send raw IP / raw User-Agent in the body",
   );
 });

@@ -1,4 +1,9 @@
-import { MAX_EVIDENCE_PARTS, MAX_INTAKE_LINK_TTL_HOURS } from "@proovra/shared";
+import {
+  INTAKE_FILES_PER_SUBMISSION_DEFAULT,
+  INTAKE_FILES_PER_SUBMISSION_MAX,
+  INTAKE_FILES_PER_SUBMISSION_MIN,
+  MAX_INTAKE_LINK_TTL_HOURS,
+} from "@proovra/shared";
 
 /**
  * Intake links — the request/delivery/collection catalogs.
@@ -298,7 +303,9 @@ export function acceptedKindLabel(kind: string): string {
 //
 // API units are preserved exactly: the create call sends an absolute
 // `expiresAtUtc` ISO string computed from the chosen number of HOURS, and
-// `maxFileCountPerSession` as an integer (or null for "no per-session cap").
+// `maxFileCountPerSession` as an integer — always a number. A blank field sends
+// the maximum; the server reads a stored null (older links) as that same maximum,
+// never as "no limit".
 
 export const EXPIRY_HOURS_MIN = 1;
 /**
@@ -316,10 +323,12 @@ export const EXPIRY_PRESETS: ReadonlyArray<{ hours: number; label: string }> = [
   { hours: 720, label: "30 days" },
 ];
 
-export const MAX_FILES_MIN = 1;
+/** Files one submission may hold — the shared intake contract (@proovra/shared intake-limits). */
+export const MAX_FILES_MIN = INTAKE_FILES_PER_SUBMISSION_MIN;
 /** A record holds at most this many files, so a link cannot promise more. */
-export const MAX_FILES_MAX = MAX_EVIDENCE_PARTS;
-export const MAX_FILES_DEFAULT = 10;
+export const MAX_FILES_MAX = INTAKE_FILES_PER_SUBMISSION_MAX;
+/** A new link's limit unless the creator picks another. */
+export const MAX_FILES_DEFAULT = INTAKE_FILES_PER_SUBMISSION_DEFAULT;
 
 export const CONSENT_TEXT_MAX = 4000;
 export const RECIPIENT_LABEL_MAX = 180;

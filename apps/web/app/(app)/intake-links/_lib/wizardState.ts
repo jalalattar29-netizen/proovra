@@ -374,7 +374,9 @@ export function buildCreateBody(
     recipientEmail: state.recipientEmail.trim() || null,
     recipientPhone: canonicalPhone,
     maxUses: maxUsesForMode(state.intakeMode),
-    maxFileCountPerSession: state.maxFiles === "" ? null : Number(state.maxFiles),
+    // Always a number: blank is the maximum, said explicitly, so a stored link
+    // never depends on what "unset" means later.
+    maxFileCountPerSession: state.maxFiles === "" ? MAX_FILES_MAX : Number(state.maxFiles),
     allowedAcceptedKinds: ACCEPTED_KIND_OPTIONS.map((k) => k.value).filter((k) =>
       state.acceptedKinds.includes(k),
     ),

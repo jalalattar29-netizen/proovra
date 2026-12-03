@@ -8,17 +8,10 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { dirname, resolve } from "node:path";
-import ts from "typescript";
+import { loadModule } from "./support/render.mjs";
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-const src = readFileSync(resolve(HERE, "../src/product/external-intake.ts"), "utf8").replace(/^import type .*$/m, "");
-const js = ts.transpileModule(src, {
-  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-}).outputText;
-const I = await import(`data:text/javascript,${encodeURIComponent(js)}`);
+// Bundled (it imports the shared intake limits), not transpiled alone.
+const I = await loadModule("src/product/external-intake.ts");
 
 const held = (over) => ({
   uri: "", name: "photo.jpg", mimeType: "image/jpeg", size: 1000, sent: false,

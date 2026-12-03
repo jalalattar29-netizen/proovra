@@ -30,6 +30,22 @@
    - "Upload didn't go through" → runbook 12 (failed upload) — the link itself worked; the upload step failed.
    - "Feature unavailable" 503 — `WORKFLOW_INTAKE_LINKS_ENABLED=false` OR `WORKFLOW_INTAKE_TOKEN_SECRET` unset on the production server. Escalate (runbook 11).
 
+## Submission limits and pacing (what a contributor is held to)
+
+Every limit below is per **submission** — one contributor session that becomes one evidence record. A reusable link starts again at zero for each submission; a contributor may add files in several selections.
+
+| Limit | Value | Where it comes from |
+|---|---|---|
+| Files per submission (new links) | 50 by default; the creator may choose 1–200 | `INTAKE_FILES_PER_SUBMISSION_DEFAULT` / `_MIN` / `_MAX` (`packages/shared/src/intake-limits.ts`); stored on the link as `maxFileCountPerSession` |
+| Files per submission (older links) | the stored number, unchanged (a 10-file link stays 10); a stored null means 200 | `effectiveIntakeFileLimit` — 200 is the record bound, never "unlimited" |
+| One file | 1 GiB | the record ceiling (`MAX_EVIDENCE_SIZE_MB`, default 1 GiB) |
+| The whole submission | 1 GiB, or the link's lower `maxBytesPerSession` | checked against declared sizes when each file registers (under the record lock), and against the stored objects at the seal |
+| Public request budget | 20 requests a minute per link, 30 per client address | `external-intake.routes.ts` |
+
+Each file costs one registration request. Every public answer states the remaining budget (`RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset`); a refusal carries `Retry-After` and `retryAfterSec`. The contributor page paces itself by these, so a large submission registers about 18 files a minute: 50 files take roughly three minutes, 200 files at least ten. Files that wait show "Waiting — continuing in N s". A file that still fails after its retries stays listed as failed with **Retry**, and Submit stays disabled until it is retried or removed — no file is dropped and no submission goes out incomplete.
+
+Support triage: "some of my files are missing" on a submission made before this change usually means the old page dropped rate-limited files silently; the received record contains only the files that registered. "It is slow" on a 100+ file submission is the per-link budget working as designed — **do not raise or disable the limits** (see Forbidden above).
+
 ## External reviewer grant not redeemable
 
 1. **Identify the grant.** `ExternalReviewerGrant` row + status (`INVITED` / `ACTIVE` / `REVOKED` / `EXPIRED`).

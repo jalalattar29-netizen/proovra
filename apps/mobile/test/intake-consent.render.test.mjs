@@ -96,7 +96,8 @@ test("Add files hands the capture step the LINK's location policy — the server
   await act(async () => { await continueNode(r).props.onPress(); });
   await settle();
   await r.press("Add files");
-  assert.match(M.calls.push.at(-1), /^\/intake\/capture\?token=tok-1&sid=s1&loc=REQUIRED$/);
+  // The link's own limits travel with it (a fixture without them is held to the maximum).
+  assert.match(M.calls.push.at(-1), /^\/intake\/capture\?token=tok-1&sid=s1&loc=REQUIRED&max=200&fb=1073741824&sb=1073741824$/);
 });
 
 test("Add files hands the capture step the link's checklist (ids, purpose labels, required) and plan mode", async () => {

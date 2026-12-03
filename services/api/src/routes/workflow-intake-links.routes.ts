@@ -22,7 +22,11 @@ import type {
   FastifyRequest,
 } from "fastify";
 import { z } from "zod";
-import { MAX_EVIDENCE_PARTS } from "@proovra/shared";
+import {
+  INTAKE_FILES_PER_SUBMISSION_DEFAULT,
+  INTAKE_FILES_PER_SUBMISSION_MAX,
+  INTAKE_FILES_PER_SUBMISSION_MIN,
+} from "@proovra/shared";
 import {
   CUSTOMER_ID_MAX_LENGTH,
   INTAKE_LINK_LOCATION_POLICIES,
@@ -144,7 +148,15 @@ const CreateBody = z
       }),
     maxUses: z.number().int().min(1).max(10_000).optional(),
     // INGEST-004 — a record holds at most MAX_EVIDENCE_PARTS, so a link cannot promise more.
-    maxFileCountPerSession: z.number().int().min(1).max(MAX_EVIDENCE_PARTS).nullable().optional(),
+    // Omitted = the new-link default (INTAKE_FILES_PER_SUBMISSION_DEFAULT); null
+    // = the record bound. Both are real numbers; neither is "unlimited".
+    maxFileCountPerSession: z
+      .number()
+      .int()
+      .min(INTAKE_FILES_PER_SUBMISSION_MIN)
+      .max(INTAKE_FILES_PER_SUBMISSION_MAX)
+      .nullable()
+      .optional(),
     maxBytesPerSession: z
       .union([z.number().int().min(1), z.string().regex(/^\d{1,20}$/)])
       .nullable()
@@ -509,7 +521,13 @@ export async function workflowIntakeLinksRoutes(app: FastifyInstance) {
           recipientPhone: body.recipientPhone ?? null,
           customerId: body.customerId ?? null,
           maxUses: body.maxUses,
-          maxFileCountPerSession: body.maxFileCountPerSession ?? null,
+          // A new link without a stated limit gets the default, stored as a
+          // number so it never changes under the link later. An explicit null
+          // keeps the record bound (the effective maximum for unset links).
+          maxFileCountPerSession:
+            body.maxFileCountPerSession === undefined
+              ? INTAKE_FILES_PER_SUBMISSION_DEFAULT
+              : body.maxFileCountPerSession,
           maxBytesPerSession: bigintFromOptional(body.maxBytesPerSession),
           allowedAcceptedKinds: body.allowedAcceptedKinds,
           consentPolicyVersion: body.consentPolicyVersion ?? null,

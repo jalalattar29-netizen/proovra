@@ -235,13 +235,22 @@ describe("Public intake file picker — multi-select", () => {
     // the index advances ONLY when the file was actually staged (a refused
     // file consumes no index). Behaviour: render `team-f-public-intake`, node
     // `intake-multi-file-partindex`.
+    //
+    // Intake upload queue (2026-12-03) — the selection path hands EVERY file
+    // to one queue (intake-upload-queue.ts), which gives each file its own
+    // part index BEFORE anything is sent, from every index it has ever issued
+    // (a removed or refused file never makes another collide), and keeps that
+    // index for every retry. Behaviour: node `intake-upload-queue`, render
+    // `intake-upload-queue` and `team-f-public-intake`.
     const src = read(PAGE);
+    const queue = read("apps/web/app/intake/[token]/intake-upload-queue.ts");
     assert.match(src, /addFiles\(Array\.from\(e\.target\.files \?\? \[\]\)\)/);
     assert.match(src, /addFiles\(Array\.from\(e\.dataTransfer\?\.files \?\? \[\]\)\)/);
-    const body = src.slice(src.indexOf("async function addFiles("));
-    assert.match(body, /^async function addFiles\(files: File\[\]\) \{[\s\S]{0,600}let nextIndex = nextPartIndex\(parts\);/);
-    assert.match(body, /for \(const f of files\) \{/);
-    assert.match(body, /if \(await stageFile\(f, nextIndex\)\) \{\s*nextIndex \+= 1;/);
+    const body = src.slice(src.indexOf("function addFiles("));
+    assert.match(body, /^function addFiles\(files: File\[\]\) \{[\s\S]{0,300}const result = queue\.add\(files\);/);
+    assert.match(queue, /for \(const f of files\) \{/);
+    assert.match(queue, /const index = this\.allocateIndex\(\);/);
+    assert.match(queue, /partIndex: e\.partIndex,/);
     // The old seed must not come back.
     assert.doesNotMatch(src, /let nextIndex = parts\.length;/);
   });
@@ -273,15 +282,12 @@ describe("Public intake file picker — multi-select", () => {
     );
   });
 
-  it("each file goes through stageFile independently with an explicit partIndex argument", () => {
+  it("each file is registered independently with its own explicit partIndex", () => {
     const src = read(PAGE);
-    // Phase MULTI-FILE-PARTINDEX-FIX — stageFile MUST take partIndex
-    // as a REQUIRED second arg. Reading parts.length inside the
-    // function recreates the closure-stale bug.
-    assert.match(
-      src,
-      /async function stageFile\(file: File, partIndex: number\)/,
-    );
+    // Phase MULTI-FILE-PARTINDEX-FIX — the index is passed EXPLICITLY per
+    // file (now by the queue, from the entry that owns it). Reading
+    // parts.length at registration recreates the closure-stale bug.
+    assert.match(src, /register: async \(\{ partIndex, file, checksumSha256Base64, checklistStepId \}\) =>/);
     // Per-file SHA-256 still computed — batching files into a single
     // POST would break verification-package layout, so the hash step
     // must remain per-file. Since af3d141a2 it streams the file (a large one no

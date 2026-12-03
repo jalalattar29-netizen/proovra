@@ -1377,10 +1377,11 @@ describe("collection limits and accepted types", () => {
     expect(step()).toBe("review");
   });
 
-  it("max files enforces both ends and accepts blank as no cap", async () => {
+  it("max files defaults to 50, enforces both ends, and sends blank as the maximum (200), never as 'no cap'", async () => {
     await toRules();
     const field = () =>
       document.querySelector("[data-intake-link-max-files]") as HTMLInputElement;
+    expect(field().value).toBe("50");
     expect(field().getAttribute("min")).toBe("1");
     // INGEST-004: the one record bound.
     expect(field().getAttribute("max")).toBe("200");
@@ -1406,7 +1407,8 @@ describe("collection limits and accepted types", () => {
       string,
       unknown
     >;
-    expect(body.maxFileCountPerSession).toBeNull();
+    expect(body.maxFileCountPerSession).toBe(200);
+    expect(document.body.textContent).not.toMatch(/no per-submission cap|unlimited/i);
   });
 
   it("each single file type, and all four, reach the body as backend values", async () => {

@@ -32,6 +32,12 @@
 const obj = (v: unknown): Record<string, unknown> =>
   v && typeof v === "object" ? (v as Record<string, unknown>) : {};
 const rows = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const posNum = (v: unknown): number | null =>
+  typeof v === "number" && Number.isFinite(v) && v > 0
+    ? v
+    : typeof v === "string" && /^\d{1,20}$/.test(v) && Number(v) > 0
+      ? Number(v)
+      : null;
 const str = (v: unknown): string | null =>
   typeof v === "string" && v.length > 0 ? v : null;
 
@@ -106,6 +112,30 @@ export interface IntakeTemplate {
   /** The link's own disclosure and policy version (ExternalIntakeLinkPublicView). */
   consentDisclosureText: string | null;
   consentPolicyVersion: string | null;
+  /** What ONE submission on this link may hold — never "unlimited". */
+  limits: IntakeSubmissionLimits;
+}
+
+/** The submission's effective limits, as the server states them on the link. */
+export interface IntakeSubmissionLimits {
+  /** Files per submission. */
+  maxFiles: number;
+  /** Largest single file (bytes). */
+  maxFileBytes: number;
+  /** The whole submission (bytes). */
+  maxSubmissionBytes: number;
+}
+
+/** The limits from the public link view; a field an older server omits falls back to the contract. */
+export function parseIntakeSubmissionLimits(link: Record<string, unknown>): IntakeSubmissionLimits {
+  const maxSubmissionBytes =
+    posNum(link.maxSubmissionBytes) ??
+    effectiveIntakeSubmissionBytes(posNum(link.maxBytesPerSession) ?? null);
+  return {
+    maxFiles: effectiveIntakeFileLimit(posNum(link.maxFileCountPerSession)),
+    maxFileBytes: Math.min(posNum(link.maxFileBytes) ?? INTAKE_DEFAULT_MAX_SUBMISSION_BYTES, maxSubmissionBytes),
+    maxSubmissionBytes,
+  };
 }
 
 export interface IntakeRequestView {
@@ -296,6 +326,97 @@ export function mergePickedIntakeFiles<T extends IntakeStagedRow>(
   return out;
 }
 
+/** Why a picked file was not added to the submission. */
+export type IntakeNotAddedReason = "limit" | "file_too_large" | "submission_bytes";
+
+/**
+ * A pick against the submission's limits: what is added, and every file that
+ * is not — by name and reason, so nothing a person chose disappears silently.
+ * A re-picked unfinished file always rejoins its own row (it already counts).
+ */
+export function mergePickedIntakeFilesChecked<T extends IntakeStagedRow>(
+  staged: readonly T[],
+  picked: ReadonlyArray<{ uri: string; name: string; mimeType: string; size: number | null }>,
+  limits: IntakeSubmissionLimits,
+): { staged: T[]; notAdded: Array<{ name: string; reason: IntakeNotAddedReason }> } {
+  const notAdded: Array<{ name: string; reason: IntakeNotAddedReason }> = [];
+  let bytesLeft =
+    limits.maxSubmissionBytes - staged.reduce((sum, s) => sum + (typeof s.size === "number" && s.size > 0 ? s.size : 0), 0);
+  let room = Math.max(0, Math.min(limits.maxFiles, INTAKE_MAX_PARTS) - staged.length);
+  const accepted: typeof picked[number][] = [];
+  for (const p of picked) {
+    const rejoins = staged.some(
+      (s) => s.unfinished && s.name === p.name && (s.size === null || p.size === null || s.size === p.size),
+    );
+    if (rejoins) {
+      accepted.push(p);
+      continue;
+    }
+    if (typeof p.size === "number" && p.size > limits.maxFileBytes) {
+      notAdded.push({ name: p.name, reason: "file_too_large" });
+      continue;
+    }
+    if (room <= 0) {
+      notAdded.push({ name: p.name, reason: "limit" });
+      continue;
+    }
+    if (typeof p.size === "number" && p.size > bytesLeft) {
+      notAdded.push({ name: p.name, reason: "submission_bytes" });
+      continue;
+    }
+    accepted.push(p);
+    room -= 1;
+    if (typeof p.size === "number") bytesLeft -= p.size;
+  }
+  return { staged: mergePickedIntakeFiles(staged, accepted, Number.MAX_SAFE_INTEGER), notAdded };
+}
+
+/** One sentence per reason, naming the files not added. */
+export function intakeNotAddedMessage(
+  notAdded: ReadonlyArray<{ name: string; reason: IntakeNotAddedReason }>,
+  limits: IntakeSubmissionLimits,
+  formatBytes: (n: number) => string,
+): string | null {
+  if (notAdded.length === 0) return null;
+  const by = (r: IntakeNotAddedReason) => notAdded.filter((n) => n.reason === r).map((n) => `"${n.name}"`);
+  const lines: string[] = [];
+  const limit = by("limit");
+  if (limit.length) lines.push(`Not added — this submission is limited to ${limits.maxFiles} files: ${limit.join(", ")}.`);
+  const big = by("file_too_large");
+  if (big.length) lines.push(`Not added — larger than the ${formatBytes(limits.maxFileBytes)} each file may be: ${big.join(", ")}.`);
+  const bytes = by("submission_bytes");
+  if (bytes.length) lines.push(`Not added — the submission may hold ${formatBytes(limits.maxSubmissionBytes)} in total: ${bytes.join(", ")}.`);
+  return lines.join("\n");
+}
+
+/**
+ * Refusals that close the whole submission (the link expired, was revoked or
+ * used; the session is gone): nothing more should be sent for any file.
+ */
+const INTAKE_LINK_CLOSED_CODES = new Set([
+  "INVALID_OR_EXPIRED_LINK",
+  "LINK_ALREADY_SUBMITTED",
+  "LINK_NO_LONGER_AVAILABLE",
+  "LINK_EXPIRED",
+  "LINK_REVOKED",
+  "LINK_EXHAUSTED",
+  "LINK_NOT_AVAILABLE_FROM_THIS_NETWORK",
+  "SESSION_NOT_FOUND",
+  "SESSION_NOT_OPEN_FOR_UPLOAD",
+  "SESSION_TERMINAL",
+  "SUBMISSION_EXPIRED",
+  "FEATURE_DISABLED",
+  "INTAKE_NOT_ACCEPTING_EVIDENCE",
+  "WORKSPACE_NOT_OPERATING",
+  "CONSENT_REQUIRED",
+]);
+
+export function isIntakeLinkClosed(err: unknown): boolean {
+  const e = (err ?? {}) as { code?: unknown; body?: { error?: { code?: unknown } } | null };
+  const code = typeof e.code === "string" ? e.code : typeof e.body?.error?.code === "string" ? e.body.error.code : "";
+  return INTAKE_LINK_CLOSED_CODES.has(code as string);
+}
+
 export function parseValidatedIntake(payload: unknown): ValidatedIntake | null {
   const d = obj(payload);
   const link = obj(d.link);
@@ -319,6 +440,7 @@ export function parseValidatedIntake(payload: unknown): ValidatedIntake | null {
       intakeMode: str(link.intakeMode),
       planMode: str(link.workflowTemplatePlanMode),
       isAnonymous: link.isAnonymous === true,
+      limits: parseIntakeSubmissionLimits(link),
       steps: rows(link.steps)
         .map((raw, i) => {
           const s = obj(raw);
@@ -553,7 +675,9 @@ export function buildIntakeCaptureHref(token: string, sessionId: string, templat
     `/intake/capture?token=${encodeURIComponent(token)}` +
     `&sid=${encodeURIComponent(sessionId)}` +
     // The link's own policy — the server's submit gate.
-    `&loc=${locationPrompt(template)}`;
+    `&loc=${locationPrompt(template)}` +
+    // The submission's limits, which the capture step enforces and states.
+    `&max=${template.limits.maxFiles}&fb=${template.limits.maxFileBytes}&sb=${template.limits.maxSubmissionBytes}`;
   if (template.steps.length > 0) {
     const steps: IntakeCaptureStep[] = template.steps.map((s) => ({ id: s.id, purposeLabel: s.purposeLabel, required: s.required }));
     href += `&plan=${encodeURIComponent(template.planMode ?? "")}&steps=${encodeURIComponent(JSON.stringify(steps))}`;
@@ -596,11 +720,28 @@ export function buildIntakePartStepPath(token: string, sessionId: string, partId
   return `${sessionBase(token, sessionId)}/parts/${encodeURIComponent(partId)}`;
 }
 
-/** The route bounds partIndex at 0..99. Refuse beyond it before submitting. */
-export const INTAKE_MAX_PARTS = 100;
+/**
+ * The record bound: one submission never holds more than this, whatever the
+ * link says (part indexes 0..INTAKE_MAX_PARTS-1). A link's own limit is lower
+ * or equal — use the link's limit (IntakeSubmissionLimits.maxFiles) on screen.
+ */
+export const INTAKE_MAX_PARTS = INTAKE_FILES_PER_SUBMISSION_MAX;
 
-export function canAddIntakePart(count: number): boolean {
-  return count < INTAKE_MAX_PARTS;
+export function canAddIntakePart(count: number, maxFiles: number = INTAKE_MAX_PARTS): boolean {
+  return count < Math.min(maxFiles, INTAKE_MAX_PARTS);
+}
+
+/** The capture step's limits, back from its route params; missing ones are the contract's. */
+export function parseIntakeCaptureLimits(params: {
+  max?: string | null;
+  fb?: string | null;
+  sb?: string | null;
+}): IntakeSubmissionLimits {
+  return parseIntakeSubmissionLimits({
+    maxFileCountPerSession: params.max ?? null,
+    maxFileBytes: params.fb ?? null,
+    maxSubmissionBytes: params.sb ?? null,
+  });
 }
 
 export interface IntakePartUpload {
@@ -933,4 +1074,10 @@ export function intakeSubmitFailureMessage(err: unknown, steps: ReadonlyArray<In
     return `Some required materials are missing: ${labels.join(", ") || "see workflow steps"}.`;
   }
   return intakeSendFailureMessage(err);
-}
+}import {
+  INTAKE_DEFAULT_MAX_SUBMISSION_BYTES,
+  INTAKE_FILES_PER_SUBMISSION_MAX,
+  effectiveIntakeFileLimit,
+  effectiveIntakeSubmissionBytes,
+} from "@proovra/shared";
+

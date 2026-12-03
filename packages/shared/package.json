@@ -51,6 +51,11 @@
       "import": "./dist/workflow-intake-link.js",
       "default": "./dist/workflow-intake-link.js"
     },
+    "./intake-limits": {
+      "types": "./dist/intake-limits.d.ts",
+      "import": "./dist/intake-limits.js",
+      "default": "./dist/intake-limits.js"
+    },
     "./i18n": {
       "types": "./dist/i18n.d.ts",
       "import": "./dist/i18n.js",

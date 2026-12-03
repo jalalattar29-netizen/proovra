@@ -56,6 +56,8 @@ export class ApiError extends Error {
   statusCode: number;
   requestId?: string;
   details?: Record<string, unknown>;
+  /** Seconds a refusal asked the caller to wait (Retry-After), when it said. */
+  retryAfterSec?: number;
   /**
    * The normalized error envelope this error was built from.
    *
@@ -91,6 +93,8 @@ type GenericApiError = Error & {
   details?: Record<string, unknown>;
   /** A flat `{ error: "<reason>" }` body's reason. Control flow, never shown. */
   flatReason?: string;
+  /** Seconds a refusal asked the caller to wait (Retry-After), when it said. */
+  retryAfterSec?: number;
   /**
    * The same envelope an ApiError carries, so a branch on
    * `err.body?.error?.code` reads a flat refusal too. Twenty components branch
@@ -124,6 +128,13 @@ type ApiFetchOpts = {
    * nothing that says who they are.
    */
   anonymous?: boolean;
+  /**
+   * Called with the response headers of every answer that arrived (success
+   * or refusal), before the body is read. For a caller that paces itself by a
+   * server-stated budget (the public intake page reads RateLimit-*); advisory,
+   * so a throwing callback never turns a delivered answer into a failure.
+   */
+  onResponseHeaders?: (headers: Headers, status: number) => void;
 };
 
 /**
@@ -522,8 +533,17 @@ async function runApiFetch(
     throw e;
   }
 
+  if (opts?.onResponseHeaders) {
+    try {
+      opts.onResponseHeaders(res.headers, res.status);
+    } catch {
+      /* advisory */
+    }
+  }
+
   if (!res.ok) {
     const headerReqId = res.headers.get("x-request-id") ?? undefined;
+    const retryAfterRaw = res.headers.get("retry-after")?.trim() ?? "";
 
     let raw = "";
     try {
@@ -620,7 +640,9 @@ async function runApiFetch(
         },
       };
 
-      throw new ApiError(normalized, res.status);
+      const apiError = new ApiError(normalized, res.status);
+      if (/^\d{1,6}$/.test(retryAfterRaw)) apiError.retryAfterSec = Number(retryAfterRaw);
+      throw apiError;
     }
 
     const messageFromBody =
@@ -683,6 +705,7 @@ async function runApiFetch(
       (res.status === 401 ? "UNAUTHORIZED" : "API_ERROR");
     error.statusCode = res.status;
     error.requestId = requestId;
+    if (/^\d{1,6}$/.test(retryAfterRaw)) error.retryAfterSec = Number(retryAfterRaw);
     error.details = detailsFromBody ?? promotedDetails ?? billingWall;
     if (typeof obj?.["error"] === "string") error.flatReason = obj["error"] as string;
     // Only a code the server sent: a body that named none stays code-less.

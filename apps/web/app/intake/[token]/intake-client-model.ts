@@ -6,6 +6,8 @@
  * the rendered page.
  */
 
+import { formatBinaryBytes } from "@proovra/shared/intake-limits";
+
 /**
  * T-130 (audit JRN-04) — every request this page makes is anonymous: no
  * bearer, no cookies (`credentials: "omit"`) and no active-workspace header,
@@ -42,14 +44,13 @@ export function remainingSessionBytes(
   return Math.max(0, cap - used);
 }
 
-/** A byte count for a contributor ("1.5 MB", "200 bytes"). */
+/**
+ * A byte count for a contributor, in binary units ("1.5 MiB", "200 bytes").
+ * The limits are binary (1 GiB = 1024^3 bytes), so decimal labels ("1.0 GB")
+ * misstated them; this delegates to the shared formatter.
+ */
 export function formatIntakeBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} byte${bytes === 1 ? "" : "s"}`;
-  const kb = bytes / 1024;
-  if (kb < 1024) return `${kb.toFixed(kb < 10 ? 1 : 0)} KB`;
-  const mb = kb / 1024;
-  if (mb < 1024) return `${mb.toFixed(mb < 10 ? 1 : 0)} MB`;
-  return `${(mb / 1024).toFixed(1)} GB`;
+  return formatBinaryBytes(bytes);
 }
 
 export type IntakeLoadErrorClass =

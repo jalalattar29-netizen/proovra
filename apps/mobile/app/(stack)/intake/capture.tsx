@@ -43,22 +43,33 @@ import {
   buildIntakeSubmitBody,
   buildIntakeSubmitPath,
   canAddIntakePart,
+  intakeNotAddedMessage,
   intakeSendFailureMessage,
+  isIntakeLinkClosed,
+  mergePickedIntakeFilesChecked,
+  parseIntakeCaptureLimits,
   intakeSubmitFailureMessage,
   intakeSupportId,
   intakeCaptureContext,
   intakeRequiredStepsMissing,
   parseIntakeCaptureSteps,
   parseIntakePartUpload,
-  INTAKE_MAX_PARTS,
   INTAKE_LOCATION_COPY as LOC,
   intakeDeviceTime,
   intakeLocationBody,
-  mergePickedIntakeFiles,
   type IntakeLocationState,
   type ResumedIntakePart,
 } from "../../../src/product/external-intake";
 import * as Location from "expo-location";
+import { formatBinaryBytes } from "@proovra/shared";
+
+/**
+ * The intake send rule: the capture retry policy with more attempts, because a
+ * public link allows a fixed number of requests a minute and a submission of
+ * many files meets that limit by design. Each refusal is waited out as long as
+ * the server says (Retry-After, at most a minute), never shorter.
+ */
+const INTAKE_SEND_RETRY = { ...DEFAULT_CAPTURE_RETRY, attempts: 8 };
 
 type Staged = {
   uri: string;
@@ -75,6 +86,10 @@ type Staged = {
   partIndex: number;
   /** A resumed part the server declared but whose bytes never reached storage. */
   unfinished: boolean;
+  /** Why this file could not be sent (after the retries); Send tries it again. */
+  failed?: string | null;
+  /** This file is being sent now. */
+  sending?: boolean;
 };
 
 /** The files a resumed session already holds, as staged rows (web UC-WEB-003). */
@@ -100,6 +115,9 @@ export default function IntakeCaptureScreen() {
     loc?: string | string[];
     plan?: string | string[];
     steps?: string | string[];
+    max?: string | string[];
+    fb?: string | string[];
+    sb?: string | string[];
   }>();
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
   const token = one(params.token);
@@ -115,6 +133,16 @@ export default function IntakeCaptureScreen() {
   const planMode = one(params.plan) ?? null;
   const stepsParam = one(params.steps);
   const steps = useMemo(() => parseIntakeCaptureSteps(stepsParam), [stepsParam]);
+  // What ONE submission on this link may hold, as the landing read it from the link.
+  const maxParam = one(params.max);
+  const fbParam = one(params.fb);
+  const sbParam = one(params.sb);
+  const limits = useMemo(
+    () => parseIntakeCaptureLimits({ max: maxParam ?? null, fb: fbParam ?? null, sb: sbParam ?? null }),
+    [maxParam, fbParam, sbParam],
+  );
+  /** Files the last pick could not add, by name — never dropped silently. */
+  const [notAdded, setNotAdded] = useState<string | null>(null);
   const [location, setLocation] = useState<IntakeLocationState>({ phase: "idle" });
   const locationBlocksSubmit = policy === "REQUIRED" && location.phase !== "granted";
 
@@ -160,11 +188,10 @@ export default function IntakeCaptureScreen() {
   const requiredMissing = intakeRequiredStepsMissing(planMode, steps, staged.map((s) => s.stepId));
 
   const pick = useCallback(async () => {
-    if (!canAddIntakePart(staged.length)) return;
+    if (!canAddIntakePart(staged.length, limits.maxFiles)) return;
     const res = await DocumentPicker.getDocumentAsync({ multiple: true, copyToCacheDirectory: true });
     if (res.canceled) return;
 
-    const room = INTAKE_MAX_PARTS - staged.length;
     // PRO-NC-06 — a re-picked unfinished file reuses ITS declared index (the
     // server then returns the same part with a fresh URL); new files are
     // numbered after every part the session already holds.
@@ -174,8 +201,10 @@ export default function IntakeCaptureScreen() {
       mimeType: a.mimeType ?? "application/octet-stream",
       size: typeof a.size === "number" ? a.size : null,
     }));
-    setStaged((prev) => mergePickedIntakeFiles(prev, picked, room));
-  }, [staged]);
+    const merged = mergePickedIntakeFilesChecked(staged, picked, limits);
+    setStaged(merged.staged);
+    setNotAdded(intakeNotAddedMessage(merged.notAdded, limits, formatBinaryBytes));
+  }, [staged, limits]);
 
   // PRO-NC-06 / PRO-I1-10 — take a file back out before sending. A part the
   // server already declared is removed there first; an older server without
@@ -229,10 +258,14 @@ export default function IntakeCaptureScreen() {
     let submitting = false;
     try {
       const context = intakeCaptureContext();
+      let failures = 0;
+      let firstFailure: unknown = null;
       for (let i = 0; i < staged.length; i++) {
         const item = staged[i];
         // A held part is already the server's; an unfinished one has no file here to send.
         if (item.sent || item.unfinished) continue;
+        setStaged((prev) => prev.map((s, idx) => (idx === i ? { ...s, sending: true, failed: null } : s)));
+        try {
 
         // The same on-device digest the app computes everywhere else, so a
         // contributor's file carries a hash from the moment it leaves their
@@ -284,9 +317,39 @@ export default function IntakeCaptureScreen() {
             });
           }
           return part;
-        }, DEFAULT_CAPTURE_RETRY);
+        }, INTAKE_SEND_RETRY);
 
-        setStaged((prev) => prev.map((s, idx) => (idx === i ? { ...s, sent: true, partId: upload.partId } : s)));
+        setStaged((prev) =>
+          prev.map((s, idx) => (idx === i ? { ...s, sent: true, sending: false, failed: null, partId: upload.partId } : s)),
+        );
+        } catch (err) {
+          // The link itself closed: nothing more can be sent for any file.
+          if (isIntakeLinkClosed(err)) {
+            setStaged((prev) => prev.map((s, idx) => (idx === i ? { ...s, sending: false } : s)));
+            throw err;
+          }
+          // This file failed after its retries: it stays, marked, and the
+          // others still go. Send tries the failed ones again.
+          failures += 1;
+          if (firstFailure === null) firstFailure = err;
+          const message = intakeSendFailureMessage(err);
+          setStaged((prev) => prev.map((s, idx) => (idx === i ? { ...s, sending: false, failed: message } : s)));
+        }
+      }
+
+      // A file the server holds without its bytes (an earlier, unfinished
+      // upload) would make the submission incomplete: it is re-added or removed first.
+      if (staged.some((s) => s.unfinished)) {
+        fail("Some files did not finish uploading earlier. Choose them again or remove them, then tap Send.", null);
+        return;
+      }
+      // Never submit with a file missing: every file must be sent first.
+      if (failures > 0) {
+        fail(
+          `${failures} file${failures === 1 ? "" : "s"} could not be sent. Tap Send to try ${failures === 1 ? "it" : "them"} again, or remove ${failures === 1 ? "it" : "them"}.`,
+          firstFailure,
+        );
+        return;
       }
 
       submitting = true;
@@ -358,10 +421,17 @@ export default function IntakeCaptureScreen() {
                         {s.name}
                       </ProovraText>
                       <ProovraBadge
-                        label={s.sent ? "Sent" : s.unfinished ? "Not uploaded" : "Ready"}
-                        tone={s.sent ? "verified" : s.unfinished ? "pending" : "neutral"}
+                        label={
+                          s.sent ? "Sent" : s.sending ? "Sending…" : s.failed ? "Failed" : s.unfinished ? "Not uploaded" : "Ready"
+                        }
+                        tone={s.sent ? "verified" : s.failed ? "risk" : s.unfinished ? "pending" : "neutral"}
                       />
                     </View>
+                    {s.failed ? (
+                      <ProovraText variant="label" color={theme.color.status.risk.fg}>
+                        {s.failed}
+                      </ProovraText>
+                    ) : null}
                     {s.unfinished ? (
                       <ProovraText variant="label" color={theme.color.status.pending.fg}>
                         This file did not finish uploading. Choose the same file again to retry, or remove it.
@@ -393,15 +463,23 @@ export default function IntakeCaptureScreen() {
               </View>
             )}
 
+            <ProovraText variant="label" color={theme.color.ink.muted} testID="intake-capture-limits">
+              {`Up to ${limits.maxFiles} file${limits.maxFiles === 1 ? "" : "s"} per submission, each up to ${formatBinaryBytes(limits.maxFileBytes)}, ${formatBinaryBytes(limits.maxSubmissionBytes)} in total.`}
+            </ProovraText>
             <ProovraButton
               label="Choose files"
               variant="secondary"
-              disabled={busy || !canAddIntakePart(staged.length)}
+              disabled={busy || !canAddIntakePart(staged.length, limits.maxFiles)}
               onPress={() => void pick()}
             />
-            {!canAddIntakePart(staged.length) ? (
+            {!canAddIntakePart(staged.length, limits.maxFiles) ? (
               <ProovraText variant="label" color={theme.color.ink.muted}>
-                {`You can send up to ${INTAKE_MAX_PARTS} files in one submission.`}
+                {`This submission holds ${limits.maxFiles} file${limits.maxFiles === 1 ? "" : "s"}, the most this link accepts.`}
+              </ProovraText>
+            ) : null}
+            {notAdded ? (
+              <ProovraText variant="label" color={theme.color.status.risk.fg} testID="intake-capture-not-added">
+                {notAdded}
               </ProovraText>
             ) : null}
           </ProovraCard>

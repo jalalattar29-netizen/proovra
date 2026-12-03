@@ -10,6 +10,7 @@
  * The raw token exists in THIS screen's memory only, exactly as on the web:
  * leaving the result view drops it, and the list never has it.
  */
+import { INTAKE_FILES_PER_SUBMISSION_MAX } from "@proovra/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CopyButton } from "../../src/ui/copy-button";
 import { Pressable, Share, View } from "react-native";
@@ -596,7 +597,7 @@ function Review({
       <ProovraDetailRows
         rows={[
           { label: "Expires", value: formatUserDateTime(expires) },
-          { label: "Maximum files", value: s.maxFiles.trim() || "No per-submission cap" },
+          { label: "Maximum files", value: s.maxFiles.trim() ? `${s.maxFiles.trim()} per submission` : `${INTAKE_FILES_PER_SUBMISSION_MAX} per submission (the maximum)` },
           { label: "Accepted types", value: ACCEPTED_KINDS.filter((k) => s.acceptedKinds.includes(k.value)).map((k) => k.label).join(", ") },
           { label: "Location", value: LOCATION_OPTIONS.find((o) => o.value === s.locationPolicy)?.title ?? s.locationPolicy },
           { label: "Consent text", value: s.consentText.trim() || "— none —" },

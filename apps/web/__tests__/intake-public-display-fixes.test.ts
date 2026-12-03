@@ -49,8 +49,8 @@ test("public page renders the original filename verbatim — never mutates it be
   // The filename appears as `{p.fileName}` inside the clamp wrapper
   // (no `.slice(...)`, no `truncate(...)`, no `.replace(...)` —
   // any of those would silently rewrite the stored value).
-  assert.match(src, /title=\{p\.fileName\}/);
-  assert.match(src, /data-intake-part-filename=\{p\.fileName\}/);
+  assert.match(src, /title=\{p\.name\}/);
+  assert.match(src, /data-intake-part-filename=\{p\.name\}/);
   // The `originalFileName` sent in the POST body is `file.name` —
   // never a rewritten version.
   assert.match(src, /originalFileName: file\.name,/);
@@ -80,7 +80,8 @@ test("primary line shows kind + size — never embeds the filename", () => {
   // We don't pin exact whitespace — only that both calls appear
   // adjacent in the JSX.
   assert.match(src, /humanFileKindLabel\(p\.mimeType\)/);
-  assert.match(src, /\(p\.sizeBytes \/ 1024 \/ 1024\)\.toFixed\(2\)/);
+  // Binary units (the limits are binary): "3.4 MiB", never a decimal "MB" label.
+  assert.match(src, /formatBinaryBytes\(p\.sizeBytes\)/);
 });
 
 // ============================================================================
@@ -111,11 +112,11 @@ test("submit failure does NOT clear uploads — stays on the `upload` phase so f
   // inside that code's own branch (behaviour:
   // render/intake-submission-expired.render.test.tsx, which also proves a
   // genuine fault still keeps the files).
-  const clears = onSubmitBody.match(/setParts\(\[\]\)/g) ?? [];
+  const clears = onSubmitBody.match(/queueRef\.current\?\.reset\(\)/g) ?? [];
   assert.equal(clears.length, 1, "onSubmit clears uploaded parts only for SUBMISSION_EXPIRED");
   assert.match(
     onSubmitBody,
-    /if \(e\?\.code === "SUBMISSION_EXPIRED"\) \{\s*setParts\(\[\]\);/,
+    /if \(e\?\.code === "SUBMISSION_EXPIRED"\) \{\s*queueRef\.current\?\.reset\(\);/,
     "the one clear is guarded by SUBMISSION_EXPIRED",
   );
   assert.ok(

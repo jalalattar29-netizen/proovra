@@ -2836,6 +2836,7 @@ export * from "./web-capture-manifest.js";
 export * from "./screen-capture-manifest.js";
 export * from "./screen-continuous-manifest.js";
 export * from "./capture-limits.js";
+export * from "./intake-limits.js";
 export * from "./screen-reconstruction.js";
 export * from "./screen-keyframes.js";
 export * from "./screen-intelligence.js";

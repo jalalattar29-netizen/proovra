@@ -17,6 +17,7 @@ import {
   DELIVERY_CHANNELS,
   EXPIRY_HOURS_MAX,
   EXPIRY_HOURS_MIN,
+  MAX_FILES_DEFAULT,
   MAX_FILES_MAX,
   MAX_FILES_MIN,
   REQUEST_PURPOSES,
@@ -464,7 +465,19 @@ test("blank optional values are sent as null, not as empty strings", () => {
   assert.equal(body.recipientEmail, null);
   assert.equal(body.recipientPhone, null);
   assert.equal(body.consentDisclosureText, null);
-  assert.equal(body.maxFileCountPerSession, null);
+  // A blank file limit is the MAXIMUM, sent as that number — never null,
+  // never "no limit".
+  assert.equal(body.maxFileCountPerSession, MAX_FILES_MAX);
+});
+
+test("a new link's file limit defaults to 50 and is sent explicitly", () => {
+  const initial = base({});
+  assert.equal(initial.maxFiles, 50);
+  assert.equal(MAX_FILES_DEFAULT, 50);
+  assert.equal(MAX_FILES_MAX, 200);
+  assert.equal(MAX_FILES_MIN, 1);
+  const body = buildCreateBody(base({ channel: "MANUAL" }), { teamId: "team-1", intakeUrlBase: undefined, idempotencyKey: "k" });
+  assert.equal(body.maxFileCountPerSession, 50);
 });
 
 // ===========================================================================

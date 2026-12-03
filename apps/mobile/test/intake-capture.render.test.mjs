@@ -297,17 +297,29 @@ const REFUSALS = [
   },
 ];
 
+// A refusal of the LINK (expired, revoked, invalid, the workspace refusing)
+// stops everything at once; a refusal of a FILE (type, validation, the
+// submission's file limit) marks that file with the server's reason and the
+// other files still go — and nothing is submitted while any file failed.
+const LINK_LEVEL = new Set(["LINK_NO_LONGER_AVAILABLE", "INVALID_OR_EXPIRED_LINK", "INTAKE_NOT_ACCEPTING_EVIDENCE"]);
 for (const c of REFUSALS) {
+  // The refusal code each case answers, read from its fixture definition.
+  const code = String(c.reply).match(/"([A-Z_]+)"/)[1];
   test(`${c.name}: the server's reason is shown, nothing is PUT or submitted`, async () => {
     routes.parts = c.reply;
     const r = await staged();
     await send(r);
-    assert.equal(partPosts().length, 1, "kept declaring after a refusal");
+    if (LINK_LEVEL.has(code)) {
+      assert.equal(partPosts().length, 1, "kept declaring after the link closed");
+      assert.equal(r.texts().filter((t) => t === "Ready").length, 2);
+    } else {
+      assert.equal(partPosts().length, 2, "a file refusal stopped the other file");
+      assert.equal(r.texts().filter((t) => t === "Failed").length, 2);
+    }
     assert.equal(puts.length, 0);
     assert.equal(submitPosts().length, 0);
     assert.ok(r.hasText(c.shown), `expected the server's reason, saw: ${r.texts().join(" | ")}`);
     assert.ok(!r.hasText("This link could not be opened."), "a refusal was reported as an unopenable link");
-    assert.equal(r.texts().filter((t) => t === "Ready").length, 2);
     assert.equal(disabled(node(r, "Send")), false, "Send stayed busy after the refusal");
   });
 }
@@ -316,7 +328,9 @@ test("storage refusing the PUT (e.g. too large) stops before submit and does not
   routes.put = () => ({ status: 400 });
   const r = await staged();
   await send(r);
-  assert.equal(puts.length, 1);
+  // Each file is tried once (a refusal is not retried); neither is submitted.
+  assert.equal(puts.length, 2);
+  assert.equal(r.texts().filter((t) => t === "Failed").length, 2);
   assert.equal(submitPosts().length, 0);
   assert.ok(!r.texts().includes("Sent"));
   assert.ok(r.hasText("This file could not be uploaded."), r.texts().join(" | "));
@@ -331,7 +345,8 @@ test("a refusal part-way keeps what was sent; Send again resumes at the unsent f
       : partCreated(body.partIndex, body.mimeType, body.originalFileName);
   const r = await staged();
   await send(r);
-  assert.deepEqual(r.texts().filter((t) => t === "Sent" || t === "Ready"), ["Sent", "Ready"]);
+  assert.deepEqual(r.texts().filter((t) => t === "Sent" || t === "Ready" || t === "Failed"), ["Sent", "Failed"]);
+  assert.ok(r.hasText("1 file could not be sent. Tap Send to try it again, or remove it."), r.texts().join(" | "));
   assert.equal(submitPosts().length, 0);
 
   refuse = false;
@@ -445,15 +460,25 @@ test("the Support ID is the requestId of a genuine fault, never of a refusal", a
   assert.equal(P.intakeSupportId(new Error("offline")), null);
 });
 
-test("the route's partIndex bound (0..99): at most 100 files are staged and the cap is stated", async () => {
+test("the LINK's file limit (here 10): eleven picked, ten staged, the eleventh named; the limits are stated", async () => {
+  globalThis.__EXPO_PARAMS__ = { token: TOKEN, sid: SID, max: "10", fb: String(1024 ** 3), sb: String(1024 ** 3) };
   globalThis.__DOC_PICK__ = {
     canceled: false,
-    assets: Array.from({ length: 101 }, (_, i) => ({ uri: `file:///cache/f${i}.jpg`, name: `f${i}.jpg`, mimeType: "image/jpeg", size: 1 })),
+    assets: Array.from({ length: 11 }, (_, i) => ({ uri: `file:///cache/f${i}.jpg`, name: `f${i}.jpg`, mimeType: "image/jpeg", size: 1 })),
   };
   const r = await staged();
-  assert.ok(r.hasText("f99.jpg") && !r.hasText("f100.jpg"));
-  assert.ok(r.hasText("You can send up to 100 files in one submission."));
+  assert.ok(r.hasText("f9.jpg") && !r.texts().some((t) => t === "f10.jpg"));
+  assert.ok(r.hasText('Not added — this submission is limited to 10 files: "f10.jpg".'), r.texts().join(" | "));
+  assert.ok(r.hasText("Up to 10 files per submission, each up to 1 GiB, 1 GiB in total."));
+  assert.ok(r.hasText("This submission holds 10 files, the most this link accepts."));
   assert.equal(disabled(node(r, "Choose files")), true);
+});
+
+test("a link without a stated limit is held to the maximum (200), never 'unlimited'", async () => {
+  globalThis.__EXPO_PARAMS__ = { token: TOKEN, sid: SID };
+  const r = await staged();
+  assert.ok(r.hasText("Up to 200 files per submission, each up to 1 GiB, 1 GiB in total."));
+  assert.ok(!r.texts().some((t) => /unlimited|no cap/i.test(t)));
 });
 
 

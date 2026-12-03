@@ -467,6 +467,14 @@
     align-items: stretch;
     gap: 8px;
   }
+  /* Stacked, a child's flex-basis becomes its HEIGHT: the step picker's 220px
+     basis left an empty 220px block under every file on a 390px phone. Each
+     part is as tall as its content. */
+  /* Scoped under the list so it outranks the base rules further down. */
+  .ipk-files .ipk-file > .ipk-file__main,
+  .ipk-files .ipk-file > :not(.ipk-file__main) {
+    flex: 0 0 auto;
+  }
 }
 
 /* ---------------------------------------------------------------------------
@@ -554,6 +562,25 @@
 
 .ipk-file__kind {
   font-weight: 600;
+}
+
+/* What is happening to each file, and the submission's tally. A failed file
+   reads in the field-error colour so it cannot be mistaken for "still going". */
+.ipk-file__state {
+  margin-top: 2px;
+}
+.ipk-file__state--failed {
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 550;
+  color: var(--error, #dc2626);
+}
+.ipk-counts {
+  margin: 14px 0 0;
+  font-weight: 550;
+}
+#ipk-file-error p {
+  margin: 0 0 4px;
 }
 
 /* --- the optional location aside -------------------------------------- */

@@ -57,7 +57,12 @@ import {
   hmacForIntake,
   lookupHashForIntakeToken,
 } from "./workflow-intake-token.service.js";
-import { isIpAddressAllowed, MAX_EVIDENCE_PARTS } from "@proovra/shared";
+import {
+  effectiveIntakeFileLimit,
+  effectiveIntakeSubmissionBytes,
+  isIpAddressAllowed,
+  readMaxEvidenceSizeBytes,
+} from "@proovra/shared";
 import { getUploadSizeLimits } from "./reliability/upload-limits.service.js";
 
 // -----------------------------------------------------------------------------
@@ -252,6 +257,12 @@ export type ExternalIntakeLinkPublicView = {
   maxFileCountPerSession: number | null;
   maxBytesPerSession: string | null;
   maxFileBytes: number;
+  /**
+   * The bytes the whole submission may hold: the record ceiling, or the
+   * link's own stricter maxBytesPerSession. Always a number — a submission is
+   * never unbounded.
+   */
+  maxSubmissionBytes: number;
   expiresAtUtc: string;
   // Operator-chosen location-collection policy for THIS link. Drives
   // the contributor page geolocation UX (NONE = no prompt, OPTIONAL =
@@ -327,9 +338,11 @@ export function projectIntakeLinkForExternalView(
     consentDisclosureText: link.consentDisclosureText,
     allowedAcceptedKinds: link.allowedAcceptedKinds,
     // ING-R05 — what a contributor is told before anything is transferred.
-    maxFileCountPerSession: link.maxFileCountPerSession ?? MAX_EVIDENCE_PARTS,
+    // The EFFECTIVE limit (an unset link is the record bound, never "none").
+    maxFileCountPerSession: effectiveIntakeFileLimit(link.maxFileCountPerSession),
     maxBytesPerSession: link.maxBytesPerSession == null ? null : link.maxBytesPerSession.toString(),
     maxFileBytes: getUploadSizeLimits().maxUploadFileSizeBytes,
+    maxSubmissionBytes: effectiveIntakeSubmissionBytes(link.maxBytesPerSession ?? null, readMaxEvidenceSizeBytes()),
     expiresAtUtc: link.expiresAtUtc.toISOString(),
     locationPolicy: link.locationPolicy,
   };

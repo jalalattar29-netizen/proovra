@@ -19,6 +19,11 @@
  * sender-name validator and the location-policy options — one rule, not two.
  */
 import {
+  INTAKE_FILES_PER_SUBMISSION_DEFAULT,
+  INTAKE_FILES_PER_SUBMISSION_MAX,
+  INTAKE_FILES_PER_SUBMISSION_MIN,
+} from "@proovra/shared";
+import {
   INTAKE_LINK_LOCATION_POLICY_OPTIONS,
   validateCustomSenderDisplayName,
   type IntakeLinkLocationPolicy,
@@ -208,7 +213,8 @@ export function initialWizardState(opts: { workspaceName: string | null; channel
     locationPolicy: "OPTIONAL",
     expiryChoice: "72",
     expiresInHours: "72",
-    maxFiles: "10",
+    // The new-link default, sent explicitly (INTAKE_FILES_PER_SUBMISSION_DEFAULT).
+    maxFiles: String(INTAKE_FILES_PER_SUBMISSION_DEFAULT),
     acceptedKinds: [...purpose.recommendedKinds],
     consentText: "",
   };
@@ -287,7 +293,9 @@ export function validateStep(step: StepId, s: WizardState, purposes: readonly In
     if (!Number.isFinite(hours) || hours < EXPIRY_MIN_HOURS || hours > EXPIRY_MAX_HOURS) e.expiresInHours = "Choose between 1 and 8760 hours.";
     if (s.maxFiles.trim()) {
       const n = Number(s.maxFiles);
-      if (!Number.isInteger(n) || n < 1 || n > 500) e.maxFiles = "Choose between 1 and 500 files.";
+      if (!Number.isInteger(n) || n < INTAKE_FILES_PER_SUBMISSION_MIN || n > INTAKE_FILES_PER_SUBMISSION_MAX) {
+        e.maxFiles = `Choose between ${INTAKE_FILES_PER_SUBMISSION_MIN} and ${INTAKE_FILES_PER_SUBMISSION_MAX} files.`;
+      }
     }
     if (s.acceptedKinds.length === 0) e.acceptedKinds = "Allow at least one type of file.";
     if (s.consentText.length > 4000) e.consentText = "Keep the disclosure under 4000 characters.";
@@ -335,7 +343,8 @@ export function buildCreateBody(
     recipientEmail: s.recipientEmail.trim() || null,
     recipientPhone: phone.ok ? phone.canonical : null,
     maxUses: s.intakeMode === "EXTERNAL_REUSABLE" ? 1000 : 1,
-    maxFileCountPerSession: s.maxFiles.trim() ? Number(s.maxFiles) : null,
+    // Always a number: blank is the maximum, said explicitly (never "no cap").
+    maxFileCountPerSession: s.maxFiles.trim() ? Number(s.maxFiles) : INTAKE_FILES_PER_SUBMISSION_MAX,
     allowedAcceptedKinds: ACCEPTED_KINDS.map((k) => k.value).filter((k) => s.acceptedKinds.includes(k)),
     consentDisclosureText: s.consentText.trim() || null,
     expiresAtUtc: expiresAtFor(Number(s.expiresInHours), ctx.nowMs),
@@ -494,7 +503,7 @@ export const CREATE_COPY = {
   customHours: "Expires in (hours)",
   customHoursHelp: "Between 1 and 8760 hours.",
   maxFiles: "Maximum files per submission",
-  maxFilesHelp: "Between 1 and 500. Leave blank for no per-submission cap.",
+  maxFilesHelp: `How many files one submission may hold: between ${INTAKE_FILES_PER_SUBMISSION_MIN} and ${INTAKE_FILES_PER_SUBMISSION_MAX}. Leave blank to allow the maximum, ${INTAKE_FILES_PER_SUBMISSION_MAX}.`,
   kindsField: "Accepted file types",
   kindsHelp: "Contributors can only upload the types you allow.",
   consentField: "Consent or disclosure text",

@@ -20,6 +20,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import ts from "typescript";
+import { loadModule } from "./support/render.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const load = async (rel, strip) => {
@@ -33,7 +34,8 @@ const load = async (rel, strip) => {
 
 const D = await load("../src/deep-link.ts", false);
 const P = await load("../src/product/portal.ts", true);
-const I = await load("../src/product/external-intake.ts", true);
+// Bundled (it imports the shared intake limits), not transpiled alone.
+const I = await loadModule("src/product/external-intake.ts");
 
 /* ------------------------------------------------------------- link shapes */
 
@@ -261,10 +263,18 @@ test("the prompt follows the LINK's policy — the server's submit gate — not 
   assert.equal(I.locationPrompt({ locationPolicy: "NONE", locationRequirement: "REQUIRED" }), "NONE");
 });
 
-test("the part bound is the route's, refused before submitting", () => {
-  assert.equal(I.INTAKE_MAX_PARTS, 100);
-  assert.equal(I.canAddIntakePart(99), true);
-  assert.equal(I.canAddIntakePart(100), false);
+test("the part bound is the record's (200); a link's own limit is lower or equal", () => {
+  assert.equal(I.INTAKE_MAX_PARTS, 200);
+  assert.equal(I.canAddIntakePart(199), true);
+  assert.equal(I.canAddIntakePart(200), false);
+  assert.equal(I.canAddIntakePart(9, 10), true);
+  assert.equal(I.canAddIntakePart(10, 10), false);
+  // A link with no stated limit is the record bound — never "unlimited".
+  assert.deepEqual(I.parseIntakeSubmissionLimits({}), { maxFiles: 200, maxFileBytes: 1024 ** 3, maxSubmissionBytes: 1024 ** 3 });
+  assert.deepEqual(
+    I.parseIntakeSubmissionLimits({ maxFileCountPerSession: 10, maxFileBytes: 1024 ** 3, maxSubmissionBytes: 1024 * 1024 }),
+    { maxFiles: 10, maxFileBytes: 1024 * 1024, maxSubmissionBytes: 1024 * 1024 },
+  );
 });
 
 test("each intake failure is told apart and says what to do", () => {

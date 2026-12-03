@@ -27,7 +27,10 @@ test("the open session id is remembered per tab and forgotten on submit", () => 
 
 test("a resumed session restores its staged files, honestly marking ones that never reached storage", () => {
   assert.match(SRC, /res\.resumed && Array\.isArray\(res\.parts\)/);
-  assert.match(SRC, /uploadedAtUtc: p\.stored \?/);
+  // The queue is seeded with the stored flag; an unstored part becomes a
+  // failed entry the contributor removes and re-adds (intake-upload-queue).
+  assert.match(SRC, /queue\.seed\(/);
+  assert.match(SRC, /stored: p\.stored,/);
   assert.match(SRC, /This file did not finish uploading/);
 });
 

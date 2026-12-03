@@ -764,6 +764,12 @@ allowedHeaders: [
       // both are already sent; the browser simply hid them cross-origin.
       "x-request-id",
       "retry-after",
+      // The public intake budget (external-intake.routes.ts): the contributor
+      // page paces its file registrations by these instead of discovering the
+      // limit by being refused. Counts and seconds only.
+      "ratelimit-limit",
+      "ratelimit-remaining",
+      "ratelimit-reset",
       CLIENT_REPORT_ACCEPTED_HEADER,
       // M738 — an organization report CSV signals that it hit the row cap
       // only through these (organizations-reports.routes.ts); the web

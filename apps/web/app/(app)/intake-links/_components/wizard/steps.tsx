@@ -510,7 +510,7 @@ export function StepRules({ state, errors, onPatch }: StepProps) {
         <Field
           label="Maximum files per submission"
           htmlFor={FIELD_IDS.maxFiles}
-          help={`Between ${MAX_FILES_MIN} and ${MAX_FILES_MAX}. Leave blank for the limit of ${MAX_FILES_MAX} files.`}
+          help={`How many files one submission may hold: between ${MAX_FILES_MIN} and ${MAX_FILES_MAX}. Leave blank to allow the maximum, ${MAX_FILES_MAX}. A reusable link starts again at zero for each submission.`}
           error={errors.maxFiles ?? null}
         >
           <input
@@ -700,8 +700,8 @@ export function StepReview({
           [
             "Maximum files",
             state.maxFiles === ""
-              ? "No per-submission cap"
-              : String(state.maxFiles),
+              ? `${MAX_FILES_MAX} per submission (the maximum)`
+              : `${state.maxFiles} per submission`,
           ],
           [
             "Accepted types",

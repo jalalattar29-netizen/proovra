@@ -180,6 +180,54 @@ function clientIp(req: FastifyRequest): string {
   return trustedClientIpKey(req);
 }
 
+/**
+ * THE BUDGET, SAID OUT LOUD.
+ *
+ * A contributor's page registers one file per request, and both buckets below
+ * (per IP, shared by everyone behind one address; per link) are fixed one-minute
+ * windows. A client that cannot see them can only find the edge by hitting it,
+ * and a page that hit it used to drop the file it was registering. So every
+ * admitted request states the TIGHTER of the two buckets — RateLimit-Limit,
+ * -Remaining and -Reset (seconds) — and every refusal states when to come back:
+ * Retry-After, plus the same number in the body for a client that cannot read
+ * headers. The limits themselves are unchanged.
+ */
+function bindingBucket(
+  results: ReadonlyArray<{ max: number; result: { remaining: number; resetAtMs: number } }>,
+): { max: number; remaining: number; resetSec: number } {
+  const now = Date.now();
+  let best = results[0]!;
+  for (const r of results) if (r.result.remaining < best.result.remaining) best = r;
+  return {
+    max: best.max,
+    remaining: Math.max(0, best.result.remaining),
+    resetSec: Math.max(0, Math.ceil((best.result.resetAtMs - now) / 1000)),
+  };
+}
+
+function sendRateLimitHeaders(
+  reply: FastifyReply,
+  bucket: { max: number; remaining: number; resetSec: number },
+): void {
+  reply.header("ratelimit-limit", String(bucket.max));
+  reply.header("ratelimit-remaining", String(bucket.remaining));
+  reply.header("ratelimit-reset", String(bucket.resetSec));
+}
+
+function refuseRateLimited(
+  reply: FastifyReply,
+  scope: "ip" | "token",
+  max: number,
+  result: { resetAtMs: number },
+): void {
+  const retryAfterSec = Math.max(1, Math.ceil((result.resetAtMs - Date.now()) / 1000));
+  sendRateLimitHeaders(reply, { max, remaining: 0, resetSec: retryAfterSec });
+  reply.header("retry-after", String(retryAfterSec));
+  reply.code(429).send({
+    error: { code: "RATE_LIMITED", scope, retryAfterSec },
+  });
+}
+
 async function applyRateLimits(
   req: FastifyRequest,
   reply: FastifyReply,
@@ -194,9 +242,7 @@ async function applyRateLimits(
   });
   if (!ipResult.allowed) {
     if (isLimiterUnavailable(ipResult)) { replyLimiterUnavailable(reply, ipResult); return false; }
-    reply.code(429).send({
-      error: { code: "RATE_LIMITED", scope: "ip" },
-    });
+    refuseRateLimited(reply, "ip", PUBLIC_INTAKE_RATE_LIMIT_PER_IP_PER_MIN, ipResult);
     return false;
   }
 
@@ -212,11 +258,16 @@ async function applyRateLimits(
   });
   if (!tokenResult.allowed) {
     if (isLimiterUnavailable(tokenResult)) { replyLimiterUnavailable(reply, tokenResult); return false; }
-    reply.code(429).send({
-      error: { code: "RATE_LIMITED", scope: "token" },
-    });
+    refuseRateLimited(reply, "token", PUBLIC_INTAKE_RATE_LIMIT_PER_TOKEN_PER_MIN, tokenResult);
     return false;
   }
+  sendRateLimitHeaders(
+    reply,
+    bindingBucket([
+      { max: PUBLIC_INTAKE_RATE_LIMIT_PER_IP_PER_MIN, result: ipResult },
+      { max: PUBLIC_INTAKE_RATE_LIMIT_PER_TOKEN_PER_MIN, result: tokenResult },
+    ]),
+  );
   return true;
 }
 

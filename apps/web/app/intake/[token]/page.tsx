@@ -52,12 +52,55 @@ import {
 import {
   INTAKE_PUBLIC_FETCH,
   acceptAttributeForKinds,
-  formatIntakeBytes,
   intakeLoadErrorClass,
   intakeLoadErrorRetryable,
-  nextPartIndex,
-  remainingSessionBytes,
 } from "./intake-client-model";
+import {
+  IntakeRequestGate,
+  IntakeUploadQueue,
+  describeRefusedSelection,
+  realClock,
+  retryAfterSecOf,
+  statusOf,
+  type IntakeEntry,
+} from "./intake-upload-queue";
+import {
+  INTAKE_DEFAULT_MAX_SUBMISSION_BYTES,
+  effectiveIntakeFileLimit,
+  effectiveIntakeSubmissionBytes,
+  formatBinaryBytes,
+} from "@proovra/shared/intake-limits";
+
+/**
+ * Every public request this page makes: anonymous, and read for the budget the
+ * server states (RateLimit-*), so the upload queue paces itself instead of
+ * finding the limit by being refused.
+ */
+function intakeFetchOpts(gate: IntakeRequestGate) {
+  return { ...INTAKE_PUBLIC_FETCH, onResponseHeaders: (h: Headers) => gate.observe(h) };
+}
+
+/** What a failed file says, by what went wrong (the queue's own codes first). */
+function describeQueueError(err: unknown): string {
+  const e = (err ?? {}) as { code?: string; message?: string };
+  const status = statusOf(err);
+  switch (e.code) {
+    case "UPLOAD_FAILED":
+      return `The upload was refused (${status || "no answer"}). Retry to send this file again.`;
+    case "UPLOAD_URL_REFUSED":
+      return "The upload link for this file expired. Retry to send it again.";
+    case "NETWORK_ERROR":
+      return "The connection dropped while sending this file. Retry to send it again.";
+    case "RATE_LIMITED":
+      return "This link is limiting how fast files are sent, and the wait ran long. Retry to continue.";
+    case "SERVER_BUSY":
+      return "PROOVRA is busy right now. Retry in a moment.";
+    case "HASH_FAILED":
+      return "This file could not be read in this browser. Try choosing it again.";
+    default:
+      return friendlyIntakeError(e);
+  }
+}
 
 /**
  * Intake-links P0 bugfix — friendly public error mapper. The backend
@@ -310,8 +353,10 @@ type LinkView = {
   maxFileCountPerSession: number | null;
   /** The largest single file the server accepts, stated before the transfer. */
   maxFileBytes?: number | null;
-  /** T-127 — the per-submission byte cap (a decimal string), null for none. */
+  /** T-127 — the link's own per-submission byte cap (a decimal string), null for none. */
   maxBytesPerSession?: string | null;
+  /** The bytes the whole submission may hold (the record ceiling or the link's lower cap). */
+  maxSubmissionBytes?: number | null;
   expiresAtUtc: string;
   /** Per-link operator setting — NONE | OPTIONAL | REQUIRED. */
   locationPolicy?: string;
@@ -360,22 +405,6 @@ type RequestView = {
     fulfilledCount: number;
   }>;
 };
-
-type StagedPart = {
-  id: string;
-  fileName: string;
-  mimeType: string;
-  sizeBytes: number;
-  checklistStepId: string | null;
-  uploadProgress: number;
-  uploadedAtUtc: string | null;
-  error?: string | null;
-  /** The part's position; a retry re-posts the SAME index (ET-INT-02). */
-  partIndex?: number;
-  /** Kept only while an upload has failed, so the contributor can retry it. */
-  retryFile?: File | null;
-};
-
 
 function kindFromMime(mime: string): AcceptedKind {
   const m = mime.toLowerCase();
@@ -448,6 +477,33 @@ async function disclosureHash(text: string): Promise<string> {
     .join("");
 }
 
+/** A stable empty list (a fresh [] each render would defeat the memos that read it). */
+const NO_ENTRIES: ReadonlyArray<IntakeEntry> = [];
+
+/** One line per file: what is happening to it, in words. */
+function entryStatusText(e: IntakeEntry, now: number): string {
+  switch (e.state) {
+    case "queued":
+      return "Queued";
+    case "registering":
+      return "Preparing…";
+    case "uploading":
+      return "Uploading…";
+    case "uploaded":
+      return "Uploaded";
+    case "waiting": {
+      const sec = e.waitUntilMs ? Math.max(1, Math.ceil((e.waitUntilMs - now) / 1000)) : null;
+      if (e.waitReason === "retry") return sec ? `Connection problem — trying again in ${sec} s` : "Connection problem — trying again";
+      return sec
+        ? `Waiting — this link limits how fast files are sent. Continuing in ${sec} s`
+        : "Waiting — this link limits how fast files are sent";
+    }
+    case "failed":
+    default:
+      return e.error ?? "This file could not be uploaded.";
+  }
+}
+
 export default function ExternalIntakePage({
   params,
 }: {
@@ -493,7 +549,19 @@ export default function ExternalIntakePage({
   const [link, setLink] = useState<LinkView | null>(null);
   const [session, setSession] = useState<SessionView | null>(null);
   const [request, setRequest] = useState<RequestView | null>(null);
-  const [parts, setParts] = useState<StagedPart[]>([]);
+  /*
+   * THE FILES OF THIS SUBMISSION live in one queue (./intake-upload-queue):
+   * every selected file has an entry from the moment it is chosen, and the
+   * queue owns registration, upload, pacing and retries. The page renders it.
+   */
+  const gateRef = useRef<IntakeRequestGate>(
+    new IntakeRequestGate(realClock, { reserve: 2, unknownBudgetPerMinute: 16, jitterMs: 400 }),
+  );
+  const queueRef = useRef<IntakeUploadQueue | null>(null);
+  const [, setQueueVersion] = useState(0);
+  const [nowTick, setNowTick] = useState(() => Date.now());
+  const parts: ReadonlyArray<IntakeEntry> = queueRef.current?.entries() ?? NO_ENTRIES;
+  const queueCounts = queueRef.current?.counts() ?? { selected: 0, ready: 0, inProgress: 0, waiting: 0, failed: 0 };
   // WEB-OLD-API-COMPAT — an API without the part-removal route: Remove is
   // withdrawn and the page says how to keep a file out instead.
   const [removeUnavailable, setRemoveUnavailable] = useState(false);
@@ -523,7 +591,7 @@ export default function ExternalIntakePage({
     apiFetch(`/v1/external-intake/${encodeURIComponent(token)}`, {
       method: "GET",
       ...(resumeId ? { headers: { "x-proovra-intake-session": resumeId } } : {}),
-    }, INTAKE_PUBLIC_FETCH)
+    }, intakeFetchOpts(gateRef.current))
       .then((res: {
         link: LinkView;
         session: SessionView;
@@ -536,22 +604,22 @@ export default function ExternalIntakePage({
         setSession(res.session);
         setRequest(res.request ?? null);
         writeStoredIntakeSession(token, res.session.id);
+        const queue = ensureQueue(res.link, res.session.id);
         // UC-WEB-003 — a resumed session brings back the files it already
-        // holds. A file whose upload never reached storage says so honestly.
-        if (res.resumed && Array.isArray(res.parts) && res.parts.length > 0) {
-          setParts(
+        // holds. A file whose upload never reached storage says so honestly;
+        // the page no longer holds its bytes, so it is removed and added again.
+        if (res.resumed && Array.isArray(res.parts) && res.parts.length > 0 && queue.entries().length === 0) {
+          queue.seed(
             res.parts.map((p) => ({
               id: p.id,
+              partIndex: p.partIndex,
               fileName: p.originalFileName ?? `File ${p.partIndex + 1}`,
               mimeType: p.mimeType ?? "application/octet-stream",
               sizeBytes: p.sizeBytes ?? 0,
               checklistStepId: p.checklistStepId,
-              uploadProgress: p.stored ? 100 : 0,
-              uploadedAtUtc: p.stored ? new Date().toISOString() : null,
-              error: p.stored ? null : "This file did not finish uploading. Choose the same file again to retry.",
-              partIndex: p.partIndex,
-              retryFile: null,
+              stored: p.stored,
             })),
+            "This file did not finish uploading. Remove it, then add it again.",
           );
         }
         setPhase(res.session.consentAcceptedAtUtc ? "upload" : "consent");
@@ -574,6 +642,8 @@ export default function ExternalIntakePage({
     return () => {
       cancelled = true;
     };
+    // ensureQueue is stable for a token; the queue is created once per session.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, loadAttempt]);
 
   // UC-WEB-003 — warn before leaving while files are staged but not submitted.
@@ -586,6 +656,14 @@ export default function ExternalIntakePage({
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [phase, parts.length]);
+
+  // A waiting file says how long it waits; the countdown ticks only then.
+  const anyWaiting = queueCounts.waiting > 0;
+  useEffect(() => {
+    if (!anyWaiting) return;
+    const t = setInterval(() => setNowTick(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [anyWaiting]);
 
   const expectedSteps = useMemo<WorkflowStep[]>(() => {
     return link?.steps ?? [];
@@ -606,12 +684,24 @@ export default function ExternalIntakePage({
   const locationBlockReason = locationSubmitBlock(locationPolicy, locationState);
   const locationBlocksSubmit = locationBlockReason !== null;
 
-  // T-127 — the allowance left under the link's per-submission byte cap.
-  const remainingBytes = remainingSessionBytes(link?.maxBytesPerSession, parts);
+  // The limits this submission works within — the link's own, never "none".
+  const fileLimit = effectiveIntakeFileLimit(link?.maxFileCountPerSession ?? null);
+  const submissionBytes = link
+    ? (typeof link.maxSubmissionBytes === "number" && link.maxSubmissionBytes > 0
+        ? link.maxSubmissionBytes
+        : effectiveIntakeSubmissionBytes(link.maxBytesPerSession ?? null))
+    : INTAKE_DEFAULT_MAX_SUBMISSION_BYTES;
+  const perFileBytes = Math.min(
+    typeof link?.maxFileBytes === "number" && link.maxFileBytes > 0 ? link.maxFileBytes : INTAKE_DEFAULT_MAX_SUBMISSION_BYTES,
+    submissionBytes,
+  );
+  // T-127 — the allowance left under the submission's byte limit.
+  const remainingBytes = queueRef.current ? queueRef.current.remainingBytes() : submissionBytes;
+  const queueBlocks = queueRef.current?.blocksSubmit() ?? false;
 
   const canSubmit =
     parts.length > 0 &&
-    parts.every((p) => p.uploadedAtUtc) &&
+    !queueBlocks &&
     requiredStepsMissing.length === 0 &&
     !locationBlocksSubmit &&
     phase === "upload";
@@ -628,9 +718,14 @@ export default function ExternalIntakePage({
   const submitBlockedReason: string | null = (() => {
     if (canSubmit || phase !== "upload") return null;
     if (parts.length === 0) return "Add a file to continue.";
-    if (parts.some((p) => !p.uploadedAtUtc)) {
-      return "Waiting for your file to finish uploading.";
+    if (queueCounts.failed > 0) {
+      return `${queueCounts.failed} file${queueCounts.failed === 1 ? "" : "s"} could not be uploaded. Retry or remove ${queueCounts.failed === 1 ? "it" : "them"} to continue.`;
     }
+    if (queueCounts.inProgress + queueCounts.waiting > 0) {
+      const n = queueCounts.inProgress + queueCounts.waiting;
+      return `Waiting for ${n} file${n === 1 ? "" : "s"} to finish uploading.`;
+    }
+    if (parts.some((p) => p.removing)) return "Removing a file…";
     if (requiredStepsMissing.length > 0) {
       const missing = requiredStepsMissing.map((x) => x.purposeLabel).join(", ");
       return `Assign a file to: ${missing}.`;
@@ -703,7 +798,7 @@ export default function ExternalIntakePage({
             headers: { "content-type": "application/json" },
             body: JSON.stringify({ pseudonym: chosen }),
           },
-          INTAKE_PUBLIC_FETCH,
+          intakeFetchOpts(gateRef.current),
         );
       } catch (err) {
         const e = err as { code?: string; message?: string };
@@ -744,7 +839,7 @@ export default function ExternalIntakePage({
                 ...(email ? { submitterEmail: email.slice(0, 320) } : {}),
               }),
             },
-            INTAKE_PUBLIC_FETCH,
+            intakeFetchOpts(gateRef.current),
           );
           disclosedIdentity = true;
         } catch (err) {
@@ -792,7 +887,7 @@ export default function ExternalIntakePage({
             },
           }),
         },
-        INTAKE_PUBLIC_FETCH,
+        intakeFetchOpts(gateRef.current),
       );
       setSession(res.session);
       setPhase("upload");
@@ -804,296 +899,192 @@ export default function ExternalIntakePage({
   }
 
   /**
-   * Stage one file into the upload queue.
-   *
-   * `partIndex` is REQUIRED and passed in from the caller. We used to
-   * read `parts.length` here, but React state is captured by closure
-   * and does not update synchronously across `await` boundaries — so
-   * when the file-input onChange looped `for (const f of files) await
-   * stageFile(f)`, every iteration saw `parts.length === 0`, every
-   * POST sent `partIndex=0`, and the DB unique constraint on
-   * `(evidenceId, partIndex)` rejected files 2..N as `part_index_taken`.
-   * The caller now advances a local counter and passes the correct
-   * index per file. See the onChange handler below.
-   *
-   * The MAX_FILES guard is also enforced by the caller (using the
-   * same local counter) so it can't be tripped by stale React state.
-   * The backend remains the authoritative cap enforcer.
+   * The queue for this session — created once, when the link and the session
+   * are known (first load, or a resumed session). Its transport is this page's
+   * public requests; its pace is the budget the server states.
    */
-  /**
-   * T-128 — resolves true when the server reserved the file's index (even if
-   * its upload then failed: the row is held and Retry re-posts that index),
-   * false when the file was refused before or by the server. Only a reserved
-   * index advances the caller's counter.
-   */
-  async function stageFile(file: File, partIndex: number): Promise<boolean> {
-    if (!link || !session) return false;
-    if (
-      link.allowedAcceptedKinds.length > 0 &&
-      !link.allowedAcceptedKinds.includes(kindFromMime(file.type))
-    ) {
-      setErrorMessage(
-        `Files of type "${file.type}" are not accepted by this link.`,
-      );
-      return false;
-    }
-
-    // INGEST-002 — said before the transfer, and before reading the whole file
-    // into memory to hash it, which a phone cannot do for a large one.
-    const maxFileBytes = link?.maxFileBytes ?? null;
-    if (typeof maxFileBytes === "number" && file.size > maxFileBytes) {
-      setErrorMessage(`This file is larger than this link accepts (${Math.floor(maxFileBytes / (1024 * 1024))} MB).`);
-      return false;
-    }
-
-    let checksum: string;
-    try {
-      checksum = await sha256Base64OfBlob(file);
-    } catch {
-      setErrorMessage("Unable to compute file checksum in this browser.");
-      return false;
-    }
-
-    try {
-      // Browser folder-picker context. `webkitRelativePath` is the
-      // ONLY safe folder hint the browser exposes — it's relative
-      // (e.g. "VacationPhotos/IMG_0001.jpg"), never absolute. The
-      // server sanitises further and extracts only the top-level
-      // folder name. We never read or send any other path data.
-      const relativePath =
-        typeof (file as File & { webkitRelativePath?: string })
-          .webkitRelativePath === "string" &&
-        (file as File & { webkitRelativePath?: string }).webkitRelativePath
-          ? (file as File & { webkitRelativePath: string }).webkitRelativePath
-          : null;
-      const res: {
-        part: { id: string; partIndex: number };
-        upload: { putUrl: string };
-      } = await apiFetch(
-        `/v1/external-intake/${encodeURIComponent(token)}/sessions/${session.id}/parts`,
-        {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            partIndex,
-            mimeType: file.type || "application/octet-stream",
-            originalFileName: file.name,
-            checksumSha256Base64: checksum,
-            sizeBytes: file.size,
-            // Optional. Server treats null/missing identically;
-            // null is sent explicitly so the wire shape is stable
-            // and contract tests can pin it.
-            webkitRelativePath: relativePath,
-            // Enterprise Capture Environment — silent, privacy-safe
-            // client context for the intake contributor's browser. The
-            // server records it (on the first part) as part of the
-            // capture environment. No UI; best-effort and guarded so an
-            // environment without Intl/navigator never breaks the upload.
-            captureTimezone:
-              (() => {
-                try {
-                  return (
-                    Intl.DateTimeFormat().resolvedOptions().timeZone || null
-                  );
-                } catch {
-                  return null;
-                }
-              })(),
-            captureLocale:
-              typeof navigator !== "undefined" && navigator.language
-                ? navigator.language
-                : null,
-          }),
+  function ensureQueue(linkView: LinkView, sessionId: string): IntakeUploadQueue {
+    if (queueRef.current) return queueRef.current;
+    const gate = gateRef.current;
+    const subBytes =
+      typeof linkView.maxSubmissionBytes === "number" && linkView.maxSubmissionBytes > 0
+        ? linkView.maxSubmissionBytes
+        : effectiveIntakeSubmissionBytes(linkView.maxBytesPerSession ?? null);
+    const fileBytes = Math.min(
+      typeof linkView.maxFileBytes === "number" && linkView.maxFileBytes > 0
+        ? linkView.maxFileBytes
+        : INTAKE_DEFAULT_MAX_SUBMISSION_BYTES,
+      subBytes,
+    );
+    const base = `/v1/external-intake/${encodeURIComponent(token)}/sessions/${sessionId}`;
+    const queue = new IntakeUploadQueue({
+      gate,
+      limits: {
+        maxFiles: effectiveIntakeFileLimit(linkView.maxFileCountPerSession),
+        maxFileBytes: fileBytes,
+        maxSubmissionBytes: subBytes,
+        allowedKinds: linkView.allowedAcceptedKinds,
+      },
+      transport: {
+        hash: async (file) => {
+          try {
+            return await sha256Base64OfBlob(file);
+          } catch {
+            throw { code: "HASH_FAILED" };
+          }
         },
-        INTAKE_PUBLIC_FETCH,
-      );
-
-      // Stage the part with progress 0 before upload. A retry (ET-INT-02)
-      // gets the SAME reserved row back and replaces it in place.
-      setParts((prev) =>
-        prev.some((p) => p.id === res.part.id)
-          ? prev.map((p) =>
-              p.id === res.part.id
-                ? { ...p, uploadProgress: 0, error: null, retryFile: null }
-                : p,
-            )
-          : [
-              ...prev,
-              {
-                id: res.part.id,
-                fileName: file.name,
-                mimeType: file.type,
-                sizeBytes: file.size,
-                checklistStepId: null,
-                uploadProgress: 0,
-                uploadedAtUtc: null,
+        register: async ({ partIndex, file, checksumSha256Base64, checklistStepId }) => {
+          // Browser folder-picker context. `webkitRelativePath` is the ONLY
+          // safe folder hint the browser exposes — relative, never absolute.
+          // The server sanitises further and keeps only the top-level folder.
+          const relativePath =
+            typeof (file as File & { webkitRelativePath?: string }).webkitRelativePath === "string" &&
+            (file as File & { webkitRelativePath?: string }).webkitRelativePath
+              ? (file as File & { webkitRelativePath: string }).webkitRelativePath
+              : null;
+          const res: { part: { id: string; partIndex: number }; upload: { putUrl: string } } = await apiFetch(
+            `${base}/parts`,
+            {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({
                 partIndex,
-                retryFile: null,
+                mimeType: file.type || "application/octet-stream",
+                originalFileName: file.name,
+                checksumSha256Base64,
+                sizeBytes: file.size,
+                checklistStepId,
+                // Null is sent explicitly so the wire shape is stable.
+                webkitRelativePath: relativePath,
+                // Enterprise Capture Environment — privacy-safe client
+                // context, guarded so a missing Intl never breaks an upload.
+                captureTimezone: (() => {
+                  try {
+                    return Intl.DateTimeFormat().resolvedOptions().timeZone || null;
+                  } catch {
+                    return null;
+                  }
+                })(),
+                captureLocale: (() => {
+                  try {
+                    return (navigator.language || "").slice(0, 35) || null;
+                  } catch {
+                    return null;
+                  }
+                })(),
+              }),
+            },
+            intakeFetchOpts(gate),
+          );
+          return { partId: res.part.id, putUrl: res.upload.putUrl };
+        },
+        put: async ({ putUrl, file, checksumSha256Base64, signal }) => {
+          let res: Response;
+          try {
+            res = await fetch(putUrl, {
+              method: "PUT",
+              body: file,
+              headers: {
+                "content-type": file.type || "application/octet-stream",
+                "x-amz-checksum-sha256": checksumSha256Base64,
               },
-            ],
-      );
+              signal,
+            });
+          } catch {
+            throw { code: "NETWORK_ERROR", status: 0 };
+          }
+          if (!res.ok) {
+            throw { code: res.status === 403 ? "UPLOAD_URL_REFUSED" : "UPLOAD_FAILED", status: res.status };
+          }
+        },
+        remove: async (partId) => {
+          try {
+            await apiFetch(`${base}/parts/${partId}`, { method: "DELETE" }, intakeFetchOpts(gate));
+          } catch (err) {
+            // WEB-OLD-API-COMPAT — an API without the removal route: Remove is
+            // withdrawn and the page says how to keep a file out instead.
+            if (isRouteMissing(err)) {
+              setRemoveUnavailable(true);
+              throw { code: "REMOVE_UNAVAILABLE" };
+            }
+            throw err;
+          }
+        },
+      },
+      describe: describeQueueError,
+      onLinkClosed: (err) => {
+        const e = (err ?? {}) as { code?: string; message?: string; requestId?: string };
+        setErrorIsDenial(isPublicDenial(e.code));
+        setErrorSupportId(null);
+        setErrorMessage(friendlyIntakeError(e));
+      },
+      onChange: () => setQueueVersion((v) => v + 1),
+    });
+    queueRef.current = queue;
+    return queue;
+  }
 
-      // Direct upload to S3 via presigned URL. Skip the api wrapper —
-      // this request must hit S3 directly without our auth cookie. A network
-      // failure is a failed upload the contributor can retry, not a fault.
-      let putStatus: number | null = null;
+  /**
+   * A selection — from the picker or a drop. Every file either gets an entry
+   * (and is sent) or is named here with why it was not added.
+   */
+  function addFiles(files: File[]) {
+    const queue = queueRef.current;
+    if (!queue || files.length === 0) return;
+    const result = queue.add(files);
+    if (result.refused.length > 0) {
+      setFileError(
+        describeRefusedSelection(result.refused, {
+          maxFiles: fileLimit,
+          maxFileBytesText: formatBinaryBytes(perFileBytes),
+          remainingBytesText: formatBinaryBytes(queue.remainingBytes()),
+        }).join("\n"),
+      );
+    } else {
+      setFileError(null);
+    }
+  }
+
+  /**
+   * PRO-I1-10 — take a file back out before submitting, wherever it is: a
+   * queued file is dropped, one in flight is cancelled, a registered one is
+   * removed on the server too. Sealed content is never touched.
+   */
+  function removePart(localId: string) {
+    if (removeUnavailable) return;
+    void queueRef.current?.remove(localId).then((gone) => {
+      if (gone) setErrorMessage(null);
+    });
+  }
+
+  function retryPart(localId: string) {
+    queueRef.current?.retry(localId);
+  }
+
+  async function setPartStep(localId: string, stepId: string) {
+    const queue = queueRef.current;
+    const entry = queue?.entries().find((e) => e.localId === localId);
+    if (!queue || !entry || !session) return;
+    // A file not yet registered carries its step in the registration; a
+    // registered one is re-mapped on the server.
+    if (entry.partId) {
+      await gateRef.current.acquire(undefined, { reserve: 0 });
       try {
-        const putRes = await fetch(res.upload.putUrl, {
-          method: "PUT",
-          body: file,
-          headers: {
-            "content-type": file.type || "application/octet-stream",
-            "x-amz-checksum-sha256": checksum,
+        await apiFetch(
+          `/v1/external-intake/${encodeURIComponent(token)}/sessions/${session.id}/parts/${entry.partId}`,
+          {
+            method: "PATCH",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ checklistStepId: stepId || null }),
           },
-        });
-        putStatus = putRes.ok ? null : putRes.status;
-      } catch {
-        putStatus = 0;
-      }
-      if (putStatus !== null) {
-        setParts((prev) =>
-          prev.map((p) =>
-            p.id === res.part.id
-              ? {
-                  ...p,
-                  error: putStatus ? `Upload failed (${putStatus})` : "Upload interrupted",
-                  retryFile: file,
-                }
-              : p,
-          ),
+          intakeFetchOpts(gateRef.current),
         );
-        return true;
-      }
-      setParts((prev) =>
-        prev.map((p) =>
-          p.id === res.part.id
-            ? { ...p, uploadProgress: 100, uploadedAtUtc: new Date().toISOString() }
-            : p,
-        ),
-      );
-      return true;
-    } catch (err) {
-      const e = err as {
-        code?: string;
-        message?: string;
-        requestId?: string;
-        details?: { requestId?: string };
-      };
-      /*
-       * The support id is attached ONLY to a genuine fault. A refusal the
-       * platform meant — the workspace is at capacity, the file type is not
-       * accepted — has nothing to diagnose, and a reference under it reads as
-       * "report this", which is exactly the wrong instruction.
-       */
-      const denial = isPublicDenial(e.code);
-      setErrorIsDenial(denial);
-      setErrorSupportId(
-        denial ? null : (e.requestId ?? e.details?.requestId ?? null),
-      );
-      setErrorMessage(friendlyIntakeError(e));
-      return false;
-    }
-  }
-
-  /**
-   * T-128 / T-127 / T-153 — the ONE path a picked or dropped selection takes.
-   *
-   * A new file goes to a FRESH index: one past the highest index the session
-   * holds (`parts.length` re-targeted an occupied index after a middle file
-   * was removed). A file refused before or by the server does not consume an
-   * index. The file-count cap counts files, not indexes; the per-submission
-   * byte cap is checked before anything is hashed or sent, against what is
-   * already staged. React state does not update across awaits, so both are
-   * tracked locally for the whole selection.
-   */
-  async function addFiles(files: File[]) {
-    if (!link || !session || files.length === 0) return;
-    const cap =
-      typeof link.maxFileCountPerSession === "number" && link.maxFileCountPerSession > 0
-        ? link.maxFileCountPerSession
-        : null;
-    let nextIndex = nextPartIndex(parts);
-    let stagedCount = parts.length;
-    let bytesLeft = remainingSessionBytes(link.maxBytesPerSession, parts);
-    for (const f of files) {
-      if (cap !== null && stagedCount >= cap) {
-        /*
-         * A LIMIT REACHED IS NOT A SERVER BANNER. The person chose more files
-         * than the link allows — an ordinary mistake, and one that belongs
-         * beside the control they used, not at the top of the page next to
-         * the crash treatment.
-         */
-        setFileError(
-          `This link accepts up to ${cap} files. The rest of your selection was not added.`,
-        );
-        break;
-      }
-      if (bytesLeft !== null && f.size > bytesLeft) {
-        setFileError(
-          `"${f.name}" (${formatIntakeBytes(f.size)}) is larger than what is left for this submission (${formatIntakeBytes(bytesLeft)}). It was not added.`,
-        );
-        continue;
-      }
-      if (await stageFile(f, nextIndex)) {
-        nextIndex += 1;
-        stagedCount += 1;
-        if (bytesLeft !== null) bytesLeft = Math.max(0, bytesLeft - f.size);
-      }
-    }
-  }
-
-  /**
-   * PRO-I1-10 — take a staged file back out before submitting (a wrong or
-   * sensitive file, or a selection over this link's size limit). The server
-   * refuses it once the submission is sealed.
-   *
-   * WEB-OLD-API-COMPAT — an older server without the route (ROUTE_NOT_FOUND /
-   * 405) used to get the generic "please try again" line under a Remove that
-   * could never work. Now Remove is withdrawn for every file and the page
-   * says the file is still staged and how to keep it out of the submission.
-   */
-  async function removePart(partId: string) {
-    if (!session || removeUnavailable) return;
-    try {
-      await apiFetch(
-        `/v1/external-intake/${encodeURIComponent(token)}/sessions/${session.id}/parts/${partId}`,
-        { method: "DELETE" },
-        INTAKE_PUBLIC_FETCH,
-      );
-      setParts((prev) => prev.filter((p) => p.id !== partId));
-      setErrorMessage(null);
-    } catch (err) {
-      if (isRouteMissing(err)) {
-        setRemoveUnavailable(true);
-        setErrorMessage(null);
+      } catch (err) {
+        setErrorMessage(friendlyIntakeError(err as { code?: string; message?: string }));
         return;
       }
-      setErrorMessage(
-        friendlyIntakeError(err as { code?: string; message?: string }),
-      );
     }
-  }
-
-  async function setPartStep(partId: string, stepId: string) {
-    if (!session) return;
-    try {
-      await apiFetch(
-        `/v1/external-intake/${encodeURIComponent(token)}/sessions/${session.id}/parts/${partId}`,
-        {
-          method: "PATCH",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ checklistStepId: stepId || null }),
-        },
-        INTAKE_PUBLIC_FETCH,
-      );
-      setParts((prev) =>
-        prev.map((p) => (p.id === partId ? { ...p, checklistStepId: stepId || null } : p)),
-      );
-    } catch (err) {
-      setErrorMessage(
-        friendlyIntakeError(err as { code?: string; message?: string }),
-      );
-    }
+    queue.setStep(localId, stepId || null);
   }
 
   async function onSubmit() {
@@ -1102,6 +1093,8 @@ export default function ExternalIntakePage({
       setErrorMessage("Please upload at least one file before submitting.");
       return;
     }
+    // Every file must be uploaded; nothing waiting, failed or being removed.
+    if (queueRef.current?.blocksSubmit()) return;
     setPhase("submitting");
     setErrorMessage(null);
     try {
@@ -1137,15 +1130,31 @@ export default function ExternalIntakePage({
       const submitBody: Record<string, unknown> = {};
       if (locationBody) submitBody.location = locationBody;
       if (deviceTimeBody) submitBody.deviceTime = deviceTimeBody;
-      const res: { session: SessionView; submissionId: string } = await apiFetch(
-        `/v1/external-intake/${encodeURIComponent(token)}/sessions/${session.id}/submit`,
-        {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(submitBody),
-        },
-        INTAKE_PUBLIC_FETCH,
-      );
+      // Submit is one request; when the link's pace refuses it, it waits as
+      // long as the server says and asks again (bounded), rather than failing
+      // a submission whose files are all in place.
+      let res: { session: SessionView; submissionId: string } | null = null;
+      for (let attempt = 0; res === null; attempt += 1) {
+        await gateRef.current.acquire(undefined, { reserve: 0 });
+        try {
+          res = await apiFetch(
+            `/v1/external-intake/${encodeURIComponent(token)}/sessions/${session.id}/submit`,
+            {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify(submitBody),
+            },
+            intakeFetchOpts(gateRef.current),
+          );
+        } catch (err) {
+          const code = (err as { code?: string }).code;
+          if ((code === "RATE_LIMITED" || statusOf(err) === 429) && attempt < 4) {
+            gateRef.current.blockFor(retryAfterSecOf(err) ?? 10);
+            continue;
+          }
+          throw err;
+        }
+      }
       setSession(res.session);
       writeStoredIntakeSession(token, null);
       setPhase("submitted");
@@ -1170,7 +1179,7 @@ export default function ExternalIntakePage({
       // is cleared so the page shows what is true (nothing staged) and the
       // contributor adds the files again here, on the same link.
       if (e?.code === "SUBMISSION_EXPIRED") {
-        setParts([]);
+        queueRef.current?.reset();
         setErrorIsDenial(true);
         setErrorSupportId(null);
         setErrorMessage(friendlyIntakeError(e));
@@ -1623,15 +1632,16 @@ export default function ExternalIntakePage({
               ? link.allowedAcceptedKinds.join(", ")
               : "Photo, Video, Audio, Document"}
             .{" "}
-            {link.maxFileCountPerSession
-              ? `Up to ${link.maxFileCountPerSession} files.`
-              : null}
-            {remainingBytes !== null ? (
+            {/* The submission's real limits, said before anything is sent —
+                a count, each file, and the whole submission. Never "unlimited". */}
+            <span data-intake-limits data-intake-file-limit={fileLimit}>
+              {`Up to ${fileLimit} file${fileLimit === 1 ? "" : "s"} per submission, each up to ${formatBinaryBytes(perFileBytes)}, ${formatBinaryBytes(submissionBytes)} in total.`}
+            </span>
+            {parts.length > 0 ? (
               <>
                 {" "}
                 <span data-intake-remaining-bytes={remainingBytes}>
-                  {formatIntakeBytes(remainingBytes)} left of{" "}
-                  {formatIntakeBytes(Number(link.maxBytesPerSession))} for this submission.
+                  {`${Math.max(0, fileLimit - parts.length)} more file${fileLimit - parts.length === 1 ? "" : "s"} and ${formatBinaryBytes(remainingBytes)} left.`}
                 </span>
               </>
             ) : null}
@@ -1644,8 +1654,8 @@ export default function ExternalIntakePage({
             // T-154 — the picker is filtered to the link's allowed kinds.
             accept={acceptAttributeForKinds(link.allowedAcceptedKinds)}
             data-intake-file-input="true"
-            onChange={async (e) => {
-              await addFiles(Array.from(e.target.files ?? []));
+            onChange={(e) => {
+              addFiles(Array.from(e.target.files ?? []));
               if (fileInputRef.current) fileInputRef.current.value = "";
             }}
           />
@@ -1676,7 +1686,7 @@ export default function ExternalIntakePage({
               e.preventDefault();
               if (phase === "submitting") return;
               setFileError(null);
-              void addFiles(Array.from(e.dataTransfer?.files ?? []));
+              addFiles(Array.from(e.dataTransfer?.files ?? []));
             }}
             disabled={phase === "submitting"}
             data-intake-add-files-btn="true"
@@ -1702,9 +1712,11 @@ export default function ExternalIntakePage({
             </span>
           </button>
           {fileError ? (
-            <p className="app-field-error" id="ipk-file-error" role="alert">
-              {fileError}
-            </p>
+            <div className="app-field-error" id="ipk-file-error" role="alert" data-intake-not-added>
+              {fileError.split("\n").map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+            </div>
           ) : null}
 
           {/*
@@ -1762,71 +1774,88 @@ export default function ExternalIntakePage({
           ) : null}
 
           {parts.length > 0 ? (
+            <p className="ipk-muted ipk-counts" role="status" data-intake-counts
+              data-selected={queueCounts.selected}
+              data-ready={queueCounts.ready}
+              data-in-progress={queueCounts.inProgress}
+              data-waiting={queueCounts.waiting}
+              data-failed={queueCounts.failed}
+            >
+              {[
+                `${queueCounts.selected} selected`,
+                `${queueCounts.ready} ready`,
+                queueCounts.inProgress > 0 ? `${queueCounts.inProgress} uploading` : null,
+                queueCounts.waiting > 0 ? `${queueCounts.waiting} waiting` : null,
+                queueCounts.failed > 0 ? `${queueCounts.failed} failed` : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          ) : null}
+          {parts.length > 0 ? (
             <ul className="ipk-files">
               {parts.map((p) => (
-                <li key={p.id} className="ipk-file">
+                <li
+                  key={p.localId}
+                  className="ipk-file"
+                  data-intake-entry-state={p.state}
+                  data-intake-entry-index={p.partIndex}
+                >
                   <div className="ipk-file__main">
-                    {/* P0 audit-fix — filename display.
-                        Cameras produce timestamp-based filenames like
-                        `20260619-202311-CAMERA-1234.HEIC` that wrap
-                        ugly on mobile. We MUST NOT rename or mutate the
-                        stored value (originalFileName remains exact in
-                        the part row + report + package + audit chain).
-                        Instead, render a primary line "Photo · 3.4 MB"
-                        for at-a-glance recognition, then the original
-                        filename as a compact secondary line with a
-                        2-line clamp and a `title` tooltip so the full
-                        name is reachable on hover / long-press. */}
+                    {/* P0 audit-fix — the stored filename is never renamed:
+                        a primary "Photo · 3.4 MiB" line for recognition,
+                        then the exact name, clamped, with a title tooltip. */}
                     <div className="ipk-file__kind">
-                      {humanFileKindLabel(p.mimeType)} ·{" "}
-                      {(p.sizeBytes / 1024 / 1024).toFixed(2)} MB
+                      {humanFileKindLabel(p.mimeType)} · {formatBinaryBytes(p.sizeBytes)}
                     </div>
                     <div
                       className="ipk-file__name"
-                      title={p.fileName}
-                      data-intake-part-filename={p.fileName}
+                      title={p.name}
+                      data-intake-part-filename={p.name}
                     >
-                      {p.fileName}
+                      {p.name}
                     </div>
-                    <div className="ipk-muted">
-                      {p.uploadedAtUtc
-                        ? "Uploaded"
-                        : p.error
-                          ? p.error
-                          : `${p.uploadProgress}%`}
+                    <div className={p.state === "failed" ? "ipk-file__state ipk-file__state--failed" : "ipk-muted ipk-file__state"}>
+                      {entryStatusText(p, nowTick)}
                     </div>
-                    {p.error && p.retryFile && typeof p.partIndex === "number" ? (
+                    {/* A file that is uploaded but could not be removed says why. */}
+                    {p.error && p.state !== "failed" ? (
+                      <div className="ipk-file__state ipk-file__state--failed" role="status">
+                        {p.error}
+                      </div>
+                    ) : null}
+                    {p.state === "failed" && p.retryable ? (
                       <button
                         type="button"
                         className="app-secondary-action"
-                        data-intake-part-retry={p.id}
-                        onClick={() => void stageFile(p.retryFile!, p.partIndex!)}
+                        data-intake-part-retry={p.partId ?? p.localId}
+                        onClick={() => retryPart(p.localId)}
                       >
-                        Retry upload
+                        Retry
                       </button>
                     ) : null}
                     {removeUnavailable ? null : (
                       <button
                         type="button"
                         className="app-secondary-action"
-                        data-intake-part-remove={p.id}
-                        aria-label={`Remove ${p.fileName}`}
-                        disabled={phase === "submitting"}
-                        onClick={() => void removePart(p.id)}
+                        data-intake-part-remove={p.partId ?? p.localId}
+                        aria-label={`Remove ${p.name}`}
+                        disabled={phase === "submitting" || p.removing}
+                        onClick={() => removePart(p.localId)}
                       >
-                        Remove
+                        {p.removing ? "Removing…" : p.state === "uploaded" || p.state === "failed" ? "Remove" : "Cancel"}
                       </button>
                     )}
                   </div>
                   {expectedSteps.length > 0 ? (
                     <AppListbox
-                      ariaLabel={`Checklist step for ${p.fileName}`}
+                      ariaLabel={`Checklist step for ${p.name}`}
                       value={p.checklistStepId ?? ""}
                       options={[
                         { value: "", label: "Map to step…" },
                         ...expectedSteps.map((s) => ({ value: s.id, label: `${s.purposeLabel}${s.required ? " *" : ""}` })),
                       ]}
-                      onChange={(next) => setPartStep(p.id, next)}
+                      onChange={(next) => void setPartStep(p.localId, next)}
                     />
                   ) : null}
                 </li>

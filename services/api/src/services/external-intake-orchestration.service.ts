@@ -87,6 +87,9 @@ import { emitWebhookEvent } from "./integrations/webhook-dispatcher.js";
 // user's home directory.
 import {
   buildIntakeClientSignals,
+  effectiveIntakeFileLimit,
+  effectiveIntakeSubmissionBytes,
+  readMaxEvidenceSizeBytes,
   sanitizeClientDeviceTimeIso,
   sanitizeClientTimezone,
   sanitizeClientTimezoneOffsetMinutes,
@@ -589,13 +592,21 @@ export async function addExternalEvidencePart(
   // refused here; the running total of the files already staged is checked
   // again under the record lock by the part writer (declaredBytesCap below).
   // The stored-object check at submit stays the authority.
-  const sessionByteCap =
-    input.link.maxBytesPerSession != null ? Number(input.link.maxBytesPerSession) : null;
+  // The submission's byte limit is the record ceiling (1 GiB by default) or
+  // the link's own stricter limit. It is checked here, against the DECLARED
+  // sizes of every file already registered, under the same record lock as the
+  // file count — so parallel registrations cannot pass it together, and a
+  // contributor learns about it before uploading rather than at the seal.
+  // The seal still measures the stored objects (evidence-complete).
+  const sessionByteCap: number = effectiveIntakeSubmissionBytes(
+    input.link.maxBytesPerSession ?? null,
+    readMaxEvidenceSizeBytes(),
+  );
   const declaredSizeBytes =
     typeof input.sizeBytes === "number" && Number.isSafeInteger(input.sizeBytes) && input.sizeBytes >= 0
       ? input.sizeBytes
       : null;
-  if (sessionByteCap != null && declaredSizeBytes != null && declaredSizeBytes > sessionByteCap) {
+  if (declaredSizeBytes != null && declaredSizeBytes > sessionByteCap) {
     throw new ExternalIntakeOrchestrationError("session_bytes_exceeded", {
       maxBytes: String(sessionByteCap),
       stage: "presign",
@@ -677,9 +688,7 @@ export async function addExternalEvidencePart(
         maxPartCount: input.link.maxFileCountPerSession ?? null,
         // T-127 — staged declared bytes + this file, under the record lock.
         declaredBytesCap:
-          sessionByteCap != null && declaredSizeBytes != null
-            ? { cap: sessionByteCap, declaredSizeBytes }
-            : null,
+          declaredSizeBytes != null ? { cap: sessionByteCap, declaredSizeBytes } : null,
         data: {
         storageBucket: bucket,
         storageKey: key,
@@ -728,12 +737,13 @@ export async function addExternalEvidencePart(
       }
       if (err.code === "PART_COUNT_EXCEEDED") {
         throw new ExternalIntakeOrchestrationError("max_files_reached", {
-          max: input.link.maxFileCountPerSession ?? null,
+          // The EFFECTIVE limit: an unset link still has one (the record bound).
+          max: effectiveIntakeFileLimit(input.link.maxFileCountPerSession),
         });
       }
       if (err.code === "DECLARED_BYTES_EXCEEDED") {
         throw new ExternalIntakeOrchestrationError("session_bytes_exceeded", {
-          maxBytes: String(sessionByteCap ?? ""),
+          maxBytes: String(sessionByteCap),
           stage: "presign",
         });
       }
@@ -1324,6 +1334,16 @@ export async function submitExternalIntake(
       (err.message === "OBJECT_NOT_FOUND" || (status === 404 && err.message.startsWith("OBJECT_HEAD_FAILED")))
     ) {
       throw new ExternalIntakeOrchestrationError("part_not_uploaded");
+    }
+    // The record ceiling measured on the STORED objects (registration only saw
+    // declared sizes). Answered as the submission limit it is, with the number,
+    // rather than as an unexplained failure; nothing was sealed and the staged
+    // files stay, so the contributor can remove some and submit again.
+    if (!sealed && err instanceof Error && err.message === "EVIDENCE_TOO_LARGE") {
+      throw new ExternalIntakeOrchestrationError("session_bytes_exceeded", {
+        maxBytes: String(readMaxEvidenceSizeBytes()),
+        stage: "seal",
+      });
     }
     throw err;
   }
