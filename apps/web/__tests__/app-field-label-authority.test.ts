@@ -195,11 +195,12 @@ const EXPECTED_CONSUMERS = [
   "components/search/SearchAuditLogPanel.tsx",
   // TEAM-UI-SPEC round 3 §1 — the review hub's own forms label their fields
   // with the one authority: the shared reviewer picker (console + queues),
-  // the console's saved-view form, the Review settings SLA policy form, and
-  // the SLA page's analytics sub-headings. The review-layout browser gate
-  // opens the hub pages and measures them.
+  // the Review settings SLA policy form, and the SLA page's analytics
+  // sub-headings. The review-layout browser gate opens the hub pages and
+  // measures them. (2026-12-03: the Inbox's saved-view form, its only labelled
+  // field, was removed with Review saved views, so ReviewInbox.tsx left the
+  // inventory.)
   "app/(app)/reviewer-ops/sla/_sections.tsx",
-  "components/reviewer-experience/ReviewInbox.tsx",
   "components/reviewer-experience/ChallengeDecision.tsx",
   "components/reviewer-experience/ReviewerPickerModal.tsx",
   "components/reviewer-experience/ReviewerSlaPolicyPanel.tsx",

@@ -50,7 +50,6 @@ import { inboxViewGroupsFor, inboxViewParamIsUnknown } from "../../lib/reviewer-
 
 const WS = "77777777-7777-4777-8777-777777777777";
 const ME = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
-const PEER = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const WF1 = "11111111-2222-4333-8444-555555555555";
 const WF2 = "11111111-2222-4333-8444-666666666666";
 const EV1 = "99999999-8888-4777-8666-555555555555";

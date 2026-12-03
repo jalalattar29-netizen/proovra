@@ -71,7 +71,11 @@ describe("write-route authorization sweep (live PostgreSQL)", () => {
     if (!only) {
       expect(routes.length).toBeGreaterThan(690);
       const proven = results.filter((r) => r.disposition.startsWith("PROVEN")).length;
-      expect(proven, "routes with an authorized control and refused attacks").toBeGreaterThanOrEqual(500);
+      // 498 = 500 less the two Review saved-view writes (POST and DELETE
+      // /v1/reviewer-ops/saved-views) retired on 2026-12-03 to 410 tombstones:
+      // they write nothing, so no authorized control exists to prove them
+      // (NO_CONTROL_POSSIBLE). Every other route keeps its proof.
+      expect(proven, "routes with an authorized control and refused attacks").toBeGreaterThanOrEqual(498);
     }
   }, 3_000_000);
 });

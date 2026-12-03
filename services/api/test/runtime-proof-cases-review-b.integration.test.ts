@@ -60,19 +60,6 @@ describe("K4-B — reviewer and saved views (live PostgreSQL 16)", () => {
       orderBy: { createdAt: "desc" },
     });
 
-  const pollSecurityEvent = (teamId: string, eventType: string, match: (d: Record<string, unknown>) => boolean) =>
-    expect.poll(
-      async () => {
-        const rows = await prisma.securityEvent.findMany({
-          where: { teamId, eventType },
-          orderBy: { createdAt: "desc" },
-          take: 20,
-        });
-        return rows.some((r) => match((r.details ?? {}) as Record<string, unknown>));
-      },
-      { timeout: 10_000, interval: 25 },
-    );
-
   async function newEvidence(teamId: string, ownerUserId: string) {
     const team = await prisma.team.findUniqueOrThrow({
       where: { id: teamId },

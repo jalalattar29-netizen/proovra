@@ -147,6 +147,10 @@ export const ERROR_CODE_DISPOSITIONS: Readonly<
     disposition: "internal",
     why: "EP-0934 tombstone: no first-party client ever sent PATCH /v1/redaction/policy; the web writes versioned policies.",
   },
+  REVIEW_SAVED_VIEWS_RETIRED: {
+    disposition: "internal",
+    why: "2026-12-03 tombstone: the Review Inbox no longer offers saved views and no web, native or extension build calls /v1/reviewer-ops/saved-views; each Inbox view has its own address.",
+  },
   SEARCH_RELATIONSHIP_CREATE_RETIRED: {
     disposition: "internal",
     why: "EP-1066 tombstone: no first-party client ever posted /v1/search/relationships; web and native link through /v1/evidence/:id/relationships.",

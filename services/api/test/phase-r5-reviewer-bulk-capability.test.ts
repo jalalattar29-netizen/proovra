@@ -33,6 +33,7 @@ function read(rel: string): string {
 
 const reviewerOpsSrc = read("../src/routes/reviewer-ops.routes.ts");
 const reviewerWorkspaceSrc = read("../src/routes/reviewer-workspace.routes.ts");
+const reviewActionGateSrc = read("../src/services/reviewer-ops/review-action-gate.ts");
 const governanceSrc = read("../src/services/governance.service.ts");
 const accessPolicySrc = read("../src/services/identity/access-policy.service.ts");
 // NEW-RG-07-1 — the engine's MEMBER decision is the shared one it delegates to.
@@ -79,8 +80,15 @@ describe("Phase R5 — reviewer bulk capability consolidation (F38)", () => {
     // `actorUserId` sitting beside it in the bundle — a pairing that
     // provenance alone could not vouch for. The old assertion pinned the raw
     // field read this replaced.
+    // 2026-12-03 — pinned at the gate itself: the earlier lazy pattern was
+    // satisfied by the retired Review saved-views handler's role check, not by
+    // the bulk gate. The gate hands provenRole(ctx) to holdsReviewBulkAuthority,
+    // whose floor is OWNER or ADMIN together with review.escalate.
     expect(reviewerOpsSrc).toMatch(
-      /const role = provenRole\(ctx\);[\s\S]*?role === "OWNER" \|\| role === "ADMIN"/,
+      /holdsReviewBulkAuthority\(provenRole\(ctx\),\s*contextHasCapability\(ctx\.authorized,\s*"review\.escalate"\)\)/,
+    );
+    expect(reviewActionGateSrc).toMatch(
+      /export function holdsReviewBulkAuthority\([\s\S]*?return \(role === "OWNER" \|\| role === "ADMIN"\) && hasEscalate;/,
     );
     expect(reviewerOpsSrc).toMatch(
       /contextHasCapability\(ctx\.authorized,\s*"review\.escalate"\)/,
