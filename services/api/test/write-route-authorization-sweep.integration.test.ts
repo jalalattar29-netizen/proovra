@@ -10,6 +10,7 @@ import path from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { clearAllRateLimitBuckets } from "../src/services/rate-limit.js";
 import type { IntegrationHarness } from "./integration-harness.js";
 import { buildSweepWorld } from "./support/write-sweep-world.js";
 import { WRITE_METHODS, liveRoutes, type RouteResult, type WriteSweep } from "./support/write-sweep-engine.js";
@@ -44,6 +45,16 @@ describe("write-route authorization sweep (live PostgreSQL)", () => {
     const selected = only ? routes.filter((r) => new RegExp(only).test(r.key)) : routes;
     const results: RouteResult[] = [];
     for (const route of selected) {
+      // Each route is measured on its own. The sweep drives hundreds of routes
+      // through the SAME actors in sequence, and per-actor limiters (the account
+      // step-up allows 5 attempts a minute per user, in a fixed window) carried
+      // the previous routes' attempts into the next: whether an org route's
+      // authorized control was answered or refused 429 depended on how fast the
+      // sweep had reached it. In CI three org routes (transfer-ownership,
+      // data-export links/manifest) flipped to 429 that way and the proven count
+      // fell to 497 with no route's authorization changed. Resetting the counters
+      // changes no limit or window; it only stops one route spending another's.
+      await clearAllRateLimitBuckets();
       results.push(await sweep.sweepRoute(route).catch((err: Error) => sweep.failedRoute(route, err)));
       if (results.length % 50 === 0) writeFileSync(RESULTS, JSON.stringify(results));
     }
