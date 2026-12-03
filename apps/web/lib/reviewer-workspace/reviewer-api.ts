@@ -15,8 +15,6 @@ import type {
   CodingSchemaCategory,
   ReviewerDenialReason,
   ReviewerVerdict,
-  ReviewerOpsQueueType,
-  ReviewerOpsSavedViewFilter,
   ReviewerWorkspaceProjection,
 } from "@proovra/shared";
 
@@ -484,24 +482,6 @@ export async function fetchReviewerOpsWorkspace(
   } catch {
     return null;
   }
-}
-
-export type ReviewerSavedViewRow = {
-  id?: string;
-  name?: string | null;
-  queueType?: string | null;
-  filter?: ReviewerOpsSavedViewFilter;
-};
-
-export function resolveSavedViewQueue(
-  view: Pick<ReviewerSavedViewRow, "queueType"> & {
-    filter?: { queue?: ReviewerOpsQueueType; onlyMine?: boolean };
-  },
-): ReviewerOpsQueueType | null {
-  const queue = view.filter?.queue;
-  if (queue) return queue;
-  if (view.filter?.onlyMine) return "MY_REVIEWS";
-  return null;
 }
 
 // ---------------------------------------------------------------------------

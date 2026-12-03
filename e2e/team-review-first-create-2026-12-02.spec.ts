@@ -1,16 +1,9 @@
 /**
  * 2026-12-02 — FIRST CREATES on the ISOLATED stack: a new Team workspace with no
- * saved views and no workspace governance policy row (the state in which both
- * production inserts failed, Sentry 165133362 / 165134509).
+ * workspace governance policy row (the state in which the production insert
+ * failed, Sentry 165134509). The saved Review view cases (F1–F5, Sentry
+ * 165133362) were removed on 2026-12-03 with the Inbox's saved views.
  *
- *   F1 private view: create → reload → listed → apply opens its view.
- *   F2 shared view: the member sees it (and not the owner's private one).
- *   F3 duplicate name and invalid input: refused with the reason; entries kept.
- *   F4 cancel: no request, no row.
- *   F5 storage failure (a NOT NULL violation on insert, the production error
- *      class, injected for this workspace only): "Couldn't save this view. Your
- *      entries are kept." with a reference, no success, no row; retry after the
- *      fault is cleared saves.
  *   P1 first policy save (no row): read version → confirm it's you → created →
  *      read back; P1b a second save updates (version + 1).
  *   P2 storage failure on the first policy create: "Couldn't save these
@@ -102,8 +95,6 @@ async function shot(page: Page, journey: string, name: string): Promise<void> {
   await page.screenshot({ path: join(dir, `${name}.png`) });
 }
 
-const viewRows = (teamId: string) =>
-  sql(`SELECT name, visibility FROM saved_search_views WHERE team_id = $1 AND scope = 'REVIEWER_OPS' ORDER BY created_at`, [teamId]);
 const policyRow = (teamId: string) => {
   const r = sql(`SELECT default_assignment_due_hours AS h, version FROM workspace_governance_policies WHERE team_id = $1`, [teamId])[0];
   return r ? { hours: (r.h as number | null) ?? null, version: Number(r.version) } : null;
@@ -112,108 +103,6 @@ function ageSessions(userId: string): void {
   sql(`UPDATE authenticated_sessions SET issued_at_utc = now() - interval '20 minutes' WHERE user_id = $1 AND revoked_at_utc IS NULL`, [userId]);
 }
 
-async function teamWithMember(): Promise<{ owner: GuestSession; member: GuestSession; teamId: string }> {
-  await clearTestRateLimits();
-  const owner = await createGuestSession({ plan: "TEAM" });
-  const teamId = await personalWorkspaceId(owner.api);
-  await clearTestRateLimits();
-  const member = await createGuestSession();
-  sql(`INSERT INTO team_members (team_id, user_id, role, status) VALUES ($1, $2, 'MEMBER', 'ACTIVE') ON CONFLICT DO NOTHING`, [teamId, member.userId]); // fixture
-  const switched = await member.api.post("/v1/platform/context/switch-workspace", { data: { workspaceId: teamId } });
-  expect(switched.ok(), await switched.text()).toBe(true);
-  return { owner, member, teamId };
-}
-
-// =============================================================================
-test("F1–F5 — saved Review views from nothing: private, shared, duplicate, invalid, cancel, storage failure and retry", async ({ browser }) => {
-  const J = "F-saved-views";
-  const { owner, member, teamId } = await teamWithMember();
-  expect(viewRows(teamId)).toEqual([]);
-  const { ctx, page } = await signedInPage(browser, owner);
-  const posts: string[] = [];
-  page.on("request", (r) => {
-    if (r.method() === "POST" && r.url().includes("/v1/reviewer-ops/saved-views")) posts.push(r.url());
-  });
-
-  // ---- F4 cancel: no request, no row.
-  await page.goto("/review?view=OVERDUE");
-  await page.locator("[data-reviewer-saved-view-create]").click({ timeout: 45_000 });
-  const form = page.locator("[data-reviewer-saved-view-form]");
-  await form.locator("[data-reviewer-saved-view-name]").fill("Cancelled view");
-  await form.locator("[data-reviewer-saved-view-cancel]").click();
-  await expect(form).toHaveCount(0);
-  expect(posts).toHaveLength(0);
-  expect(viewRows(teamId)).toEqual([]);
-
-  // ---- F3 invalid input: an empty name cannot be submitted.
-  await page.locator("[data-reviewer-saved-view-create]").click();
-  await form.locator("[data-reviewer-saved-view-name]").fill("   ");
-  const submit = form.locator("[data-reviewer-saved-view-submit]");
-  if (await submit.isEnabled()) {
-    await submit.click();
-    await page.waitForTimeout(500);
-  }
-  expect(posts, "a blank name is never sent").toHaveLength(0);
-  const maxLen = await form.locator("[data-reviewer-saved-view-name]").getAttribute("maxlength");
-  expect(maxLen).toBe("120");
-
-  // ---- F5 storage failure on the FIRST create (production error class), then retry.
-  const clear = injectInsertFault("saved_search_views", teamId);
-  try {
-    await form.locator("[data-reviewer-saved-view-name]").fill("Overdue — mine");
-    await submit.click();
-    const err = page.locator("[data-reviewer-saved-view-error]");
-    await expect(err).toContainText("Couldn't save this view. Your entries are kept.", { timeout: 30_000 });
-    await expect(err).not.toContainText("evidence data");
-    await expect(form.locator("[data-reviewer-saved-view-name]")).toHaveValue("Overdue — mine");
-    await expect(page.locator("[data-reviewer-saved-view-row]")).toHaveCount(0);
-    expect(viewRows(teamId)).toEqual([]);
-    test.info().annotations.push({ type: "view-failure-message", description: (await err.textContent()) ?? "" });
-    await shot(page, J, "f5-storage-failure-entries-kept");
-  } finally {
-    clear();
-  }
-  await submit.click();
-  await expect(page.locator("[data-reviewer-saved-view-row]").filter({ hasText: "Overdue — mine" })).toBeVisible({ timeout: 30_000 });
-  expect(viewRows(teamId)).toEqual([{ name: "Overdue — mine", visibility: "PRIVATE" }]);
-
-  // ---- F1 reload → listed → apply.
-  await page.goto("/review");
-  const mine = page.locator("[data-reviewer-saved-view-row]").filter({ hasText: "Overdue — mine" });
-  await expect(mine).toBeVisible({ timeout: 45_000 });
-  await mine.locator("[data-reviewer-saved-view-apply]").click();
-  await expect(page).toHaveURL(/view=OVERDUE/, { timeout: 15_000 });
-  await shot(page, J, "f1-private-view-applied");
-
-  // ---- F3 duplicate name: refused with the reason, the typed name kept.
-  await page.locator("[data-reviewer-saved-view-create]").click();
-  await form.locator("[data-reviewer-saved-view-name]").fill("Overdue — mine");
-  await submit.click();
-  await expect(page.locator("[data-reviewer-saved-view-error]")).toContainText("Overdue — mine", { timeout: 30_000 });
-  await expect(form.locator("[data-reviewer-saved-view-name]")).toHaveValue("Overdue — mine");
-  expect(viewRows(teamId)).toHaveLength(1);
-  await form.locator("[data-reviewer-saved-view-cancel]").click();
-
-  // ---- F2 shared view: created as Workspace; the member sees it, not the private one.
-  await page.goto("/review?view=ALL_OPEN");
-  await page.locator("[data-reviewer-saved-view-create]").click({ timeout: 45_000 });
-  await form.locator("[data-reviewer-saved-view-name]").fill("Team — all open");
-  await page.locator("[data-reviewer-saved-view-visibility]").click();
-  await page.getByRole("option", { name: "Workspace — everyone in this workspace" }).click();
-  await submit.click();
-  await expect(page.locator("[data-reviewer-saved-view-row]").filter({ hasText: "Team — all open" })).toBeVisible({ timeout: 30_000 });
-  expect(viewRows(teamId)).toEqual([
-    { name: "Overdue — mine", visibility: "PRIVATE" },
-    { name: "Team — all open", visibility: "TEAM" },
-  ]);
-  await ctx.close();
-  const m = await signedInPage(browser, member);
-  await m.page.goto("/review");
-  await expect(m.page.locator("[data-reviewer-saved-view-row]").filter({ hasText: "Team — all open" })).toBeVisible({ timeout: 45_000 });
-  await expect(m.page.locator("[data-reviewer-saved-view-row]").filter({ hasText: "Overdue — mine" })).toHaveCount(0);
-  await shot(m.page, J, "f2-member-sees-shared-only");
-  await m.ctx.close();
-});
 
 // =============================================================================
 test("P1–P3 — the first policy save with no row, a second save, a storage failure with retry, and a stale second tab", async ({ browser }) => {

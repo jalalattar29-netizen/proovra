@@ -1367,6 +1367,12 @@ export const REVIEWER_OPS_BULK_HIGH_RISK_ACTIONS: ReadonlySet<ReviewerOpsBulkAct
 // Saved queue views (Phase 25.5) — discriminator catalog + filter shape.
 // -----------------------------------------------------------------------------
 
+/**
+ * 2026-12-03 — the Review Inbox no longer offers saved views (it saved only a
+ * shortcut to a built-in Inbox view). No route reads or writes this scope any
+ * more; rows saved earlier keep it, and it stays in the catalog so those rows
+ * remain distinguishable from SEARCH and OPERATIONS views on the shared table.
+ */
 export const REVIEWER_OPS_SAVED_VIEW_SCOPE = "REVIEWER_OPS" as const;
 export const SEARCH_SAVED_VIEW_SCOPE = "SEARCH" as const;
 /**
@@ -1466,27 +1472,6 @@ export const OperationsSavedViewFilterSchema = z
   .strict();
 export type OperationsSavedViewFilter = z.infer<
   typeof OperationsSavedViewFilterSchema
->;
-
-export const ReviewerOpsSavedViewFilterSchema = z
-  .object({
-    teamId: z.string().uuid(),
-    queue: ReviewerOpsQueueTypeSchema.optional(),
-    slaStates: z.array(ReviewerOpsSlaStateSchema).max(7).optional(),
-    lifecycleStates: z
-      .array(ReviewerOpsLifecycleStateSchema)
-      .max(10)
-      .optional(),
-    assignedToUserId: z.string().uuid().optional(),
-    onlyMine: z.boolean().optional(),
-    priority: z.enum(["LOW", "NORMAL", "HIGH", "URGENT"]).optional(),
-    sortBy: z
-      .enum(["SLA_URGENCY", "UPDATED_DESC", "PRIORITY_DESC", "CREATED_ASC"])
-      .optional(),
-  })
-  .strict();
-export type ReviewerOpsSavedViewFilter = z.infer<
-  typeof ReviewerOpsSavedViewFilterSchema
 >;
 
 // -----------------------------------------------------------------------------

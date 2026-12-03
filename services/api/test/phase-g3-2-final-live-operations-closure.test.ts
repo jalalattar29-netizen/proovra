@@ -168,28 +168,15 @@ describe("Phase G3.2 — inline reviewer action UI (Reviewer Console)", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Item 2 — Saved-view CRUD UI
+// Item 2 — Saved-view CRUD UI: removed from the Inbox on 2026-12-03 (it saved
+// only a shortcut to a built-in view). The Inbox must not bring it back.
 // ---------------------------------------------------------------------------
 
-describe("Phase G3.2 — saved-view CRUD UI", () => {
-  it("renders a SavedViewsPanel with Create + Delete affordances", () => {
-    expect(REVIEWER_CONSOLE).toContain("SavedViewsPanel");
-    expect(REVIEWER_CONSOLE).toContain("data-reviewer-saved-view-create");
-    expect(REVIEWER_CONSOLE).toContain("data-reviewer-saved-view-delete");
-    expect(REVIEWER_CONSOLE).toContain("data-reviewer-saved-view-submit");
-  });
-
-  it("hits the existing audited saved-views endpoints (no PATCH for rename)", () => {
-    expect(REVIEWER_CONSOLE).toContain("/v1/reviewer-ops/saved-views");
-    expect(REVIEWER_CONSOLE).toMatch(/method:\s*"DELETE"/);
-    // Honest scope: there is NO backend PATCH for saved-view rename,
-    // so we MUST NOT pretend to support it.
-    expect(REVIEWER_CONSOLE).not.toMatch(/saved-view.*method:\s*"PATCH"/);
-  });
-
-  it("the create form collects name + visibility and emits a bounded payload", () => {
-    expect(REVIEWER_CONSOLE).toContain("data-reviewer-saved-view-name");
-    expect(REVIEWER_CONSOLE).toContain("data-reviewer-saved-view-visibility");
+describe("Phase G3.2 — saved-view UI removed from the Inbox", () => {
+  it("no panel, no Save control and no saved-views request in the Inbox", () => {
+    expect(REVIEWER_CONSOLE).not.toContain("SavedViewsPanel");
+    expect(REVIEWER_CONSOLE).not.toContain("data-reviewer-saved-view");
+    expect(REVIEWER_CONSOLE).not.toContain("saved-views");
   });
 });
 

@@ -241,9 +241,8 @@ function respond(ctx: ReviewContext, url: URL): unknown {
       escalations: { rows: [escalation("ACKNOWLEDGED")], status: "ok", count: 1 },
       sla: { status: "ok", snapshot: null },
       workload: { rows: [], status: "ok", count: 0 },
-      savedViews: { rows: [], status: "ok", count: 0 },
       diagnostics: {
-        sectionStatus: { queue: "ok", mine: "ok", escalations: "ok", sla: "ok", workload: "ok", savedViews: "ok" },
+        sectionStatus: { queue: "ok", mine: "ok", escalations: "ok", sla: "ok", workload: "ok" },
         sectionLimit: 25,
       },
     };

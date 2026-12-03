@@ -5,7 +5,8 @@
  * with the real API running on it. Two phases:
  *
  *   TY_DRIFT_PHASE=before  (drift present, repair migration not applied)
- *     D1 the first saved view fails: API 500 DATABASE_ERROR with a request id;
+ *     D1 (since 2026-12-03, schema only: the Inbox's saved views are gone) the
+ *        legacy duplicates are NOT NULL. Originally: the first saved view fails: API 500 DATABASE_ERROR with a request id;
  *        the UI says "Couldn't save this view. Your entries are kept. Reference: …"
  *        and keeps the name; no row; the API log names column "teamId"
  *        (SQLSTATE 23502).
@@ -13,8 +14,8 @@
  *        "Couldn't save these settings. Your changes are kept. …", keeps the
  *        draft; no row; the API log names "metadata_redaction_default".
  *   TY_DRIFT_PHASE=after   (20281202090000_review_insert_drift_repair applied)
- *     A1 the same first view saves; read back after reload; a duplicate name
- *        is refused (unique index present).
+ *     A1 (since 2026-12-03, schema only) the legacy duplicates are nullable,
+ *        none removed, and the unique name index exists.
  *     A2 the first policy save creates version 1, read back after reload; the
  *        next save makes version 2; metadata_redaction_default stays NULL.
  *
@@ -107,8 +108,6 @@ const metadataNullable = () =>
       `SELECT is_nullable FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'workspace_governance_policies' AND column_name = 'metadata_redaction_default'`,
     )[0]?.is_nullable,
   );
-const viewRows = (teamId: string) =>
-  sql(`SELECT name, visibility FROM saved_search_views WHERE team_id = $1 ORDER BY created_at`, [teamId]);
 const policyRow = (teamId: string) =>
   sql(`SELECT version, default_assignment_due_hours AS h, metadata_redaction_default AS m FROM workspace_governance_policies WHERE team_id = $1`, [teamId])[0] ?? null;
 function ageSessions(userId: string): void {
@@ -131,36 +130,11 @@ async function confirmPassword(page: Page): Promise<void> {
 test.describe("production drift — before the repair", () => {
   test.skip(PHASE !== "before", "TY_DRIFT_PHASE=before only");
 
-  test("D1 — the first saved view fails as in production; the log names teamId; the entries are kept", async ({ browser }) => {
+  // D1 (the first saved Review view failing on "teamId") drove the Inbox's saved
+  // views, which were removed on 2026-12-03; the schema half stays proven here.
+  test("D1 — the drift is present: the three legacy duplicates are NOT NULL", async () => {
     expect(legacyPresent(), "the drift is present").toBe(3);
     expect(legacyRequired(), "the legacy duplicates are NOT NULL").toBe(3);
-    const { s, teamId } = await owner();
-    // The API directly: 500 DATABASE_ERROR with a request id.
-    const res = await s.api.post("/v1/reviewer-ops/saved-views", {
-      data: { teamId, name: "API first view", visibility: "PRIVATE", filter: { teamId, queue: "OVERDUE" } },
-    });
-    const body = (await res.json()) as { error?: { code?: string; requestId?: string } };
-    test.info().annotations.push({ type: "api-first-view", description: `${res.status()} ${JSON.stringify(body)}` });
-    expect(res.status()).toBe(500);
-    expect(body.error?.code).toBe("DATABASE_ERROR");
-    expect(viewRows(teamId)).toEqual([]);
-    const line = body.error?.requestId ? apiLogLine(body.error.requestId) : null;
-    test.info().annotations.push({ type: "api-log-view", description: JSON.stringify(line && { prismaCode: line.prismaCode, db: line.db }) });
-    expect(line?.prismaCode).toBe("P2011");
-    expect(line?.db).toMatchObject({ sqlState: "23502", column: "teamId", relation: "saved_search_views" });
-    // The UI.
-    const { ctx, page } = await signedInPage(browser, s);
-    await page.goto("/review?view=OVERDUE");
-    await page.locator("[data-reviewer-saved-view-create]").click({ timeout: 45_000 });
-    const form = page.locator("[data-reviewer-saved-view-form]");
-    await form.locator("[data-reviewer-saved-view-name]").fill("Overdue — mine");
-    await form.locator("[data-reviewer-saved-view-submit]").click();
-    const err = page.locator("[data-reviewer-saved-view-error]");
-    await expect(err).toContainText("Couldn't save this view. Your entries are kept. Reference: ", { timeout: 30_000 });
-    await expect(form.locator("[data-reviewer-saved-view-name]")).toHaveValue("Overdue — mine");
-    expect(viewRows(teamId)).toEqual([]);
-    await shot(page, "d1-first-view-fails-entries-kept");
-    await ctx.close();
   });
 
   test("D2 — the first policy save fails after Confirm it's you; the log names metadata_redaction_default; the draft is kept", async ({ browser }) => {
@@ -201,30 +175,13 @@ test.describe("production drift — before the repair", () => {
 test.describe("production drift — after the repair", () => {
   test.skip(PHASE !== "after", "TY_DRIFT_PHASE=after only");
 
-  test("A1 — the first saved view saves, reads back after reload, applies, and a duplicate is refused", async ({ browser }) => {
+  // A1 drove the Inbox's saved views (removed 2026-12-03); the schema half stays.
+  test("A1 — the repair relaxed the legacy duplicates and removed nothing; the unique name index exists", async () => {
     expect(legacyPresent(), "the repair removes nothing").toBe(3);
     expect(legacyRequired(), "the legacy duplicates are no longer NOT NULL").toBe(0);
-    const { s, teamId } = await owner();
-    const { ctx, page } = await signedInPage(browser, s);
-    await page.goto("/review?view=OVERDUE");
-    await page.locator("[data-reviewer-saved-view-create]").click({ timeout: 45_000 });
-    const form = page.locator("[data-reviewer-saved-view-form]");
-    await form.locator("[data-reviewer-saved-view-name]").fill("Overdue — mine");
-    await form.locator("[data-reviewer-saved-view-submit]").click();
-    await expect(page.locator("[data-reviewer-saved-view-row]").filter({ hasText: "Overdue — mine" })).toBeVisible({ timeout: 30_000 });
-    expect(viewRows(teamId)).toEqual([{ name: "Overdue — mine", visibility: "PRIVATE" }]);
-    await page.goto("/review");
-    const row = page.locator("[data-reviewer-saved-view-row]").filter({ hasText: "Overdue — mine" });
-    await expect(row).toBeVisible({ timeout: 45_000 });
-    await row.locator("[data-reviewer-saved-view-apply]").click();
-    await expect(page).toHaveURL(/view=OVERDUE/, { timeout: 15_000 });
-    await page.locator("[data-reviewer-saved-view-create]").click();
-    await form.locator("[data-reviewer-saved-view-name]").fill("Overdue — mine");
-    await form.locator("[data-reviewer-saved-view-submit]").click();
-    await expect(page.locator("[data-reviewer-saved-view-error]")).toContainText("Overdue — mine", { timeout: 30_000 });
-    expect(viewRows(teamId)).toHaveLength(1);
-    await shot(page, "a1-view-saved-duplicate-refused");
-    await ctx.close();
+    expect(
+      sql(`SELECT indexname FROM pg_indexes WHERE schemaname = 'public' AND indexname = 'saved_search_views_team_user_name_uk'`),
+    ).toHaveLength(1);
   });
 
   test("A2 — the first policy save creates version 1 (read back), the next makes version 2; no redaction override is invented", async ({ browser }) => {

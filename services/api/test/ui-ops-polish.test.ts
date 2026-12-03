@@ -362,50 +362,34 @@ describe("Schema validation — saved_search_views drift coverage", () => {
 });
 
 // =============================================================================
-// Saved-views route — regression guard for the original P2022
+// Saved views on the shared table — after the Review Inbox removal (2026-12-03)
 // =============================================================================
 
-describe("Saved-views route — projection contract", () => {
+describe("Review saved-views routes — retired (410 tombstones)", () => {
   const src = readSource(
     "../../../services/api/src/routes/reviewer-ops.routes.ts",
   );
 
-  it("declares the three /v1/reviewer-ops/saved-views handlers", () => {
-    expect(src).toContain('"/v1/reviewer-ops/saved-views"');
-    expect(src).toContain('"/v1/reviewer-ops/saved-views/:id"');
-    expect(src).toMatch(/app\.get\([\s\S]*?"\/v1\/reviewer-ops\/saved-views"/);
-    expect(src).toMatch(/app\.post\([\s\S]*?"\/v1\/reviewer-ops\/saved-views"/);
-    expect(src).toMatch(
-      /app\.delete\([\s\S]*?"\/v1\/reviewer-ops\/saved-views\/:id"/,
-    );
-  });
-
-  it("delegates to the canonical saved-views service (no inline prisma.savedSearchView.create here)", () => {
-    expect(src).toContain("listReviewerOpsSavedViews");
-    expect(src).toContain("createReviewerOpsSavedView");
-    expect(src).toContain("deleteReviewerOpsSavedView");
-    // The route file itself MUST NOT inline prisma writes — the service
-    // is the only place that knows about `scope`.
-    expect(src).not.toMatch(/prisma\.savedSearchView\.(create|update)/);
+  it("keeps the three paths only as 410 tombstones and never touches the saved-view table", () => {
+    expect(src).toContain('app.get("/v1/reviewer-ops/saved-views", { preHandler: requireAuth }, savedViewsRetired)');
+    expect(src).toContain('app.post("/v1/reviewer-ops/saved-views", { preHandler: requireAuth }, savedViewsRetired)');
+    expect(src).toContain('app.delete("/v1/reviewer-ops/saved-views/:id", { preHandler: requireAuth }, savedViewsRetired)');
+    expect(src).toContain("REVIEW_SAVED_VIEWS_RETIRED");
+    expect(src).not.toMatch(/prisma\.savedSearchView\./);
+    expect(src).not.toContain("saved-queue-views");
   });
 });
 
-describe("Saved-views service — scope filter regression guard", () => {
+describe("Search saved-views service — scope filter regression guard (shared table)", () => {
   const src = readSource(
-    "../../../services/api/src/services/reviewer-ops/saved-queue-views.service.ts",
+    "../../../services/api/src/services/search/saved-search.service.ts",
   );
 
-  it("filters reads by scope = REVIEWER_OPS so the P2022 reproducer endpoint always projects the column", () => {
-    expect(src).toMatch(/scope:\s*REVIEWER_OPS_SAVED_VIEW_SCOPE/);
-  });
-
-  it("writes scope on every create (so the column is never null)", () => {
-    expect(src).toMatch(/scope:\s*REVIEWER_OPS_SAVED_VIEW_SCOPE/);
+  it("pins scope = SEARCH on reads and writes, so the original P2022 column is always projected", () => {
+    expect(src).toMatch(/scope:\s*SEARCH_SAVED_VIEW_SCOPE/);
   });
 
   it("never references the legacy column name `query` (regression guard for the migration)", () => {
-    // `query_json` is the persisted column; `query` would be a Prisma
-    // selector that doesn't exist on the model.
     expect(src).not.toMatch(/\bprisma\.savedSearchView\.findMany\([\s\S]*?\bquery:\s/);
   });
 });

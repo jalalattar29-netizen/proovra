@@ -40,17 +40,14 @@ import { z } from "zod";
 import { queryBoolean } from "../http/query-boolean.js";
 import {
   ReviewerOpsBulkInputSchema,
-  ReviewerOpsSavedViewFilterSchema,
   ReviewerOpsSlaPolicySchema,
   REVIEWER_OPS_BULK_ITEM_ERRORS,
   REVIEWER_OPS_QUEUE_TYPES,
   REVIEW_ESCALATION_REASONS,
   REVIEW_ESCALATION_STATUSES,
-  SAVED_VIEW_VISIBILITIES,
   isReviewOpenDbStatus,
   projectEscalationMoves,
   stringContainsForbiddenOverclaim,
-  type SavedViewVisibility,
 } from "@proovra/shared";
 
 import { prisma } from "../db.js";
@@ -151,11 +148,6 @@ import {
 } from "../services/governance.service.js";
 import { executeBulkTriage } from "../services/reviewer-ops/bulk-triage.service.js";
 import { captureException } from "../observability/sentry.js";
-import {
-  createReviewerOpsSavedView,
-  deleteReviewerOpsSavedView,
-  listReviewerOpsSavedViews,
-} from "../services/reviewer-ops/saved-queue-views.service.js";
 import {
   getEscalationAnalytics,
   getReviewerPerformance,
@@ -2405,93 +2397,30 @@ export async function reviewerOpsRoutes(app: FastifyInstance) {
   );
 
   // ===========================================================================
-  // Phase 25.5 — Saved queue views (REVIEWER_OPS scope)
+  // Saved queue views — RETIRED 2026-12-03
   // ===========================================================================
-
-  app.get(
-    "/v1/reviewer-ops/saved-views",
-    { preHandler: requireAuth },
-    async (req: FastifyRequest, reply: FastifyReply) => {
-      const q = z
-        .object({
-          teamId: z.string().uuid(),
-          limit: z.coerce.number().int().min(1).max(200).optional(),
-        })
-        .parse(req.query ?? {});
-      const ctx = await requireReviewerActor(req, reply, q.teamId, "REVIEW_TASKS_AND_QUEUES");
-      if (!ctx) return;
-      const views = await listReviewerOpsSavedViews({
-        teamId: q.teamId,
-        userId: ctx.actorUserId,
-        limit: q.limit,
-      });
-      return reply.code(200).send({ views });
-    },
-  );
-
-  app.post(
-    "/v1/reviewer-ops/saved-views",
-    { preHandler: requireAuth },
-    async (req: FastifyRequest, reply: FastifyReply) => {
-      const body = z
-        .object({
-          teamId: z.string().uuid(),
-          name: z.string().min(1).max(120),
-          description: z.string().max(400).nullable().optional(),
-          visibility: z.enum(
-            SAVED_VIEW_VISIBILITIES as unknown as [string, ...string[]],
-          ),
-          pinned: z.boolean().optional(),
-          filter: ReviewerOpsSavedViewFilterSchema,
-        })
-        .parse(req.body ?? {});
-      if (body.filter.teamId !== body.teamId) {
-        return reply
-          .code(400)
-          .send({ error: { code: "teamId_mismatch" } });
-      }
-      const ctx = await requireReviewerActor(req, reply, body.teamId, "REVIEW_TASKS_AND_QUEUES");
-      if (!ctx) return;
-      if (!requireReviewerCapable(ctx, reply)) return;
-      const view = await createReviewerOpsSavedView({
-        teamId: body.teamId,
-        actorUserId: ctx.actorUserId,
-        name: body.name,
-        description: body.description ?? null,
-        visibility: body.visibility as SavedViewVisibility,
-        pinned: body.pinned ?? false,
-        filter: body.filter,
-      });
-      if (!view) {
-        return reply
-          .code(409)
-          .send({ error: { code: "duplicate_saved_view" } });
-      }
-      return reply.code(201).send({ view });
-    },
-  );
-
-  app.delete(
-    "/v1/reviewer-ops/saved-views/:id",
-    { preHandler: requireAuth },
-    async (req: FastifyRequest, reply: FastifyReply) => {
-      const { id } = ParamsId.parse(req.params);
-      const q = z.object({ teamId: z.string().uuid() }).parse(req.query ?? {});
-      const ctx = await requireReviewerActor(req, reply, q.teamId, "REVIEW_TASKS_AND_QUEUES");
-      if (!ctx) return;
-      const role = provenRole(ctx);
-      const ok = await deleteReviewerOpsSavedView({
-        teamId: q.teamId,
-        actorUserId: ctx.actorUserId,
-        id,
-        canManageShared: role === "OWNER" || role === "ADMIN",
-      });
-      if (!ok) {
-        return reply.code(404).send({ error: { code: "not_found" } });
-      }
-      return reply.code(204).send();
-    },
-  );
+  //
+  // The Review Inbox no longer offers saved views: a saved view stored only a
+  // shortcut to a built-in Inbox view (each already has its own URL) and
+  // silently dropped the text filter. Nothing reads or writes them any more.
+  // Rows saved earlier stay in saved_search_views (scope REVIEWER_OPS).
+  //
+  // The three paths stay registered as 410 tombstones instead of disappearing:
+  // removing a route from the presentation contract requires bumping
+  // PRESENTATION_CONTRACT_VERSION, which would show every installed mobile and
+  // extension build an "update available" notice for routes none of them
+  // calls. A tombstone touches no data and answers the same for every role.
+  const savedViewsRetired = async (_req: FastifyRequest, reply: FastifyReply) =>
+    reply.code(410).send({
+      error: {
+        code: "REVIEW_SAVED_VIEWS_RETIRED",
+        message: "Saved Inbox views are no longer offered. Each Inbox view has its own address; open it from the Inbox.",
+      },
+      canonical: "/review",
+    });
+  app.get("/v1/reviewer-ops/saved-views", { preHandler: requireAuth }, savedViewsRetired);
+  app.post("/v1/reviewer-ops/saved-views", { preHandler: requireAuth }, savedViewsRetired);
+  app.delete("/v1/reviewer-ops/saved-views/:id", { preHandler: requireAuth }, savedViewsRetired);
 
   // ===========================================================================
   // Phase 25.5 — Analytics

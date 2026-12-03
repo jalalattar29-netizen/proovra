@@ -10,8 +10,8 @@
  *   F-34 / F-37  every bulk call reports counts and per-item reasons; failed
  *                rows stay selected; Retry re-sends only them; an all-failed
  *                batch is an alert; "Set assessment tag" reports the same way.
- *   F-35 / F-36  Save view hidden without the capability; a duplicate name
- *                keeps the form open with specific copy.
+ *   2026-12-03   the Inbox has no saved views (removed): no panel, no Save
+ *                control, no saved-views request, for any role.
  *
  * Real components, the real apiFetch over a stubbed fetch, RTL cleanup().
  */
@@ -70,13 +70,10 @@ function row(id: string, evidenceId: string) {
 }
 
 let rows: unknown[] = [];
-let savedViews: unknown[] = [];
 let bulkAnswers: Array<{ status: number; body: unknown }> = [];
 let decideAnswers: Array<{ status: number; body: unknown }> = [];
-let savedViewPost: { status: number; body: unknown } = { status: 201, body: { view: {} } };
-// Closure 2026-11-29 — optional overrides for paging and saved-view failures.
+// Closure 2026-11-29 — optional override for paging.
 let queueHandler: null | ((path: string) => Response) = null;
-let savedViewsFail = false;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- request bodies are asserted field by field
 const calls: Array<{ method: string; path: string; body: any }> = [];
 
@@ -88,12 +85,9 @@ beforeEach(() => {
   nav.push.mockReset();
   nav.replace.mockReset();
   rows = [row(WF1, EV1), row(WF2, EV2)];
-  savedViews = [];
   bulkAnswers = [];
   decideAnswers = [];
-  savedViewPost = { status: 201, body: { view: {} } };
   queueHandler = null;
-  savedViewsFail = false;
   calls.length = 0;
   setActiveWorkspaceId(WS);
   globalThis.fetch = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
@@ -110,11 +104,6 @@ beforeEach(() => {
     if (path.startsWith("/v1/reviewer/bulk/decide")) {
       const next = decideAnswers.shift() ?? { status: 200, body: { total: 0, succeeded: 0, failed: 0, items: [] } };
       return json(next.status, next.body);
-    }
-    if (path.startsWith("/v1/reviewer-ops/saved-views")) {
-      if (method === "POST") return json(savedViewPost.status, savedViewPost.body);
-      if (savedViewsFail) return json(500, { error: { code: "INTERNAL", message: "boom" } });
-      return json(200, { views: savedViews });
     }
     return json(404, { error: { code: "not_found" } });
   }) as unknown as typeof fetch;
@@ -518,49 +507,21 @@ describe("F-34 — bulk results", () => {
   });
 });
 
-describe("F-35 / F-36 — saved views", () => {
-  it("a duplicate name keeps the form open with the typed name and says so", async () => {
-    savedViewPost = { status: 409, body: { error: { code: "duplicate_saved_view" } } };
-    await mount();
-    await click("[data-reviewer-saved-view-create]");
-    const input = $("[data-reviewer-saved-view-name]") as HTMLInputElement;
-    await act(async () => {
-      fireEvent.change(input, { target: { value: "Morning triage" } });
+describe("2026-12-03 — the Inbox has no saved views", () => {
+  for (const role of ["OWNER", "VIEWER"] as const) {
+    it(`${role}: no Saved views panel, no Save control, no saved-views request`, async () => {
+      await mount(role);
+      expect($("[data-reviewer-saved-views-panel]")).toBeNull();
+      expect($("[data-reviewer-saved-view-create]")).toBeNull();
+      expect(document.body.textContent).not.toMatch(/Saved views|Save this view/);
+      expect(calls.some((c) => c.path.includes("saved-views"))).toBe(false);
+      expect($("[data-inbox-filter]")).not.toBeNull();
     });
-    await act(async () => {
-      fireEvent.submit($("[data-reviewer-saved-view-form]")!);
-    });
-    await settle();
-    expect($("[data-reviewer-saved-view-error]")!.textContent).toBe(
-      "You already have a saved view or saved evidence search named “Morning triage”. Choose another name.",
-    );
-    expect($("[data-reviewer-saved-view-form]")).not.toBeNull();
-    expect(($("[data-reviewer-saved-view-name]") as HTMLInputElement).value).toBe("Morning triage");
-  });
-
-  it("a Viewer is offered no Save, and Delete only on their own views", async () => {
-    savedViews = [
-      { id: "v-own", name: "Mine", queueType: "OVERDUE", createdByUserId: ME, visibility: "PRIVATE" },
-      { id: "v-team", name: "Team", queueType: "OVERDUE", createdByUserId: PEER, visibility: "TEAM" },
-      { id: "v-legacy", name: "Legacy", queueType: "OVERDUE", createdByUserId: null, visibility: "TEAM" },
-    ];
-    await mount("VIEWER");
-    expect($("[data-reviewer-saved-views-panel]")).not.toBeNull();
-    expect($("[data-reviewer-saved-view-create]")).toBeNull();
-    expect($('[data-reviewer-saved-view-delete="v-own"]')).not.toBeNull();
-    expect($('[data-reviewer-saved-view-delete="v-team"]')).toBeNull();
-    expect($('[data-reviewer-saved-view-delete="v-legacy"]')).toBeNull();
-  });
-
-  it("an Owner is offered Save", async () => {
-    await mount("OWNER");
-    expect($("[data-reviewer-saved-view-create]")).not.toBeNull();
-  });
+  }
 });
 
-
 // ---------------------------------------------------------------------------
-describe("Closure 2026-11-29 — paging, tags and saved views", () => {
+describe("Closure 2026-11-29 — paging and tags", () => {
   it("D-04 — a failed Load more keeps its place: the button retries from the same cursor", async () => {
     let more = 0;
     queueHandler = (path) => {
@@ -595,25 +556,5 @@ describe("Closure 2026-11-29 — paging, tags and saved views", () => {
       expect(apply.disabled).toBe(true);
       expect($("[data-inbox-bulk-tag-help]")!.textContent).toMatch(/None of the selected reviews uses a template/);
     }
-  });
-
-  it("D-07 — a failed saved-views read is shown with Retry, not hidden", async () => {
-    savedViewsFail = true;
-    await mount();
-    expect($("[data-reviewer-saved-views-failed]")).not.toBeNull();
-    savedViewsFail = false;
-    const retry = Array.from(document.querySelectorAll("[data-reviewer-saved-views-failed] button")).find((b) => b.textContent === "Retry") as HTMLElement;
-    await click(retry);
-    expect($("[data-reviewer-saved-views-failed]")).toBeNull();
-    expect($("[data-reviewer-saved-views-panel]")).not.toBeNull();
-  });
-
-  it("D-08 — a shared All open view is listed but not offered to someone who cannot assign", async () => {
-    savedViews = [{ id: "sv-1", name: "Team triage", visibility: "TEAM", createdByUserId: PEER, filter: { queue: "ALL_OPEN" } }];
-    await mount("VIEWER");
-    const blocked = $('[data-reviewer-saved-view-blocked="sv-1"]');
-    expect(blocked).not.toBeNull();
-    expect(blocked!.textContent).toMatch(/only members who can assign reviews can open this view/);
-    expect($('[data-reviewer-saved-view-apply="sv-1"]')).toBeNull();
   });
 });

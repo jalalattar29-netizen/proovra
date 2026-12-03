@@ -209,21 +209,7 @@ describe("3. challenged decisions say who may resolve them", () => {
   });
 });
 
-describe("4. saved views: only a real duplicate is a duplicate", () => {
-  it("the same name twice is 409; a fresh name saves", async () => {
-    const body = (name: string) => ({
-      teamId: solo.teamId,
-      name,
-      visibility: "PRIVATE",
-      filter: { teamId: solo.teamId, queue: "MY_REVIEWS" },
-    });
-    const name = `Morning ${randomUUID().slice(0, 6)}`;
-    const first = await call(solo.owner.token, "POST", "/v1/reviewer-ops/saved-views", body(name));
-    expect([200, 201], JSON.stringify(first.body)).toContain(first.status);
-    const again = await call(solo.owner.token, "POST", "/v1/reviewer-ops/saved-views", body(name));
-    expect(again.status, JSON.stringify(again.body)).toBe(409);
-  });
-});
+// 4. (Review saved views — removed from the Inbox on 2026-12-03, routes and all.)
 
 describe("5. a blanked SLA hour field resets its override", () => {
   it("maps each cleared key to its policy column set to NULL, and nothing else", () => {

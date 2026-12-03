@@ -4,20 +4,18 @@
  * saved-view management block stays a platform-administrator surface
  * (PRO-E1-11 ACCEPTED_POLICY), and a non-administrator still sees none of it.
  *
- * What changed is which controls that block, and the reviewer console's saved
- * queue views, OFFER:
- *   - search: Rename only on the viewer's own view (a TEAM one only with the
- *     shared-view write); Delete on their own view, or on a colleague's TEAM
- *     view only for `operations.saved_views.manage` (OWNER / ADMIN);
- *   - reviewer console: Delete on the viewer's own view, or a colleague's TEAM
- *     view for the workspace OWNER / ADMIN.
- * Both used to offer the control on every row, and the server answered 404.
+ * What changed is which controls that block OFFERS: Rename only on the
+ * viewer's own view (a TEAM one only with the shared-view write); Delete on
+ * their own view, or on a colleague's TEAM view only for
+ * `operations.saved_views.manage` (OWNER / ADMIN). It used to offer the
+ * control on every row, and the server answered 404. (The Review Inbox's
+ * saved queue views, once covered here too, were retired on 2026-12-03.)
  *
  * Real page components, real apiFetch over a stubbed fetch, RTL cleanup().
  */
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { act, cleanup, render, waitFor } from "@testing-library/react";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: () => {}, replace: () => {}, back: () => {} }),
@@ -38,7 +36,6 @@ import {
 import { ToastProvider } from "../../components/ui";
 import { ConfirmActionProvider } from "../../components/ui/ConfirmActionModal";
 import SearchPage from "../../app/(app)/search/page";
-import { SavedViewsPanel } from "../../components/reviewer-experience/ReviewInbox";
 import { setActiveWorkspaceId } from "../../lib/api";
 
 const WS = "55555555-5555-4555-8555-555555555555";
@@ -168,50 +165,5 @@ describe("PRO-E1-11 — search console saved-view controls match the server rule
       expect(renameOffered(id)).toBe(false);
       expect(deleteOffered(id)).toBe(false);
     }
-  });
-});
-
-describe("closure 2 sem item 4 — reviewer console saved queue views offer Delete on the server rule", () => {
-  const rows = [
-    { id: MINE_TEAM, name: "mine", createdByUserId: ME, visibility: "TEAM" as const },
-    { id: THEIRS_TEAM, name: "theirs", createdByUserId: COLLEAGUE, visibility: "TEAM" as const },
-  ];
-  function mountPanel(role: "OWNER" | "ADMIN" | "MEMBER" | "VIEWER") {
-    render(
-      <PlatformContextProvider testEnvelope={envelope(role, false) as never}>
-        <ToastProvider>
-          <ConfirmActionProvider>
-            <SavedViewsPanel teamId={WS} view="UNASSIGNED" views={rows} onChanged={() => {}} onApply={() => {}} />
-          </ConfirmActionProvider>
-        </ToastProvider>
-      </PlatformContextProvider>,
-    );
-  }
-  const del = (id: string) => document.querySelector(`[data-reviewer-saved-view-delete="${id}"]`);
-
-  it("a reviewer (MEMBER) deletes only their own view; a colleague's shared view offers no Delete", async () => {
-    mountPanel("MEMBER");
-    await settle();
-    expect(del(MINE_TEAM)).not.toBeNull();
-    expect(del(THEIRS_TEAM)).toBeNull();
-  });
-
-  it("the workspace ADMIN may delete a colleague's shared view, and the request is the server's DELETE", async () => {
-    mountPanel("ADMIN");
-    await settle();
-    expect(del(MINE_TEAM)).not.toBeNull();
-    const theirs = del(THEIRS_TEAM) as HTMLButtonElement | null;
-    expect(theirs).not.toBeNull();
-    fireEvent.click(theirs!);
-    await settle();
-    const confirm = await waitFor(() => {
-      const el = document.querySelector('[data-confirm-action-submit="true"]') as HTMLButtonElement | null;
-      expect(el).not.toBeNull();
-      return el!;
-    });
-    fireEvent.click(confirm);
-    await waitFor(() =>
-      expect(calls.some((c) => c.method === "DELETE" && c.path.includes(`/v1/reviewer-ops/saved-views/${THEIRS_TEAM}`))).toBe(true),
-    );
   });
 });

@@ -57,10 +57,11 @@ describe("Phase C0 — reviewer console aggregator (source contract)", () => {
     );
   });
 
-  it("composes the five sections + saved views in parallel via Promise.all", () => {
+  it("composes the sections in parallel via Promise.all (saved views removed 2026-12-03)", () => {
     expect(CONSOLE_ROUTES).toContain("Promise.all([");
-    // Six parallel sub-queries: queue, mine, escalations, dashboard
-    // (SLA rollup source), workload, savedViews.
+    expect(CONSOLE_ROUTES).not.toMatch(/savedViews|SavedViews/);
+    // Parallel sub-queries: queue, mine, escalations, dashboard (SLA rollup
+    // source), workload and the two handoff slices.
     const composeMatch = CONSOLE_ROUTES.match(
       /Promise\.all\(\[\s*([\s\S]*?)\s*\]\)/,
     );

@@ -38,8 +38,10 @@ const WORKFLOW_GENERATOR = read(
 const SLA_POLICY =
   read("../src/services/reviewer-ops/sla-policy.service.ts") +
   read("../../../packages/shared-runtime/src/ops/sla-policy-resolution.ts");
+// The Review saved-view service was removed on 2026-12-03; the Operations
+// one (same table, OPERATIONS scope) carries the same reuse rationale.
 const SAVED_VIEWS = read(
-  "../src/services/reviewer-ops/saved-queue-views.service.ts",
+  "../src/services/operations/saved-views.service.ts",
 );
 const OPS_ROUTES = read("../src/routes/ops.routes.ts");
 const SUMMARY_SERVICE = read(
@@ -495,8 +497,8 @@ const FEATURES: readonly Feature[] = [
     disposition: "DEFERRED_WITH_REASON",
     why: "SavedSearchView already carries a scope discriminator (SEARCH, REVIEWER_OPS) and is explicitly built for reuse, so an OPERATIONS scope is an extension of a canonical table rather than a new one. Not wired in this checkpoint; the URL carries every filter, so a filtered queue is already shareable",
     check: () => {
-      expect(SAVED_VIEWS).toContain("Reuses the Phase 24 `SavedSearchView` table");
-      expect(SAVED_VIEWS).toContain("No parallel table is created");
+      expect(SAVED_VIEWS).toContain("IT IS NOT A NEW TABLE");
+      expect(SAVED_VIEWS).toContain("no model, no migration");
     },
   },
   {
@@ -504,7 +506,7 @@ const FEATURES: readonly Feature[] = [
     disposition: "DEFERRED_WITH_REASON",
     why: "the same table already models PRIVATE / TEAM visibility; deferred with saved views",
     check: () => {
-      expect(SAVED_VIEWS).toContain("PRIVATE / TEAM");
+      expect(SAVED_VIEWS).toContain("PRIVATE-or-TEAM");
     },
   },
   {

@@ -36,7 +36,6 @@
  *        * buildDashboard       (SLA + workload + escalation counts)
  *        * listEscalations      (open escalation rows)
  *        * listLatestWorkloadSnapshots (workload rows)
- *        * listReviewerOpsSavedViews   (reviewer's saved views)
  */
 
 import type {
@@ -59,7 +58,6 @@ import {
 } from "../services/reviewer-ops/reviewer-operations-engine.service.js";
 import { countEscalations, listEscalations } from "../services/reviewer-ops/escalation-engine.service.js";
 import { listLatestWorkloadSnapshots } from "../services/reviewer-ops/workload.service.js";
-import { listReviewerOpsSavedViews } from "../services/reviewer-ops/saved-queue-views.service.js";
 
 // Per-section cap. Deliberately tight — operators drill down via
 // the existing per-domain endpoints. The console envelope is for
@@ -184,7 +182,7 @@ export async function reviewerConsoleRoutes(
 
       const generatedAt = new Date().toISOString();
 
-      // Compose the five sections + saved views + dashboard
+      // Compose the five sections + dashboard
       // rollup in parallel. Each is wrapped so one degraded query
       // never collapses the envelope.
       const [
@@ -193,7 +191,6 @@ export async function reviewerConsoleRoutes(
         escalationSection,
         dashboardSection,
         workloadSection,
-        savedViewsSection,
         awaitingSecondSection,
         awaitingAdjudicationSection,
       ] = await Promise.all([
@@ -263,13 +260,6 @@ export async function reviewerConsoleRoutes(
           [],
           req,
           "workload",
-        ),
-        safeSection(
-          () =>
-            listReviewerOpsSavedViews({ teamId, userId: ctx.userId }),
-          [],
-          req,
-          "savedViews",
         ),
         // TEAM-SPEC R3 — reviews waiting on the handoff: an independent second
         // reviewer to be assigned, or an adjudicator. Same queue slices as
@@ -394,13 +384,6 @@ export async function reviewerConsoleRoutes(
           status: workloadSection.status,
           count: workloadSection.value.length,
         },
-        // Reviewer ergonomics — saved queue views the reviewer
-        // can switch into with a single click / keystroke.
-        savedViews: {
-          rows: savedViewsSection.value,
-          status: savedViewsSection.status,
-          count: savedViewsSection.value.length,
-        },
         // TEAM-SPEC R3 — handoff sections: the first rows of a bounded scan
         // and `count`, the slice's size from one batched classification
         // (`countCapped` when the candidate pool exceeded its cap).
@@ -427,7 +410,6 @@ export async function reviewerConsoleRoutes(
             escalations: escalationSection.status,
             sla: slaStatus,
             workload: workloadSection.status,
-            savedViews: savedViewsSection.status,
             awaitingSecondReview: awaitingSecondSection.status,
             awaitingAdjudication: awaitingAdjudicationSection.status,
           },

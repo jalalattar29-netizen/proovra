@@ -103,7 +103,8 @@ describe("Phase 32.8C FINAL-3 — Reviewer Ops + Governance gating fix", () => {
     expect(REVIEWER_TSX).not.toMatch(/<EscalationsTable/);
     expect(REVIEWER_TSX).not.toMatch(/<WorkloadTable/);
     expect(REVIEWER_TSX).not.toMatch(/<SlaPanel/);
-    expect(REVIEWER_TSX).toMatch(/<SavedViewsPanel/);
+    // 2026-12-03 — the Inbox no longer has a saved-views panel.
+    expect(REVIEWER_TSX).not.toMatch(/<SavedViewsPanel/);
     // No scope-conditional early return that swaps the whole surface.
     expect(REVIEWER_TSX).not.toMatch(/!isTeam \? \(/);
   });

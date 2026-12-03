@@ -336,7 +336,6 @@ describe("Phase 32.8E — reviewer aggregator contract (canonical console)", () 
       "escalations",
       "sla",
       "workload",
-      "savedViews",
       "diagnostics",
     ]) {
       expect(REVIEWER_SVC).toMatch(new RegExp(`${section}:\\s*[\\{a-zA-Z]`));
@@ -637,8 +636,8 @@ describe("Phase 32.8E — /review canonical reviewer console mount", () => {
     expect(REVIEWER_PANEL).not.toContain("/v1/reviewer-ops/command");
   });
 
-  it("renders the views, the rows and saved views; Monitoring lives on its own page", () => {
-    expect(REVIEWER_PANEL).toContain("export function SavedViewsPanel(");
+  it("renders the views and the rows (no saved views since 2026-12-03); Monitoring lives on its own page", () => {
+    expect(REVIEWER_PANEL).not.toContain("SavedViewsPanel");
     expect(REVIEWER_PANEL).toContain("data-inbox-table");
     for (const fn of ["EscalationsTable", "WorkloadTable", "SlaPanel"]) {
       expect(REVIEWER_PANEL).not.toContain(`function ${fn}(`);

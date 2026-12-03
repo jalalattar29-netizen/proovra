@@ -28,27 +28,23 @@
  *   - Bulk: one bar (the reviewer-ops bulk door, step-up honoured) with
  *     "Assign to…" and coded-value tags that are labelled as tags, never as
  *     decisions (T-082).
- *   - Initial load: the queue page, its signals, the saved views and the QC
- *     count — no console aggregator, no per-row suggestion ranking (T-095).
+ *   - Initial load: the queue page, its signals and the QC count — no console aggregator, no per-row suggestion ranking (T-095).
  */
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { REVIEWER_VERDICTS, type ReviewerOpsQueueType } from "@proovra/shared";
+import { REVIEWER_VERDICTS } from "@proovra/shared";
 
 import { apiFetch } from "../../lib/api";
 import { formatUserDate } from "../../lib/date";
 import { PLAN_REFUSAL_COPY, isPlanRefusal } from "../../lib/feedback/plan-refusal";
 import { toSafeUserError } from "../../lib/feedback/toSafeUserError";
-import { saveFailureMessage } from "../../lib/feedback/save-failure";
-import { mayDeleteReviewerSavedView } from "../../lib/evidence/saved-view-sharing";
 import { useActiveSpaceId, useCan, usePlanFeatureGate } from "../../lib/platform-context";
 import { useOptionalPlatformContext } from "../../lib/platform-context/PlatformContextProvider";
-import { roleInWorkspace } from "../../lib/platform-context/actorRole";
 import { recordReference } from "../../lib/short-id";
-import { bulkAssign, bulkDecide, resolveSavedViewQueue } from "../../lib/reviewer-workspace/reviewer-api";
+import { bulkAssign, bulkDecide } from "../../lib/reviewer-workspace/reviewer-api";
 import {
   INBOX_EMPTY_COPY,
   INBOX_TITLE,
@@ -59,7 +55,6 @@ import {
   primaryInboxViewsFor,
   inboxHref,
   inboxViewFromParams,
-  isInboxView,
   reviewHrefFromInbox,
   type InboxView,
 } from "../../lib/reviewer-workspace/inbox-views";
@@ -78,7 +73,6 @@ import { Modal } from "../cases-experience/matter-modals/Modal";
 import { StepUpModal, useStepUpAction } from "../identity-security/StepUpModal";
 import { RuntimeStatusBanner } from "../operational";
 import { PageShell } from "../ui";
-import { useConfirmAction } from "../ui/ConfirmActionModal";
 import { EmptyState } from "../ui/EmptyState";
 import { ReviewerShortcutsHelp } from "../../app/(app)/reviewer-ops/components/ReviewerShortcutsHelp";
 import { ReviewHubNav, ReviewToolsPanel } from "./ReviewHubNav";
@@ -120,15 +114,6 @@ type LoadState =
 
 type QcLine = { kind: "none" } | { kind: "pending"; count: number };
 
-type SavedViewRow = {
-  id?: string;
-  name?: string | null;
-  queueType?: string | null;
-  createdByUserId?: string | null;
-  visibility?: "PRIVATE" | "TEAM" | null;
-  filter?: { queue?: ReviewerOpsQueueType; onlyMine?: boolean };
-};
-
 type BulkTag = "APPROVE" | "REJECT" | "ESCALATE" | "NEEDS_INFO";
 
 /**
@@ -149,18 +134,6 @@ const BULK_TAGS = REVIEWER_VERDICTS.filter((v) => v !== "PENDING") as ReadonlyAr
  */
 export const BULK_ASSESSMENT_TAG_LABEL = "Set assessment tag";
 export const BULK_ASSESSMENT_TAG_HELP = "Tags the assessment only — it does not record a review decision.";
-
-/** Closure 2026-11-29 (D-08) — views whose queue the server refuses without review.assign. */
-const ASSIGNER_ONLY_VIEWS: ReadonlySet<string> = new Set(
-  primaryInboxViewsFor(true).filter((v) => !primaryInboxViewsFor(false).includes(v)),
-);
-
-/** F-36 — the saved-view duplicate-name refusal, in the person's words. */
-export function duplicateSavedViewMessage(name: string): string {
-  // Team experience 2026-11-29 — the name is unique per person across saved
-  // Inbox views AND saved evidence searches (one table), so say both.
-  return `You already have a saved view or saved evidence search named “${name}”. Choose another name.`;
-}
 
 /** A bulk refusal as a person reads it. */
 function bulkReasonLabel(code: string | null | undefined): string {
@@ -226,10 +199,6 @@ export function ReviewInbox() {
   // Closure 2026-11-29 (D-13) — a tag is a coded value: it needs a bound
   // coding schema. Say how many selected reviews have none (known from the
   // queue projection; an older API that omits it is not guessed).
-  // F-35 — saving a view is the server's REVIEW_TASKS_AND_QUEUES plan gate
-  // plus the reviewer capability (a Viewer is refused REVIEW_PERMISSION_DENIED),
-  // so the Save control is offered only to an actor the server would accept.
-  const canSaveViews = bulkPlanIncluded && canDecideRole;
 
   const platform = useOptionalPlatformContext();
   const viewerUserId = platform?.envelope?.user?.id ?? platform?.envelope?.account?.userId ?? null;
@@ -437,24 +406,6 @@ export function ReviewInbox() {
       cancelled = true;
     };
   }, [teamId, qcOpens]);
-
-  // ---- Saved views -----------------------------------------------------------
-  // Closure 2026-11-29 (D-07) — "failed" is shown (with Retry), never hidden.
-  const [savedViews, setSavedViews] = useState<ReadonlyArray<SavedViewRow> | null | "failed">(null);
-  const loadSavedViews = useCallback(async () => {
-    if (!teamId) return;
-    try {
-      const res = (await apiFetch(`/v1/reviewer-ops/saved-views?teamId=${encodeURIComponent(teamId)}`, {
-        method: "GET",
-      })) as { views?: ReadonlyArray<SavedViewRow> } | null;
-      setSavedViews(Array.isArray(res?.views) ? res!.views! : []);
-    } catch {
-      setSavedViews("failed");
-    }
-  }, [teamId]);
-  useEffect(() => {
-    void loadSavedViews();
-  }, [loadSavedViews]);
 
   // ---- Navigation ------------------------------------------------------------
   const goToView = useCallback(
@@ -928,32 +879,6 @@ export function ReviewInbox() {
         </>
       ) : null}
 
-      {savedViews === "failed" ? (
-        <section className="app-panel" data-reviewer-saved-views-panel data-reviewer-saved-views-failed aria-labelledby="reviewer-saved-views-title">
-          <div className="app-panel__head">
-            <h2 className="app-panel__title" id="reviewer-saved-views-title">Saved views</h2>
-          </div>
-          <div className="app-panel__body">
-            <p role="alert" className="app-field-error" style={{ margin: 0 }}>
-              Saved views could not be loaded. This is not the same as having none.{" "}
-              <button type="button" className="app-secondary-action" onClick={() => void loadSavedViews()}>
-                Retry
-              </button>
-            </p>
-          </div>
-        </section>
-      ) : savedViews !== null ? (
-        <SavedViewsPanel
-          teamId={teamId}
-          view={view}
-          views={savedViews}
-          onChanged={() => void loadSavedViews()}
-          onApply={goToView}
-          canSave={canSaveViews}
-          canAssign={canAssign}
-        />
-      ) : null}
-
       <ReviewToolsPanel />
 
       <ReviewerShortcutsHelp open={helpOpen} onClose={() => setHelpOpen(false)} rows={helpRows} variant="console" />
@@ -1127,259 +1052,5 @@ function BulkConfirmModal({
           : `Each selected review is assigned to ${confirmation.assigneeLabel ?? "the reviewer you chose"}. The audit trail records every outcome.`}
       </p>
     </Modal>
-  );
-}
-
-/**
- * Saved views — Create (the current view) + Delete + Apply (opens the view in
- * the Inbox). Private or Workspace visibility, as before.
- */
-export function SavedViewsPanel({
-  teamId,
-  view,
-  views,
-  onChanged,
-  onApply,
-  canSave = true,
-  canAssign = true,
-}: {
-  /**
-   * Closure 2026-11-29 (D-08) — assigner-only views (All open reviews) are
-   * refused to anyone without review.assign; a shared one says so on its row,
-   * and saving one for the workspace warns who can open it.
-   */
-  canAssign?: boolean;
-  teamId: string;
-  view: InboxView;
-  views: ReadonlyArray<SavedViewRow>;
-  onChanged: () => void;
-  onApply: (view: InboxView) => void;
-  /**
-   * F-35 — the actor may create saved views (plan + reviewer capability, the
-   * gates the server applies). Without it no Save control is offered, and
-   * Delete only on the actor’s own views.
-   */
-  canSave?: boolean;
-}) {
-  const [creating, setCreating] = useState(false);
-  const [name, setName] = useState("");
-  const [visibility, setVisibility] = useState<"PRIVATE" | "TEAM">("PRIVATE");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const { confirm } = useConfirmAction();
-  const platform = useOptionalPlatformContext();
-  const viewerUserId = platform?.envelope?.user?.id ?? null;
-  const viewerRole = roleInWorkspace(platform?.envelope ?? null, teamId);
-  const savable =
-    canSave && (INBOX_VIEW_LABELS as Record<string, string>)[view] !== undefined && !view.startsWith("AWAITING_");
-  const mayDelete = (v: SavedViewRow) =>
-    canSave
-      ? mayDeleteReviewerSavedView(v, viewerUserId, viewerRole)
-      : Boolean(viewerUserId && v.createdByUserId && v.createdByUserId === viewerUserId);
-
-  const apply = (v: SavedViewRow) => {
-    const queue = resolveSavedViewQueue(v);
-    if (queue && isInboxView(queue)) {
-      onApply(queue);
-      return;
-    }
-    setError("This saved view has no Inbox view to open.");
-  };
-
-  const create = async () => {
-    const typed = name.trim();
-    if (!typed || !savable) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await apiFetch("/v1/reviewer-ops/saved-views", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ teamId, name: typed, visibility, filter: { teamId, queue: view } }),
-      });
-      setName("");
-      setCreating(false);
-      onChanged();
-    } catch (err) {
-      const e = err as { code?: unknown; statusCode?: unknown } | null;
-      if (e?.code === "duplicate_saved_view" || (e?.statusCode === 409 && e?.code !== "teamId_mismatch")) {
-        // F-36 — the form stays open with the typed name.
-        setError(duplicateSavedViewMessage(typed));
-      } else if (e?.code === "REVIEW_PERMISSION_DENIED" || e?.statusCode === 403) {
-        setError("Your role cannot save views in this workspace.");
-      } else {
-        setError(saveFailureMessage(err, "view"));
-      }
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const remove = async (id: string) => {
-    setDeletingId(id);
-    setError(null);
-    try {
-      await apiFetch(`/v1/reviewer-ops/saved-views/${encodeURIComponent(id)}?teamId=${encodeURIComponent(teamId)}`, {
-        method: "DELETE",
-      });
-      onChanged();
-    } catch (err) {
-      setError(toSafeUserError(err, { message: "Could not delete the saved view." }).message);
-    } finally {
-      setDeletingId(null);
-    }
-  };
-
-  return (
-    <section className="app-panel" data-reviewer-saved-views-panel aria-labelledby="reviewer-saved-views-title">
-      <div className="app-panel__head">
-        <h2 className="app-panel__title" id="reviewer-saved-views-title">
-          Saved views
-        </h2>
-        {!creating && savable ? (
-          <button type="button" className="app-secondary-action" data-reviewer-saved-view-create onClick={() => setCreating(true)}>
-            Save this view
-          </button>
-        ) : null}
-      </div>
-      {canSave && !savable ? (
-        <p className="app-field-help" data-reviewer-saved-view-not-savable style={{ margin: "0 16px" }}>
-          Second-review views follow the hand-off of each review, so they cannot be saved. Open them from More views.
-        </p>
-      ) : null}
-      <div className="app-panel__body review-panel-stack">
-        {error ? (
-          <p role="alert" className="app-field-error" data-reviewer-saved-view-error>
-            {error}
-          </p>
-        ) : null}
-        {creating ? (
-          <form
-            className="app-inner-surface app-panel__body review-panel-stack"
-            data-reviewer-saved-view-form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void create();
-            }}
-          >
-            <div>
-              <label className="app-field-label" htmlFor="reviewer-saved-view-name">
-                View name
-              </label>
-              <input
-                id="reviewer-saved-view-name"
-                autoFocus
-                type="text"
-                className="app-input"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                maxLength={120}
-                data-reviewer-saved-view-name
-                required
-              />
-            </div>
-            <div>
-              <span className="app-field-label">Visibility</span>
-              <AppListbox
-                value={visibility}
-                ariaLabel="Visibility"
-                options={[
-                  { value: "PRIVATE", label: "Private — only you" },
-                  { value: "TEAM", label: "Workspace — everyone in this workspace" },
-                ]}
-                onChange={(next) => setVisibility(next as "PRIVATE" | "TEAM")}
-                triggerProps={{ "data-reviewer-saved-view-visibility": "" }}
-              />
-              {visibility === "TEAM" && ASSIGNER_ONLY_VIEWS.has(view) ? (
-                <p className="app-field-help" data-reviewer-saved-view-assigner-note>
-                  Only members who can assign reviews can open this view; others see it listed but cannot open it.
-                </p>
-              ) : null}
-            </div>
-            <div className="review-panel__actions">
-              <button
-                type="button"
-                className="app-secondary-action"
-                onClick={() => {
-                  setCreating(false);
-                  setName("");
-                  setError(null);
-                }}
-                data-reviewer-saved-view-cancel
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="app-primary-action"
-                data-reviewer-saved-view-submit
-                disabled={!name.trim() || busy}
-                aria-busy={busy || undefined}
-                title={!name.trim() ? "Name the view first." : undefined}
-              >
-                {busy ? "Saving…" : "Save view"}
-              </button>
-            </div>
-          </form>
-        ) : null}
-        {views.length === 0 ? (
-          <p className="app-field-help" data-reviewer-saved-views-empty>
-            {canSave ? "No saved views yet. Save a view to return to it later." : "No saved views yet."}
-          </p>
-        ) : (
-          <ul className="review-tools">
-            {views.map((v, idx) => {
-              const vid = v.id ?? "";
-              const deleting = deletingId === vid;
-              const queue = resolveSavedViewQueue(v);
-              const assignerOnly = Boolean(queue && isInboxView(queue) && ASSIGNER_ONLY_VIEWS.has(queue));
-              const blocked = assignerOnly && !canAssign;
-              return (
-                <li key={v.id ?? idx} className="review-tools__row review-picker__row" data-reviewer-saved-view-row={vid}>
-                  {blocked ? (
-                    <span className="app-field-help" data-reviewer-saved-view-blocked={vid} style={{ margin: 0 }}>
-                      {v.name ?? `View ${idx + 1}`}
-                      {queue && isInboxView(queue) ? ` · ${INBOX_VIEW_LABELS[queue]}` : ""} — only members who can assign
-                      reviews can open this view.
-                    </span>
-                  ) : (
-                    <button type="button" className="app-ghost-action" data-reviewer-saved-view-apply={vid} onClick={() => apply(v)}>
-                      {v.name ?? `View ${idx + 1}`}
-                      {queue && isInboxView(queue) ? ` · ${INBOX_VIEW_LABELS[queue]}` : ""}
-                    </button>
-                  )}
-                  {mayDelete(v) ? (
-                    <button
-                      type="button"
-                      className="app-secondary-action app-secondary-action--danger"
-                      data-reviewer-saved-view-delete={vid}
-                      disabled={!vid || deleting}
-                      aria-busy={deleting || undefined}
-                      onClick={() => {
-                        if (!vid) return;
-                        void (async () => {
-                          const ok = await confirm({
-                            title: "Delete saved view?",
-                            description: `Delete saved view "${v.name ?? "Untitled"}"?`,
-                            confirmLabel: "Delete view",
-                            tone: "warning",
-                            testId: "reviewer-saved-view-delete",
-                          });
-                          if (ok) void remove(vid);
-                        })();
-                      }}
-                      title="Delete saved view"
-                    >
-                      {deleting ? "Deleting…" : "Delete"}
-                    </button>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
-    </section>
   );
 }

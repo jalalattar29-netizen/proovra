@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 //     `assignedToUserId` for ASSIGN / REASSIGN (zod superRefine)
 //   - Bulk hard cap (REVIEWER_OPS_BULK_MAX_ITEMS)
 //   - Saved-view scope catalog
-//   - SavedViewFilter schema bounds
+//   - Operations saved-view filter schema bounds
 //   - isReviewerInactive helper
 //   - REVIEWER_OPS_BULK_HIGH_RISK_ACTIONS set membership
 //   - High-risk Phase 25.5 step-up purposes are in the shared catalog
@@ -33,7 +33,6 @@ import {
   ReviewerOpsBulkActionSchema,
   ReviewerOpsBulkInputSchema,
   ReviewerOpsReminderKindSchema,
-  ReviewerOpsSavedViewFilterSchema,
   ReviewerOpsSlaPolicySchema,
   SAVED_VIEW_SCOPES,
   SEARCH_SAVED_VIEW_SCOPE,
@@ -314,36 +313,6 @@ test("the Operations saved-view filter mirrors the queue's own vocabulary", () =
     false,
   );
 });
-
-test("ReviewerOpsSavedViewFilterSchema accepts a minimal valid filter", () => {
-  const r = ReviewerOpsSavedViewFilterSchema.safeParse({ teamId: TEAM_ID });
-  assert.equal(r.success, true);
-});
-
-test("ReviewerOpsSavedViewFilterSchema accepts a fully-populated filter", () => {
-  const r = ReviewerOpsSavedViewFilterSchema.safeParse({
-    teamId: TEAM_ID,
-    queue: "OVERDUE",
-    slaStates: ["BREACHED", "DUE_SOON"],
-    lifecycleStates: ["IN_REVIEW", "ESCALATED"],
-    onlyMine: true,
-    priority: "HIGH",
-    sortBy: "SLA_URGENCY",
-  });
-  assert.equal(r.success, true);
-});
-
-test("ReviewerOpsSavedViewFilterSchema rejects unknown keys (.strict)", () => {
-  const r = ReviewerOpsSavedViewFilterSchema.safeParse({
-    teamId: TEAM_ID,
-    bogus: 1,
-  });
-  assert.equal(r.success, false);
-});
-
-// -----------------------------------------------------------------------------
-// Inactivity helper
-// -----------------------------------------------------------------------------
 
 test("isReviewerInactive returns false when no anchor (never touched + never assigned)", () => {
   const result = isReviewerInactive({

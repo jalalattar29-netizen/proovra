@@ -11,7 +11,6 @@
  * Payloads come from the real consumers:
  *   - apps/web/app/(app)/settings/reviewer-criteria/page.tsx      (criteria create / draft save)
  *   - apps/web/components/reviewer-experience/ReviewerBulkOpsBar.tsx
- *   - apps/web/components/reviewer-experience/ReviewerConsole.tsx (reviewer-ops saved views)
  *   - apps/web/lib/reviewer-workspace/reviewer-api.ts              (writeCodingValue, bulkCode)
  *   - apps/web/app/(app)/search/page.tsx                           (search saved views)
  *   - apps/web/app/(app)/cases/components/SiuWorklistPanel.tsx     (SIU saved views)
@@ -339,111 +338,34 @@ describe("K4-B — reviewer and saved views (live PostgreSQL 16)", () => {
       await prisma.team.update({ where: { id: b.teamId }, data: { billingPlan: "FREE", billingStatus: "INACTIVE" } });
     });
 
-    it("POST + DELETE /v1/reviewer-ops/saved-views — a reviewer saves and deletes a view; row re-read; security events recorded; another tenant concealed", async () => {
+    it("2026-12-03 — the Review saved-view routes are retired (410); a REVIEWER_OPS row saved earlier stays untouched", async () => {
       const a = h.fixtures.teamA;
-      const name = `My queue ${tag()}`;
-      // ReviewerConsole.tsx `create`.
-      const created = await call({
+      const kept = await prisma.savedSearchView.create({
+        data: {
+          teamId: a.teamId,
+          createdByUserId: a.memberUserId,
+          name: `Saved before the removal ${tag()}`,
+          visibility: "TEAM",
+          scope: "REVIEWER_OPS",
+          queryJson: { teamId: a.teamId, queue: "UNASSIGNED" },
+        },
+      });
+      const list = await call({ method: "GET", url: `/v1/reviewer-ops/saved-views?teamId=${a.teamId}`, token: a.memberToken });
+      const create = await call({
         method: "POST",
         url: "/v1/reviewer-ops/saved-views",
         token: a.memberToken,
-        payload: { teamId: a.teamId, name, visibility: "PRIVATE", filter: { teamId: a.teamId } },
+        payload: { teamId: a.teamId, name: `New ${tag()}`, visibility: "PRIVATE", filter: { teamId: a.teamId, queue: "MY_REVIEWS" } },
       });
-      expect(created.statusCode, created.body).toBe(201);
-      const id = created.json().view.id as string;
-      const row = await prisma.savedSearchView.findUniqueOrThrow({ where: { id } });
-      expect(row).toMatchObject({
-        teamId: a.teamId,
-        createdByUserId: a.memberUserId,
-        name,
-        visibility: "PRIVATE",
-        scope: "REVIEWER_OPS",
-      });
-      expect(row.queryJson).toEqual({ teamId: a.teamId });
-      await pollSecurityEvent(a.teamId, "reviewer_saved_view_created", (d) => d.savedViewId === id).toBe(true);
-
-      // Refusals before the delete: another reviewer cannot see a PRIVATE view,
-      // another tenant is blocked at the actor gate.
-      const other = await call({
-        method: "DELETE",
-        url: `/v1/reviewer-ops/saved-views/${id}?teamId=${a.teamId}`,
-        token: a.adminToken,
-      });
-      expect(other.statusCode).toBe(404);
-      const foreign = await call({
-        method: "DELETE",
-        url: `/v1/reviewer-ops/saved-views/${id}?teamId=${a.teamId}`,
-        token: h.fixtures.teamB.ownerToken,
-      });
-      expect(foreign.statusCode).toBe(404);
-      expect(foreign.json()).toEqual({ error: { code: "not_found" } });
-      expect(await prisma.savedSearchView.count({ where: { id } })).toBe(1);
-
-      // ReviewerConsole.tsx `remove`.
-      const deleted = await call({
-        method: "DELETE",
-        url: `/v1/reviewer-ops/saved-views/${id}?teamId=${a.teamId}`,
-        token: a.memberToken,
-      });
-      expect(deleted.statusCode, deleted.body).toBe(204);
-      expect(await prisma.savedSearchView.count({ where: { id } })).toBe(0);
-      await pollSecurityEvent(a.teamId, "reviewer_saved_view_deleted", (d) => d.savedViewId === id).toBe(true);
-    });
-
-    it("POST /v1/reviewer-ops/saved-views — a VIEWER, a mismatched filter and another tenant are refused; nothing written", async () => {
-      const a = h.fixtures.teamA;
-      const name = `Refused ${tag()}`;
-      const viewer = await call({
-        method: "POST",
-        url: "/v1/reviewer-ops/saved-views",
-        token: a.viewerToken,
-        payload: { teamId: a.teamId, name, visibility: "PRIVATE", filter: { teamId: a.teamId } },
-      });
-      expect(viewer.statusCode).toBe(403);
-      expect(viewer.json().error.code).toBe("REVIEW_PERMISSION_DENIED");
-      const mismatch = await call({
-        method: "POST",
-        url: "/v1/reviewer-ops/saved-views",
-        token: a.memberToken,
-        payload: { teamId: a.teamId, name, visibility: "PRIVATE", filter: { teamId: h.fixtures.teamB.teamId } },
-      });
-      expect(mismatch.statusCode).toBe(400);
-      expect(mismatch.json()).toEqual({ error: { code: "teamId_mismatch" } });
-      const foreign = await call({
-        method: "POST",
-        url: "/v1/reviewer-ops/saved-views",
-        token: h.fixtures.teamB.ownerToken,
-        payload: { teamId: a.teamId, name, visibility: "TEAM", filter: { teamId: a.teamId } },
-      });
-      expect(foreign.statusCode).toBe(404);
-      expect(await prisma.savedSearchView.count({ where: { name } })).toBe(0);
-    });
-
-    it("DELETE /v1/reviewer-ops/saved-views/:id — a workspace VIEWER cannot delete a colleague's shared view", async () => {
-      const a = h.fixtures.teamA;
-      const created = await call({
-        method: "POST",
-        url: "/v1/reviewer-ops/saved-views",
-        token: a.memberToken,
-        payload: { teamId: a.teamId, name: `Shared ${tag()}`, visibility: "TEAM", filter: { teamId: a.teamId } },
-      });
-      expect(created.statusCode, created.body).toBe(201);
-      const id = created.json().view.id as string;
-      const viewer = await call({
-        method: "DELETE",
-        url: `/v1/reviewer-ops/saved-views/${id}?teamId=${a.teamId}`,
-        token: a.viewerToken,
-      });
-      expect(viewer.statusCode).toBe(404);
-      expect(await prisma.savedSearchView.count({ where: { id } })).toBe(1);
-      // A workspace ADMIN may remove a shared view.
-      const admin = await call({
-        method: "DELETE",
-        url: `/v1/reviewer-ops/saved-views/${id}?teamId=${a.teamId}`,
-        token: a.adminToken,
-      });
-      expect(admin.statusCode).toBe(204);
-      expect(await prisma.savedSearchView.count({ where: { id } })).toBe(0);
+      const remove = await call({ method: "DELETE", url: `/v1/reviewer-ops/saved-views/${kept.id}?teamId=${a.teamId}`, token: a.adminToken });
+      for (const r of [list, create, remove]) {
+        expect(r.statusCode, r.body).toBe(410);
+        expect(r.json().error.code).toBe("REVIEW_SAVED_VIEWS_RETIRED");
+      }
+      expect(await prisma.savedSearchView.count({ where: { teamId: a.teamId, scope: "REVIEWER_OPS", name: { startsWith: "New " } } })).toBe(0);
+      const row = await prisma.savedSearchView.findUniqueOrThrow({ where: { id: kept.id } });
+      expect(row).toMatchObject({ scope: "REVIEWER_OPS", visibility: "TEAM", name: kept.name });
+      await prisma.savedSearchView.delete({ where: { id: kept.id } });
     });
   });
 

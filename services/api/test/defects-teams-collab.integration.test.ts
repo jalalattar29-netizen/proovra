@@ -640,54 +640,6 @@ describe("defects — teams, collaboration, saved views (live PostgreSQL 16)", (
       expect(viewerShared.statusCode, viewerShared.body).toBe(403);
     });
 
-    it("D22 reviewer-ops: a non-admin cannot delete a colleague's shared view; an admin can; a viewer cannot publish one", async () => {
-      const a = h.fixtures.teamA;
-      // Reviewer-ops saved views are a reviewer-operations surface: the
-      // workspace must include them (2026-10-24 entitlement gate) for the
-      // role rules below to be what answers.
-      await prisma.team.update({ where: { id: a.teamId }, data: { billingPlan: "TEAM", billingStatus: "ACTIVE" } });
-      const shared = await view({
-        teamId: a.teamId,
-        createdByUserId: a.adminUserId,
-        scope: "REVIEWER_OPS",
-        visibility: "TEAM",
-      });
-      const memberDelete = await call({
-        method: "DELETE",
-        url: `/v1/reviewer-ops/saved-views/${shared.id}?teamId=${a.teamId}`,
-        token: a.memberToken,
-      });
-      expect(memberDelete.statusCode).toBe(404);
-      expect(await prisma.savedSearchView.findUnique({ where: { id: shared.id } })).not.toBeNull();
-
-      const ownerDelete = await call({
-        method: "DELETE",
-        url: `/v1/reviewer-ops/saved-views/${shared.id}?teamId=${a.teamId}`,
-        token: a.ownerToken,
-      });
-      expect(ownerDelete.statusCode, ownerDelete.body).toBe(204);
-      expect(await prisma.savedSearchView.findUnique({ where: { id: shared.id } })).toBeNull();
-
-      const viewerCreate = await call({
-        method: "POST",
-        url: "/v1/reviewer-ops/saved-views",
-        token: a.viewerToken,
-        payload: {
-          teamId: a.teamId,
-          name: `d22 viewer ${tag()}`,
-          visibility: "TEAM",
-          filter: { teamId: a.teamId },
-        },
-      });
-      expect(viewerCreate.statusCode, viewerCreate.body).toBe(403);
-      expect(
-        await prisma.savedSearchView.count({
-          where: { teamId: a.teamId, createdByUserId: a.viewerUserId, scope: "REVIEWER_OPS" },
-        }),
-      ).toBe(0);
-      await prisma.team.update({ where: { id: a.teamId }, data: { billingPlan: "FREE", billingStatus: "INACTIVE" } });
-    });
-
     it("D22 SIU: rename, filter change, share/unshare and delete of a colleague's shared view are creator-or-admin only", async () => {
       const a = h.fixtures.teamA;
       const make = (userId: string, visibility: "team" | "organization" | "private") =>

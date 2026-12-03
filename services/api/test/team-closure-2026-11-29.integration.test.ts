@@ -577,46 +577,8 @@ describe("9. S-1 / UX-01 — the SLA policy round-trip", () => {
   });
 });
 
-// -----------------------------------------------------------------------------
-describe("10. D-05 — saved-view failures are not reported as duplicates", () => {
-  it("an insert failure other than the unique name propagates; a real duplicate returns null (409 at the route)", async () => {
-    const { createReviewerOpsSavedView } = await import("../src/services/reviewer-ops/saved-queue-views.service.js");
-    const base = {
-      teamId: multi.teamId,
-      actorUserId: multi.owner.userId,
-      name: `tz view ${randomUUID().slice(0, 6)}`,
-      visibility: "PRIVATE" as const,
-      filter: { teamId: multi.teamId, queue: "MY_REVIEWS" } as never,
-    };
-    // Fault injection: the insert fails for a reason that is not P2002.
-    const failing = new Proxy(prisma, {
-      get(target, prop, recv) {
-        if (prop === "savedSearchView") {
-          return {
-            ...target.savedSearchView,
-            create: async () => {
-              throw Object.assign(new Error("connection reset"), { code: "P1017" });
-            },
-          };
-        }
-        return Reflect.get(target, prop, recv);
-      },
-    });
-    await expect(createReviewerOpsSavedView(base, failing as typeof prisma)).rejects.toThrow("connection reset");
-
-    const first = await createReviewerOpsSavedView(base, prisma);
-    expect(first).not.toBeNull();
-    const dup = await createReviewerOpsSavedView(base, prisma);
-    expect(dup).toBeNull();
-    const route = await call(multi.owner.token, "POST", "/v1/reviewer-ops/saved-views", {
-      teamId: multi.teamId,
-      name: base.name,
-      visibility: "PRIVATE",
-      filter: { teamId: multi.teamId, queue: "MY_REVIEWS" },
-    });
-    expect(route.status, JSON.stringify(route.body)).toBe(409);
-  });
-});
+// 10. D-05 (Review saved-view insert failures) — the Review saved views were
+// removed on 2026-12-03 together with their service; nothing left to test.
 
 // -----------------------------------------------------------------------------
 describe("11. UX-12 — the one Team workspace is selected automatically", () => {

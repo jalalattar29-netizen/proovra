@@ -4,13 +4,13 @@
  * ---------------------------------------------------------------------------
  * IT IS NOT A NEW TABLE, AND NOT A NEW SERVICE PATTERN
  * ---------------------------------------------------------------------------
- * `SavedSearchView` already stores named, scoped, PRIVATE-or-TEAM queries for
- * two surfaces. Its `scope` column is a plain VARCHAR precisely so that a
- * third surface is a new discriminator rather than a new table — so this adds
- * no model, no migration and no second visibility model. It is the same shape
- * as `reviewer-ops/saved-queue-views.service.ts`, deliberately: two services
- * over one table that behaved differently would be the drift this reuse
- * exists to avoid.
+ * `SavedSearchView` already stores named, scoped, PRIVATE-or-TEAM queries
+ * (Search; and, until 2026-12-03, the Review Inbox, whose rows remain). Its
+ * `scope` column is a plain VARCHAR precisely so that another surface is a new
+ * discriminator rather than a new table — so this adds no model, no migration
+ * and no second visibility model. It mirrors `search/saved-search.service.ts`,
+ * deliberately: two services over one table that behaved differently would be
+ * the drift this reuse exists to avoid.
  *
  * Every read and every write pins `scope = OPERATIONS`, so a search view and
  * an operations view can never appear in each other's list.

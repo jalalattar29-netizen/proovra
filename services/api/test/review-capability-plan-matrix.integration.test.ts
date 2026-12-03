@@ -129,7 +129,6 @@ function opsCalls(team: TeamFixture, workflowId: string) {
     REVIEW_TASKS_AND_QUEUES: [
       () => call(team.adminToken, "GET", `/v1/reviewer-ops/queue?teamId=${team.teamId}`),
       () => call(team.adminToken, "GET", `/v1/reviewer-ops/dashboard?teamId=${team.teamId}`),
-      () => call(team.adminToken, "GET", `/v1/reviewer-ops/saved-views?teamId=${team.teamId}`),
       () => call(team.adminToken, "GET", `/v1/reviewer-ops/sla-policy?teamId=${team.teamId}`),
     ],
     REVIEW_ASSIGNMENTS: [

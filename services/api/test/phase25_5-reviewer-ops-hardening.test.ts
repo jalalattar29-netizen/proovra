@@ -25,7 +25,7 @@
  *   - Public-verify isolation + untouched-files invariants preserved.
  */
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
@@ -133,32 +133,12 @@ describe("Phase 25.5 — bulk triage service", () => {
 });
 
 // -----------------------------------------------------------------------------
-// Saved queue views service
+// Saved queue views — removed with the Review Inbox panel (2026-12-03)
 // -----------------------------------------------------------------------------
 
-describe("Phase 25.5 — saved queue views", () => {
-  const src = readSource(
-    "../src/services/reviewer-ops/saved-queue-views.service.ts",
-  );
-
-  it("every query filters on scope = REVIEWER_OPS", () => {
-    // 3 spots: list, delete, (create writes the scope on insert).
-    const matches = src.match(/REVIEWER_OPS_SAVED_VIEW_SCOPE/g) ?? [];
-    expect(matches.length).toBeGreaterThanOrEqual(3);
-  });
-
-  it("PRIVATE views are deletable only by the creator", () => {
-    expect(src).toMatch(
-      /visibility\s*===\s*["']PRIVATE["'][\s\S]*?createdByUserId\s*!==\s*input\.actorUserId/,
-    );
-  });
-
-  it("create rejects cross-team filter (filter.teamId !== input.teamId)", () => {
-    expect(src).toMatch(/input\.filter\.teamId\s*!==\s*input\.teamId/);
-  });
-
-  it("read uses the discriminator + TEAM-visibility OR clause", () => {
-    expect(src).toMatch(/visibility:\s*["']TEAM["']/);
+describe("Phase 25.5 — saved queue views removed", () => {
+  it("the service file is gone", () => {
+    expect(existsSync(new URL("../src/services/reviewer-ops/saved-queue-views.service.ts", import.meta.url))).toBe(false);
   });
 });
 
@@ -297,8 +277,6 @@ describe("Phase 25.5 — routes registered", () => {
   it("all Phase 25.5 endpoints present", () => {
     for (const path of [
       "/v1/reviewer-ops/reviews/bulk",
-      "/v1/reviewer-ops/saved-views",
-      "/v1/reviewer-ops/saved-views/:id",
       "/v1/reviewer-ops/analytics/escalations",
       "/v1/reviewer-ops/analytics/reviewers",
       "/v1/reviewer-ops/sla-policy",
@@ -311,8 +289,9 @@ describe("Phase 25.5 — routes registered", () => {
     expect(src).toMatch(/ReviewerOpsBulkInputSchema\.safeParse/);
   });
 
-  it("saved-views POST validates filter via shared schema", () => {
-    expect(src).toMatch(/ReviewerOpsSavedViewFilterSchema/);
+  it("the saved-views routes are 410 tombstones (2026-12-03): no service, no schema", () => {
+    expect(src).toContain("REVIEW_SAVED_VIEWS_RETIRED");
+    expect(src).not.toMatch(/ReviewerOpsSavedViewFilterSchema|saved-queue-views/);
   });
 });
 
@@ -324,7 +303,6 @@ describe("Phase 25.5 — wording sweep", () => {
   const sources = [
     "../src/services/reviewer-ops/sla-policy.service.ts",
     "../src/services/reviewer-ops/bulk-triage.service.ts",
-    "../src/services/reviewer-ops/saved-queue-views.service.ts",
     "../src/services/reviewer-ops/reminder-engine.service.ts",
     "../src/services/reviewer-ops/analytics.service.ts",
     // CR1 Part 2 deleted `reviewer-ops/policy/page.tsx` (Phase 32.8B

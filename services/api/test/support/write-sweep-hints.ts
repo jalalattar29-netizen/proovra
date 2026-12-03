@@ -598,10 +598,8 @@ export const WRITE_SWEEP_HINTS: Record<string, RouteHint> = {
   "POST /v1/reviewer-ops/reviews/bulk": {
     body: { teamId: "$Team", workflowIds: ["$EvidenceReviewWorkflow"], action: "ASSIGN", assignedToUserId: "$Actor" },
   },
-  "DELETE /v1/reviewer-ops/saved-views/:p": {
-    rows: { SavedSearchView: { createdByUserId: "$Actor", name: () => uniq(), scope: "REVIEWER_OPS", queryJson: {} } },
-    query: { teamId: "$Team" },
-  },
+  "POST /v1/reviewer-ops/saved-views": { unreachable: "Retired (Review saved views, 2026-12-03): always 410." },
+  "DELETE /v1/reviewer-ops/saved-views/:p": { unreachable: "Retired (Review saved views, 2026-12-03): always 410." },
   "PATCH /v1/reviewer-criteria/:p/draft": {
     ...CRITERIA,
     body: {

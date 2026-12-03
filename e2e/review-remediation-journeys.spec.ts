@@ -1168,45 +1168,31 @@ test("J12 — Team Personal workspace: External Review invitation and renewal in
 });
 
 // ============================================================================
-// 13 — saved views: permissions + duplicate name
+// 13 — the Inbox has no saved views (removed 2026-12-03)
 // ============================================================================
 
-test("J13 — ten-person Team: the owner saves a view, a duplicate name is refused with the message; a Viewer is not offered Save", async ({ page, browser }) => {
+test("J13 — ten-person Team: the Inbox offers no saved views to the owner or a Viewer, asks for none, and the old route is retired", async ({ page, browser }) => {
   const t = await team10();
   const viewer = t.members[8]!;
-  const name = `J13 overdue ${Date.now().toString(36)}`;
+  const savedViewCalls: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("saved-views")) savedViewCalls.push(r.url());
+  });
   await signIn(page, t.owner);
   await page.goto("/review?view=OVERDUE");
-  const create = page.locator("[data-reviewer-saved-view-create]");
-  await expect(create).toBeVisible({ timeout: 45_000 });
-  const form = page.locator("[data-reviewer-saved-view-form]");
-  const save = async () => {
-    await create.click();
-    await form.locator("[data-reviewer-saved-view-name]").fill(name);
-    const posted = waitPost(page, /\/saved-views$/);
-    await form.locator("[data-reviewer-saved-view-submit]").click();
-    return posted;
-  };
-  expect((await save()).status()).toBeLessThan(300);
-  await expect(page.locator("[data-reviewer-saved-view-row]").filter({ hasText: name })).toBeVisible({ timeout: 20_000 });
-  expect(sql(`SELECT name FROM saved_search_views WHERE team_id = $1 AND name = $2`, [t.teamId, name])).toHaveLength(1);
-
-  const dup = await save();
-  expect(dup.status()).toBeGreaterThanOrEqual(400);
-  await expect(page.locator("[data-reviewer-saved-view-error]")).toContainText(`You already have a saved view or saved evidence search named “${name}”`);
-  expect(sql(`SELECT name FROM saved_search_views WHERE team_id = $1 AND name = $2`, [t.teamId, name])).toHaveLength(1);
-  await shot(page, "j13-duplicate-name");
+  await expect(page.locator("[data-inbox-filter], [data-inbox-load-error], [data-inbox-empty]").first()).toBeVisible({ timeout: 45_000 });
+  await expect(page.locator("[data-reviewer-saved-views-panel]")).toHaveCount(0);
+  await expect(page.locator("[data-reviewer-saved-view-create]")).toHaveCount(0);
+  await expect(page.getByText("Saved views", { exact: true })).toHaveCount(0);
+  expect(savedViewCalls).toEqual([]);
+  await shot(page, "j13-owner-no-saved-views");
 
   const pv = await signedInPage(browser, viewer);
   await pv.page.goto("/review");
   await expect(pv.page.locator("main")).toBeVisible({ timeout: 45_000 });
-  await expect(pv.page.locator("[data-reviewer-saved-views], [data-review-page], main").first()).toBeVisible();
-  await expect(pv.page.locator("[data-reviewer-saved-view-create]")).toHaveCount(0);
-  await shot(pv.page, "j13-viewer-no-save");
-  // API-only: the server refuses a Viewer's saved view too.
-  const vCreate = await viewer.api.post("/v1/reviewer-ops/saved-views", {
-    data: { teamId: t.teamId, name: "J13 viewer view", visibility: "PRIVATE", filter: { teamId: t.teamId } },
-  });
-  expect(vCreate.status()).toBeGreaterThanOrEqual(400);
+  await expect(pv.page.locator("[data-reviewer-saved-views-panel]")).toHaveCount(0);
+  await shot(pv.page, "j13-viewer-no-saved-views");
+  const gone = await viewer.api.get(`/v1/reviewer-ops/saved-views?teamId=${t.teamId}`);
+  expect(gone.status()).toBe(410);
   await pv.ctx.close();
 });

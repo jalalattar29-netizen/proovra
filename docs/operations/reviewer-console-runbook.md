@@ -96,7 +96,7 @@ This pattern means a single Prisma timeout doesn't blank-screen the reviewer. Th
 
 - `/reviewer-ops` and its sub-routes continue to work unchanged.
 - Per-workflow inspector at `/reviewer-ops/[reviewId]` is unchanged and remains the canonical mutation surface.
-- Saved queue views (CRUD endpoints) are unchanged; the console surfaces them as a read-only sidebar with C0.2 (CRUD in console) deferred.
+- Saved queue views were removed on 2026-12-03: the Review Inbox no longer offers them, the three `/v1/reviewer-ops/saved-views` routes answer `410 REVIEW_SAVED_VIEWS_RETIRED` (kept as tombstones so the presentation contract version does not move for shipped mobile and extension builds), and the console envelope no longer carries a `savedViews` section. Rows saved earlier stay in `saved_search_views` (scope `REVIEWER_OPS`) untouched.
 - `GET /v1/reviewer-ops/queue`, `GET /v1/reviewer-ops/dashboard`, etc. unchanged.
 
 ---
@@ -106,7 +106,6 @@ This pattern means a single Prisma timeout doesn't blank-screen the reviewer. Th
 Deferred follow-ups (C0.1–C0.5):
 
 - Inline reviewer actions (`a` to assign, `e` to escalate) directly on row.
-- Saved-view CRUD from inside the console.
 - Console aggregator pagination ("View all" links per tab).
 - Reviewer presence + collision indicators.
 - Reviewer analytics dashboard.
@@ -123,5 +122,4 @@ Deferred follow-ups (C0.1–C0.5):
   - `services/api/src/services/reviewer-ops/reviewer-operations-engine.service.ts`
   - `services/api/src/services/reviewer-ops/escalation-engine.service.ts`
   - `services/api/src/services/reviewer-ops/workload.service.ts`
-  - `services/api/src/services/reviewer-ops/saved-queue-views.service.ts`
 - Step-up middleware: `services/api/src/services/identity-security/step-up-middleware.ts`

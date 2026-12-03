@@ -131,22 +131,3 @@ export function mayDeleteSearchSavedView(
   // A colleague's view is listed only when it is TEAM; only the manager deletes it.
   return view.visibility === "TEAM" && manages;
 }
-
-/**
- * Closure 2 ("sem" item 4) — the REVIEWER console's saved queue views. Server
- * rule (DELETE /v1/reviewer-ops/saved-views/:id, deleteReviewerOpsSavedView):
- * the creator deletes their own view; a colleague's TEAM view only the
- * workspace OWNER / ADMIN. The console offered Delete on every row, and a
- * reviewer who pressed it on a colleague's shared view got "Could not delete
- * saved view.". An unknown role or caller offers only what the caller owns.
- */
-export function mayDeleteReviewerSavedView(
-  view: { createdByUserId?: string | null; visibility?: string | null },
-  currentUserId: string | null | undefined,
-  role: string | null | undefined,
-): boolean {
-  // A row without a creator (older API) keeps today's behaviour.
-  if (!view.createdByUserId) return true;
-  if (currentUserId && view.createdByUserId === currentUserId) return true;
-  return view.visibility === "TEAM" && (role === "OWNER" || role === "ADMIN");
-}

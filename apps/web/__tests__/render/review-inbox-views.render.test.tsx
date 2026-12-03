@@ -113,7 +113,6 @@ beforeEach(() => {
         ? json(200, { pendingCount: qcPending.count })
         : json(qcPending.status, { error: { code: "REVIEW_PERMISSION_DENIED" } });
     }
-    if (path.startsWith("/v1/reviewer-ops/saved-views")) return json(200, { views: [] });
     if (path.startsWith("/v1/reviewer-ops/assignable-reviewers")) {
       return json(200, { reviewers: [{ userId: PEER, displayName: null, maskedEmail: "p***@example.com", role: "MEMBER", status: "ACTIVE" }] });
     }
@@ -471,10 +470,15 @@ describe("T-094 / T-095 — keys and fan-out", () => {
     expect(nav.push).toHaveBeenCalledTimes(1);
   });
 
-  it("the first paint reads the view, its signals, saved views and the QC count — no console aggregator", async () => {
+  it("the first paint reads the view, its signals and the QC count — no console aggregator, no saved views", async () => {
     await mount();
     const v1 = calls.filter((c) => c.path.startsWith("/v1/") && !c.path.startsWith("/v1/me/") && !c.path.startsWith("/v1/platform"));
     expect(v1.some((c) => c.path.startsWith("/v1/reviewer-ops/console"))).toBe(false);
+    // 2026-12-03 — the Inbox no longer has saved views: nothing asks for them.
+    expect(v1.some((c) => c.path.includes("saved-views"))).toBe(false);
+    expect(document.querySelector("[data-reviewer-saved-views-panel]")).toBeNull();
+    expect(document.body.textContent).not.toContain("Saved views");
+    expect(document.body.textContent).not.toContain("Save this view");
     expect(v1.length).toBeLessThanOrEqual(6);
     // Load more scores only the appended rows.
   });
