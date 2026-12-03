@@ -70,6 +70,24 @@ test("the status column is right-aligned and does not wrap mid-word", () => {
   );
 });
 
+test("the Status HEADING sits on the same edge as the values under it", () => {
+  // The column class alone is not enough: the shared table rule names
+  // `thead th` and outranks a single class, so the heading stayed left while
+  // every value sat right. Rendered at 1440px the heading's text ran 1120–1164
+  // and every status ended at 1220 — no value began under its heading.
+  const PRIMITIVES = read("components/app-primitives/app-primitives.css");
+  assert.match(
+    PRIMITIVES,
+    /\.app-table thead th \{[^}]*text-align: left/,
+    "the shared rule this override exists to beat",
+  );
+  assert.match(
+    OPS_CSS,
+    /\.opsw-table thead th\.opsw-col-status \{[^}]*text-align: end/,
+    "the heading must be aligned by a selector more specific than `.app-table thead th`",
+  );
+});
+
 test("the card sends the status to the trailing edge, and lets it wrap there", () => {
   assert.ok(
     INCIDENTS.includes('<span className="opsw-card__status">'),
