@@ -5,7 +5,7 @@
   "note": "GENERATED. Every field below is derived from the tree at run time by the AST analyzers. Human judgement lives ONLY in scripts/capability-authority/manifests/*, each entry carrying the source evidence it was read from. Do not hand-edit this file.",
   "generatorHash": "e505c1f1736b2ac5208be3386e64e438da63200d3bdde7e12d668973a11a8c2b",
   "routeInventoryHash": "a2721202620aa831e1948726b6969af9464d751495dc71daeba1ec3aad658912",
-  "consumerInventoryHash": "538d86219066b5c79a9fca76f859accb44a72945e711f5b257c4f1f4840f2670",
+  "consumerInventoryHash": "06af8a38e99b5a3bf64e171bee139180f55afd276d88602cdeb5cd03f02fe9c4",
   "dispositionsHash": "32c8f57c74641ee7a843caca40a02919a91e9de3213c647d802419409ed04b19",
   "totals": {
     "RegisteredRoutes": 1280,
@@ -124,8 +124,8 @@
     "UnprocessedQueueFamilies": 0,
     "MutationReachabilityUnresolved": 0,
     "MutationUnresolvedByReason": {
-      "METHOD_ON_VALUE": 13252,
-      "UNRESOLVED_IDENTIFIER": 1906
+      "METHOD_ON_VALUE": 13262,
+      "UNRESOLVED_IDENTIFIER": 1907
     },
     "MutationFixpointRounds": 11,
     "MutationClosurePass": false,
@@ -532,7 +532,7 @@
       "method": "DELETE",
       "route": "/v1/external-intake/:token/sessions/:sid/parts/:partId",
       "registeringFile": "services/api/src/routes/external-intake.routes.ts",
-      "productConsumer": "apps/mobile/app/(stack)/intake/capture.tsx:189",
+      "productConsumer": "apps/mobile/app/(stack)/intake/capture.tsx:218",
       "machineConsumer": null,
       "authorization": "INVITATION_TOKEN",
       "classification": "TARGET_COMPLETE",
@@ -7264,7 +7264,7 @@
       "method": "GET",
       "route": "/v1/workflow/intake-links/:id",
       "registeringFile": "services/api/src/routes/workflow-intake-links.routes.ts",
-      "productConsumer": "apps/mobile/app/(stack)/intake-link-create.tsx:116",
+      "productConsumer": "apps/mobile/app/(stack)/intake-link-create.tsx:117",
       "machineConsumer": null,
       "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
@@ -7288,7 +7288,7 @@
       "method": "GET",
       "route": "/v1/workflow/intake-links/sender-identity",
       "registeringFile": "services/api/src/routes/workflow-intake-links.routes.ts",
-      "productConsumer": "apps/mobile/app/(stack)/intake-link-create.tsx:116",
+      "productConsumer": "apps/mobile/app/(stack)/intake-link-create.tsx:117",
       "machineConsumer": null,
       "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
@@ -7300,7 +7300,7 @@
       "method": "GET",
       "route": "/v1/workflow/templates",
       "registeringFile": "services/api/src/routes/workflow.routes.ts",
-      "productConsumer": "apps/mobile/app/(stack)/intake-link-create.tsx:119",
+      "productConsumer": "apps/mobile/app/(stack)/intake-link-create.tsx:120",
       "machineConsumer": null,
       "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
@@ -7708,7 +7708,7 @@
       "method": "PATCH",
       "route": "/v1/external-intake/:token/sessions/:sid/parts/:partId",
       "registeringFile": "services/api/src/routes/external-intake.routes.ts",
-      "productConsumer": "apps/mobile/app/(stack)/intake/capture.tsx:210",
+      "productConsumer": "apps/mobile/app/(stack)/intake/capture.tsx:239",
       "machineConsumer": null,
       "authorization": "INVITATION_TOKEN",
       "classification": "TARGET_COMPLETE",
@@ -10852,7 +10852,7 @@
       "method": "POST",
       "route": "/v1/external-intake/:token/sessions/:sid/parts",
       "registeringFile": "services/api/src/routes/external-intake.routes.ts",
-      "productConsumer": "apps/mobile/app/(stack)/intake/capture.tsx:249",
+      "productConsumer": "apps/mobile/app/(stack)/intake/capture.tsx:282",
       "machineConsumer": null,
       "authorization": "INVITATION_TOKEN",
       "classification": "TARGET_COMPLETE",
@@ -10864,7 +10864,7 @@
       "method": "POST",
       "route": "/v1/external-intake/:token/sessions/:sid/submit",
       "registeringFile": "services/api/src/routes/external-intake.routes.ts",
-      "productConsumer": "apps/mobile/app/(stack)/intake/capture.tsx:293",
+      "productConsumer": "apps/mobile/app/(stack)/intake/capture.tsx:356",
       "machineConsumer": null,
       "authorization": "INVITATION_TOKEN",
       "classification": "TARGET_COMPLETE",
@@ -15280,7 +15280,7 @@
       "method": "POST",
       "route": "/v1/workflow/intake-links",
       "registeringFile": "services/api/src/routes/workflow-intake-links.routes.ts",
-      "productConsumer": "apps/mobile/app/(stack)/intake-link-create.tsx:188",
+      "productConsumer": "apps/mobile/app/(stack)/intake-link-create.tsx:189",
       "machineConsumer": null,
       "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
@@ -15328,7 +15328,7 @@
       "method": "POST",
       "route": "/v1/workflow/intake-links/:id/send",
       "registeringFile": "services/api/src/routes/workflow-intake-links.routes.ts",
-      "productConsumer": "apps/mobile/app/(stack)/intake-link-create.tsx:644",
+      "productConsumer": "apps/mobile/app/(stack)/intake-link-create.tsx:645",
       "machineConsumer": null,
       "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
@@ -58702,8 +58702,8 @@
       }
     },
     {
-      "writerId": "services/api/src/services/external-intake-orchestration.service.ts#evidence.update@456",
-      "terminalLocation": "services/api/src/services/external-intake-orchestration.service.ts:456",
+      "writerId": "services/api/src/services/external-intake-orchestration.service.ts#evidence.update@459",
+      "terminalLocation": "services/api/src/services/external-intake-orchestration.service.ts:459",
       "file": "services/api/src/services/external-intake-orchestration.service.ts",
       "enclosingDeclaration": "createOrLoadExternalEvidence",
       "kind": "DATABASE",
@@ -58735,8 +58735,8 @@
       }
     },
     {
-      "writerId": "services/api/src/services/external-intake-orchestration.service.ts#evidencePart.update@829",
-      "terminalLocation": "services/api/src/services/external-intake-orchestration.service.ts:829",
+      "writerId": "services/api/src/services/external-intake-orchestration.service.ts#evidencePart.update@839",
+      "terminalLocation": "services/api/src/services/external-intake-orchestration.service.ts:839",
       "file": "services/api/src/services/external-intake-orchestration.service.ts",
       "enclosingDeclaration": "updateExternalEvidencePartMapping",
       "kind": "DATABASE",
@@ -58768,8 +58768,8 @@
       }
     },
     {
-      "writerId": "services/api/src/services/external-intake-orchestration.service.ts#workflowIntakeSession.updateMany@1048",
-      "terminalLocation": "services/api/src/services/external-intake-orchestration.service.ts:1048",
+      "writerId": "services/api/src/services/external-intake-orchestration.service.ts#workflowIntakeSession.updateMany@1058",
+      "terminalLocation": "services/api/src/services/external-intake-orchestration.service.ts:1058",
       "file": "services/api/src/services/external-intake-orchestration.service.ts",
       "enclosingDeclaration": "detachExpiredIntakeReservation",
       "kind": "DATABASE",
@@ -58801,8 +58801,8 @@
       }
     },
     {
-      "writerId": "services/api/src/services/external-intake-orchestration.service.ts#workflowIntakeSession.updateMany@419",
-      "terminalLocation": "services/api/src/services/external-intake-orchestration.service.ts:419",
+      "writerId": "services/api/src/services/external-intake-orchestration.service.ts#workflowIntakeSession.updateMany@422",
+      "terminalLocation": "services/api/src/services/external-intake-orchestration.service.ts:422",
       "file": "services/api/src/services/external-intake-orchestration.service.ts",
       "enclosingDeclaration": "createOrLoadExternalEvidence",
       "kind": "DATABASE",
@@ -109162,8 +109162,8 @@
       }
     },
     {
-      "writerId": "services/api/src/services/workflow-intake-session.service.ts#workflowIntakeLink.updateMany@702",
-      "terminalLocation": "services/api/src/services/workflow-intake-session.service.ts:702",
+      "writerId": "services/api/src/services/workflow-intake-session.service.ts#workflowIntakeLink.updateMany@715",
+      "terminalLocation": "services/api/src/services/workflow-intake-session.service.ts:715",
       "file": "services/api/src/services/workflow-intake-session.service.ts",
       "enclosingDeclaration": "transitionIntakeSession",
       "kind": "DATABASE",
@@ -109196,8 +109196,8 @@
       }
     },
     {
-      "writerId": "services/api/src/services/workflow-intake-session.service.ts#workflowIntakeSession.create@367",
-      "terminalLocation": "services/api/src/services/workflow-intake-session.service.ts:367",
+      "writerId": "services/api/src/services/workflow-intake-session.service.ts#workflowIntakeSession.create@380",
+      "terminalLocation": "services/api/src/services/workflow-intake-session.service.ts:380",
       "file": "services/api/src/services/workflow-intake-session.service.ts",
       "enclosingDeclaration": "openIntakeSession",
       "kind": "DATABASE",
@@ -109229,8 +109229,8 @@
       }
     },
     {
-      "writerId": "services/api/src/services/workflow-intake-session.service.ts#workflowIntakeSession.update@519",
-      "terminalLocation": "services/api/src/services/workflow-intake-session.service.ts:519",
+      "writerId": "services/api/src/services/workflow-intake-session.service.ts#workflowIntakeSession.update@532",
+      "terminalLocation": "services/api/src/services/workflow-intake-session.service.ts:532",
       "file": "services/api/src/services/workflow-intake-session.service.ts",
       "enclosingDeclaration": "recordIntakeSubmitterIdentity",
       "kind": "DATABASE",
@@ -109262,8 +109262,8 @@
       }
     },
     {
-      "writerId": "services/api/src/services/workflow-intake-session.service.ts#workflowIntakeSession.update@708",
-      "terminalLocation": "services/api/src/services/workflow-intake-session.service.ts:708",
+      "writerId": "services/api/src/services/workflow-intake-session.service.ts#workflowIntakeSession.update@721",
+      "terminalLocation": "services/api/src/services/workflow-intake-session.service.ts:721",
       "file": "services/api/src/services/workflow-intake-session.service.ts",
       "enclosingDeclaration": "transitionIntakeSession",
       "kind": "DATABASE",
@@ -109296,8 +109296,8 @@
       }
     },
     {
-      "writerId": "services/api/src/services/workflow-intake-session.service.ts#workflowIntakeSession.updateMany@584",
-      "terminalLocation": "services/api/src/services/workflow-intake-session.service.ts:584",
+      "writerId": "services/api/src/services/workflow-intake-session.service.ts#workflowIntakeSession.updateMany@597",
+      "terminalLocation": "services/api/src/services/workflow-intake-session.service.ts:597",
       "file": "services/api/src/services/workflow-intake-session.service.ts",
       "enclosingDeclaration": "recordIntakeConsent",
       "kind": "DATABASE",
@@ -117843,7 +117843,7 @@
       "method": "DELETE",
       "path": "/v1/external-intake/:token/sessions/:sid/parts/:partId",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/external-intake.routes.ts:1368",
+      "registrationEvidence": "services/api/src/routes/external-intake.routes.ts:1419",
       "authorizationClass": "INVITATION_TOKEN",
       "authorizationEvidence": [
         "handler body -> services/api/src/routes/external-intake.routes.ts: reaches the invitation/intake token authority (validateIntakeToken)"
@@ -117854,7 +117854,7 @@
       "productConsumers": [
         {
           "file": "apps/mobile/app/(stack)/intake/capture.tsx",
-          "line": 189,
+          "line": 218,
           "caller": "IntakeCaptureScreen",
           "class": "MOBILE",
           "primitive": "publicFetch",
@@ -117862,8 +117862,8 @@
         },
         {
           "file": "apps/web/app/intake/[token]/page.tsx",
-          "line": 1058,
-          "caller": "removePart",
+          "line": 1002,
+          "caller": "ensureQueue",
           "class": "WEB",
           "primitive": "apiFetch",
           "viaResolution": false
@@ -117872,7 +117872,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/mobile/app/(stack)/intake/capture.tsx:189 (IntakeCaptureScreen, MOBILE); apps/web/app/intake/[token]/page.tsx:1058 (removePart, WEB)",
+      "dispositionEvidence": "apps/mobile/app/(stack)/intake/capture.tsx:218 (IntakeCaptureScreen, MOBILE); apps/web/app/intake/[token]/page.tsx:1002 (ensureQueue, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -134486,7 +134486,7 @@
       "method": "GET",
       "path": "/v1/external-intake/:token",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/external-intake.routes.ts:924",
+      "registrationEvidence": "services/api/src/routes/external-intake.routes.ts:975",
       "authorizationClass": "INVITATION_TOKEN",
       "authorizationEvidence": [
         "handler body -> services/api/src/routes/external-intake.routes.ts: reaches the invitation/intake token authority (validateIntakeToken)"
@@ -134505,7 +134505,7 @@
         },
         {
           "file": "apps/web/app/intake/[token]/page.tsx",
-          "line": 523,
+          "line": 591,
           "caller": "ExternalIntakePage",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -134515,7 +134515,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/mobile/app/(stack)/intake/[token].tsx:91 (IntakeScreen, MOBILE); apps/web/app/intake/[token]/page.tsx:523 (ExternalIntakePage, WEB)",
+      "dispositionEvidence": "apps/mobile/app/(stack)/intake/[token].tsx:91 (IntakeScreen, MOBILE); apps/web/app/intake/[token]/page.tsx:591 (ExternalIntakePage, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -158576,7 +158576,7 @@
       "method": "GET",
       "path": "/v1/workflow/intake-links",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:708",
+      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:726",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireMember -> services/api/src/routes/evidence-requests.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -158672,7 +158672,7 @@
       "method": "GET",
       "path": "/v1/workflow/intake-links/:id",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:767",
+      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:785",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireMember -> services/api/src/routes/evidence-requests.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -158685,7 +158685,7 @@
       "productConsumers": [
         {
           "file": "apps/mobile/app/(stack)/intake-link-create.tsx",
-          "line": 116,
+          "line": 117,
           "caller": "NewIntakeLinkScreen",
           "class": "MOBILE",
           "primitive": "apiFetch",
@@ -158703,7 +158703,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/mobile/app/(stack)/intake-link-create.tsx:116 (NewIntakeLinkScreen, MOBILE); apps/web/app/(app)/intake-links/_components/wizard/CreateLinkWizard.tsx:135 (CreateLinkWizard, WEB)",
+      "dispositionEvidence": "apps/mobile/app/(stack)/intake-link-create.tsx:117 (NewIntakeLinkScreen, MOBILE); apps/web/app/(app)/intake-links/_components/wizard/CreateLinkWizard.tsx:135 (CreateLinkWizard, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -158751,7 +158751,7 @@
       "method": "GET",
       "path": "/v1/workflow/intake-links/:id/submissions",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:1109",
+      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:1127",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireMember -> services/api/src/routes/evidence-requests.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -158831,7 +158831,7 @@
       "method": "GET",
       "path": "/v1/workflow/intake-links/sender-identity",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:1036",
+      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:1054",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireMember -> services/api/src/routes/evidence-requests.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -158844,7 +158844,7 @@
       "productConsumers": [
         {
           "file": "apps/mobile/app/(stack)/intake-link-create.tsx",
-          "line": 116,
+          "line": 117,
           "caller": "NewIntakeLinkScreen",
           "class": "MOBILE",
           "primitive": "apiFetch",
@@ -158862,7 +158862,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/mobile/app/(stack)/intake-link-create.tsx:116 (NewIntakeLinkScreen, MOBILE); apps/web/app/(app)/intake-links/_components/wizard/CreateLinkWizard.tsx:135 (CreateLinkWizard, WEB)",
+      "dispositionEvidence": "apps/mobile/app/(stack)/intake-link-create.tsx:117 (NewIntakeLinkScreen, MOBILE); apps/web/app/(app)/intake-links/_components/wizard/CreateLinkWizard.tsx:135 (CreateLinkWizard, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -158916,7 +158916,7 @@
       "productConsumers": [
         {
           "file": "apps/mobile/app/(stack)/intake-link-create.tsx",
-          "line": 119,
+          "line": 120,
           "caller": "NewIntakeLinkScreen",
           "class": "MOBILE",
           "primitive": "apiFetch",
@@ -158942,7 +158942,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/mobile/app/(stack)/intake-link-create.tsx:119 (NewIntakeLinkScreen, MOBILE); apps/web/app/(app)/capture/_hooks/useWorkflowTemplates.ts:77 (useWorkflowTemplates, WEB); apps/web/app/(app)/intake-links/page.tsx:195 (IntakeLinksManagement, WEB)",
+      "dispositionEvidence": "apps/mobile/app/(stack)/intake-link-create.tsx:120 (NewIntakeLinkScreen, MOBILE); apps/web/app/(app)/capture/_hooks/useWorkflowTemplates.ts:77 (useWorkflowTemplates, WEB); apps/web/app/(app)/intake-links/page.tsx:195 (IntakeLinksManagement, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -161431,7 +161431,7 @@
       "method": "PATCH",
       "path": "/v1/external-intake/:token/sessions/:sid/parts/:partId",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/external-intake.routes.ts:1308",
+      "registrationEvidence": "services/api/src/routes/external-intake.routes.ts:1359",
       "authorizationClass": "INVITATION_TOKEN",
       "authorizationEvidence": [
         "handler body -> services/api/src/routes/external-intake.routes.ts: reaches the invitation/intake token authority (validateIntakeToken)"
@@ -161442,7 +161442,7 @@
       "productConsumers": [
         {
           "file": "apps/mobile/app/(stack)/intake/capture.tsx",
-          "line": 210,
+          "line": 239,
           "caller": "IntakeCaptureScreen",
           "class": "MOBILE",
           "primitive": "publicFetch",
@@ -161450,7 +161450,7 @@
         },
         {
           "file": "apps/web/app/intake/[token]/page.tsx",
-          "line": 1080,
+          "line": 1073,
           "caller": "setPartStep",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -161460,7 +161460,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/mobile/app/(stack)/intake/capture.tsx:210 (IntakeCaptureScreen, MOBILE); apps/web/app/intake/[token]/page.tsx:1080 (setPartStep, WEB)",
+      "dispositionEvidence": "apps/mobile/app/(stack)/intake/capture.tsx:239 (IntakeCaptureScreen, MOBILE); apps/web/app/intake/[token]/page.tsx:1073 (setPartStep, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -180732,7 +180732,7 @@
       "method": "POST",
       "path": "/v1/evidence/:id/submitter-contact",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:950",
+      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:968",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireMember -> services/api/src/routes/evidence-requests.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -182786,7 +182786,7 @@
       "method": "POST",
       "path": "/v1/external-intake/:token/sessions/:sid/consent",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/external-intake.routes.ts:1045",
+      "registrationEvidence": "services/api/src/routes/external-intake.routes.ts:1096",
       "authorizationClass": "INVITATION_TOKEN",
       "authorizationEvidence": [
         "handler body -> services/api/src/routes/external-intake.routes.ts: reaches the invitation/intake token authority (validateIntakeToken)"
@@ -182805,7 +182805,7 @@
         },
         {
           "file": "apps/web/app/intake/[token]/page.tsx",
-          "line": 775,
+          "line": 870,
           "caller": "acceptConsent",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -182815,7 +182815,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/mobile/app/(stack)/intake/[token].tsx:158 (IntakeScreen, MOBILE); apps/web/app/intake/[token]/page.tsx:775 (acceptConsent, WEB)",
+      "dispositionEvidence": "apps/mobile/app/(stack)/intake/[token].tsx:158 (IntakeScreen, MOBILE); apps/web/app/intake/[token]/page.tsx:870 (acceptConsent, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -182860,7 +182860,7 @@
       "method": "POST",
       "path": "/v1/external-intake/:token/sessions/:sid/identity",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/external-intake.routes.ts:1002",
+      "registrationEvidence": "services/api/src/routes/external-intake.routes.ts:1053",
       "authorizationClass": "INVITATION_TOKEN",
       "authorizationEvidence": [
         "handler body -> services/api/src/routes/external-intake.routes.ts: reaches the invitation/intake token authority (validateIntakeToken)"
@@ -182879,7 +182879,7 @@
         },
         {
           "file": "apps/web/app/intake/[token]/page.tsx",
-          "line": 699,
+          "line": 794,
           "caller": "acceptConsent",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -182887,7 +182887,7 @@
         },
         {
           "file": "apps/web/app/intake/[token]/page.tsx",
-          "line": 737,
+          "line": 832,
           "caller": "acceptConsent",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -182897,7 +182897,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/mobile/app/(stack)/intake/[token].tsx:127 (IntakeScreen, MOBILE); apps/web/app/intake/[token]/page.tsx:699 (acceptConsent, WEB); apps/web/app/intake/[token]/page.tsx:737 (acceptConsent, WEB)",
+      "dispositionEvidence": "apps/mobile/app/(stack)/intake/[token].tsx:127 (IntakeScreen, MOBILE); apps/web/app/intake/[token]/page.tsx:794 (acceptConsent, WEB); apps/web/app/intake/[token]/page.tsx:832 (acceptConsent, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -182939,7 +182939,7 @@
       "method": "POST",
       "path": "/v1/external-intake/:token/sessions/:sid/parts",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/external-intake.routes.ts:1093",
+      "registrationEvidence": "services/api/src/routes/external-intake.routes.ts:1144",
       "authorizationClass": "INVITATION_TOKEN",
       "authorizationEvidence": [
         "handler body -> services/api/src/routes/external-intake.routes.ts: reaches the invitation/intake token authority (validateIntakeToken)"
@@ -182950,7 +182950,7 @@
       "productConsumers": [
         {
           "file": "apps/mobile/app/(stack)/intake/capture.tsx",
-          "line": 249,
+          "line": 282,
           "caller": "IntakeCaptureScreen",
           "class": "MOBILE",
           "primitive": "publicFetch",
@@ -182958,8 +182958,8 @@
         },
         {
           "file": "apps/web/app/intake/[token]/page.tsx",
-          "line": 872,
-          "caller": "stageFile",
+          "line": 945,
+          "caller": "ensureQueue",
           "class": "WEB",
           "primitive": "apiFetch",
           "viaResolution": false
@@ -182968,7 +182968,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/mobile/app/(stack)/intake/capture.tsx:249 (IntakeCaptureScreen, MOBILE); apps/web/app/intake/[token]/page.tsx:872 (stageFile, WEB)",
+      "dispositionEvidence": "apps/mobile/app/(stack)/intake/capture.tsx:282 (IntakeCaptureScreen, MOBILE); apps/web/app/intake/[token]/page.tsx:945 (ensureQueue, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -183074,7 +183074,7 @@
       "method": "POST",
       "path": "/v1/external-intake/:token/sessions/:sid/submit",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/external-intake.routes.ts:1410",
+      "registrationEvidence": "services/api/src/routes/external-intake.routes.ts:1461",
       "authorizationClass": "INVITATION_TOKEN",
       "authorizationEvidence": [
         "handler body -> services/api/src/routes/external-intake.routes.ts: reaches the invitation/intake token authority (validateIntakeToken)"
@@ -183085,7 +183085,7 @@
       "productConsumers": [
         {
           "file": "apps/mobile/app/(stack)/intake/capture.tsx",
-          "line": 293,
+          "line": 356,
           "caller": "IntakeCaptureScreen",
           "class": "MOBILE",
           "primitive": "publicFetch",
@@ -183103,7 +183103,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/mobile/app/(stack)/intake/capture.tsx:293 (IntakeCaptureScreen, MOBILE); apps/web/app/intake/[token]/page.tsx:1140 (onSubmit, WEB)",
+      "dispositionEvidence": "apps/mobile/app/(stack)/intake/capture.tsx:356 (IntakeCaptureScreen, MOBILE); apps/web/app/intake/[token]/page.tsx:1140 (onSubmit, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -183186,7 +183186,7 @@
       "method": "POST",
       "path": "/v1/external-intake/:token/sessions/:sid/transition",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/external-intake.routes.ts:1619",
+      "registrationEvidence": "services/api/src/routes/external-intake.routes.ts:1670",
       "authorizationClass": "PUBLIC_UNGUARDED",
       "authorizationEvidence": [
         "no preHandler and no in-handler guard call was found"
@@ -212498,7 +212498,7 @@
       "method": "POST",
       "path": "/v1/workflow/intake-links",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:434",
+      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:446",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireIntakeWorkflowActor -> services/api/src/routes/workflow-intake-links.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -212511,7 +212511,7 @@
       "productConsumers": [
         {
           "file": "apps/mobile/app/(stack)/intake-link-create.tsx",
-          "line": 188,
+          "line": 189,
           "caller": "submit",
           "class": "MOBILE",
           "primitive": "apiFetch",
@@ -212529,7 +212529,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/mobile/app/(stack)/intake-link-create.tsx:188 (submit, MOBILE); apps/web/app/(app)/intake-links/_components/wizard/CreateLinkWizard.tsx:303 (CreateLinkWizard, WEB)",
+      "dispositionEvidence": "apps/mobile/app/(stack)/intake-link-create.tsx:189 (submit, MOBILE); apps/web/app/(app)/intake-links/_components/wizard/CreateLinkWizard.tsx:303 (CreateLinkWizard, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -212597,7 +212597,7 @@
       "method": "POST",
       "path": "/v1/workflow/intake-links/:id/archive",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:1216",
+      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:1234",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireIntakeWorkflowActor -> services/api/src/routes/workflow-intake-links.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -212668,7 +212668,7 @@
       "method": "POST",
       "path": "/v1/workflow/intake-links/:id/recipient-contact",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:835",
+      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:853",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireMember -> services/api/src/routes/evidence-requests.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -212763,7 +212763,7 @@
       "method": "POST",
       "path": "/v1/workflow/intake-links/:id/revoke",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:1138",
+      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:1156",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireIntakeWorkflowActor -> services/api/src/routes/workflow-intake-links.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -212842,7 +212842,7 @@
       "method": "POST",
       "path": "/v1/workflow/intake-links/:id/send",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:1332",
+      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:1350",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireIntakeWorkflowActor -> services/api/src/routes/workflow-intake-links.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -212855,7 +212855,7 @@
       "productConsumers": [
         {
           "file": "apps/mobile/app/(stack)/intake-link-create.tsx",
-          "line": 644,
+          "line": 645,
           "caller": "send",
           "class": "MOBILE",
           "primitive": "apiFetch",
@@ -212873,7 +212873,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/mobile/app/(stack)/intake-link-create.tsx:644 (send, MOBILE); apps/web/app/(app)/intake-links/_components/LinkCreatedDialog.tsx:88 (send, WEB)",
+      "dispositionEvidence": "apps/mobile/app/(stack)/intake-link-create.tsx:645 (send, MOBILE); apps/web/app/(app)/intake-links/_components/LinkCreatedDialog.tsx:88 (send, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -212936,7 +212936,7 @@
       "method": "POST",
       "path": "/v1/workflow/intake-links/:id/unarchive",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:1271",
+      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:1289",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireIntakeWorkflowActor -> services/api/src/routes/workflow-intake-links.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
