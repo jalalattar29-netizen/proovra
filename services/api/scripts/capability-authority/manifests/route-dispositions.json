@@ -1241,6 +1241,30 @@
       "evidence": "reg services/api/src/routes/admin-billing.routes.ts (adminInternalPlanGrantRoutes; requirePlatformAdmin, and step-up CAPABILITY_GRANT on both mutations). INTERNAL PLAN GRANT operator surface over services/billing/internal-plan-grant.service.ts; the CLI ops:internal-plan-grant calls the same service. No apps/web|apps/mobile call site: there is deliberately no admin UI for it yet.",
       "reviewedAtUtc": "2026-10-05",
       "machineCallerEvidence": "reg services/api/src/routes/admin-billing.routes.ts (adminInternalPlanGrantRoutes; requirePlatformAdmin, and step-up CAPABILITY_GRANT on both mutations). INTERNAL PLAN GRANT operator surface over services/billing/internal-plan-grant.service.ts; the CLI ops:internal-plan-grant calls the same service. No apps/web|apps/mobile call site: there is deliberately no admin UI for it yet."
+    },
+    {
+      "routeId": "GET /v1/reviewer-ops/saved-views",
+      "disposition": "COMPATIBILITY_TOMBSTONE",
+      "reason": "retired to a typed 410 naming what replaced it (or that the capability is not offered); kept so a stale client is told rather than 404-ed",
+      "evidence": "reg services/api/src/routes/reviewer-ops.routes.ts:2421. The Review Inbox's saved views were removed on 2026-12-03 (product decision after the saved-views audit: a saved view stored only a shortcut to a built-in Inbox view, each of which already has its own URL, and silently dropped the 'Filter loaded reviews' text). Its only consumer, SavedViewsPanel in apps/web/components/reviewer-experience/ReviewInbox.tsx, was deleted with the saved-queue-views service and ReviewerOpsSavedViewFilterSchema; there is no caller in apps/mobile, apps/extension or services/worker. Handler is `savedViewsRetired`, defined at services/api/src/routes/reviewer-ops.routes.ts:2413, replying 410 REVIEW_SAVED_VIEWS_RETIRED with `canonical` /review. The path stays registered (rather than removed) because a removal from the presentation contract would bump PRESENTATION_CONTRACT_VERSION and show every installed mobile and extension build an update notice for a route none of them calls. The tombstone keeps requireAuth only and reads/writes no domain data; stored saved_search_views rows (scope REVIEWER_OPS) are untouched. 0 call sites in apps/web + apps/mobile, the intended end state for a tombstone; pinned by services/api/test/ui-ops-polish.test.ts and services/api/test/runtime-proof-cases-review-b.integration.test.ts.",
+      "reviewedAtUtc": "2026-12-03",
+      "replacement": "GET /v1/reviewer-ops/queue"
+    },
+    {
+      "routeId": "POST /v1/reviewer-ops/saved-views",
+      "disposition": "COMPATIBILITY_TOMBSTONE",
+      "reason": "retired to a typed 410 naming what replaced it (or that the capability is not offered); kept so a stale client is told rather than 404-ed",
+      "evidence": "reg services/api/src/routes/reviewer-ops.routes.ts:2422. The Review Inbox's saved views were removed on 2026-12-03 (product decision after the saved-views audit: a saved view stored only a shortcut to a built-in Inbox view, each of which already has its own URL, and silently dropped the 'Filter loaded reviews' text). Its only consumer, SavedViewsPanel in apps/web/components/reviewer-experience/ReviewInbox.tsx, was deleted with the saved-queue-views service and ReviewerOpsSavedViewFilterSchema; there is no caller in apps/mobile, apps/extension or services/worker. Handler is `savedViewsRetired`, defined at services/api/src/routes/reviewer-ops.routes.ts:2413, replying 410 REVIEW_SAVED_VIEWS_RETIRED with `canonical` /review. The path stays registered (rather than removed) because a removal from the presentation contract would bump PRESENTATION_CONTRACT_VERSION and show every installed mobile and extension build an update notice for a route none of them calls. The tombstone keeps requireAuth only and reads/writes no domain data; stored saved_search_views rows (scope REVIEWER_OPS) are untouched. 0 call sites in apps/web + apps/mobile, the intended end state for a tombstone; pinned by services/api/test/ui-ops-polish.test.ts and services/api/test/runtime-proof-cases-review-b.integration.test.ts.",
+      "reviewedAtUtc": "2026-12-03",
+      "replacement": "GET /v1/reviewer-ops/queue"
+    },
+    {
+      "routeId": "DELETE /v1/reviewer-ops/saved-views/:id",
+      "disposition": "COMPATIBILITY_TOMBSTONE",
+      "reason": "retired to a typed 410 naming what replaced it (or that the capability is not offered); kept so a stale client is told rather than 404-ed",
+      "evidence": "reg services/api/src/routes/reviewer-ops.routes.ts:2423. The Review Inbox's saved views were removed on 2026-12-03 (product decision after the saved-views audit: a saved view stored only a shortcut to a built-in Inbox view, each of which already has its own URL, and silently dropped the 'Filter loaded reviews' text). Its only consumer, SavedViewsPanel in apps/web/components/reviewer-experience/ReviewInbox.tsx, was deleted with the saved-queue-views service and ReviewerOpsSavedViewFilterSchema; there is no caller in apps/mobile, apps/extension or services/worker. Handler is `savedViewsRetired`, defined at services/api/src/routes/reviewer-ops.routes.ts:2413, replying 410 REVIEW_SAVED_VIEWS_RETIRED with `canonical` /review. The path stays registered (rather than removed) because a removal from the presentation contract would bump PRESENTATION_CONTRACT_VERSION and show every installed mobile and extension build an update notice for a route none of them calls. The tombstone keeps requireAuth only and reads/writes no domain data; stored saved_search_views rows (scope REVIEWER_OPS) are untouched. 0 call sites in apps/web + apps/mobile, the intended end state for a tombstone; pinned by services/api/test/ui-ops-polish.test.ts and services/api/test/runtime-proof-cases-review-b.integration.test.ts.",
+      "reviewedAtUtc": "2026-12-03",
+      "replacement": "GET /v1/reviewer-ops/queue"
     }
   ]
 }

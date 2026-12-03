@@ -21,7 +21,7 @@ Every number below is produced by an analyzer executed at generation time and re
 | field         | value                                                            |
 | ------------- | ---------------------------------------------------------------- |
 | engineVersion | audit-engine@1.0.0                                               |
-| engineHash    | 3650a23348a5fe5377d19a06d169ef1d02020a00c8c7caca5463f2f6e61e00d0 |
+| engineHash    | c999140eed41ef548e541472c657fbea6abc4c64e4599218ca38142fbe03eae0 |
 | schemaVersion | architecture-facts@1                                             |
 
 ## Measured surface
@@ -30,10 +30,10 @@ Every number below is produced by an analyzer executed at generation time and re
 | ----------------------------- | ----- |
 | registeredRoutes              | 1280  |
 | developmentOnlyRoutes         | 1     |
-| productConsumerRoutes         | 1066  |
+| productConsumerRoutes         | 1063  |
 | machineOnlyConsumerRoutes     | 7     |
-| noConsumerRoutes              | 207   |
-| dispositionedNonProductRoutes | 187   |
+| noConsumerRoutes              | 210   |
+| dispositionedNonProductRoutes | 190   |
 | undisposedRoutes              | 26    |
 | authorizationUnresolved       | 0     |
 | publicUnguardedRoutes         | 43    |
