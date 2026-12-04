@@ -703,7 +703,7 @@ export type VerificationMatrixTone = "success" | "warning" | "danger";
 export function verificationSummaryTone(
   rows: ReadonlyArray<Pick<VerificationMatrixRow, "key" | "status">>,
 ): VerificationMatrixTone {
-  if (rows.some((r) => r.status === "FAILED")) return "danger";
+  if (rows.some((row) => row.status === "FAILED")) return "danger";
   const of = (key: VerificationMatrixKey) => rows.find((r) => r.key === key)?.status ?? "UNAVAILABLE";
   return of("file_integrity") === "VERIFIED" && of("custody_chain") === "VERIFIED" ? "success" : "warning";
 }

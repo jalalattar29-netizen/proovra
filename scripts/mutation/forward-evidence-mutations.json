@@ -1863,7 +1863,7 @@
     "phase": "P9",
     "name": "the summary rail re-derives its tone on the client again",
     "file": "apps/web/app/verify/[token]/VerifyMatrixPanels.tsx",
-    "find": "  const tone = matrix?.tone ?? null;",
+    "find": "  const tone = matrix ? verificationSummaryTone(matrix.rows) : null;",
     "replace": "  const tone = (decision?.presentationTone ?? decision?.tone ?? null) as \"success\" | \"warning\" | \"danger\" | null;",
     "tests": [
       {
@@ -1886,6 +1886,27 @@
     "file": "packages/shared/src/verification-matrix.ts",
     "find": "  if (rows.some((r) => r.status === \"FAILED\")) return \"danger\";",
     "replace": "  if (rows.some((r) => r.status === \"FAILED\") && Date.now() < 0) return \"danger\";",
+    "build": [
+      "shared"
+    ],
+    "tests": [
+      {
+        "cwd": "packages/shared",
+        "cmd": "node",
+        "args": [
+          "--test",
+          "tests/verification-matrix-tone.test.mjs"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "P9-I2",
+    "phase": "P9",
+    "name": "the summary rail reads green beside a FAILED optional row",
+    "file": "packages/shared/src/verification-matrix.ts",
+    "find": "  if (rows.some((row) => row.status === \"FAILED\")) return \"danger\";",
+    "replace": "  if (rows.some((row) => row.status === \"FAILED\") && Date.now() < 0) return \"danger\";",
     "build": [
       "shared"
     ],
