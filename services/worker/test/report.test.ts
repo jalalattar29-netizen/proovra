@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 // now exercise the same paths production does.
 import { buildReportViewModel } from "../src/report-v2/build-view-model.js";
 import { renderReportHtml } from "../src/report-v2/render-html.js";
-import { MULTIPART_DIGEST_SEPARATORS_NOTE as MULTIPART_DIGEST_RECOMPUTATION_NOTE } from "../src/report-v2/sections/technical-appendix.js";
+import { MULTIPART_RECORD_NOTE } from "../src/report-v2/sections/technical-appendix.js";
 import { escapeHtml } from "../src/report-v2/formatters.js";
 import type { ReportV2Input } from "../src/report-v2/types.js";
 import { REAL, upgradedProof } from "../../../packages/shared/tests/helpers/ots-fixtures.mjs";
@@ -479,10 +479,12 @@ describe("report v2 pipeline", () => {
     expect(html).not.toContain("proves authorship");
     expect(html).not.toContain("Strongly verified");
     expect(html).not.toContain("Strong recorded integrity");
-    expect(html).toContain(PROOVRA_MULTIPART_REVIEWER_EXPLANATION);
-    // 2026-10-29 — the recomputation note names both separators ('|' and '\n').
-    expect(html).toContain(escapeHtml(MULTIPART_DIGEST_RECOMPUTATION_NOTE));
-    expect(html).toContain(PROOVRA_MULTIPART_LEGAL_BOUNDARY_NOTE);
+    // 2026-12-04 — one concise multipart note, stated once; the exact digest
+    // construction lives in the verification package, not in the PDF.
+    expect(html).toContain(escapeHtml(MULTIPART_RECORD_NOTE));
+    expect(html.split(escapeHtml(MULTIPART_RECORD_NOTE)).length - 1).toBe(1);
+    expect(html).not.toContain(PROOVRA_MULTIPART_REVIEWER_EXPLANATION);
+    expect(html).not.toContain(PROOVRA_MULTIPART_LEGAL_BOUNDARY_NOTE);
     for (const pattern of PROOVRA_FORBIDDEN_SURFACE_PATTERNS) {
       expect(html).not.toMatch(pattern);
     }

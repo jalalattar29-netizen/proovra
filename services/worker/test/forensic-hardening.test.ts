@@ -203,9 +203,10 @@ describe("claims governance across worker-facing reviewer materials (Governance 
       "verification-package.ts"
     );
 
-    expect(appendixSource).toContain("PROOVRA_MULTIPART_REVIEWER_EXPLANATION");
-    expect(appendixSource).toContain("PROOVRA_MULTIPART_RECOMPUTATION_NOTE");
-    expect(appendixSource).toContain("PROOVRA_MULTIPART_LEGAL_BOUNDARY_NOTE");
+    // 2026-12-04 — the PDF states one concise note (MULTIPART_RECORD_NOTE) and
+    // points to the package, which keeps the full explanation and construction.
+    expect(appendixSource).toContain("MULTIPART_RECORD_NOTE");
+    expect(appendixSource).toContain("verification package");
     expect(packageSource).toContain("PROOVRA_MULTIPART_REVIEWER_EXPLANATION");
     expect(packageSource).toContain("PROOVRA_MULTIPART_RECOMPUTATION_NOTE");
     expect(packageSource).toContain("PROOVRA_MULTIPART_LEGAL_BOUNDARY_NOTE");

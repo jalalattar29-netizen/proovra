@@ -252,11 +252,12 @@ function tsa(stamped: boolean): Partial<ReportV2Input["evidence"]> {
   };
 }
 
-function acquisition(mode: "web_upload" | "browser_capture" | "mobile_capture") {
+function acquisition(mode: "web_upload" | "browser_capture" | "mobile_capture" | "intake") {
   const acquisitionMode = {
     web_upload: "PROOVRA_WEB_UPLOAD",
     browser_capture: "DIRECT_WEB_CAPTURE_EXTENSION",
     mobile_capture: "PROOVRA_MOBILE_APP",
+    intake: "SECURE_INTAKE_LINK",
   }[mode];
   const ctx = buildEvidenceAcquisitionContext({ acquisitionMode, submittedAtUtc: AT } as never);
   return { acquisitionMode, acquisition: ctx ? (toPublicAcquisition(ctx) as never) : null };
@@ -306,7 +307,11 @@ type VariantOptions = {
   identity?: Identity;
   ots?: OtsVariant;
   tsaStamped?: boolean;
-  mode?: "web_upload" | "browser_capture" | "mobile_capture";
+  mode?: "web_upload" | "browser_capture" | "mobile_capture" | "intake";
+  /** An intake record's organization-supplied customer reference. */
+  customerReference?: string;
+  /** Overrides the record title (e.g. a non-Latin title). */
+  title?: string;
   supersession?: boolean;
   maxLimitation?: boolean;
   /** The generator issues this version's verification package after the report (2026-10-14). */
@@ -321,12 +326,15 @@ export function layoutVariant(o: VariantOptions): LayoutVariant {
   const evidence = {
     ...base.evidence,
     id: "4f8d2c1a-9b7e-4c3d-8a2f-1e6b5d4c3a29",
-    title: long ? LONG_TITLE : "Procurement review — supporting material",
+    title: o.title ?? (long ? LONG_TITLE : "Procurement review — supporting material"),
     acquisitionMode: acq.acquisitionMode,
     ...parts(o.parts ?? 1, long),
     ...identity(o.identity ?? "full"),
     ...tsa(o.tsaStamped !== false),
     ...ots(o.ots ?? "pending"),
+    ...(o.mode === "intake"
+      ? { intakeCustomerId: o.customerReference ?? "CR-2026-0001", createdByUserId: "user-link-creator-0001" }
+      : {}),
     latestReportVersion: version,
     ...(o.pairedPackage ? { verificationPackageVersion: version, verificationPackageGeneratedAtUtc: AT } : {}),
     ...(o.maxLimitation

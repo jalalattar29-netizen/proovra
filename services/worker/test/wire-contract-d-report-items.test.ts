@@ -149,14 +149,16 @@ describe("wire contract D — PDF presentation", () => {
     expect(gallery).not.toContain("continuous-manifest.json");
   });
 
-  it("the technical appendix lists the capture record and names both digest separators", async () => {
+  it("the technical appendix lists the capture record and points to the package for the digest construction", async () => {
     const vm = await buildReportViewModel(recordingReportInput());
     const appendix = renderTechnicalAppendixSection(vm);
     expect(appendix).toContain("Capture record (system-generated)");
     expect(appendix).toContain(sha("3"));
-    expect(appendix).toContain("joined by &#39;|&#39;");
-    expect(appendix).toContain("joined by &#39;\\n&#39; (LF)");
-    expect(appendix).toContain("algorithm: SHA-256");
+    // 2026-12-04 — the separators ('|' / LF) are stated by the verification
+    // package (verification.json and README), not repeated in the PDF.
+    expect(appendix).toContain("Each file has its own SHA-256");
+    expect(appendix).toContain("Exact digest construction and verification instructions are included in the verification package.");
+    expect(appendix).not.toContain("joined by &#39;|&#39;");
   });
 });
 

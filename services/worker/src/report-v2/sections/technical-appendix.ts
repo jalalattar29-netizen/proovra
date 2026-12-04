@@ -1,10 +1,5 @@
 import { ReportViewModel, KeyValueRow } from "../types.js";
 import {
-  PROOVRA_MULTIPART_LEGAL_BOUNDARY_NOTE,
-  PROOVRA_MULTIPART_RECOMPUTATION_NOTE,
-  PROOVRA_MULTIPART_REVIEWER_EXPLANATION,
-} from "@proovra/shared-evidence-presentation";
-import {
   describeTsaDigestSource,
   formatTimestampForReportUtc,
 } from "@proovra/shared";
@@ -19,13 +14,21 @@ import { renderTechnicalSummaryAppendixInner } from "./technical-summary.js";
 import { escapeHtml, safe } from "../formatters.js";
 
 /**
- * 2026-10-29 (F-14) — the shared recomputation note says the digest can be
- * recomputed from the ordered per-part hashes; this names WHICH digest uses
- * WHICH separator, exactly as the verification package README states it
- * (verification-package.ts). Presentation only; no digest is changed.
+ * THE MULTIPART NOTE OF THE PDF (2026-12-04) — one short statement, once.
+ *
+ * The appendix used to print four notes back to back (the reviewer
+ * explanation, the recomputation note, both digest separators and the legal
+ * boundary): a long card that repeated what the fingerprint rows, the
+ * limitation and the verification package already state, and pushed the
+ * Digital Signature off the first appendix page. The exact construction —
+ * which digest joins the per-part hashes with '|' and which with LF, in
+ * partIndex order — stays in the verification package (README and
+ * verification.json, verification-package.ts), where a reviewer recomputes it.
+ * Presentation only; no digest is changed.
  */
-export const MULTIPART_DIGEST_SEPARATORS_NOTE =
-  "Each part keeps its own SHA-256 (algorithm: SHA-256). Canonical package digest: SHA-256 of the per-part lowercase hex digests in partIndex order joined by '|'. Multipart manifest digest: SHA-256 of the same digests joined by '\\n' (LF).";
+export const MULTIPART_RECORD_NOTE_TITLE = "Multipart record";
+export const MULTIPART_RECORD_NOTE =
+  "This record contains multiple preserved files. Each file has its own SHA-256; the canonical package digest is the SHA-256 of those per-file digests in their recorded order. Exact digest construction and verification instructions are included in the verification package.";
 
 /**
  * Wire contract D — the system-generated capture records (CAPTURE_MANIFEST
@@ -186,12 +189,12 @@ const shouldRenderSignature = hasSignatureRows;
     ? String(vm.technicalAppendix.otsDetail)
     : "";
 
-  // The Digital Signature block is built once and placed on ONE page only.
-  // For INTAKE reports it moves off the Identity/Camera/Fingerprint page onto
-  // the final Timestamp & Anchoring page (ordered Signature → Timestamp →
-  // Anchoring). Web/mobile capture keep it on the first appendix page exactly
-  // as before. Values are unchanged — placement only.
-  const isIntake = vm.meta.acquisition?.isIntake === true;
+  // The Digital Signature block is built once and placed ONCE: on the first
+  // appendix page, after the Cryptographic Fingerprint, for every acquisition
+  // channel (2026-12-04). An intake report used to carry it at the top of the
+  // Timestamp & Anchoring page; with the long multipart card above it, the
+  // timestamp block did not fit beneath it and the page printed the signature
+  // almost alone. Values are unchanged — placement only.
   const signatureBlock = shouldRenderSignature
     ? renderAppendixSection(
         "Digital Signature",
@@ -207,17 +210,25 @@ const shouldRenderSignature = hasSignatureRows;
         { className: "technical-appendix-signature-block" }
       )
     : "";
-  const signatureOnPage1 = signatureBlock && !isIntake;
-  const signatureOnPage2 = signatureBlock && isIntake;
+  // Camera/EXIF that did NOT warrant a standalone Technical Summary page (no
+  // capture-environment device context — e.g. intake) is a compact appendix
+  // subsection, so there is never a mostly-empty standalone page. It follows
+  // the signature: the page states identity, fingerprint and signature first.
+  const cameraInner = renderTechnicalSummaryAppendixInner(vm);
+  const cameraBlock = cameraInner
+    ? renderAppendixSection(
+        "Capture Device & Camera Metadata",
+        "Device and camera context embedded in the file by the capturing device. Advisory enrichment for reviewers; it does not change the integrity verdict.",
+        cameraInner,
+        { className: "technical-appendix-camera-block" }
+      )
+    : "";
 
   const pages: string[] = [];
 
 pages.push(
   renderPageSection(
-signatureOnPage1
-  ? "Technical Appendix — Identity, Provenance, Fingerprint & Signature"
-  : "Technical Appendix — Identity, Provenance & Fingerprint"
-,
+    "Technical Appendix — Identity, Provenance & Fingerprint",
       `
       <div class="technical-appendix-page technical-appendix-identity-fingerprint-signature-page">
         ${renderAppendixSection(
@@ -226,22 +237,6 @@ signatureOnPage1
           renderKeyValueGrid(filteredIdentityRows),
           { className: "technical-appendix-identity-block" }
         )}
-
-        ${(() => {
-          // Camera/EXIF that did NOT warrant a standalone Technical Summary
-          // page (no capture-environment device context — e.g. intake) is
-          // shown here as a compact appendix subsection, so there is never a
-          // mostly-empty standalone page.
-          const cameraInner = renderTechnicalSummaryAppendixInner(vm);
-          return cameraInner
-            ? renderAppendixSection(
-                "Capture Device & Camera Metadata",
-                "Device and camera context embedded in the file by the capturing device. Advisory enrichment for reviewers; it does not change the integrity verdict.",
-                cameraInner,
-                { className: "technical-appendix-camera-block" }
-              )
-            : "";
-        })()}
 
         ${renderAppendixSection(
           "Cryptographic Fingerprint",
@@ -256,8 +251,8 @@ signatureOnPage1
               // Wire contract D — digest semantics follow the STORED parts.
               vm.technicalPartCount > 1
                 ? renderCallout({
-                    title: "Multipart integrity explanation",
-                    body: `${PROOVRA_MULTIPART_REVIEWER_EXPLANATION} ${PROOVRA_MULTIPART_RECOMPUTATION_NOTE} ${MULTIPART_DIGEST_SEPARATORS_NOTE} ${PROOVRA_MULTIPART_LEGAL_BOUNDARY_NOTE}`,
+                    title: MULTIPART_RECORD_NOTE_TITLE,
+                    body: MULTIPART_RECORD_NOTE,
                     tone: "neutral",
                   })
                 : ""
@@ -267,9 +262,11 @@ signatureOnPage1
           { className: "technical-appendix-fingerprint-block" }
         )}
 
-        ${renderCaptureRecords(vm)}
+        ${signatureBlock}
 
-${signatureOnPage1 ? signatureBlock : ""}
+        ${cameraBlock}
+
+        ${renderCaptureRecords(vm)}
       </div>
     `,
     { pageBreakBefore: true, className: "technical-appendix-section" }
@@ -278,13 +275,9 @@ ${signatureOnPage1 ? signatureBlock : ""}
 
   pages.push(
     renderPageSection(
-      signatureOnPage2
-        ? "Technical Appendix — Signature, Timestamp & Anchoring"
-        : "Technical Appendix — Timestamp & Anchoring",
+      "Technical Appendix — Timestamp & Anchoring",
       `
         <div class="technical-appendix-page technical-appendix-timestamp-anchor-page">
-          ${signatureOnPage2 ? signatureBlock : ""}
-
           ${renderAppendixSection(
             "Trusted Timestamp",
 timestampDigestLabel.includes("Canonical Package Digest")

@@ -19,6 +19,7 @@ import {
   parseOtsVerificationKey,
   parseVerificationQualifiers,
   presentOtsAnchoring,
+  verificationSummaryTone,
   type OtsStateTone,
   type OtsVerificationKey,
   type VerificationMatrix,
@@ -96,10 +97,15 @@ export function VerificationSummaryCard({
   matrix: VerificationMatrix | null;
   decision: VerifyTrustDecision | null;
 }) {
-  // AUD-27 (2026-10-20): THE server's tone (matrix.tone, decided from every
-  // row, package rows included) — never re-derived here from the decision,
-  // which ignored the package rows and could read green beside a FAILED seal.
-  const tone = matrix?.tone ?? null;
+  // The rail is the tone of the result the summary STATES (2026-12-04),
+  // read from the server's rows by the shared rule beside the sentence itself
+  // (verificationSummaryTone): danger when any row FAILED (package rows
+  // included, AUD-27), success when integrity and custody were verified,
+  // warning otherwise. It never comes from the trust decision, which does not
+  // see the package rows. matrix.tone — the whole matrix, amber whenever an
+  // optional signal is "Not checked" — is kept as data-matrix-tone; the rows
+  // still state their own status words.
+  const tone = matrix ? verificationSummaryTone(matrix.rows) : null;
   const rail = tone === "success" ? VERIFY_BRAND.success : tone === "danger" ? VERIFY_BRAND.danger : VERIFY_BRAND.warning;
 
   return (
@@ -107,6 +113,7 @@ export function VerificationSummaryCard({
       aria-labelledby="verify-summary-heading"
       data-testid="verify-matrix-summary-card"
       data-summary-tone={tone ?? "none"}
+      data-matrix-tone={matrix?.tone ?? "none"}
       data-verify-card
       style={{
         border: `1px solid ${VERIFY_BRAND.line}`,

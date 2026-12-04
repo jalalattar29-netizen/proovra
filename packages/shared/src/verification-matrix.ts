@@ -684,6 +684,30 @@ export function buildVerificationMatrix(input: BuildVerificationMatrixInput): Ve
 
 export type VerificationMatrixTone = "success" | "warning" | "danger";
 
+/**
+ * THE TONE OF THE SUMMARY SENTENCE (2026-12-04) — the colour of the result
+ * the bounded summary states, from the same rows and the same branches as
+ * `verificationMatrixSummary`:
+ *
+ *   any row FAILED                                   -> danger
+ *   integrity AND custody VERIFIED ("…checks passed") -> success
+ *   anything else (pending, unavailable, not checked) -> warning
+ *
+ * `matrix.tone` (AUD-27) stays the tone of the WHOLE matrix: it is warning
+ * whenever any optional signal is "Not checked", so a summary that says the
+ * integrity and custody checks passed was drawn in the amber/brown rail. The
+ * rows themselves keep their own status words — an optional signal that was
+ * not checked still reads "Not checked"; only the summary's rail follows the
+ * result the summary states.
+ */
+export function verificationSummaryTone(
+  rows: ReadonlyArray<Pick<VerificationMatrixRow, "key" | "status">>,
+): VerificationMatrixTone {
+  if (rows.some((r) => r.status === "FAILED")) return "danger";
+  const of = (key: VerificationMatrixKey) => rows.find((r) => r.key === key)?.status ?? "UNAVAILABLE";
+  return of("file_integrity") === "VERIFIED" && of("custody_chain") === "VERIFIED" ? "success" : "warning";
+}
+
 /** The one tone rule for a matrix (AUD-27). */
 export function verificationMatrixTone(rows: ReadonlyArray<Pick<VerificationMatrixRow, "status">>): VerificationMatrixTone {
   if (rows.some((r) => r.status === "FAILED")) return "danger";

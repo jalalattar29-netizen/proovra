@@ -5,7 +5,7 @@
   "note": "GENERATED. Every field below is derived from the tree at run time by the AST analyzers. Human judgement lives ONLY in scripts/capability-authority/manifests/*, each entry carrying the source evidence it was read from. Do not hand-edit this file.",
   "generatorHash": "e505c1f1736b2ac5208be3386e64e438da63200d3bdde7e12d668973a11a8c2b",
   "routeInventoryHash": "a2721202620aa831e1948726b6969af9464d751495dc71daeba1ec3aad658912",
-  "consumerInventoryHash": "06af8a38e99b5a3bf64e171bee139180f55afd276d88602cdeb5cd03f02fe9c4",
+  "consumerInventoryHash": "3e0b127ea5d8c9413be1f83c9102537f8fd9046cdaa02348751c8a9fcc60032a",
   "dispositionsHash": "32c8f57c74641ee7a843caca40a02919a91e9de3213c647d802419409ed04b19",
   "totals": {
     "RegisteredRoutes": 1280,
@@ -120275,7 +120275,7 @@
         },
         {
           "file": "apps/web/app/verify/[token]/page.tsx",
-          "line": 1039,
+          "line": 1057,
           "caller": "fetchVerify",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -120285,7 +120285,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/mobile/app/verify.tsx:154 (VerifyScreen, MOBILE); apps/web/app/verify/[token]/page.tsx:1039 (fetchVerify, WEB)",
+      "dispositionEvidence": "apps/mobile/app/verify.tsx:154 (VerifyScreen, MOBILE); apps/web/app/verify/[token]/page.tsx:1057 (fetchVerify, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",

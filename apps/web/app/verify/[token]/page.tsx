@@ -49,6 +49,9 @@ import {
   EmptyState,
   Skeleton,
 } from "../../../components/ui";
+// The canonical action button (purple primary / pearl secondary, with the
+// site's hover, active, focus-visible, disabled and loading states).
+import { Button as ActionButton } from "../../../components/ui/Button";
 import CaptureLocationMapPanel from "../../../components/capture-location/CaptureLocationMapPanel";
 import BasicVerificationView, {
   CanonicalVerificationStateView,
@@ -97,6 +100,7 @@ import { VERIFY_BRAND, VERIFY_FONT, VERIFY_TYPO } from "./_verify-theme";
 import {
   VerificationMatrixGrid,
   VerificationSummaryCard,
+  otsMatrixRowPresentation,
   VERIFY_MATRIX_INTRO,
   VERIFY_MATRIX_UNAVAILABLE,
 } from "./VerifyMatrixPanels";
@@ -911,6 +915,15 @@ const TECHNICAL_TABS: ReadonlyArray<{ id: TechnicalTabId; label: string }> = [
   { id: "access", label: "Access Activity" },
 ];
 
+/** The two Verify actions: canonical Button, allowed to wrap on a phone. */
+const VERIFY_ACTION_BUTTON_STYLE: CSSProperties = {
+  whiteSpace: "normal",
+  textAlign: "center",
+  lineHeight: 1.25,
+  paddingTop: 10,
+  paddingBottom: 10,
+};
+
 type VerifyLinkNotice = { kind: "LINK_ENDED" | "RATE_LIMITED" | "NOT_FOUND"; title: string; detail: string };
 
 /** AUD-28 — the expected, non-failure answers of the verify API, in plain words. */
@@ -973,6 +986,11 @@ export default function VerifyPage() {
   // Phase 2 closure — canonical OutputContext (snapshot vs live semantics).
   const [outputContext, setOutputContext] = useState<VerifyResponse["outputContext"]>(null);
   const [refreshingAnchoring, setRefreshingAnchoring] = useState(false);
+  // One anchoring check at a time: a second activation while one is in flight
+  // is ignored before React re-renders the disabled button.
+  const anchoringRequestInFlightRef = useRef(false);
+  // The address a refused clipboard could not take, shown for manual copying.
+  const [copyFallbackUrl, setCopyFallbackUrl] = useState<string | null>(null);
   const [activeTechnicalTab, setActiveTechnicalTab] = useState<TechnicalTabId>("record");
   // AUD-48 (2026-10-20) — a printed page carries EVERY technical tab, not only
   // the one that happened to be open: each panel mounts while printing.
@@ -1077,7 +1095,13 @@ export default function VerifyPage() {
         clearPolling();
 
         if (manual) {
-          addToast("Anchoring status refreshed", "info");
+          // Say what the fresh answer states — the anchoring row's own word
+          // (CHAIN_VERIFIED only on a VERIFIED row), never a claim of our own.
+          const otsRow = parseVerificationMatrix((data as VerifyResponse).verificationMatrix)?.rows.find(
+            (row) => row.key === "ots_anchoring",
+          );
+          const word = otsRow ? otsMatrixRowPresentation(otsRow)?.word ?? null : null;
+          addToast(word ? `Anchoring status checked: ${word}` : "Anchoring status checked", "info");
         }
       } catch (err) {
         if (cancelled || !isMountedRef.current) return;
@@ -1104,6 +1128,19 @@ export default function VerifyPage() {
         // expired, used up) or a rate limit (429) is an expected answer — a
         // neutral state, never "Verification Failed" and never a Sentry event.
         const notice = verifyLinkNoticeOf(err);
+        // A manual anchoring check that is refused for a moment (rate limit)
+        // or fails in transit leaves the page as it was and says so: the
+        // status on screen is the last one received, not a fresh one.
+        if (manual && (notice?.kind === "RATE_LIMITED" || !notice)) {
+          if (!notice) captureException(err, { feature: "web_verify_anchoring_refresh" });
+          addToast(
+            notice
+              ? "Too many checks in a short time. Wait a minute, then check the anchoring status again. The status shown has not changed."
+              : "The anchoring status could not be checked. The status shown has not changed.",
+            "error",
+          );
+          return;
+        }
         if (notice) {
           setLinkNotice(notice);
           setError(null);
@@ -1126,6 +1163,7 @@ export default function VerifyPage() {
         if (!cancelled && !background && isMountedRef.current) {
           setLoading(false);
         }
+        if (manual) anchoringRequestInFlightRef.current = false;
         if (!cancelled && manual && isMountedRef.current) {
           setRefreshingAnchoring(false);
         }
@@ -1299,7 +1337,17 @@ export default function VerifyPage() {
       : window.location.href;
     // PRO-O1-09 (RG-18) — without a reference this page was opened through a
     // reviewer share: the visitor copies THEIR share link, and it is named so.
-    void copyWithFeedback(url, addToast, reference ? "Verification link copied" : "Share link copied");
+    void copyWithFeedback(url, addToast, reference ? "Verification link copied" : "Share link copied").then((copied) =>
+      setCopyFallbackUrl(copied ? null : url),
+    );
+  };
+
+  const checkLatestAnchoringStatus = () => {
+    const run = fetchVerifyRef.current;
+    if (!run || anchoringRequestInFlightRef.current) return;
+    anchoringRequestInFlightRef.current = true;
+    setRefreshingAnchoring(true);
+    void run({ manual: true });
   };
 
   return (
@@ -1323,10 +1371,12 @@ export default function VerifyPage() {
         }}
       >
         <div className="container" style={{ position: "relative", zIndex: 1, minWidth: 0 }}>
-          {/* ET-SM-07 — before any verdict below: whether the STORED FILE was
-              re-read against its signed hash, and when. */}
+          {/* ET-PKG-07 — which link was used. The stored-file recheck (ET-SM-07)
+              is stated in the Integrity tab and the Record facts, and a failed
+              or missing stored file turns the summary and file-integrity row
+              to Failed (applyStoredBytesToTrustDecision) — it is no longer a
+              separate banner above the page header (2026-12-04). */}
           <VerifyLinkNotice link={verifyLink} />
-          {storedBytes ? <StoredBytesNotice integrity={storedBytes} /> : null}
           <div
             data-print-hide
             style={{
@@ -1699,6 +1749,10 @@ export default function VerifyPage() {
                       <div style={{ ...VERIFY_TYPO.value }}>{VERIFY_MATRIX_UNAVAILABLE}</div>
                     )}
 
+                    {/* ET-SM-07 — whether the stored file (its pinned version) was
+                        re-read against the signed digest, its result and when. */}
+                    {storedBytes ? <StoredBytesNotice integrity={storedBytes} /> : null}
+
                     {hash ? (
                       <MaterialField
                         label={
@@ -1881,52 +1935,52 @@ export default function VerifyPage() {
                   </div>
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 12 }}>
-                  <button
-                    type="button"
+                  <ActionButton
+                    variant="primary"
+                    size="lg"
+                    fullWidth
                     data-verify-copy-link
                     onClick={copyVerificationLink}
-                    style={{
-                      width: "100%",
-                      minHeight: 52,
-                      borderRadius: 999,
-                      border: "1px solid rgba(196,165,91,0.42)",
-                      background: "linear-gradient(180deg, #163f38 0%, #0b2e27 100%)",
-                      color: "#ffffff",
-                      fontSize: 12,
-                      fontWeight: 900,
-                      letterSpacing: "0.065em",
-                      textTransform: "uppercase",
-                      cursor: "pointer",
-                    }}
+                    style={VERIFY_ACTION_BUTTON_STYLE}
                   >
                     {reference ? "Copy Verification Link" : "Copy This Share Link"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!fetchVerifyRef.current) return;
-                      setRefreshingAnchoring(true);
-                      void fetchVerifyRef.current({ manual: true });
-                    }}
-                    style={{
-                      width: "100%",
-                      minHeight: 52,
-                      borderRadius: 999,
-                      border: `1px solid ${VERIFY_BRAND.line}`,
-                      background: "rgba(255,255,255,0.54)",
-                      color: VERIFY_BRAND.ink,
-                      fontSize: 12,
-                      fontWeight: 900,
-                      letterSpacing: "0.065em",
-                      textTransform: "uppercase",
-                      cursor: refreshingAnchoring ? "progress" : "pointer",
-                      opacity: refreshingAnchoring ? 0.7 : 1,
-                    }}
-                    disabled={refreshingAnchoring}
+                  </ActionButton>
+                  <ActionButton
+                    variant="secondary"
+                    size="lg"
+                    fullWidth
+                    data-verify-check-anchoring
+                    loading={refreshingAnchoring}
+                    onClick={checkLatestAnchoringStatus}
+                    style={VERIFY_ACTION_BUTTON_STYLE}
                   >
-                    {refreshingAnchoring ? "Checking anchoring status..." : "Check Latest Anchoring Status"}
-                  </button>
+                    {refreshingAnchoring ? "Checking anchoring status…" : "Check Latest Anchoring Status"}
+                  </ActionButton>
                 </div>
+                {copyFallbackUrl ? (
+                  <label data-verify-copy-fallback style={{ display: "grid", gap: 6, minWidth: 0 }}>
+                    <span style={{ ...VERIFY_TYPO.small, color: VERIFY_BRAND.ink }}>
+                      Your browser did not allow copying. Select the link below and copy it manually.
+                    </span>
+                    <input
+                      readOnly
+                      value={copyFallbackUrl}
+                      onFocus={(e) => e.currentTarget.select()}
+                      style={{
+                        width: "100%",
+                        minWidth: 0,
+                        boxSizing: "border-box",
+                        padding: "10px 12px",
+                        borderRadius: 12,
+                        border: `1px solid ${VERIFY_BRAND.line}`,
+                        background: "#ffffff",
+                        color: VERIFY_BRAND.ink,
+                        fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+                        fontSize: 13,
+                      }}
+                    />
+                  </label>
+                ) : null}
               </section>
             </div>
           )}
