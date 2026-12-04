@@ -94,4 +94,32 @@ describe("canonical EvidencePart writer (live PostgreSQL 16)", () => {
     expect(await racing).toEqual({ code: "EVIDENCE_NOT_WRITABLE", status: 409 });
     expect(await prisma.evidencePart.count({ where: { evidenceId: ev.id } })).toBe(0);
   });
+
+  it("an intake record is named after its primary file (lowest position), whatever arrives first and whatever is removed", async () => {
+    // The record was named once, after whichever registration reached the server
+    // first, and never again: removing that file left the record naming a file it
+    // no longer held.
+    const ev = await record("UPLOADING", { originalFileName: "first-to-arrive.png", displayFileName: "first-to-arrive.png" });
+    const intake = { kind: "INTAKE_SESSION" as const, linkCreatorUserId: ev.ownerUserId, sessionId: randomUUID() };
+    const named = (i: number, originalFileName: string) => ({ ...data(i), originalFileName });
+    const recordName = async () =>
+      prisma.evidence.findUniqueOrThrow({ where: { id: ev.id }, select: { originalFileName: true, displayFileName: true } });
+    // Position 1 arrives before position 0 (two uploads at once).
+    const p1 = await writer.writeEvidencePart({ evidenceId: ev.id, principal: intake, partIndex: 1, onExistingIndex: "REFUSE", data: named(1, "صورة.png") });
+    expect(await recordName()).toEqual({ originalFileName: "صورة.png", displayFileName: "صورة.png" });
+    const p0 = await writer.writeEvidencePart({ evidenceId: ev.id, principal: intake, partIndex: 0, onExistingIndex: "REFUSE", data: named(0, "تقرير الحادث ١.png") });
+    expect(await recordName()).toEqual({ originalFileName: "تقرير الحادث ١.png", displayFileName: "تقرير الحادث ١.png" });
+    await writer.writeEvidencePart({ evidenceId: ev.id, principal: intake, partIndex: 2, onExistingIndex: "REFUSE", data: named(2, "third.png") });
+    // Removing the primary file hands the name to the next position still held.
+    await writer.removeStagedEvidencePart({ evidenceId: ev.id, principal: intake, partId: p0.part.id });
+    expect(await recordName()).toEqual({ originalFileName: "صورة.png", displayFileName: "صورة.png" });
+    await writer.removeStagedEvidencePart({ evidenceId: ev.id, principal: intake, partId: p1.part.id });
+    expect(await recordName()).toEqual({ originalFileName: "third.png", displayFileName: "third.png" });
+  });
+
+  it("an owner's own record keeps the name its owner gave it", async () => {
+    const ev = await record("UPLOADING", { originalFileName: "owner-named.mp4", displayFileName: "owner-named.mp4" });
+    await writer.writeEvidencePart({ evidenceId: ev.id, principal: { kind: "OWNER", userId: ev.ownerUserId }, partIndex: 0, onExistingIndex: "REFUSE", data: { ...data(0), originalFileName: "segment-000.mp4" } });
+    expect(await prisma.evidence.findUniqueOrThrow({ where: { id: ev.id }, select: { originalFileName: true } })).toEqual({ originalFileName: "owner-named.mp4" });
+  });
 });

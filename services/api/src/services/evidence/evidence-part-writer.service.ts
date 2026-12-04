@@ -241,6 +241,7 @@ export async function removeStagedEvidencePart(
     const part = await tx.evidencePart.findFirst({ where: { id: input.partId, evidenceId: input.evidenceId } });
     if (!part) throw new EvidencePartWriteRefused("EVIDENCE_NOT_FOUND");
     await tx.evidencePart.delete({ where: { id: part.id } });
+    if (input.principal.kind === "INTAKE_SESSION") await nameIntakeRecordAfterPrimaryPartTx(tx, input.evidenceId);
     return part;
   });
 }
@@ -296,6 +297,32 @@ export async function writeEvidencePart(
     const part = await tx.evidencePart.create({
       data: { ...input.data, evidenceId: input.evidenceId, partIndex: input.partIndex },
     });
+    if (input.principal.kind === "INTAKE_SESSION") await nameIntakeRecordAfterPrimaryPartTx(tx, input.evidenceId);
     return { part, created: true, evidence };
+  });
+}
+
+/**
+ * An intake record is named after its PRIMARY file: the lowest position it still
+ * holds (the page gives the first selected file position 0, and the record's
+ * views label that part "Primary evidence"). The record was named once, after
+ * whichever registration reached the server first — with two uploads running
+ * that could be any file — and never again, so removing that file left the
+ * record naming a file it no longer held. Kept in step here, under the record
+ * lock, on every intake part write and removal, so the name is settled before
+ * the seal reads the record. Owner channels name their own records and are
+ * untouched. A part with no name leaves the record's display name as it is.
+ */
+async function nameIntakeRecordAfterPrimaryPartTx(tx: Tx, evidenceId: string): Promise<void> {
+  const primary = await tx.evidencePart.findFirst({
+    where: { evidenceId },
+    orderBy: { partIndex: "asc" },
+    select: { originalFileName: true },
+  });
+  if (!primary) return;
+  const name = primary.originalFileName?.trim() || null;
+  await tx.evidence.update({
+    where: { id: evidenceId },
+    data: name ? { originalFileName: name, displayFileName: name } : { originalFileName: null },
   });
 }

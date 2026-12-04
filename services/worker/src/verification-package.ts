@@ -554,16 +554,30 @@ function stripPathForPackageExposure(
   return null;
 }
 
+/**
+ * A file-name stem safe in any ZIP tool: letters and digits of EVERY script are
+ * kept (an Arabic, Cyrillic or CJK name used to be stripped to nothing and fall
+ * back to "evidence", so the package lost the contributor's name); everything
+ * else becomes "-". Accents are still dropped from LATIN letters only ("Café"
+ * → "cafe", as before); other scripts keep their marks (Arabic "إيصال" keeps
+ * its hamza), and the result is recomposed (NFC). archiver marks a non-ASCII
+ * entry name as UTF-8 (general purpose bit 11). Cut by code point, so the cut
+ * never splits a character.
+ */
 function sanitizeFileBaseName(value: string, maxLen = 120): string {
-  const normalized = value
-    .normalize("NFKD")
-    .replace(/\p{Diacritic}/gu, "")
-    .replace(/[^a-zA-Z0-9]+/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/^[-.]+|[-.]+$/g, "")
-    .toLowerCase()
+  const normalized = Array.from(
+    value
+      .normalize("NFKD")
+      .replace(/(?<=[A-Za-z])\p{M}+/gu, "")
+      .normalize("NFC")
+      .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")
+      .replace(/-+/g, "-")
+      .replace(/^[-.]+|[-.]+$/g, "")
+      .toLowerCase(),
+  )
     .slice(0, maxLen)
-    .replace(/-+/g, "-");
+    .join("")
+    .replace(/-+$/g, "");
 
   return normalized || "evidence";
 }

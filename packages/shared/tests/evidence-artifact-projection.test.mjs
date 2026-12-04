@@ -154,6 +154,27 @@ test("Content-Disposition is RFC 6266 safe", () => {
   assert.equal(safeAttachmentContentDisposition("", "fallback.bin"), `attachment; filename="fallback.bin"; filename*=UTF-8''fallback.bin`);
 });
 
+test("the download header never throws on a name cut through an emoji, and keeps Arabic exactly", () => {
+  // An emoji straddling the 180-character cut used to leave half a surrogate
+  // pair; encodeURIComponent threw URIError and the download answered 500.
+  const straddle = "a".repeat(179) + "\u{1F600}" + ".png";
+  const header = safeAttachmentContentDisposition(straddle);
+  const decoded = decodeURIComponent(header.split("filename*=UTF-8''")[1]);
+  assert.equal(decoded, "a".repeat(176) + ".png", "a cut name keeps its extension and never splits a character");
+  const emojiAtCut = decodeURIComponent(safeAttachmentContentDisposition("a".repeat(175) + "\u{1F600}" + "b".repeat(10) + ".png").split("filename*=UTF-8''")[1]);
+  assert.equal(emojiAtCut, "a".repeat(175) + "\u{1F600}" + ".png", "an emoji at the cut is kept whole");
+  assert.equal(
+    decodeURIComponent(safeAttachmentContentDisposition("x".repeat(170) + ".png").split("filename*=UTF-8''")[1]),
+    "x".repeat(170) + ".png",
+    "a name within the limit is unchanged",
+  );
+  // A lone surrogate already in a stored name is replaced, never thrown on.
+  assert.doesNotThrow(() => safeAttachmentContentDisposition("broken\uD83D.png"));
+  assert.match(safeAttachmentContentDisposition("broken\uD83D.png"), /filename\*=UTF-8''broken_\.png$/);
+  const arabic = safeAttachmentContentDisposition("تقرير الحادث ١.png");
+  assert.equal(decodeURIComponent(arabic.split("filename*=UTF-8''")[1]), "تقرير الحادث ١.png");
+});
+
 test("continuous recording facts are read from the custody manifest-facts event only", () => {
   assert.equal(continuousRecordingFactsFromCustody([]), null);
   assert.equal(continuousRecordingFactsFromCustody([{ eventType: "EVIDENCE_CREATED", payload: { kind: "SCREEN_CONTINUOUS" } }]), null);

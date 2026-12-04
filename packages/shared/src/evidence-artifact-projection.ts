@@ -236,13 +236,28 @@ export function safeAttachmentContentDisposition(
   fileName: string | null | undefined,
   fallback = "evidence-original",
 ): string {
-  const cleaned = String(fileName ?? "")
-    .normalize("NFC")
-    // eslint-disable-next-line no-control-regex
-    .replace(/[\u0000-\u001f\u007f"\\/]+/g, "_")
-    .replace(/^[.\s]+/, "")
-    .trim()
-    .slice(0, 180);
+  // Cut by code point, never by UTF-16 unit: a unit cut through an emoji (or
+  // any character outside the BMP) at position 180 left half a surrogate pair,
+  // and encodeURIComponent below threw URIError — the parts list and the
+  // original download answered 500 for that file. A lone surrogate already in
+  // the stored name is replaced for the same reason. A cut name keeps its
+  // extension (up to 12 characters), so the saved file still opens.
+  const chars = Array.from(
+    String(fileName ?? "")
+      .normalize("NFC")
+      // eslint-disable-next-line no-control-regex
+      .replace(/[\u0000-\u001f\u007f"\\/]+/g, "_")
+      .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "_")
+      .replace(/^[.\s]+/, "")
+      .trim(),
+  );
+  const MAX = 180;
+  let cleaned = chars.join("");
+  if (chars.length > MAX) {
+    const dot = chars.lastIndexOf(".");
+    const ext = dot > 0 && chars.length - dot <= 12 ? chars.slice(dot) : [];
+    cleaned = chars.slice(0, MAX - ext.length).join("") + ext.join("");
+  }
   const name = cleaned || fallback;
   const ascii = name.replace(/[^\x20-\x7e]/g, "_").replace(/[;%]/g, "_") || fallback;
   const encoded = encodeURIComponent(name).replace(

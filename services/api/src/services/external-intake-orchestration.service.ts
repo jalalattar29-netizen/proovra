@@ -269,7 +269,14 @@ function safeOriginalFileName(value: string | null | undefined): string | null {
   // enough to crowd out the name is not one either.
   const ext = dot > 0 && trimmed.length - dot <= 12 ? trimmed.slice(dot) : "";
   const stem = ext ? trimmed.slice(0, dot) : trimmed;
-  return stem.slice(0, PART_ORIGINAL_FILE_NAME_MAX - ext.length) + ext;
+  // Cut whole characters (code points) so the cut never leaves half a
+  // surrogate pair; the column bound (UTF-16 units) still holds.
+  let kept = "";
+  for (const ch of stem) {
+    if (kept.length + ch.length > PART_ORIGINAL_FILE_NAME_MAX - ext.length) break;
+    kept += ch;
+  }
+  return kept + ext;
 }
 
 function evidenceTypeFromMime(mime: string): prismaPkg.EvidenceType {
