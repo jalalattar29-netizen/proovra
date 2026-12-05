@@ -20,7 +20,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useMemo } from "react";
+import { useMemo, type CSSProperties } from "react";
 
 import {
   usePersonalSpaceFragment,
@@ -57,7 +57,7 @@ export function useSectionNavActor(): SectionNavActor {
   );
 }
 
-const linkStyle = (active: boolean): React.CSSProperties => ({
+const linkStyle = (active: boolean): CSSProperties => ({
   display: "inline-flex",
   alignItems: "center",
   minHeight: 32,
