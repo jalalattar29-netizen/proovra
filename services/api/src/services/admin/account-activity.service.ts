@@ -132,13 +132,13 @@ const SOURCE_LABEL: Record<ActivitySource, string> = {
 };
 
 /** Evidence the account itself brought in (not an external intake submission). */
-const ownEvidenceWhere: Prisma.EvidenceWhereInput = {
+export const ownEvidenceWhere: Prisma.EvidenceWhereInput = {
   createdByUserId: { not: null },
   OR: [{ acquisitionMode: null }, { acquisitionMode: { not: "SECURE_INTAKE_LINK" } }],
 };
 
 /** A report generation a PERSON asked for (never a machine, never unattributed). */
-const personRequestedReportWhere: Prisma.ReportGenerationRequestWhereInput = {
+export const personRequestedReportWhere: Prisma.ReportGenerationRequestWhereInput = {
   requestedByUserId: { not: null },
   requestedByMachineId: null,
 };
@@ -314,4 +314,53 @@ export async function readAccountActivity(
       limitations: ACTIVITY_COVERAGE_LIMITATIONS,
     },
   };
+}
+
+/**
+ * LAST ACTIVITY PER ACCOUNT — the same qualifying actions the active count
+ * unions, newest first, for a set of accounts (OA-04).
+ *
+ * The People roster shows "Last activity" beside "Last sign-in". It read
+ * activity events only, so an account the active count included because it
+ * captured evidence showed no activity on its own row. This is the ONE reader
+ * for both: the event allow-list and the two durable-record predicates above
+ * are the ones `readAccountActivity` counts with, so the list and the count
+ * cannot drift.
+ *
+ * A sign-in is NOT activity here; it stays its own figure. Three grouped reads
+ * for the whole id set — never one per account.
+ */
+export async function readLastActivityByAccount(
+  client: PrismaClient,
+  userIds: ReadonlyArray<string>,
+): Promise<Map<string, Date>> {
+  const out = new Map<string, Date>();
+  if (userIds.length === 0) return out;
+  const ids = [...userIds];
+  const [events, evidence, reports] = await Promise.all([
+    client.analyticsEvent.groupBy({
+      by: ["userId"],
+      where: { userId: { in: ids }, eventType: { in: [...QUALIFYING_ACTIVITY_EVENT_TYPES] } },
+      _max: { createdAt: true },
+    }),
+    client.evidence.groupBy({
+      by: ["createdByUserId"],
+      where: { AND: [ownEvidenceWhere, { createdByUserId: { in: ids } }] },
+      _max: { createdAt: true },
+    }),
+    client.reportGenerationRequest.groupBy({
+      by: ["requestedByUserId"],
+      where: { AND: [personRequestedReportWhere, { requestedByUserId: { in: ids } }] },
+      _max: { createdAtUtc: true },
+    }),
+  ]);
+  const note = (userId: string | null, at: Date | null) => {
+    if (!userId || !at) return;
+    const held = out.get(userId);
+    if (!held || held.getTime() < at.getTime()) out.set(userId, at);
+  };
+  for (const e of events) note(e.userId, e._max.createdAt);
+  for (const e of evidence) note(e.createdByUserId, e._max.createdAt);
+  for (const r of reports) note(r.requestedByUserId, r._max.createdAtUtc);
+  return out;
 }
