@@ -709,6 +709,9 @@ export default function AdminContactSalesPage() {
         <ResultCount
           shown={items.length}
           total={total ?? undefined}
+          // OA-16 — the list is paged, so the count names the range on screen
+          // ("Showing 51–100 of 120 inquiries"), as the demo inbox does.
+          rangeStart={(page - 1) * PAGE_LIMIT + 1}
           cap={PAGE_LIMIT}
           noun="inquiry"
           pluralNoun="inquiries"

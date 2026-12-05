@@ -79,6 +79,11 @@ export type ResultCountProps = {
    * else turns `rows.length` into a claim nothing supports.
    */
   complete?: boolean;
+  /**
+   * For a PAGED list: the 1-based position of the first row shown, so the
+   * sentence names the range ("Showing 51–100 of 120"). Omit when not paged.
+   */
+  rangeStart?: number;
   /** A continuation control, rendered on the right when supplied. */
   action?: ReactNode;
   style?: CSSProperties;
@@ -107,6 +112,7 @@ export function ResultCount({
   loading,
   failed,
   complete,
+  rangeStart,
   action,
   style,
   "data-testid": testId,
@@ -125,6 +131,7 @@ export function ResultCount({
     loading,
     failed,
     complete,
+    rangeStart,
   });
 
   /**
