@@ -1080,7 +1080,7 @@ function ObservabilityDashboardPageInner() {
                   {identifierLabel(a.severity)}
                 </Badge>
                 <strong style={alertIdStyle}>{a.id}</strong>
-                <span className="adm-help">
+                <span className="adm-help" style={alertDetailStyle}>
                   {a.metric} {a.op} {a.value} · observed {a.observedValue} · window {a.window}
                 </span>
                 <div style={alertReasonStyle}>{a.reason}</div>
@@ -1774,8 +1774,10 @@ function SignalList({
               key={name}
               className="apf-signal-row"
             >
-              <code style={tdMonoStyle}>{name}</code>
-              <span style={{ fontVariantNumeric: "tabular-nums", fontWeight: 600 }}>
+              {/* A metric name is one long unbreakable word; let it break
+                  rather than push its value off a narrow screen. */}
+              <code style={{ ...tdMonoStyle, minWidth: 0, overflowWrap: "anywhere" }}>{name}</code>
+              <span style={{ fontVariantNumeric: "tabular-nums", fontWeight: 600, flexShrink: 0 }}>
                 {value.toLocaleString()}
               </span>
             </li>
@@ -1871,11 +1873,23 @@ const alertListStyle: React.CSSProperties = {
   padding: 0,
   margin: 0,
 };
+/*
+ * OA-09 (browser verification) — THE FIRING-RULE ROW WRAPS.
+ *
+ * This was a three-column grid, `auto auto 1fr`: badge, rule id, detail. The
+ * rule id is an unbreakable identifier, so on a 390 px screen the row was
+ * wider than the page and — the page clips horizontal overflow — the detail
+ * ("observed 3 · window instant") and the end of the reason were cut off with
+ * no way to scroll to them. It went unseen because the rules never fired: they
+ * compared thresholds with metrics nobody wrote. Now that the incident rules
+ * are evaluated from the incident table they fire, and the row has to fit.
+ */
 const alertRowStyle: React.CSSProperties = {
-  display: "grid",
-  gridTemplateColumns: "auto auto 1fr",
-  gap: 8,
+  display: "flex",
+  flexWrap: "wrap",
+  gap: "4px 8px",
   alignItems: "baseline",
+  minWidth: 0,
   padding: "6px 0",
   borderTop: "1px solid var(--danger-border)",
   fontSize: 13,
@@ -1885,11 +1899,21 @@ const alertIdStyle: React.CSSProperties = {
     "ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace",
   fontSize: 12,
   fontWeight: 600,
+  minWidth: 0,
+  overflowWrap: "anywhere",
+};
+/** The "metric > threshold · observed N" detail: may break anywhere to fit. */
+const alertDetailStyle: React.CSSProperties = {
+  minWidth: 0,
+  overflowWrap: "anywhere",
 };
 const alertReasonStyle: React.CSSProperties = {
   fontSize: 12,
   color: "var(--danger-strong)",
-  gridColumn: "1 / -1",
+  // Its own line, the full width of the row.
+  flexBasis: "100%",
+  minWidth: 0,
+  overflowWrap: "anywhere",
 };
 const okRibbonStyle: React.CSSProperties = {
   marginTop: 16,
