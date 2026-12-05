@@ -1592,6 +1592,10 @@ describe("Phase 32.7.2 — no new Prisma migration was authored", () => {
       "20281127120000_review_remediation_policy",
       // Review insert drift (2026-12-02): legacy duplicates relaxed, policy nullability and keys restored. REPAIR.
       "20281202090000_review_insert_drift_repair",
+      // Owner administration remediation (2026-12-06): registration channel (OA-02). EXPAND.
+      "20281206030000_user_registration_channel",
+      // Owner administration remediation (2026-12-06): lead notification outcome (OA-14). EXPAND.
+      "20281206031000_lead_notification_outcome",
     ]);
 
   /** The gate itself, unchanged: exact-name membership, nothing else. */

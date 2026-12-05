@@ -3,6 +3,25 @@ import type { Prisma, PrismaClient } from "@prisma/client";
 import { prisma as defaultPrisma } from "../../db.js";
 import { liveWorkspaceWhere } from "@proovra/shared-runtime";
 import { resolveCommercialContext } from "../billing/commercial-context.service.js";
+import { accountIdsWithPassword } from "../identity/account-sign-in-methods.js";
+import {
+  interactiveSignInSessionWhere,
+  QUALIFYING_ACTIVITY_EVENT_TYPES,
+} from "../identity/sign-in-activity.js";
+import {
+  isRegistrationChannel,
+  type RegistrationChannel,
+} from "../identity/registration-channel.js";
+import {
+  isClosedSubject,
+  managedAccountWhere,
+  populationWhere,
+  provisionedBy,
+  readPeoplePopulationTotals,
+  unverifiedAccountWhere,
+  type PeoplePopulation,
+  type PeoplePopulationTotals,
+} from "./people-population.js";
 
 /**
  * PLATFORM ADMIN — PEOPLE / CUSTOMER DIRECTORY (ADM-028, ADM-006, ADM-016).
@@ -34,13 +53,63 @@ import { resolveCommercialContext } from "../billing/commercial-context.service.
  * roster is filtering on the tier, not on the composed verdict.
  */
 
+/**
+ * OA-05 — what a row IS, in one word the roster can show.
+ *
+ *   ACTIVE      a registered account that can sign in
+ *   UNVERIFIED  a registered account whose address was never verified
+ *   GUEST       a historical guest identity (not an account)
+ *   CLOSED      an account its owner closed (kept for attribution)
+ */
+export type AdminAccountStatus = "ACTIVE" | "UNVERIFIED" | "GUEST" | "CLOSED";
+
+/**
+ * How the account signs in and who manages it. `provider` on the row is the
+ * provider the account was CREATED with and reads "EMAIL" for every account
+ * an Organization's IdP created — which is how SSO and SCIM accounts used to
+ * be listed as "Email".
+ */
+export type AdminAuthentication = {
+  /**
+   * The methods that can sign this account in today: PASSWORD, GOOGLE, APPLE,
+   * SSO_OIDC, SSO_SAML, SSO. Empty for a guest identity and a closed account.
+   */
+  methods: string[];
+  /** True when an Organization controls this account's sign-in. */
+  managed: boolean;
+  /** How that management was established: SAML | OIDC | SCIM | DOMAIN. */
+  managedSource: string | null;
+  managingOrganizationId: string | null;
+  /** The IdP protocol that CREATED the account (OIDC | SAML | SCIM), if one did. */
+  provisionedBy: "OIDC" | "SAML" | "SCIM" | null;
+};
+
 export type AdminPersonRow = {
   id: string;
   email: string | null;
   name: string | null;
   createdAt: string;
   provider: string;
+  /** OA-05 — see AdminAccountStatus. */
+  accountStatus: AdminAccountStatus;
+  emailVerifiedAt: string | null;
+  /** OA-05 — see AdminAuthentication. */
+  authentication: AdminAuthentication;
+  /**
+   * OA-02 — where the account was created: web | native | extension |
+   * unknown. Client-reported attribution; "unknown" for every account created
+   * before it was recorded and for clients that do not report it.
+   */
+  registrationChannel: RegistrationChannel;
   platformRole: string | null;
+  /**
+   * EFFECTIVE platform-administrator authority and where it comes from
+   * (database role, environment/bootstrap list). Resolved by the platform
+   * authority service on the person DETAIL view; the roster does not resolve
+   * it per row and sends null — `platformRole` above is the stored database
+   * role only and is not the whole answer.
+   */
+  platformAuthority: { effective: boolean; sources: string[] } | null;
   /** Active `Entitlement.plan` — the ACCOUNT tier projection, not a verdict. */
   accountTier: string | null;
   /**
@@ -73,8 +142,27 @@ export type AdminPersonRow = {
   ownedWorkspaceCount: number;
   workspaceMembershipsCount: number;
   orgMembershipsCount: number;
+  /**
+   * OA-05 — true only when a second factor is ACTIVE, i.e. its enrolment was
+   * completed. An enrolment that was started and never finished protects
+   * nothing and is reported separately.
+   */
   mfaEnrolled: boolean;
+  /** An enrolment was started and not completed (and no factor is active). */
+  mfaEnrollmentPending: boolean;
+  /**
+   * OA-04 — the latest successful INTERACTIVE sign-in (see
+   * identity/sign-in-activity.ts). `lastLoginAt` is the same value under the
+   * name older readers use.
+   */
+  lastSignInAt: string | null;
   lastLoginAt: string | null;
+  /**
+   * OA-04 — the latest qualifying signed-in ACTION. A different fact from the
+   * last sign-in: someone who signed in a month ago and worked today has an
+   * old sign-in and a recent activity.
+   */
+  lastActivityAt: string | null;
   /**
    * ADM-028 — WORKSPACE-MEMBERSHIP states, named for what they are.
    *
@@ -104,6 +192,19 @@ export type AdminPeopleFilters = {
    * removing, and it would be absurd to reintroduce it here.
    */
   ids?: string[];
+  /**
+   * OA-05 — which population to list. Defaults to `registered` (non-closed
+   * registered accounts); an explicit `ids` lookup defaults to `all` so a
+   * detail view can open a guest identity or a closed account.
+   */
+  population?: PeoplePopulation;
+  /** Registered accounts by verification state. */
+  verification?: "verified" | "unverified";
+  /** Accounts an Organization manages (SSO / SCIM), or the rest. */
+  management?: "managed" | "self";
+  /** Second factor: completed enrolment, or none active. */
+  mfa?: "enrolled" | "none";
+  registrationChannel?: RegistrationChannel;
   platformRole?: "admin";
   provider?: string;
   /** Filter on the active entitlement tier — this is how "list PRO users" works. */
@@ -119,8 +220,18 @@ export type AdminPeopleResult = {
   items: AdminPersonRow[];
   page: number;
   pageSize: number;
+  /** Rows matching the population AND every filter — what the pager counts. */
   total: number;
   totalPages: number;
+  /** The population this page was read from. */
+  population: PeoplePopulation;
+  /**
+   * OA-05 — platform totals per population, independent of the filters, so
+   * each tab shows the size of its population. Absent on an `ids` lookup.
+   */
+  populations: PeoplePopulationTotals | null;
+  /** The zone every timestamp in this payload is expressed in. */
+  timeZone: "UTC";
 };
 
 export class PersonNotFoundError extends Error {
@@ -130,8 +241,23 @@ export class PersonNotFoundError extends Error {
   }
 }
 
+/** The population a filter set resolves to (see `AdminPeopleFilters.population`). */
+export function resolvePopulation(f: AdminPeopleFilters): PeoplePopulation {
+  return f.population ?? (f.ids ? "all" : "registered");
+}
+
 function buildPeopleWhere(f: AdminPeopleFilters): Prisma.UserWhereInput {
   const and: Prisma.UserWhereInput[] = [];
+
+  const population = resolvePopulation(f);
+  if (population !== "all") and.push(populationWhere(population));
+  if (f.verification === "unverified") and.push(unverifiedAccountWhere());
+  if (f.verification === "verified") and.push({ NOT: unverifiedAccountWhere() });
+  if (f.management === "managed") and.push(managedAccountWhere());
+  if (f.management === "self") and.push({ NOT: managedAccountWhere() });
+  if (f.mfa === "enrolled") and.push({ mfaFactors: { some: { status: "ACTIVE" } } });
+  if (f.mfa === "none") and.push({ mfaFactors: { none: { status: "ACTIVE" } } });
+  if (f.registrationChannel) and.push({ registrationChannel: f.registrationChannel });
 
   if (f.ids) and.push({ id: { in: f.ids } });
   if (f.platformRole) and.push({ platformRole: f.platformRole });
@@ -182,8 +308,9 @@ export async function listAdminPeople(
   const page = Math.max(1, filters.page);
   const pageSize = Math.min(100, Math.max(1, filters.pageSize));
   const where = buildPeopleWhere(filters);
+  const population = resolvePopulation(filters);
 
-  const [total, users] = await Promise.all([
+  const [total, users, populations] = await Promise.all([
     client.user.count({ where }),
     client.user.findMany({
       where,
@@ -199,6 +326,14 @@ export async function listAdminPeople(
         lastName: true,
         createdAt: true,
         provider: true,
+        // The closure marker and the IdP-provisioning prefix live here; the
+        // value itself is never sent (see `isClosedSubject` / `provisionedBy`).
+        providerUserId: true,
+        emailVerifiedAt: true,
+        identityMode: true,
+        managingOrganizationId: true,
+        managedIdentitySource: true,
+        registrationChannel: true,
         platformRole: true,
         country: true,
         timezone: true,
@@ -206,22 +341,48 @@ export async function listAdminPeople(
           select: {
             organizationMemberships: true,
             teamMembers: true,
-            mfaFactors: { where: { status: { in: ["ACTIVE", "ENROLLING"] } } },
+            // OA-05 — ACTIVE only: an enrolment that was never completed is
+            // not a second factor.
+            mfaFactors: { where: { status: "ACTIVE" } },
           },
         },
         teamMembers: { select: { status: true } },
       },
     }),
+    // The tab totals are platform totals; a single-person lookup has no tabs.
+    filters.ids ? Promise.resolve(null) : readPeoplePopulationTotals(client),
   ]);
 
   const ids = users.map((u) => u.id);
   if (ids.length === 0) {
-    return { items: [], page, pageSize, total, totalPages: 0 };
+    return {
+      items: [],
+      page,
+      pageSize,
+      total,
+      // A page past the end of a non-empty list still reports the real page
+      // count, so the pager can walk back instead of reading "Page 3 of 0".
+      totalPages: total === 0 ? 0 : Math.ceil(total / pageSize),
+      population,
+      populations,
+      timeZone: "UTC",
+    };
   }
 
   // Five batched rollups for the page. Never one query per row.
-  const [entitlements, subscriptions, personalSpaces, ownedCounts, lastLogins] =
-    await Promise.all([
+  const [
+    entitlements,
+    subscriptions,
+    personalSpaces,
+    ownedCounts,
+    lastLogins,
+    lastSessions,
+    lastActivities,
+    pendingFactors,
+    identityLinks,
+    idpMappings,
+    passwordHolders,
+  ] = await Promise.all([
       client.entitlement.findMany({
         where: { userId: { in: ids }, active: true },
         select: { userId: true, plan: true, updatedAt: true },
@@ -263,6 +424,39 @@ export async function listAdminPeople(
         where: { userId: { in: ids }, eventType: "login_completed" },
         _max: { createdAt: true },
       }),
+      // OA-04 — the session inventory is the record of a sign-in: every
+      // interactive sign-in (password, verification link, Google/Apple, OIDC,
+      // SAML, with or without a second factor) writes a row, and a refresh
+      // does not exist. The analytics event above is kept as a second source
+      // for sign-ins older than the inventory.
+      client.authenticatedSession.groupBy({
+        by: ["userId"],
+        where: { userId: { in: ids }, ...interactiveSignInSessionWhere() },
+        _max: { issuedAtUtc: true },
+      }),
+      // OA-04 — last ACTIVITY: the latest qualifying signed-in action.
+      client.analyticsEvent.groupBy({
+        by: ["userId"],
+        where: {
+          userId: { in: ids },
+          eventType: { in: [...QUALIFYING_ACTIVITY_EVENT_TYPES] },
+        },
+        _max: { createdAt: true },
+      }),
+      client.mfaFactor.groupBy({
+        by: ["userId"],
+        where: { userId: { in: ids }, status: "ENROLLING" },
+        _count: { _all: true },
+      }),
+      client.userIdentityLink.findMany({
+        where: { userId: { in: ids }, status: "ACTIVE" },
+        select: { userId: true, provider: true },
+      }),
+      client.externalIdentityMapping.findMany({
+        where: { userId: { in: ids }, unlinkedAtUtc: null },
+        select: { userId: true, provider: true },
+      }),
+      accountIdsWithPassword(client, ids),
     ]);
 
   const tierByUser = new Map<string, string>();
@@ -284,11 +478,38 @@ export async function listAdminPeople(
   const ownedByUser = new Map(
     ownedCounts.map((c) => [c.ownerUserId, c._count._all] as const),
   );
-  const lastLoginByUser = new Map(
-    lastLogins
-      .filter((l) => l.userId)
-      .map((l) => [l.userId as string, l._max.createdAt] as const),
+  // OA-04 — the later of the two sign-in sources, per account.
+  const lastLoginByUser = new Map<string, Date>();
+  const noteSignIn = (userId: string | null, at: Date | null) => {
+    if (!userId || !at) return;
+    const held = lastLoginByUser.get(userId);
+    if (!held || held.getTime() < at.getTime()) lastLoginByUser.set(userId, at);
+  };
+  for (const l of lastLogins) noteSignIn(l.userId, l._max.createdAt);
+  for (const s of lastSessions) noteSignIn(s.userId, s._max.issuedAtUtc);
+  const lastActivityByUser = new Map(
+    lastActivities
+      .filter((l) => l.userId && l._max.createdAt)
+      .map((l) => [l.userId as string, l._max.createdAt as Date] as const),
   );
+  const pendingFactorUsers = new Set(pendingFactors.map((p) => p.userId));
+  const linkedProvidersByUser = new Map<string, Set<string>>();
+  for (const link of identityLinks) {
+    const set = linkedProvidersByUser.get(link.userId) ?? new Set<string>();
+    set.add(String(link.provider));
+    linkedProvidersByUser.set(link.userId, set);
+  }
+  const idpProtocolsByUser = new Map<string, Set<string>>();
+  for (const m of idpMappings) {
+    const set = idpProtocolsByUser.get(m.userId) ?? new Set<string>();
+    // GENERIC_SCIM is provisioning, not a way to sign in. A vendor-named
+    // mapping (Okta, Entra ID, Google Workspace) does not say which protocol
+    // it uses, so it is reported as SSO without one.
+    if (m.provider === "GENERIC_SAML") set.add("SSO_SAML");
+    else if (m.provider === "GENERIC_OIDC") set.add("SSO_OIDC");
+    else if (m.provider !== "GENERIC_SCIM") set.add("SSO");
+    idpProtocolsByUser.set(m.userId, set);
+  }
 
   return {
     items: users.map((u) => {
@@ -296,13 +517,57 @@ export async function listAdminPeople(
         [u.firstName, u.lastName].filter(Boolean).join(" ").trim() || null;
       const subs = subsByUser.get(u.id) ?? [];
       const statuses = u.teamMembers.map((m) => String(m.status));
+      const closed = isClosedSubject(u.providerUserId);
+      const guest = String(u.provider) === "GUEST";
+      const createdByIdp = provisionedBy(u.providerUserId);
+      const managed = u.identityMode === "MANAGED_ENTERPRISE" || createdByIdp !== null;
+      const accountStatus: AdminAccountStatus = closed
+        ? "CLOSED"
+        : guest
+          ? "GUEST"
+          : !u.emailVerifiedAt && !managed
+            ? "UNVERIFIED"
+            : "ACTIVE";
+      // The ways this account can sign in today. A closed account and a guest
+      // identity have none: closure ends every method, and guest sign-in was
+      // removed.
+      const methods = new Set<string>();
+      if (!closed && !guest) {
+        if (passwordHolders.has(u.id)) methods.add("PASSWORD");
+        if (String(u.provider) === "GOOGLE" || String(u.provider) === "APPLE") {
+          methods.add(String(u.provider));
+        }
+        for (const p of linkedProvidersByUser.get(u.id) ?? []) {
+          if (p === "GOOGLE" || p === "APPLE") methods.add(p);
+        }
+        for (const p of idpProtocolsByUser.get(u.id) ?? []) methods.add(p);
+        if (createdByIdp === "OIDC") methods.add("SSO_OIDC");
+        if (createdByIdp === "SAML") methods.add("SSO_SAML");
+      }
+      const lastSignIn = lastLoginByUser.get(u.id)?.toISOString() ?? null;
       return {
         id: u.id,
         email: u.email ?? null,
         name: u.displayName ?? composed,
         createdAt: u.createdAt.toISOString(),
         provider: String(u.provider),
+        accountStatus,
+        emailVerifiedAt: u.emailVerifiedAt?.toISOString() ?? null,
+        authentication: {
+          methods: [...methods].sort(),
+          managed,
+          managedSource: u.managedIdentitySource
+            ? String(u.managedIdentitySource)
+            : createdByIdp,
+          managingOrganizationId: u.managingOrganizationId ?? null,
+          provisionedBy: createdByIdp,
+        },
+        registrationChannel: isRegistrationChannel(u.registrationChannel)
+          ? u.registrationChannel
+          : "unknown",
         platformRole: u.platformRole ?? null,
+        // Resolved on the detail view by the platform authority service.
+        platformAuthority: null,
         accountTier: tierByUser.get(u.id) ?? null,
         subscriptions: subs.map((s) => ({
           id: s.id,
@@ -323,7 +588,10 @@ export async function listAdminPeople(
         workspaceMembershipsCount: u._count.teamMembers,
         orgMembershipsCount: u._count.organizationMemberships,
         mfaEnrolled: u._count.mfaFactors > 0,
+        mfaEnrollmentPending: u._count.mfaFactors === 0 && pendingFactorUsers.has(u.id),
+        lastSignInAt: lastSignIn,
         lastLoginAt: lastLoginByUser.get(u.id)?.toISOString() ?? null,
+        lastActivityAt: lastActivityByUser.get(u.id)?.toISOString() ?? null,
         memberships: {
           active: statuses.filter((s) => s === "ACTIVE").length,
           suspended: statuses.filter((s) => s === "SUSPENDED").length,
@@ -338,6 +606,9 @@ export async function listAdminPeople(
     pageSize,
     total,
     totalPages: total === 0 ? 0 : Math.ceil(total / pageSize),
+    population,
+    populations,
+    timeZone: "UTC",
   };
 }
 

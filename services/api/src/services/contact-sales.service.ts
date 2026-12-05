@@ -20,6 +20,16 @@ import { prisma } from "../db.js";
 import { AppError, ErrorCode } from "../errors.js";
 import { getEmailService } from "./email.service.js";
 import { getDemoRequestQuickLinks } from "./demo-request-links.service.js";
+import {
+  FAILED_NOT_CONFIGURED,
+  leadOutcomeFromEmail,
+  leadOutcomeFromThrow,
+  leadOutcomeFromWebhookThrow,
+  SUPPRESSED_DISABLED,
+  SUPPRESSED_SPAM,
+  WEBHOOK_NOT_CONFIGURED,
+  type LeadChannelOutcome,
+} from "./admin/lead-notifications.service.js";
 
 const createContactSalesSchema = z.object({
   fullName: z.string().trim().min(2).max(160),
@@ -285,6 +295,12 @@ export async function createContactSalesRequest(
 
   let emailSentAt: Date | null = null;
   let webhookSentAt: Date | null = null;
+  // OA-14 — the outcome of each notification is kept; "sent" means the
+  // provider accepted it (see demo-request.service.ts and
+  // admin/lead-notifications.service.ts). The lead is already saved above.
+  let ownerEmail: LeadChannelOutcome;
+  let autoReply: LeadChannelOutcome = SUPPRESSED_DISABLED;
+  let notificationAttemptedAt: Date | null = null;
 
   const emailService = getEmailService();
   // PRO-P1-03 — a row the spam score marked (honeypot, disposable domain, IP
@@ -292,9 +308,20 @@ export async function createContactSalesRequest(
   // no webhook: it used to notify operators for every accepted request.
   if (created.isSpam) {
     console.warn(JSON.stringify({ tag: "contact_sales_spam_suppressed", requestId: created.id }));
+    ownerEmail = SUPPRESSED_SPAM;
+    autoReply = SUPPRESSED_SPAM;
   } else if (emailService.isConfigured()) {
+    // Written BEFORE the provider call, so an attempt that never records its
+    // answer is visible as a stale QUEUED row.
+    notificationAttemptedAt = new Date();
+    await prisma.contactSalesRequest
+      .update({
+        where: { id: created.id },
+        data: { notificationEmailStatus: "QUEUED", notificationEmailAttemptedAt: notificationAttemptedAt },
+      })
+      .catch(() => null);
     try {
-      await emailService.sendContactSalesNotification({
+      ownerEmail = leadOutcomeFromEmail(await emailService.sendContactSalesNotification({
         to: resolveNotificationEmail(),
         requestId: created.id,
         fullName: created.fullName,
@@ -318,8 +345,19 @@ export async function createContactSalesRequest(
         utmTerm: created.utmTerm,
         utmContent: created.utmContent,
         priority: created.priority,
-      });
-      emailSentAt = new Date();
+      }));
+      // Provider acceptance, and only that, stamps the time. It is not delivery.
+      if (ownerEmail.status === "PROVIDER_ACCEPTED") emailSentAt = new Date();
+      else {
+        console.warn(
+          JSON.stringify({
+            tag: "contact_sales_email_failed",
+            requestId: created.id,
+            outcome: ownerEmail.status,
+            errorCode: ownerEmail.errorCode,
+          })
+        );
+      }
 
       const autoReplyEnabled =
         (envString("CONTACT_SALES_AUTO_REPLY_ENABLED") ?? "true").toLowerCase() ===
@@ -327,15 +365,16 @@ export async function createContactSalesRequest(
       if (autoReplyEnabled && !created.isSpam) {
         try {
           const quickLinks = getDemoRequestQuickLinks(created.workEmail);
-          await emailService.sendContactSalesAutoReply({
+          autoReply = leadOutcomeFromEmail(await emailService.sendContactSalesAutoReply({
             to: created.workEmail,
             fullName: firstNameFromFullName(created.fullName),
             sampleReportUrl: quickLinks.sampleReportUrl,
             verificationDemoUrl: quickLinks.verificationDemoUrl,
             methodologyUrl: quickLinks.methodologyUrl,
             pricingUrl: quickLinks.pricingUrl,
-          });
+          }));
         } catch (err) {
+          autoReply = leadOutcomeFromThrow(err);
           // Auto-reply failure is non-fatal — operator email already sent.
           console.warn(
             JSON.stringify({
@@ -357,8 +396,12 @@ export async function createContactSalesRequest(
         })
       );
       emailSentAt = null;
+      ownerEmail = leadOutcomeFromThrow(err);
     }
   } else {
+    // Nobody was told about this lead: a failure to notify, not a quiet skip.
+    ownerEmail = FAILED_NOT_CONFIGURED;
+    autoReply = FAILED_NOT_CONFIGURED;
     console.warn(
       JSON.stringify({
         tag: "contact_sales_email_skipped",
@@ -368,6 +411,7 @@ export async function createContactSalesRequest(
     );
   }
 
+  let webhook: LeadChannelOutcome = created.isSpam ? SUPPRESSED_SPAM : WEBHOOK_NOT_CONFIGURED;
   try {
     const webhookDelivered = created.isSpam ? false : await sendWebhookIfConfigured({
       id: created.id,
@@ -390,8 +434,13 @@ export async function createContactSalesRequest(
       source: created.source,
       sourcePath: created.sourcePath,
     });
-    if (webhookDelivered) webhookSentAt = new Date();
+    if (webhookDelivered) {
+      webhookSentAt = new Date();
+      // The receiving endpoint answered 2xx. What it did next is not known.
+      webhook = { status: "PROVIDER_ACCEPTED", errorCode: null };
+    }
   } catch (err) {
+    webhook = leadOutcomeFromWebhookThrow(err);
     console.warn(
       JSON.stringify({
         tag: "contact_sales_webhook_failed",
@@ -407,6 +456,13 @@ export async function createContactSalesRequest(
     data: {
       emailSentAt,
       webhookSentAt,
+      notificationEmailStatus: ownerEmail.status,
+      notificationEmailErrorCode: ownerEmail.errorCode,
+      ...(notificationAttemptedAt ? { notificationEmailAttemptedAt: notificationAttemptedAt } : {}),
+      autoReplyStatus: autoReply.status,
+      autoReplyErrorCode: autoReply.errorCode,
+      webhookStatus: webhook.status,
+      webhookErrorCode: webhook.errorCode,
     },
   });
 

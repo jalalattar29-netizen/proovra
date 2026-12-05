@@ -16,7 +16,7 @@
  */
 
 /** The newest migration this worker build was written against. */
-export const EXPECTED_MIGRATION_HEAD = "20281202090000_review_insert_drift_repair";
+export const EXPECTED_MIGRATION_HEAD = "20281206031000_lead_notification_outcome";
 
 export type MigrationRow = {
   migration_name: string;

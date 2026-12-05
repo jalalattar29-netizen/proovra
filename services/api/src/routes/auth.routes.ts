@@ -5,12 +5,13 @@ import { z } from "zod";
 import {
   exchangeAppleCodeForIdToken,
   exchangeGoogleCodeForIdToken,
-  upsertUser,
-  upsertUserWithEmailLink,
+  upsertUserWithEmailLinkOutcome,
   verifyAppleIdToken,
   verifyGoogleIdToken,
 } from "../services/auth.service.js";
 import { bindIdTokenToAttempt } from "../services/auth/social-sign-in-nonce.service.js";
+import { parseRegistrationChannel, type RegistrationChannel } from "../services/identity/registration-channel.js";
+import { noteInteractiveSignIn } from "../services/identity/sign-in-activity.js";
 import { isAccountClosed } from "../services/identity/account-closed.js";
 import { EXISTING_ACCOUNT_SIGN_IN_REQUIRED } from "../services/identity/account-address-holder.js";
 
@@ -452,16 +453,22 @@ async function recordSsoSessionThroughMfa(
   );
 }
 
+// OA-02 — `clientChannel` (web | native | extension) is optional, client-
+// reported attribution of where an account is being CREATED. It is typed
+// `unknown` on purpose: a missing or malformed value reads as "unknown" and
+// never refuses a sign-in, and nothing below authorizes anything with it.
 const TokenBody = z.object({
   idToken: z.string().min(1).optional(),
   id_token: z.string().min(1).optional(),
   code: z.string().min(1).optional(),
+  clientChannel: z.unknown().optional(),
 });
 
 const AppleBody = z.object({
   idToken: z.string().min(1).optional(),
   id_token: z.string().min(1).optional(),
   code: z.string().min(1).optional(),
+  clientChannel: z.unknown().optional(),
 });
 
 // The password FLOOR is the account password policy, enforced once in the
@@ -474,6 +481,8 @@ const EmailRegisterBody = z.object({
   // F-26f — the in-app path the sign-up was heading to; validated by
   // verificationReturnPath and carried in the emailed link only.
   next: z.string().max(2048).optional(),
+  // OA-02 — see TokenBody.
+  clientChannel: z.unknown().optional(),
 });
 
 const EmailLoginBody = z.object({
@@ -619,6 +628,15 @@ function auditAuthEvent(
 function logAnonymousAuthOutcome(req: FastifyRequest, action: string, reason: string): void {
   bump("auth_anonymous_outcome_logged_total");
   req.log.warn({ action, reason: reason.slice(0, 120), requestId: req.id }, "auth.anonymous_outcome");
+}
+
+/**
+ * OA-02 — the channel to attribute an account this request may CREATE: what
+ * the attempt's server-held state recorded, else what the request body says,
+ * else "unknown". Attribution only.
+ */
+function creationChannel(fromAttemptState: RegistrationChannel, fromBody: unknown): RegistrationChannel {
+  return fromAttemptState !== "unknown" ? fromAttemptState : parseRegistrationChannel(fromBody);
 }
 
 function fireLoginCompletedAnalytics(
@@ -1056,7 +1074,20 @@ export async function authRoutes(app: FastifyInstance) {
         });
         return reply.code(401).send({ message: "invalid_id_token", code: bound.reason });
       }
-      const user = await upsertUser(profile);
+      // OA-02 — the attempt's own state (the nonce row) carries the channel
+      // through the provider round trip; the body is the fallback for a client
+      // whose attempt carried none. Written only if this call creates the row.
+      const { user, created } = await upsertUserWithEmailLinkOutcome({
+        ...profile,
+        registrationChannel: creationChannel(bound.clientChannel, body.clientChannel),
+      });
+      if (created) {
+        fireRegisterCompletedAnalytics(user.id, req, {
+          provider: user.provider,
+          method: body.code ? "google_oauth_code" : "google_id_token",
+          registrationChannel: user.registrationChannel,
+        });
+      }
 
       // R8.1.2 — second-factor gate. If the user has an active MFA
       // factor, the helper sends the mfa-required 200 response itself
@@ -1177,7 +1208,18 @@ export async function authRoutes(app: FastifyInstance) {
         });
         return reply.code(401).send({ message: "invalid_id_token", code: bound.reason });
       }
-      const user = await upsertUserWithEmailLink(profile);
+      // OA-02 — as for Google above.
+      const { user, created } = await upsertUserWithEmailLinkOutcome({
+        ...profile,
+        registrationChannel: creationChannel(bound.clientChannel, body.clientChannel),
+      });
+      if (created) {
+        fireRegisterCompletedAnalytics(user.id, req, {
+          provider: user.provider,
+          method: body.code ? "apple_oauth_code" : "apple_id_token",
+          registrationChannel: user.registrationChannel,
+        });
+      }
 
       // R8.1.2 — second-factor gate (Apple flow parallel to Google).
       const gate = await gateLoginWithMfa(
@@ -1281,6 +1323,7 @@ export async function authRoutes(app: FastifyInstance) {
         email: body.email,
         password: body.password,
         displayName: body.displayName ?? null,
+        registrationChannel: parseRegistrationChannel(body.clientChannel),
       }));
     } catch (err) {
       if (err instanceof EmailAlreadyExistsError) {
@@ -1359,6 +1402,7 @@ export async function authRoutes(app: FastifyInstance) {
       fireRegisterCompletedAnalytics(user.id, req, {
         provider: user.provider,
         method: "email_password",
+        registrationChannel: user.registrationChannel,
       });
     }
 
@@ -1777,6 +1821,8 @@ export async function authRoutes(app: FastifyInstance) {
     const token = signJwt(jwtPayloadFromUser(fullUser, "MAGIC_LINK"), jwtSecret, 60 * 60 * 24 * 30);
     if (!(await recordSessionOrRefuse(req, reply, fullUser, token))) return reply;
     maybeSetWebCookie(req, reply, token);
+    // OA-04 — the verification link signs the person in; that is a sign-in.
+    noteInteractiveSignIn(fullUser.id, req, { provider: fullUser.provider, method: "email_verification" });
 
     auditAuthEvent(req, {
       userId: fullUser.id,
@@ -2513,6 +2559,8 @@ export async function authRoutes(app: FastifyInstance) {
     }
     clearMfaEnrollmentCookie(req, reply);
     maybeSetWebCookie(req, reply, token);
+    // OA-04 — a sign-in finished by enrolling the required second factor.
+    noteInteractiveSignIn(user.id, req, { provider: user.provider, method: "mfa_enrollment_completed" });
     return reply.code(200).send({ token, user: toAuthUserProjection(user) });
   });
 

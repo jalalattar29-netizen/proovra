@@ -68,6 +68,7 @@ const PLATFORM_ADMIN_READS: ReadonlyArray<{ method: "GET"; url: string }> = [
   { method: "GET", url: "/v1/admin/demo-requests" },
   { method: "GET", url: "/v1/admin/contact-sales" },
   { method: "GET", url: "/v1/admin/lifecycle-requests" },
+  { method: "GET", url: "/v1/admin/lead-notifications" },
   { method: "GET", url: "/v1/admin/analytics/dashboard" },
 
   /*

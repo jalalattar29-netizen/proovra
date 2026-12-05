@@ -30,6 +30,7 @@ import type { PrismaClient } from "@prisma/client";
 
 import { prisma as defaultPrisma } from "../../db.js";
 import { isProovraProductionRequest } from "../../http/cors-origin-policy.js";
+import { parseRegistrationChannel, type RegistrationChannel } from "../identity/registration-channel.js";
 
 export const SOCIAL_NONCE_TTL_SECONDS = 10 * 60;
 export const SOCIAL_BIND_COOKIE = "proovra_oauth_bind";
@@ -58,6 +59,13 @@ export async function issueSocialSignInNonce(
   provider: SocialProvider,
   client: PrismaClient = defaultPrisma,
   now: Date = new Date(),
+  /**
+   * OA-02 — the registration channel the client reported for this attempt.
+   * Kept on the attempt's row so it survives the provider round trip; read
+   * back only to attribute an account this attempt CREATES. Never a security
+   * input: the binding rules below do not look at it.
+   */
+  clientChannel: RegistrationChannel = "unknown",
 ): Promise<{ nonce: string; expiresAt: Date }> {
   let bindingHash: string | null = null;
   if (isWebClientRequest(req)) {
@@ -78,7 +86,14 @@ export async function issueSocialSignInNonce(
   const nonce = randomBytes(32).toString("base64url");
   const expiresAt = new Date(now.getTime() + SOCIAL_NONCE_TTL_SECONDS * 1000);
   await client.socialSignInNonce.create({
-    data: { nonceHash: sha256(`nonce:${nonce}`), provider, purpose: "ISSUED", bindingHash, expiresAtUtc: expiresAt },
+    data: {
+      nonceHash: sha256(`nonce:${nonce}`),
+      provider,
+      purpose: "ISSUED",
+      bindingHash,
+      expiresAtUtc: expiresAt,
+      ...(clientChannel !== "unknown" ? { clientChannel } : {}),
+    },
   });
   // Housekeeping: rows long past their expiry carry nothing anyone can use.
   await client.socialSignInNonce
@@ -102,7 +117,10 @@ export async function bindIdTokenToAttempt(
   },
   client: PrismaClient = defaultPrisma,
   now: Date = new Date(),
-): Promise<{ ok: true } | { ok: false; reason: IdTokenBindingRefusal }> {
+): Promise<
+  | { ok: true; /** OA-02 — what the attempt's own state says; "unknown" when it says nothing. */ clientChannel: RegistrationChannel }
+  | { ok: false; reason: IdTokenBindingRefusal }
+> {
   const { nonce, iat, exp } = input.claims;
   if (nonce) {
     // B-01 — a web request answers only a nonce bound to this browser's cookie;
@@ -125,7 +143,12 @@ export async function bindIdTokenToAttempt(
       },
       data: { consumedAtUtc: now },
     });
-    return claimed.count === 1 ? { ok: true } : { ok: false, reason: "nonce_invalid" };
+    if (claimed.count !== 1) return { ok: false, reason: "nonce_invalid" };
+    // Attribution only, read after the guarded consume decided the outcome.
+    const row = await client.socialSignInNonce
+      .findUnique({ where: { nonceHash: sha256(`nonce:${nonce}`) }, select: { clientChannel: true } })
+      .catch(() => null);
+    return { ok: true, clientChannel: parseRegistrationChannel(row?.clientChannel) };
   }
   if (process.env["SOCIAL_NONCELESS_ID_TOKENS"] !== "accept" || isWebClientRequest(req)) {
     return { ok: false, reason: "nonce_required" };
@@ -140,7 +163,7 @@ export async function bindIdTokenToAttempt(
         consumedAtUtc: now,
       },
     });
-    return { ok: true };
+    return { ok: true, clientChannel: "unknown" };
   } catch (err) {
     if ((err as { code?: unknown })?.code === "P2002") return { ok: false, reason: "token_replayed" };
     throw err;

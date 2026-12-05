@@ -14,9 +14,17 @@ import {
   processDueDemoFollowUps,
   sendDemoFollowUpById,
 } from "../services/demo-follow-up.service.js";
+import {
+  listLeadNotificationProblems,
+  ownerNotificationAttentionWhere,
+} from "../services/admin/lead-notifications.service.js";
 
 const listQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).optional().default(20),
+  // OA-16 — page-based paging: `limit` is the page size, `page` the page.
+  page: z.coerce.number().int().min(1).max(100000).optional().default(1),
+  // OA-14 — leads whose owner notification or webhook needs a look.
+  notification: z.enum(["attention"]).optional(),
   status: z
     .enum(["NEW", "REVIEWED", "CONTACTED", "QUALIFIED", "REJECTED", "ARCHIVED"])
     .optional(),
@@ -129,6 +137,45 @@ function isTerminalStatus(status: string): boolean {
 }
 
 export async function adminDemoRequestsRoutes(app: FastifyInstance) {
+  /*
+   * GET /v1/admin/lead-notifications — OA-14, the owner-facing failure view.
+   *
+   * Every lead (demo request or contact-sales inquiry) whose owner notification
+   * or webhook was refused, got no answer, or was queued and never finished,
+   * plus the failed demo follow-up delivery records — newest first, paged, with
+   * totals. `instrumentation` says, per channel, what the platform can and
+   * cannot know: no channel reports delivery to a mailbox.
+   *
+   * Read-only. Nothing here re-sends anything.
+   *
+   * TENANT_SCOPE_EXCEPTION: platform_admin_global — the lead tables have no
+   * tenant dimension; gated by `requirePlatformAdmin`.
+   */
+  app.get(
+    "/v1/admin/lead-notifications",
+    { preHandler: requirePlatformAdmin },
+    async (req, reply) => {
+      const parsed = z
+        .object({
+          page: z.coerce.number().int().min(1).max(1000).optional().default(1),
+          pageSize: z.coerce.number().int().min(1).max(100).optional().default(25),
+        })
+        .safeParse(req.query ?? {});
+      if (!parsed.success) {
+        return reply.code(400).send(
+          createErrorResponse(
+            ErrorCode.VALIDATION_ERROR,
+            req.id,
+            { reason: parsed.error.message },
+            "Invalid lead-notifications query"
+          )
+        );
+      }
+      const result = await listLeadNotificationProblems(parsed.data);
+      return reply.code(200).send(result);
+    }
+  );
+
   app.get(
     "/v1/admin/demo-requests",
     { preHandler: requirePlatformAdmin },
@@ -147,6 +194,8 @@ export async function adminDemoRequestsRoutes(app: FastifyInstance) {
 
       const {
         limit,
+        page,
+        notification,
         status,
         priority,
         leadQuality,
@@ -167,6 +216,7 @@ export async function adminDemoRequestsRoutes(app: FastifyInstance) {
         ...(routingTarget ? { routingTarget } : {}),
         ...(followUpStatus ? { followUpStatus } : {}),
         ...(typeof isSpam === "boolean" ? { isSpam } : {}),
+        ...(notification === "attention" ? { AND: [ownerNotificationAttentionWhere()] } : {}),
         ...(search
           ? {
               OR: [
@@ -188,10 +238,23 @@ export async function adminDemoRequestsRoutes(app: FastifyInstance) {
           : {}),
       };
 
-      const [items, counts] = await Promise.all([
+      /*
+       * OA-16 — TOTALS AND PAGES COME FROM THE DATABASE.
+       *
+       * The list returned its newest `limit` rows with no total and no way to
+       * ask for the next ones, and the console's "Active follow-up",
+       * "Enterprise track" and "Spam flagged" tiles were counted over the rows
+       * that happened to be loaded. `total` is the number of leads matching
+       * the filters; `totals` are platform-wide counts for the tiles, each
+       * with the predicate its drill-down filter applies.
+       */
+      const attention = ownerNotificationAttentionWhere();
+      const [items, counts, total, activeFollowUp, enterpriseTrack, spamFlagged, notificationAttention, allLeads] = await Promise.all([
         prisma.demoRequest.findMany({
           where,
-          orderBy: [{ createdAt: "desc" }],
+          // `id` breaks ties so a page boundary never repeats or skips a lead.
+          orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+          skip: (page - 1) * limit,
           take: limit,
           select: {
             id: true,
@@ -225,6 +288,15 @@ export async function adminDemoRequestsRoutes(app: FastifyInstance) {
             isSpam: true,
             emailSentAt: true,
             autoReplySentAt: true,
+            webhookSentAt: true,
+            // OA-14 — what actually happened to each notification.
+            notificationEmailStatus: true,
+            notificationEmailErrorCode: true,
+            notificationEmailAttemptedAt: true,
+            autoReplyStatus: true,
+            autoReplyErrorCode: true,
+            webhookStatus: true,
+            webhookErrorCode: true,
             reviewedAt: true,
             reviewedByUserId: true,
             createdAt: true,
@@ -235,6 +307,12 @@ export async function adminDemoRequestsRoutes(app: FastifyInstance) {
           by: ["status"],
           _count: { _all: true },
         }),
+        prisma.demoRequest.count({ where }),
+        prisma.demoRequest.count({ where: { followUpStatus: "ACTIVE" } }),
+        prisma.demoRequest.count({ where: { leadTrack: "ENTERPRISE" } }),
+        prisma.demoRequest.count({ where: { isSpam: true } }),
+        prisma.demoRequest.count({ where: attention }),
+        prisma.demoRequest.count(),
       ]);
 
       void emitPlatformAudit({
@@ -256,6 +334,8 @@ export async function adminDemoRequestsRoutes(app: FastifyInstance) {
           followUpStatus: followUpStatus ?? null,
           isSpam: typeof isSpam === "boolean" ? isSpam : null,
           search: search ?? null,
+          page,
+          notification: notification ?? null,
           resultCount: items.length,
           ipAddress: readIp(req),
           userAgent: readUserAgent(req),
@@ -278,6 +358,21 @@ export async function adminDemoRequestsRoutes(app: FastifyInstance) {
       return reply.code(200).send({
         items,
         summary: statusSummary,
+        // OA-16 — the pager's numbers, for the filters in force.
+        total,
+        page,
+        pageSize: limit,
+        totalPages: total === 0 ? 0 : Math.ceil(total / limit),
+        // OA-16 — platform-wide tile counts (independent of the filters and of
+        // the page), each matching the filter its tile applies.
+        totals: {
+          all: allLeads,
+          activeFollowUp,
+          enterpriseTrack,
+          spamFlagged,
+          notificationAttention,
+        },
+        timeZone: "UTC",
       });
     }
   );
@@ -347,6 +442,14 @@ export async function adminDemoRequestsRoutes(app: FastifyInstance) {
           emailSentAt: true,
           autoReplySentAt: true,
           webhookSentAt: true,
+          // OA-14 — what actually happened to each notification.
+          notificationEmailStatus: true,
+          notificationEmailErrorCode: true,
+          notificationEmailAttemptedAt: true,
+          autoReplyStatus: true,
+          autoReplyErrorCode: true,
+          webhookStatus: true,
+          webhookErrorCode: true,
           reviewedAt: true,
           reviewedByUserId: true,
           notes: true,

@@ -12,6 +12,7 @@ import { prisma } from "../db.js";
 import { requirePlatformAdmin } from "../middleware/require-platform-admin.js";
 import { trustedClientIpKey } from "../middleware/client-ip.js";
 import { verifyJwt } from "../services/jwt.js";
+import { sessionCookieOf } from "../middleware/auth.js";
 import {
   cleanDisplayCity,
   normalizeCity,
@@ -35,6 +36,17 @@ import {
 } from "@proovra/shared-runtime";
 
 import { publishedPackageWhere } from "@proovra/shared-runtime/reports";
+import { liveEvidenceWith } from "@proovra/shared-runtime";
+import {
+  readAccountActivity,
+  type AccountActivityFigures,
+} from "../services/admin/account-activity.service.js";
+import {
+  closedAccountWhere,
+  guestIdentityWhere,
+  registeredAccountWhere,
+  unverifiedAccountWhere,
+} from "../services/admin/people-population.js";
 type TrendBucket = {
   date: string;
   pageViews: number;
@@ -85,10 +97,45 @@ type AdminAnalyticsQuery = {
 };
 
 type SummaryTotals = {
+  /**
+   * OA-05 — `totalUsers` is the number of ACCOUNTS: non-closed registered
+   * accounts, the same population People lists by default and Overview calls
+   * "accounts". It used to be registered + guest identities, which is a count
+   * of rows, not of people. Guest identities and closed accounts are reported
+   * beside it, never inside it.
+   */
   totalUsers: number;
   registeredUsers: number;
+  /** Of the registered accounts, those that never verified their address. */
+  unverifiedUsers: number;
+  /** Historical guest identities (not accounts). */
   guestUsers: number;
+  /** Closed accounts (kept for attribution; not accounts any more). */
+  closedUsers: number;
+  /**
+   * OA-03 — ACTIVE REGISTERED ACCOUNTS IN THE SELECTED WINDOW. It used to be
+   * every account that had ever written an analytics event, registration
+   * included, so it did not move with the window. `activity` carries the
+   * definition, its parts, new registrations and the coverage of the records.
+   */
   activeUsers: number;
+  activity: AccountActivityFigures;
+  /**
+   * OA-43 — which figures in this summary follow the selected window and
+   * which are all-time, so the page can label each one.
+   */
+  scope: {
+    window: { key: AdminDateRangeKey; startUtc: string; endUtc: string };
+    windowed: string[];
+    allTime: string[];
+  };
+  /** OA-43 — the windowed twins of the two all-time volume totals below. */
+  windowed: {
+    /** Live evidence created in the window (the Overview predicate). */
+    evidenceCreated: number;
+    /** Reports generated in the window, by `generated_at_utc`. */
+    reportsGenerated: number;
+  };
   usersWithEvidence: number;
   totalEvidence: number;
   reportsGenerated: number;
@@ -222,6 +269,18 @@ function resolveTrackUserId(request: FastifyRequest): string | null {
         return verifyJwt(bearer, secret).sub;
       } catch {
         // anonymous / invalid token
+      }
+    }
+    // OA-03 — the web app signs in with the session cookie and does not
+    // always hold a bearer token, so its page views were stored without an
+    // account and a signed-in person read as inactive. Attribution only: the
+    // event is counted for the account whose own session cookie sent it.
+    const cookie = sessionCookieOf(request);
+    if (cookie) {
+      try {
+        return verifyJwt(cookie, secret).sub;
+      } catch {
+        // anonymous / invalid cookie
       }
     }
   }
@@ -615,30 +674,30 @@ async function computeTeamWorkspaceHealth() {
  * User metrics are split explicitly so guest identities do not inflate
  * the meaning of "real" registered users.
  */
-async function getSummary(): Promise<SummaryTotals> {
+async function getSummary(query: AdminAnalyticsQuery): Promise<SummaryTotals> {
+  const windowRange = { gte: query.start, lt: query.end };
   const [
     registeredUsers,
     guestUsers,
+    unverifiedUsers,
+    closedUsers,
     usersWithEvidenceRows,
     reportsGenerated,
-    activeAnalyticsUserRows,
+    activity,
+    evidenceCreatedInWindow,
+    reportsGeneratedInWindow,
     entitlements,
     typeGroups,
     subscriptionsGrouped,
     paymentsGrouped,
     teamHealth,
   ] = await Promise.all([
-    prisma.user.count({
-      where: {
-        provider: { not: "GUEST" },
-      },
-    }),
-
-    prisma.user.count({
-      where: {
-        provider: "GUEST",
-      },
-    }),
+    // OA-05 — the ONE population definition (people-population.ts): the same
+    // predicates People and Overview count with.
+    prisma.user.count({ where: registeredAccountWhere() }),
+    prisma.user.count({ where: guestIdentityWhere() }),
+    prisma.user.count({ where: unverifiedAccountWhere() }),
+    prisma.user.count({ where: closedAccountWhere() }),
 
     prisma.evidence.findMany({
       where: {
@@ -652,19 +711,16 @@ async function getSummary(): Promise<SummaryTotals> {
 
     prisma.report.count(),
 
-    prisma.analyticsEvent.findMany({
-      where: {
-        userId: { not: null },
-      },
-      select: {
-        userId: true,
-      },
-      distinct: ["userId"],
-    }),
+    // OA-03 — windowed, distinct, and by the owner's definition of active.
+    readAccountActivity({ start: query.start, end: query.end }, prisma),
+    prisma.evidence.count({ where: liveEvidenceWith({ createdAt: windowRange }) }),
+    prisma.report.count({ where: { generatedAtUtc: windowRange } }),
 
     prisma.entitlement.groupBy({
       by: ["plan"],
-      where: { active: true },
+      // OA-05 — accounts only (see overview.service.ts): the same population
+      // as the People list each tier links to.
+      where: { active: true, user: registeredAccountWhere() },
       _count: { plan: true },
     }),
 
@@ -691,20 +747,7 @@ async function getSummary(): Promise<SummaryTotals> {
     computeTeamWorkspaceHealth(),
   ]);
 
-  const activeUserIds = activeAnalyticsUserRows
-    .map((row) => row.userId)
-    .filter((value): value is string => typeof value === "string" && value.length > 0);
-
-  let activeRegisteredUsers = 0;
-
-  if (activeUserIds.length > 0) {
-    activeRegisteredUsers = await prisma.user.count({
-      where: {
-        id: { in: activeUserIds },
-        provider: { not: "GUEST" },
-      },
-    });
-  }
+  const activeRegisteredUsers = activity.activeRegisteredAccounts;
 
   const accountTierBreakdown = {
     free: 0,
@@ -787,13 +830,50 @@ async function getSummary(): Promise<SummaryTotals> {
   );
 
   const usersWithEvidence = usersWithEvidenceRows.length;
-  const totalUsers = registeredUsers + guestUsers;
+  // OA-05 — accounts, not rows: guest identities and closed accounts are
+  // reported beside this figure and are not part of it.
+  const totalUsers = registeredUsers;
 
   return {
     totalUsers,
     registeredUsers,
+    unverifiedUsers,
     guestUsers,
+    closedUsers,
     activeUsers: activeRegisteredUsers,
+    activity,
+    scope: {
+      window: {
+        key: query.dateRangeKey,
+        startUtc: query.start.toISOString(),
+        endUtc: query.end.toISOString(),
+      },
+      windowed: [
+        "activeUsers",
+        "activity",
+        "windowed.evidenceCreated",
+        "windowed.reportsGenerated",
+      ],
+      allTime: [
+        "totalUsers",
+        "registeredUsers",
+        "unverifiedUsers",
+        "guestUsers",
+        "closedUsers",
+        "usersWithEvidence",
+        "totalEvidence",
+        "reportsGenerated",
+        "accountTierBreakdown",
+        "evidenceByType",
+        "billing",
+        "workspaces",
+        "workspaceHealth",
+      ],
+    },
+    windowed: {
+      evidenceCreated: evidenceCreatedInWindow,
+      reportsGenerated: reportsGeneratedInWindow,
+    },
     usersWithEvidence,
     totalEvidence:
       evidenceByType.photos +
@@ -1423,7 +1503,7 @@ export default async function analyticsRoutes(app: FastifyInstance) {
 
         const [summary, geography, pages, recent, trends, funnel] =
           await Promise.all([
-            getSummary(),
+            getSummary(query),
             getGeography(query),
             getPages(query),
             getRecent(query),

@@ -7,6 +7,16 @@ import { getEmailService } from "./email.service.js";
 import { scoreDemoLead } from "./demo-lead-scoring.service.js";
 import { getDemoRequestQuickLinks } from "./demo-request-links.service.js";
 import {
+  FAILED_NOT_CONFIGURED,
+  leadOutcomeFromEmail,
+  leadOutcomeFromThrow,
+  leadOutcomeFromWebhookThrow,
+  SUPPRESSED_DISABLED,
+  SUPPRESSED_SPAM,
+  WEBHOOK_NOT_CONFIGURED,
+  type LeadChannelOutcome,
+} from "./admin/lead-notifications.service.js";
+import {
   buildInitialDemoFollowUp,
   buildInitialDemoRouting,
 } from "./demo-follow-up.service.js";
@@ -401,9 +411,46 @@ export async function createDemoRequest(
   let autoReplySentAt: Date | null = null;
   let webhookSentAt: Date | null = null;
 
+  /*
+   * OA-14 — THE OUTCOME OF EACH NOTIFICATION IS KEPT, AND "SENT" MEANS THE
+   * PROVIDER ACCEPTED IT.
+   *
+   * `emailSentAt` used to be stamped after the send call whatever the
+   * transport answered (it returns a refusal, it does not throw one), so a
+   * rejected or unanswered notification read "Email sent". And a send that DID
+   * throw escaped this function after the lead was saved: the visitor saw an
+   * error for a request that had been recorded.
+   *
+   * Now: the lead is already saved above and nothing below can undo or fail
+   * that. Each channel records what happened (lead-notifications.service.ts),
+   * the timestamps are stamped only on provider acceptance, and a failure is
+   * visible to the owner instead of being indistinguishable from success.
+   */
+  let ownerEmail: LeadChannelOutcome;
+  let autoReply: LeadChannelOutcome;
+  let notificationAttemptedAt: Date | null = null;
+
   // PRO-P1-03 — a spam-scored row is kept but sends no provider email or webhook.
-  if (emailService.isConfigured() && !created.isSpam) {
-    await emailService.sendDemoRequestNotification({
+  if (created.isSpam) {
+    ownerEmail = SUPPRESSED_SPAM;
+    autoReply = SUPPRESSED_SPAM;
+  } else if (!emailService.isConfigured()) {
+    // Nobody was told about this lead. That is a failure to notify, not a
+    // quiet skip.
+    ownerEmail = FAILED_NOT_CONFIGURED;
+    autoReply = FAILED_NOT_CONFIGURED;
+  } else {
+    // Written BEFORE the provider call: a process that stops mid-send leaves
+    // QUEUED behind, which the owner's failure view reports once it is stale.
+    notificationAttemptedAt = new Date();
+    await prisma.demoRequest
+      .update({
+        where: { id: created.id },
+        data: { notificationEmailStatus: "QUEUED", notificationEmailAttemptedAt: notificationAttemptedAt },
+      })
+      .catch(() => null);
+    try {
+      ownerEmail = leadOutcomeFromEmail(await emailService.sendDemoRequestNotification({
       to: notificationEmail,
       requestId: created.id,
       fullName: created.fullName,
@@ -434,15 +481,20 @@ export async function createDemoRequest(
       spamScore: created.spamScore,
       isSpam: created.isSpam,
       quickLinks,
-    });
-    emailSentAt = new Date();
+      }));
+    } catch (err) {
+      ownerEmail = leadOutcomeFromThrow(err);
+    }
+    // Provider acceptance, and only that, stamps the time. It is not delivery.
+    if (ownerEmail.status === "PROVIDER_ACCEPTED") emailSentAt = new Date();
 
     const autoReplyEnabled = (
       envString("DEMO_REQUEST_AUTO_REPLY_ENABLED") ?? "true"
     ).toLowerCase() === "true";
 
     if (autoReplyEnabled && !created.isSpam) {
-      await emailService.sendDemoRequestAutoReply({
+      try {
+        autoReply = leadOutcomeFromEmail(await emailService.sendDemoRequestAutoReply({
         to: created.workEmail,
         fullName: firstNameFromFullName(created.fullName),
         responseWindowText:
@@ -454,8 +506,13 @@ export async function createDemoRequest(
         methodologyUrl: quickLinks.methodologyUrl,
         pricingUrl: quickLinks.pricingUrl,
         bookingUrl: quickLinks.bookingUrl,
-      });
-      autoReplySentAt = new Date();
+        }));
+      } catch (err) {
+        autoReply = leadOutcomeFromThrow(err);
+      }
+      if (autoReply.status === "PROVIDER_ACCEPTED") autoReplySentAt = new Date();
+    } else {
+      autoReply = SUPPRESSED_DISABLED;
     }
   }
 
@@ -498,11 +555,23 @@ export async function createDemoRequest(
     lastFollowUpTemplateKey: created.lastFollowUpTemplateKey,
   };
 
-  try {
-    const webhookDelivered = created.isSpam ? false : await sendWebhookIfConfigured(webhookPayload);
-    if (webhookDelivered) webhookSentAt = new Date();
-  } catch {
-    webhookSentAt = null;
+  let webhook: LeadChannelOutcome;
+  if (created.isSpam) {
+    webhook = SUPPRESSED_SPAM;
+  } else {
+    try {
+      const webhookDelivered = await sendWebhookIfConfigured(webhookPayload);
+      if (webhookDelivered) {
+        webhookSentAt = new Date();
+        // The receiving endpoint answered 2xx. What it did next is not known.
+        webhook = { status: "PROVIDER_ACCEPTED", errorCode: null };
+      } else {
+        webhook = WEBHOOK_NOT_CONFIGURED;
+      }
+    } catch (err) {
+      webhookSentAt = null;
+      webhook = leadOutcomeFromWebhookThrow(err);
+    }
   }
 
   const updated = await prisma.demoRequest.update({
@@ -511,6 +580,13 @@ export async function createDemoRequest(
       emailSentAt,
       autoReplySentAt,
       webhookSentAt,
+      notificationEmailStatus: ownerEmail.status,
+      notificationEmailErrorCode: ownerEmail.errorCode,
+      ...(notificationAttemptedAt ? { notificationEmailAttemptedAt: notificationAttemptedAt } : {}),
+      autoReplyStatus: autoReply.status,
+      autoReplyErrorCode: autoReply.errorCode,
+      webhookStatus: webhook.status,
+      webhookErrorCode: webhook.errorCode,
     },
   });
 

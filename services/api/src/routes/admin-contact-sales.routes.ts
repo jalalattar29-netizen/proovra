@@ -31,9 +31,14 @@ import { prisma } from "../db.js";
 import { createErrorResponse, ErrorCode } from "../errors.js";
 import { requirePlatformAdmin } from "../middleware/require-platform-admin.js";
 import { emitPlatformAudit } from "../services/audit/tenant-audit.service.js";
+import { ownerNotificationAttentionWhere } from "../services/admin/lead-notifications.service.js";
 
 const listQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).optional().default(20),
+  // OA-16 — page-based paging: `limit` is the page size, `page` the page.
+  page: z.coerce.number().int().min(1).max(100000).optional().default(1),
+  // OA-14 — leads whose owner notification or webhook needs a look.
+  notification: z.enum(["attention"]).optional(),
   status: z
     .enum(["NEW", "REVIEWED", "CONTACTED", "QUALIFIED", "REJECTED", "ARCHIVED"])
     .optional(),
@@ -84,6 +89,8 @@ export async function adminContactSalesRoutes(app: FastifyInstance) {
       if (query.data.status) where.status = query.data.status;
       if (query.data.priority) where.priority = query.data.priority;
       if (typeof query.data.isSpam === "boolean") where.isSpam = query.data.isSpam;
+      const attention = ownerNotificationAttentionWhere();
+      if (query.data.notification === "attention") where.AND = [attention];
       if (query.data.search) {
         const s = query.data.search;
         where.OR = [
@@ -93,11 +100,17 @@ export async function adminContactSalesRoutes(app: FastifyInstance) {
         ];
       }
 
-      const [rows, total, summary] = await Promise.all([
+      // OA-16 — the list knew its total and could not reach past the first
+      // page. `page` walks it; `id` breaks ties so a page boundary never
+      // repeats or skips a lead.
+      const page = query.data.page;
+      const pageSize = query.data.limit;
+      const [rows, total, summary, spamFlagged, notificationAttention, allLeads] = await Promise.all([
         prisma.contactSalesRequest.findMany({
           where,
-          orderBy: { createdAt: "desc" },
-          take: query.data.limit,
+          orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+          skip: (page - 1) * pageSize,
+          take: pageSize,
           select: {
             id: true,
             fullName: true,
@@ -116,6 +129,15 @@ export async function adminContactSalesRoutes(app: FastifyInstance) {
             priority: true,
             isSpam: true,
             emailSentAt: true,
+            webhookSentAt: true,
+            // OA-14 — what actually happened to each notification.
+            notificationEmailStatus: true,
+            notificationEmailErrorCode: true,
+            notificationEmailAttemptedAt: true,
+            autoReplyStatus: true,
+            autoReplyErrorCode: true,
+            webhookStatus: true,
+            webhookErrorCode: true,
             reviewedAt: true,
             reviewedByUserId: true,
             createdAt: true,
@@ -127,6 +149,9 @@ export async function adminContactSalesRoutes(app: FastifyInstance) {
           by: ["status"],
           _count: { status: true },
         }),
+        prisma.contactSalesRequest.count({ where: { isSpam: true } }),
+        prisma.contactSalesRequest.count({ where: attention }),
+        prisma.contactSalesRequest.count(),
       ]);
 
       const summaryByStatus = {
@@ -147,6 +172,12 @@ export async function adminContactSalesRoutes(app: FastifyInstance) {
           items: rows,
           total,
           summary: summaryByStatus,
+          page,
+          pageSize,
+          totalPages: total === 0 ? 0 : Math.ceil(total / pageSize),
+          // Platform-wide counts, independent of the filters and of the page.
+          totals: { all: allLeads, spamFlagged, notificationAttention },
+          timeZone: "UTC",
         },
       });
     }

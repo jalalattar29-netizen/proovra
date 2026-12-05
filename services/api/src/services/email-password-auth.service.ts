@@ -6,6 +6,7 @@ import { ensurePersonalWorkspace } from "./platform-context/workspace-bootstrap.
 import { ensureEntitlement } from "./billing.service.js";
 import { error as logError } from "../utils/logger.js";
 import { closedAccountProviderId } from "./identity/account-closed.js";
+import { parseRegistrationChannel, type RegistrationChannel } from "./identity/registration-channel.js";
 import { findSelfServeAccountHoldingAddress, lockAccountAddress } from "./identity/account-address-holder.js";
 
 function normalizeEmail(email: string): string {
@@ -249,6 +250,8 @@ export async function registerWithEmailPassword(params: {
   email: string;
   password: string;
   displayName?: string | null;
+  /** OA-02 — client-reported attribution; written only when the row is created. */
+  registrationChannel?: RegistrationChannel;
 }): Promise<RegisterWithEmailPasswordResult> {
   const email = normalizeEmail(params.email);
 
@@ -309,6 +312,8 @@ export async function registerWithEmailPassword(params: {
           email,
           displayName: params.displayName ?? null,
           passwordHash,
+          // OA-02 — a resumed (repeated) registration never reaches this create.
+          registrationChannel: parseRegistrationChannel(params.registrationChannel),
         },
       });
     });
