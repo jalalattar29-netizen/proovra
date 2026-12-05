@@ -40,6 +40,17 @@ import {
   AdmInline,
 } from "../../../../components/admin/AdminSurfaces";
 import { formatUserDateTime } from "../../../../lib/date";
+import { badgeToneForHealth } from "../../../../lib/healthTone";
+import { MonitoringReadiness } from "../../../../components/admin/MonitoringReadiness";
+import {
+  HEALTH_SEMANTICS,
+  HEALTH_SEMANTIC_LABEL,
+  HEALTH_SEMANTIC_MEANING,
+  toHealthSemantic,
+  type HealthSemantic,
+  type QueueClassification,
+  type QueueFleetClassification,
+} from "@proovra/shared";
 
 type ServiceStatus =
   | "healthy"
@@ -55,6 +66,8 @@ interface ServiceStatusRow {
   key: string;
   label: string;
   status: ServiceStatus;
+  /** OA-37 — the shared six-state meaning of `status`, sent by the API. */
+  semantic?: HealthSemantic;
   lastCheckedAtUtc: string;
   lastSuccessAtUtc?: string | null;
   lastError?: string | null;
@@ -78,11 +91,89 @@ interface PlatformNow {
   queueTelemetryAgeSeconds: NowMetric;
 }
 
+interface ReleaseWorkerRef {
+  workerId: string;
+  revision: string | null;
+  lastSeenAtUtc: string;
+}
+
+/** OA-36 / OA-44 — what is running, with source and observation time. */
+interface ReleaseView {
+  evaluatedAtUtc: string;
+  api: { revision: string | null; source: string; observedAtUtc: string };
+  workers: {
+    source: string;
+    freshnessWindowSeconds: number;
+    measured: boolean;
+    live: ReleaseWorkerRef[];
+    liveRevisions: string[];
+    liveBuildNotReported: number;
+    stale: ReleaseWorkerRef[];
+    staleCount: number;
+    stoppedCount: number;
+    historicalRevisionCount: number;
+  };
+  web: {
+    expectedRevision: string | null;
+    expectedSource: string;
+    observedByApi: false;
+    howToObserve: string;
+  };
+  alignment: { state: "aligned" | "mismatch" | "not_known"; health: HealthSemantic; reason: string };
+}
+
+/** OA-45 — the one queue measurement. */
+interface PlatformQueueFacts {
+  measuredAtUtc: string;
+  heldFromEarlierProbe: boolean;
+  fleet: QueueFleetClassification;
+  queues: Array<{
+    queueName: string;
+    label: string;
+    role: "WORK" | "DEAD_LETTER";
+    classification: QueueClassification;
+  }>;
+  lastKnown: { measuredAtUtc: string; fleet: QueueFleetClassification } | null;
+}
+
+interface PlatformProbeReport {
+  id: string;
+  label: string;
+  outcome: "answered" | "timed_out" | "failed";
+  elapsedMs: number;
+}
+
 interface PlatformHealth {
   generatedAtUtc: string;
   services: ServiceStatusRow[];
   now: PlatformNow;
+  release?: ReleaseView;
+  queues?: PlatformQueueFacts | null;
+  probes?: PlatformProbeReport[];
 }
+
+/**
+ * What THIS BROWSER observed of the web deployment it is being served by.
+ *
+ * The API cannot see the web build: it deploys separately. The web states its
+ * own build at /api/health, so the console reads it from here and shows it as
+ * an OBSERVATION with the time it was read — beside the API's EXPECTED target,
+ * which is labelled as a target. A failed or empty read is "not observed".
+ */
+type WebObservation =
+  | { state: "loading" }
+  | { state: "observed"; revision: string; observedAtUtc: string }
+  | { state: "not_stated"; observedAtUtc: string }
+  | { state: "unavailable"; observedAtUtc: string };
+
+/** OA-37 — the row's meaning: the API's `semantic`, else the shared mapping. */
+function rowSemantic(row: Pick<ServiceStatusRow, "status" | "semantic">): HealthSemantic {
+  return row.semantic ?? toHealthSemantic(row.status);
+}
+
+const HEALTH_STATE_KEY: ReadonlyArray<HealthSemantic> = HEALTH_SEMANTICS;
+
+const shortRevision = (rev: string) => (rev.length > 12 ? rev.slice(0, 12) : rev);
 
 
 /**
@@ -90,42 +181,37 @@ interface PlatformHealth {
  * `unknown` / `not_connected` are neutral (never green), `critical` is
  * risk (red), `degraded` is amber/pending.
  */
-function statusPresentation(status: ServiceStatus): {
+/**
+ * OA-37 — THE TONE COMES FROM THE SHARED STATE, NOT FROM THE WORD.
+ *
+ * This function used to hold its own word → colour table. The word still
+ * decides the LABEL (an operator should read "Stopped" or "Not connected", not
+ * a category), but the colour is `badgeToneForHealth(semantic)` — the one
+ * mapping every health surface uses — so "unavailable" cannot be amber on one
+ * page and grey on the next.
+ */
+const STATUS_LABEL: Partial<Record<ServiceStatus, string>> = {
+  critical: "Critical",
+  stopped: "Stopped",
+  not_connected: "Not connected",
+};
+
+function statusPresentation(row: Pick<ServiceStatusRow, "status" | "semantic">): {
   tone: BadgeTone;
   label: string;
 } {
-  switch (status) {
-    case "healthy":
-      return { tone: "verified", label: "Healthy" };
-    case "degraded":
-      return { tone: "pending", label: "Degraded" };
-    case "critical":
-      return { tone: "risk", label: "Critical" };
-    case "not_connected":
-      return { tone: "neutral", label: "Not connected" };
-    // Neither is green. "Stale" means we have a reading and it is old;
-    // "Unavailable" means the source could not be read at all. An operator
-    // chases a stopped worker for the first and a broken query for the second.
-    case "stale":
-      return { tone: "pending", label: "Stale" };
-    // Amber, not neutral: a cleanly stopped fleet is understood, but there is
-    // still nothing processing work.
-    case "stopped":
-      return { tone: "pending", label: "Stopped" };
-    case "unavailable":
-      return { tone: "neutral", label: "Unavailable" };
-    case "unknown":
-    default:
-      return { tone: "neutral", label: "Not measured" };
-  }
+  const semantic = rowSemantic(row);
+  return {
+    tone: badgeToneForHealth(semantic),
+    label: STATUS_LABEL[row.status] ?? HEALTH_SEMANTIC_LABEL[semantic],
+  };
 }
 
-function cardTone(status: ServiceStatus): "verified" | "risk" | "neutral" {
-  if (status === "healthy") return "verified";
-  if (status === "critical") return "risk";
-  // stale is not an outage, but it is never green either.
-  // degraded / unknown / not_connected are non-green, non-red neutrals.
-  return "neutral";
+function cardTone(row: Pick<ServiceStatusRow, "status" | "semantic">): "verified" | "risk" | "neutral" {
+  const tone = badgeToneForHealth(rowSemantic(row));
+  // The card frame has three tones; caution states keep a neutral frame and
+  // carry their amber on the badge.
+  return tone === "verified" ? "verified" : tone === "risk" ? "risk" : "neutral";
 }
 
 /**
@@ -156,23 +242,27 @@ function cardTone(status: ServiceStatus): "verified" | "risk" | "neutral" {
  */
 type HealthGroup = "attention" | "probed" | "unprobed";
 
-function groupFor(status: ServiceStatus): HealthGroup {
-  switch (status) {
-    // A live reading that is bad, old, or stopped. Somebody has to look.
-    case "critical":
+/*
+ * OA-08 / OA-12 — A PROBE THAT EXISTS AND COULD NOT BE READ NEEDS LOOKING AT.
+ *
+ * `unavailable` used to sit with the unprobed inventory, on the reasoning that
+ * it is not an outage of the service. But it IS a failure of the measurement,
+ * it changes between page loads, and it is what a hung dependency looks like
+ * from here: with Redis not answering, the rows that mattered most were filed
+ * under "no probe exists". A partial failure is shown as one.
+ */
+function groupFor(row: Pick<ServiceStatusRow, "status" | "semantic">): HealthGroup {
+  switch (rowSemantic(row)) {
+    // A live reading that is bad, old or stopped — or a probe that could not
+    // be read. Somebody has to look.
+    case "failed":
     case "degraded":
     case "stale":
-    case "stopped":
+    case "unavailable":
       return "attention";
     case "healthy":
       return "probed";
-    // `unavailable` is a probe that EXISTS and could not be read, which is a
-    // different fact from "no probe exists" — but it is also not an outage of
-    // the service, so it sits with the unprobed rather than raising an alarm
-    // about a subsystem nobody has measured.
-    case "unavailable":
-    case "unknown":
-    case "not_connected":
+    case "not_measured":
     default:
       return "unprobed";
   }
@@ -183,10 +273,11 @@ function overallHealth(rows: ServiceStatusRow[]): {
   severity: "critical" | "warning" | "healthy" | "unknown";
   statement: string;
 } {
-  const attention = rows.filter((r) => groupFor(r.status) === "attention");
-  const critical = attention.filter((r) => r.status === "critical");
-  const probed = rows.filter((r) => groupFor(r.status) === "probed");
-  const unprobed = rows.filter((r) => groupFor(r.status) === "unprobed");
+  const attention = rows.filter((r) => groupFor(r) === "attention");
+  const critical = attention.filter((r) => rowSemantic(r) === "failed");
+  const unread = attention.filter((r) => rowSemantic(r) === "unavailable");
+  const probed = rows.filter((r) => groupFor(r) === "probed");
+  const unprobed = rows.filter((r) => groupFor(r) === "unprobed");
 
   if (critical.length > 0) {
     return {
@@ -195,10 +286,17 @@ function overallHealth(rows: ServiceStatusRow[]): {
     };
   }
   if (attention.length > 0) {
-    return {
-      severity: "warning",
-      statement: `${attention.length} subsystem${attention.length === 1 ? "" : "s"} degraded`,
-    };
+    // "Degraded" is a measured fact; "could not be read" is not. They are
+    // counted apart so a failed read is never reported as a degraded service.
+    const measuredBad = attention.length - unread.length;
+    const parts: string[] = [];
+    if (measuredBad > 0) {
+      parts.push(`${measuredBad} subsystem${measuredBad === 1 ? "" : "s"} degraded or stale`);
+    }
+    if (unread.length > 0) {
+      parts.push(`${unread.length} could not be read`);
+    }
+    return { severity: "warning", statement: parts.join("; ") };
   }
   /*
    * "ALL CLEAR" IS ONLY CLAIMED WHEN SOMETHING WAS ACTUALLY MEASURED, and it
@@ -226,9 +324,9 @@ function overallHealth(rows: ServiceStatusRow[]): {
 }
 
 function ServiceCard({ row }: { row: ServiceStatusRow }) {
-  const { tone, label } = statusPresentation(row.status);
+  const { tone, label } = statusPresentation(row);
   return (
-    <Card variant="status" tone={cardTone(row.status)} padding="comfortable">
+    <Card variant="status" tone={cardTone(row)} padding="comfortable">
       <div
         style={{
           display: "flex",
@@ -351,13 +449,257 @@ const NOW_GRID: React.CSSProperties = {
   gap: 16,
 };
 
+/** A label/value row of the revisions table. */
+function RevisionFact({
+  what,
+  value,
+  kind,
+  source,
+  at,
+  testId,
+}: {
+  what: string;
+  value: React.ReactNode;
+  /** "Observed" or "Expected target" — never left to the reader to infer. */
+  kind: string;
+  source: string;
+  at: string | null;
+  testId: string;
+}) {
+  return (
+    <div data-testid={testId} style={{ display: "grid", gap: 2, minWidth: 0 }}>
+      <div style={{ fontSize: 12, fontWeight: 650, color: "var(--ink-muted)" }}>{what}</div>
+      <div style={{ fontSize: 14, color: "var(--ink-primary)", overflowWrap: "anywhere" }}>{value}</div>
+      <div style={{ fontSize: 12, color: "var(--ink-secondary)", lineHeight: 1.5 }}>
+        <strong>{kind}.</strong> {source}
+        {at ? <> Read {formatUserDateTime(at)}.</> : null}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * OA-36 / OA-44 — RUNNING REVISIONS.
+ *
+ * API and worker builds are observations the API made. The web build has two
+ * separate lines: what this browser OBSERVED at the web's own /api/health, and
+ * the EXPECTED target the release pipeline deploys. An expected target is never
+ * shown as an observation.
+ */
+function RunningRevisions({ release, web }: { release: ReleaseView; web: WebObservation }) {
+  const w = release.workers;
+  const expected = release.web.expectedRevision;
+  // The web comparison uses the same rule as API↔worker: a known difference is
+  // degraded; anything not established is "not measured". Never green by default.
+  const webAlignment: { health: HealthSemantic; text: string } =
+    web.state === "observed" && expected
+      ? web.revision === expected
+        ? { health: "healthy", text: "The web build this browser was served matches the expected target." }
+        : { health: "degraded", text: "The web build this browser was served differs from the expected target." }
+      : web.state === "unavailable"
+        ? { health: "unavailable", text: "The web build could not be read, so it cannot be compared with the expected target." }
+        : { health: "not_measured", text: "The web build is not established, so it cannot be compared with the expected target." };
+
+  return (
+    <AdmCard pad="compact">
+      <div data-testid="admin-platform-health-release" style={{ display: "grid", gap: 16 }}>
+        <div className="adm-row" style={{ gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+          <Badge tone={badgeToneForHealth(release.alignment.health)} dot>
+            <span data-testid="admin-platform-health-release-alignment">
+              API and workers: {release.alignment.state === "aligned" ? "aligned" : release.alignment.state === "mismatch" ? "mismatch" : "not established"}
+            </span>
+          </Badge>
+          <span className="adm-secondary" style={{ fontSize: 12.5 }}>{release.alignment.reason}</span>
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 16 }}>
+          <RevisionFact
+            testId="admin-platform-health-release-api"
+            what="API"
+            value={release.api.revision ? <code title={release.api.revision}>{shortRevision(release.api.revision)}</code> : "Not stated"}
+            kind="Observed"
+            source={release.api.source}
+            at={release.api.observedAtUtc}
+          />
+          <RevisionFact
+            testId="admin-platform-health-release-workers"
+            what={`Workers — live fleet (${w.live.length})`}
+            value={
+              !w.measured ? (
+                "Could not be read"
+              ) : w.live.length === 0 ? (
+                "No live worker"
+              ) : (
+                <span style={{ display: "grid", gap: 2 }}>
+                  {w.live.map((x) => (
+                    <span key={x.workerId}>
+                      {x.revision ? <code title={x.revision}>{shortRevision(x.revision)}</code> : "build not reported"}{" "}
+                      <span className="adm-secondary" style={{ fontSize: 12 }}>
+                        · last heartbeat {formatUserDateTime(x.lastSeenAtUtc)}
+                      </span>
+                    </span>
+                  ))}
+                </span>
+              )
+            }
+            kind="Observed"
+            source={`${w.source} A worker is live for ${w.freshnessWindowSeconds}s after its last heartbeat.`}
+            at={release.evaluatedAtUtc}
+          />
+          <RevisionFact
+            testId="admin-platform-health-release-web-observed"
+            what="Web — observed"
+            value={
+              web.state === "loading" ? (
+                "Reading…"
+              ) : web.state === "observed" ? (
+                <code title={web.revision}>{shortRevision(web.revision)}</code>
+              ) : web.state === "not_stated" ? (
+                "Not stated by this web deployment"
+              ) : (
+                "Not observed — the web build could not be read"
+              )
+            }
+            kind={web.state === "observed" ? "Observed" : "Not observed"}
+            source="Read by this browser from the web deployment's own /api/health."
+            at={web.state === "loading" ? null : web.observedAtUtc}
+          />
+          <RevisionFact
+            testId="admin-platform-health-release-web-expected"
+            what="Web — expected target"
+            value={expected ? <code title={expected}>{shortRevision(expected)}</code> : "Not stated"}
+            kind="Expected target"
+            source={release.web.expectedSource}
+            at={null}
+          />
+        </div>
+
+        <div className="adm-row" style={{ gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+          <Badge tone={badgeToneForHealth(webAlignment.health)} dot>
+            <span data-testid="admin-platform-health-release-web-alignment">
+              Web: {HEALTH_SEMANTIC_LABEL[webAlignment.health]}
+            </span>
+          </Badge>
+          <span className="adm-secondary" style={{ fontSize: 12.5 }}>{webAlignment.text}</span>
+        </div>
+
+        {w.measured && (w.staleCount > 0 || w.stoppedCount > 0) ? (
+          <div data-testid="admin-platform-health-release-not-live" style={{ fontSize: 12.5, color: "var(--ink-secondary)", lineHeight: 1.55 }}>
+            <strong>Not part of the live fleet.</strong>{" "}
+            {w.staleCount > 0
+              ? `${w.staleCount} worker${w.staleCount === 1 ? "" : "s"} stopped reporting without recording a shutdown (stale)${w.stale.length > 0 ? `: ${w.stale.map((x) => `${x.workerId} (${x.revision ? shortRevision(x.revision) : "build not reported"}, last heartbeat ${formatUserDateTime(x.lastSeenAtUtc)})`).join("; ")}` : ""}. `
+              : ""}
+            {w.stoppedCount > 0
+              ? `${w.stoppedCount} earlier worker instance${w.stoppedCount === 1 ? "" : "s"} recorded a clean stop. `
+              : ""}
+            {w.historicalRevisionCount > 0
+              ? `Together they reported ${w.historicalRevisionCount} build identifier${w.historicalRevisionCount === 1 ? "" : "s"}; these are history and are not compared with the API.`
+              : ""}
+          </div>
+        ) : null}
+      </div>
+    </AdmCard>
+  );
+}
+
+/** OA-45 — the four queue facts, kept apart, from the one measurement. */
+function QueueFactsCard({ facts }: { facts: PlatformQueueFacts }) {
+  const f = facts.fleet;
+  const r = f.retainedFailures;
+  return (
+    <AdmCard pad="compact">
+      <div data-testid="admin-platform-health-queue-facts" style={{ display: "grid", gap: 12 }}>
+        <AdmFacts
+          items={[
+            {
+              key: "reach",
+              label: "Reachability",
+              value:
+                f.queueCount === 0
+                  ? "No queue measured"
+                  : `${f.reachable} of ${f.queueCount} queues answered${f.unreachable > 0 ? ` · ${f.unreachable} did not answer` : ""}${f.notProbed > 0 ? ` · ${f.notProbed} not probed` : ""}`,
+            },
+            {
+              key: "processing",
+              label: "Processing now",
+              value:
+                f.reachable === 0
+                  ? "Not known"
+                  : f.processingProblems === 0
+                    ? "Normal on every queue that answered"
+                    : `${f.processingProblems} queue${f.processingProblems === 1 ? " has" : "s have"} a current problem (stalled, backed up, or a failure in the last hour)`,
+            },
+            {
+              key: "backlog",
+              label: "Backlog",
+              value:
+                f.backlog === null
+                  ? "Not known"
+                  : `${new Intl.NumberFormat().format(f.backlog)} waiting, active or delayed${f.backlogIsPartial ? " on the queues that answered (a floor, not a total)" : ""}`,
+            },
+            {
+              key: "failures",
+              label: "Retained failed jobs",
+              value:
+                r.count === null
+                  ? "Not known"
+                  : r.count === 0
+                    ? "None"
+                    : `${new Intl.NumberFormat().format(r.count)} on ${r.queuesWithFailures} queue${r.queuesWithFailures === 1 ? "" : "s"}${r.newestFailureAtUtc ? ` · newest ${formatUserDateTime(r.newestFailureAtUtc)}` : ""}${r.oldestFailureAtUtc && r.oldestFailureAtUtc !== r.newestFailureAtUtc ? ` · oldest ${formatUserDateTime(r.oldestFailureAtUtc)}` : ""}${r.recentQueues === 0 && r.newestFailureAtUtc ? " · historical, not a current outage" : ""}`,
+            },
+          ]}
+        />
+        <div style={{ fontSize: 12, color: "var(--ink-muted)" }}>
+          Measured {formatUserDateTime(facts.measuredAtUtc)}
+          {facts.heldFromEarlierProbe
+            ? " — the queue backend did not answer then and is not being re-probed on every request; this result is held for a few seconds."
+            : "."}{" "}
+          The Queues page, Observability and Alerts read this same measurement.
+        </div>
+        {facts.lastKnown ? (
+          <AdmInline state="not-measured" label="Last known values (old)">
+            Last complete measurement {formatUserDateTime(facts.lastKnown.measuredAtUtc)}:{" "}
+            {facts.lastKnown.fleet.summary} These are earlier values, not the current state.
+          </AdmInline>
+        ) : null}
+      </div>
+    </AdmCard>
+  );
+}
+
 function AdminPlatformHealthPage() {
   const [data, setData] = useState<PlatformHealth | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [web, setWeb] = useState<WebObservation>({ state: "loading" });
+
+  /*
+   * The web build, observed from the browser. Same-origin and unauthenticated:
+   * /api/health states only { ok, timestamp, revision }. Anything other than a
+   * non-empty revision string is reported as not stated / not observed.
+   */
+  const observeWeb = useCallback(async () => {
+    const observedAtUtc = new Date().toISOString();
+    try {
+      const res = await fetch("/api/health", { cache: "no-store" });
+      if (!res.ok) {
+        setWeb({ state: "unavailable", observedAtUtc });
+        return;
+      }
+      const body = (await res.json()) as { revision?: unknown };
+      setWeb(
+        typeof body.revision === "string" && body.revision.trim()
+          ? { state: "observed", revision: body.revision.trim(), observedAtUtc }
+          : { state: "not_stated", observedAtUtc },
+      );
+    } catch {
+      setWeb({ state: "unavailable", observedAtUtc });
+    }
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
+    void observeWeb();
     try {
       const res = await apiFetch("/v1/admin/platform-health", { method: "GET" });
       setData((res ?? null) as PlatformHealth | null);
@@ -371,7 +713,7 @@ function AdminPlatformHealthPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [observeWeb]);
 
   useEffect(() => {
     void load();
@@ -388,10 +730,12 @@ function AdminPlatformHealthPage() {
    * anybody has to remember to update.
    */
   const serviceRows = data?.services ?? [];
-  const attentionRows = serviceRows.filter((r) => groupFor(r.status) === "attention");
-  const probedRows = serviceRows.filter((r) => groupFor(r.status) === "probed");
-  const unprobedRows = serviceRows.filter((r) => groupFor(r.status) === "unprobed");
+  const attentionRows = serviceRows.filter((r) => groupFor(r) === "attention");
+  const probedRows = serviceRows.filter((r) => groupFor(r) === "probed");
+  const unprobedRows = serviceRows.filter((r) => groupFor(r) === "unprobed");
   const verdict = overallHealth(serviceRows);
+  // OA-12 — dependency probes that did not answer this evaluation.
+  const silentProbes = (data?.probes ?? []).filter((p) => p.outcome !== "answered");
 
   return (
     <PageShell
@@ -454,11 +798,22 @@ function AdminPlatformHealthPage() {
               }
             />
 
+            {silentProbes.length > 0 ? (
+              <div data-testid="admin-platform-health-partial">
+                <AdmInline state="unavailable" label="Partial evaluation">
+                  {silentProbes
+                    .map((p) => `${p.label} ${p.outcome === "timed_out" ? "did not answer in time" : "could not be read"}`)
+                    .join("; ")}
+                  . The rows these feed are shown as unavailable — not as healthy and not as zero.
+                </AdmInline>
+              </div>
+            ) : null}
+
             {/* ---- 2. WHAT A LIVE PROBE SAYS IS WRONG ----------------- */}
             {attentionRows.length > 0 ? (
               <PageSection
                 title="Needs attention"
-                description="A live probe reports a non-healthy state for these. Everything else on this page is either measured healthy or not measured at all."
+                description="A live probe reports a non-healthy state for these, or a probe that exists could not be read. Everything else on this page is either measured healthy or not measured at all."
               >
                 <div style={SERVICE_GRID} data-testid="admin-platform-health-attention">
                   {attentionRows.map((row) => (
@@ -485,6 +840,31 @@ function AdminPlatformHealthPage() {
                   suffix="s"
                 />
               </div>
+            </PageSection>
+
+            {data.release ? (
+              <PageSection
+                title="Running revisions"
+                description="The build each service is running, where each value comes from, and when it was read. A revision the API only expects is labelled as an expected target, never as observed."
+              >
+                <RunningRevisions release={data.release} web={web} />
+              </PageSection>
+            ) : null}
+
+            <PageSection
+              title="Job queues"
+              description="One measurement, four separate facts: whether the queues answered, whether they are processing now, how much is waiting, and which failed jobs they still retain — with the dates of the oldest and newest failure."
+            >
+              {data.queues ? (
+                <QueueFactsCard facts={data.queues} />
+              ) : (
+                <div data-testid="admin-platform-health-queue-facts-unavailable">
+                  <AdmInline state="unavailable" label="Queue measurement unavailable">
+                    The queue measurement did not answer for this evaluation. Reachability,
+                    backlog and failures are not known; they are not zero.
+                  </AdmInline>
+                </div>
+              )}
             </PageSection>
 
             {/* ---- 3. MEASURED AND HEALTHY --------------------------- */}
@@ -530,8 +910,8 @@ function AdminPlatformHealthPage() {
                       label: row.label,
                       value: (
                         <span className="adm-row" style={{ alignItems: "baseline", gap: 8 }}>
-                          <Badge tone={statusPresentation(row.status).tone} dot>
-                            {statusPresentation(row.status).label}
+                          <Badge tone={statusPresentation(row).tone} dot>
+                            {statusPresentation(row).label}
                           </Badge>
                           {row.detail ? (
                             <span className="adm-secondary" style={{ fontSize: 12.5 }}>
@@ -546,6 +926,25 @@ function AdminPlatformHealthPage() {
               </PageSection>
             ) : null}
 
+            <PageSection
+              title="What each state means"
+              description="The same six states, with the same colours, are used on System health, Observability, Queues, Alerts and Readiness."
+            >
+              <AdmCard pad="compact">
+                <AdmFacts
+                  items={HEALTH_STATE_KEY.map((s) => ({
+                    key: s,
+                    label: (
+                      <Badge tone={badgeToneForHealth(s)} dot>
+                        {HEALTH_SEMANTIC_LABEL[s]}
+                      </Badge>
+                    ),
+                    value: <span className="adm-secondary" style={{ fontSize: 12.5 }}>{HEALTH_SEMANTIC_MEANING[s]}</span>,
+                  }))}
+                />
+              </AdmCard>
+            </PageSection>
+
             <div style={{ fontSize: 12, color: "var(--ink-muted)" }}>
               Snapshot generated {formatUserDateTime(data.generatedAtUtc)} ·
               read-only · connects existing health services · no secrets, no
@@ -553,6 +952,15 @@ function AdminPlatformHealthPage() {
             </div>
           </>
         )}
+
+        {/* OA-11 — outside the data branch on purpose: it reads its own
+            endpoint and must still show when platform health itself fails. */}
+        <PageSection
+          title="Monitoring readiness"
+          description="The protected metrics endpoint, the outage watchdog and alert delivery. A missing secret is a deployment prerequisite, stated as one."
+        >
+          <MonitoringReadiness />
+        </PageSection>
       </div>
     </PageShell>
   );

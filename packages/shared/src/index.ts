@@ -2179,10 +2179,17 @@ export type {
   SpanOutcome,
   SpanSink,
   TraceContext,
+  AlertRuleEvaluation,
+  AlertRuleMeasurement,
+  AlertRuleReading,
+  AlertRuleSummary,
 } from "./observability-runtime.js";
 
 export {
   OPERATIONAL_ALERT_THRESHOLDS,
+  ALERT_RULE_MEASUREMENTS,
+  evaluateAlertRules,
+  summariseAlertRules,
   evaluateAlerts,
   formatPrometheusExposition,
   newTraceContext,
@@ -2983,3 +2990,9 @@ export type {
   ReviewStepUpFlagKey,
   StepUpRefusalReason,
 } from "./review-step-up-policy.js";
+
+// -----------------------------------------------------------------------------
+// OA-37 / OA-45 — one definition of healthy / degraded / failed / unavailable /
+// stale / not measured, and one queue classification, for the API and the web.
+// -----------------------------------------------------------------------------
+export * from "./health-semantics.js";

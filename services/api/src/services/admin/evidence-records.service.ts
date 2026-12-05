@@ -6,6 +6,9 @@ import {
   evidenceHealthCohortWheres,
   retryabilityContract,
   TSA_VALIDATION_FAILED_WHERE,
+  TSA_ABSENT_WHERE,
+  TSA_PENDING_WHERE,
+  TSA_NOT_CHECKED_WHERE,
   isTsaValidationFailure,
   type EvidenceHealthCohort,
 } from "./evidence-health-cohorts.service.js";
@@ -67,6 +70,20 @@ export const EVIDENCE_HEALTH_SIGNALS = {
     // as failures, under rows that said otherwise.
     label: "Timestamp (TSA) validation failures",
     where: TSA_VALIDATION_FAILED_WHERE,
+  },
+  // OA-46 — the other timestamp states, so "0 validation failures" cannot read
+  // as "no timestamp problems". One predicate each, shared with the tiles.
+  TSA_ABSENT: {
+    label: "Trusted timestamp not obtained (absent)",
+    where: TSA_ABSENT_WHERE,
+  },
+  TSA_PENDING: {
+    label: "Trusted timestamp requested, pending",
+    where: TSA_PENDING_WHERE,
+  },
+  TSA_NOT_CHECKED: {
+    label: "Timestamp token recorded, not validated",
+    where: TSA_NOT_CHECKED_WHERE,
   },
   OTS_FAILED: {
     label: "OpenTimestamps anchoring failures",

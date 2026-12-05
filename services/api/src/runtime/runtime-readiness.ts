@@ -161,14 +161,72 @@ async function withTimeout<T>(
   timeoutMs = CHECK_TIMEOUT_MS,
 ): Promise<T> {
   let timer: NodeJS.Timeout | null = null;
+  // OA-12 — when the deadline wins, the losing promise is abandoned. If it
+  // later rejects (a client disconnected in the caller's `finally`), that must
+  // not surface as an unhandled rejection in the API process. The work is
+  // adopted ONCE into a native promise first, so a lazy thenable (a Prisma
+  // query runs when it is first awaited) is started exactly once.
+  const work = Promise.resolve(promise);
+  work.catch(() => undefined);
   const timeoutPromise = new Promise<T>((resolve) => {
     timer = setTimeout(() => resolve(fallback), timeoutMs);
   });
   try {
-    return await Promise.race([promise, timeoutPromise]);
+    return await Promise.race([work, timeoutPromise]);
   } finally {
     if (timer) clearTimeout(timer);
   }
+}
+
+/**
+ * OA-12 — A PROBE THAT TIMED OUT DID NOT SUCCEED.
+ *
+ * `withTimeout(promise, fallback)` RESOLVES with the fallback, which is right
+ * when the fallback is itself the "did not answer" value the caller inspects.
+ * It is wrong for a command whose resolved value is ignored: `await
+ * withTimeout(client.ping(), null, 1000)` continues after a second whether or
+ * not Redis answered, and the code after it reported "Redis reachable". A Redis
+ * that accepts the connection and then never replies (a paused container, a
+ * saturated instance) therefore read HEALTHY.
+ *
+ * This variant REJECTS, so the caller's failure arm runs.
+ */
+class ProbeDeadlineExceeded extends Error {
+  constructor(operation: string, ms: number) {
+    super(`${operation} did not answer within ${ms}ms`);
+    this.name = "ProbeDeadlineExceeded";
+  }
+}
+
+async function withDeadlineOrThrow<T>(
+  operation: string,
+  promise: Promise<T>,
+  timeoutMs: number,
+): Promise<T> {
+  let timer: NodeJS.Timeout | null = null;
+  // The losing promise may reject later (the client is disconnected in the
+  // caller's `finally`); it must not become an unhandled rejection.
+  const work = Promise.resolve(promise);
+  work.catch(() => undefined);
+  try {
+    return await Promise.race([
+      work,
+      new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(
+          () => reject(new ProbeDeadlineExceeded(operation, timeoutMs)),
+          timeoutMs,
+        );
+        timer.unref?.();
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+/** The trimmed length of an environment value — never the value itself. */
+function envLength(name: string): number {
+  return (process.env[name] ?? "").trim().length;
 }
 
 function envPresent(name: string): boolean {
@@ -741,8 +799,16 @@ export async function checkRedis(): Promise<SubsystemReadiness> {
     // race. If the connect fails, the catch arm below handles it
     // exactly the same way as before (CRITICAL with bounded
     // metadata).
-    await withTimeout(pingClient.connect(), null, 1000);
-    await withTimeout(pingClient.ping(), null, 1000);
+    // OA-12 — THE TIMEOUT RESULT IS NOW READ. Both calls resolve `null` when
+    // the deadline wins, and nobody looked: a Redis that accepted the socket
+    // and never replied fell through to the HEALTHY return below after one
+    // second. `connect()` resolves undefined and `ping()` resolves "PONG", so
+    // null can only mean "did not answer", and that now takes the failure arm.
+    pingClient.on("error", () => undefined);
+    const connected = await withTimeout(pingClient.connect(), null, 1000);
+    if (connected === null) throw new ProbeDeadlineExceeded("Redis connect", 1000);
+    const pong = await withTimeout(pingClient.ping(), null, 1000);
+    if (pong === null) throw new ProbeDeadlineExceeded("Redis ping", 1000);
     const latencyMs = Date.now() - startedAt;
     return {
       id: "redis",
@@ -1243,9 +1309,32 @@ async function checkJobWorker(): Promise<SubsystemReadiness> {
   }
 }
 
-function checkMetrics(): SubsystemReadiness {
+/** The minimum the canonical machine-secret authority accepts (see GET /metrics). */
+const METRICS_SCRAPE_TOKEN_MIN_LENGTH = 16;
+
+export function checkMetrics(): SubsystemReadiness {
   const hasToken = envPresent("METRICS_SCRAPE_TOKEN");
   const closedWithoutToken = !developmentSurfacesAllowed();
+  /*
+   * OA-11 — A TOKEN THE ENDPOINT REFUSES IS NOT "TOKEN-GATED".
+   *
+   * GET /metrics answers 503 METRICS_SCRAPE_TOKEN_TOO_WEAK for a token under
+   * sixteen characters — to every caller, including one presenting it. This
+   * probe only asked whether the variable was set, so that deployment read
+   * HEALTHY "Metrics endpoint is token-gated" while nothing could scrape it.
+   * The length is compared; the token itself is never read into the report.
+   */
+  const tokenLength = envLength("METRICS_SCRAPE_TOKEN");
+  if (hasToken && tokenLength < METRICS_SCRAPE_TOKEN_MIN_LENGTH) {
+    return {
+      id: "metrics",
+      status: "DEGRADED",
+      reasonCode: "token_too_weak",
+      detail: `METRICS_SCRAPE_TOKEN is set but shorter than ${METRICS_SCRAPE_TOKEN_MIN_LENGTH} characters, so the metrics endpoint answers 503 to every request and nothing can scrape it.`,
+      remediationHint: `Set METRICS_SCRAPE_TOKEN to ${METRICS_SCRAPE_TOKEN_MIN_LENGTH} characters or more and give Prometheus the same value.`,
+      metadata: { tokenGated: false },
+    };
+  }
   if (!hasToken && closedWithoutToken) {
     return {
       id: "metrics",
@@ -1279,7 +1368,7 @@ export function evictionPolicyFromInfo(info: string): string | null {
  * report it says nothing here: unknown is not a finding, and the readiness detail
  * for Redis stays what checkRedis says.
  */
-async function readRedisEvictionPolicy(): Promise<string | null> {
+export async function readRedisEvictionPolicy(): Promise<string | null> {
   if (!envPresent("REDIS_URL")) return null;
   let client: import("ioredis").default | null = null;
   try {
@@ -1291,8 +1380,14 @@ async function readRedisEvictionPolicy(): Promise<string | null> {
       enableOfflineQueue: false,
     });
     client.on("error", () => undefined);
-    await client.connect();
-    return evictionPolicyFromInfo(await client.info("memory"));
+    // OA-12 — both awaits were unbounded. `maxRetriesPerRequest: 0` fails a
+    // command when the CONNECTION drops; it does nothing for a server that
+    // holds the connection open and never answers, so `info` never settled and
+    // every caller of the readiness aggregator (Overview, System health) hung.
+    await withDeadlineOrThrow("Redis connect", client.connect(), 1000);
+    return evictionPolicyFromInfo(
+      await withDeadlineOrThrow("Redis INFO memory", client.info("memory"), 1000),
+    );
   } catch {
     return null;
   } finally {

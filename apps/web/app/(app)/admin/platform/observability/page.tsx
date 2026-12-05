@@ -64,7 +64,8 @@ import {
 import { PageShell, PageHeader } from "../../../../../components/ui";
 import { Badge } from "../../../../../components/ui/Badge";
 import { severityTone } from "../../../../../components/ui/StatusBadge";
-import { identifierLabel } from "@proovra/shared";
+import { identifierLabel, toHealthSemantic, type HealthSemantic } from "@proovra/shared";
+import { badgeToneForHealth } from "../../../../../lib/healthTone";
 import {
   AdmInline,
 } from "../../../../../components/admin/AdminSurfaces";
@@ -93,7 +94,34 @@ type PlatformHealthSnapshot = {
       info: number | null;
     };
     platformInternal: number | null;
+    /** OA-46 — one sentence splitting open incidents into current / stale / historical. */
+    headline?: string | null;
   };
+  /**
+   * OA-45 — the facts behind `queues`, from the one queue measurement:
+   * reachability, processing now, backlog, retained failures with dates.
+   */
+  queueFacts?: {
+    state: string;
+    queueCount: number;
+    reachable: number;
+    unreachable: number;
+    notProbed: number;
+    processingProblems: number;
+    backlog: number | null;
+    backlogIsPartial: boolean;
+    retainedFailures: {
+      count: number | null;
+      queuesWithFailures: number;
+      recentQueues: number;
+      oldestFailureAtUtc: string | null;
+      newestFailureAtUtc: string | null;
+    };
+    summary: string;
+    measuredAtUtc: string;
+    heldFromEarlierProbe: boolean;
+    lastKnownAtUtc: string | null;
+  } | null;
   signals: {
     activeUnresolved: number | null;
     incidentBacked: number | null;
@@ -175,6 +203,25 @@ type FiringAlert = {
   observedValue: number;
 };
 
+/** OA-09 — one rule of the catalog: evaluated or not, source, time, reason. */
+type AlertRule = {
+  id: string;
+  metric: string;
+  op: string;
+  value: number;
+  severity: "WARNING" | "HIGH" | "CRITICAL";
+  reason: string;
+  window: string;
+  status: "firing" | "ok" | "not_evaluated";
+  evaluated: boolean;
+  firing: boolean;
+  observedValue: number | null;
+  source: string;
+  observedAtUtc: string | null;
+  notEvaluatedReason: string | null;
+  caveat: string | null;
+};
+
 type AlertsResponse = {
   firing: FiringAlert[];
   counts: {
@@ -182,9 +229,40 @@ type AlertsResponse = {
     critical: number;
     high: number;
     warning: number;
+    /** OA-09 — how much of the catalog the counts above cover. */
+    rules?: number;
+    evaluated?: number;
+    notEvaluated?: number;
   };
+  rules?: AlertRule[];
+  /** True only when every rule was evaluated and none fires. */
+  allEvaluatedAndQuiet?: boolean;
   evaluatedAtUtc: string;
 };
+
+/**
+ * OA-09 — may the rule ribbon be painted as quiet?
+ *
+ * Only when the API says every rule was evaluated and none fires. An API that
+ * does not report coverage is treated as NOT having established it: "0 firing"
+ * from an unknown number of evaluated rules is not a quiet reading.
+ */
+function alertRulesQuiet(alerts: AlertsResponse): boolean {
+  return alerts.allEvaluatedAndQuiet === true;
+}
+
+const RULE_STATUS_LABEL: Record<AlertRule["status"], string> = {
+  firing: "Firing",
+  ok: "Not firing",
+  not_evaluated: "Not evaluated",
+};
+
+/** OA-37 — the rule's state on the shared scale, so its tone is the shared tone. */
+function ruleSemantic(rule: AlertRule): HealthSemantic {
+  if (rule.status === "not_evaluated") return "not_measured";
+  if (rule.status === "ok") return "healthy";
+  return rule.severity === "WARNING" ? "degraded" : "failed";
+}
 
 const POLL_INTERVAL_MS = 15_000;
 
@@ -502,6 +580,32 @@ function PlatformPostureBlock({
           ? ` ${incidents.platformInternal} of the open incidents describe a PLATFORM component and are withheld from every tenant surface.`
           : ""}
       </div>
+
+      {incidents.headline ? (
+        <div style={postureReconcileStyle} data-posture-incident-headline>
+          {incidents.headline}
+        </div>
+      ) : null}
+
+      {snapshot.queueFacts ? (
+        <div style={postureReconcileStyle} data-posture-queue-facts>
+          <strong>Queues, measured {formatUserTime(snapshot.queueFacts.measuredAtUtc)}:</strong>{" "}
+          {snapshot.queueFacts.reachable} of {snapshot.queueFacts.queueCount} answered ·{" "}
+          {snapshot.queueFacts.reachable === 0
+            ? "processing not known"
+            : snapshot.queueFacts.processingProblems === 0
+              ? "processing normally"
+              : `${snapshot.queueFacts.processingProblems} with a current processing problem`}{" "}
+          · backlog {snapshot.queueFacts.backlog === null ? "not known" : snapshot.queueFacts.backlog}
+          {snapshot.queueFacts.backlogIsPartial && snapshot.queueFacts.backlog !== null ? " (a floor)" : ""} ·{" "}
+          {snapshot.queueFacts.retainedFailures.count === null
+            ? "retained failed jobs not known"
+            : snapshot.queueFacts.retainedFailures.count === 0
+              ? "no retained failed jobs"
+              : `${snapshot.queueFacts.retainedFailures.count} retained failed jobs (newest ${snapshot.queueFacts.retainedFailures.newestFailureAtUtc ? snapshot.queueFacts.retainedFailures.newestFailureAtUtc.slice(0, 10) : "time not read"}${snapshot.queueFacts.retainedFailures.oldestFailureAtUtc && snapshot.queueFacts.retainedFailures.oldestFailureAtUtc !== snapshot.queueFacts.retainedFailures.newestFailureAtUtc ? `, oldest ${snapshot.queueFacts.retainedFailures.oldestFailureAtUtc.slice(0, 10)}` : ""})${snapshot.queueFacts.retainedFailures.recentQueues === 0 && snapshot.queueFacts.retainedFailures.newestFailureAtUtc ? " — historical, not a current outage" : ""}`}
+          . The Queues page, System health and Alerts read this same measurement.
+        </div>
+      ) : null}
 
       <ul style={postureSubsystemListStyle}>
         {[
@@ -985,8 +1089,26 @@ function ObservabilityDashboardPageInner() {
           </ul>
         </section>
       ) : alerts ? (
-        <section style={okRibbonStyle}>
-          <strong>No alerts firing</strong>
+        /*
+          OA-09 — "NO ALERTS FIRING" IS A CLAIM ABOUT RULES THAT WERE EVALUATED.
+          In production this ribbon read "No alerts firing — 0 critical" in
+          green directly under 67 open critical incidents: the rules compared
+          thresholds with metrics nobody had written. It is green now only when
+          the API reports every rule evaluated; otherwise it states how many
+          were, in a neutral frame. Either way it is about these threshold
+          rules, and says so — the platform's state is the posture above.
+        */
+        <section
+          style={alertRulesQuiet(alerts) ? okRibbonStyle : neutralRibbonStyle}
+          data-alert-rule-ribbon={alertRulesQuiet(alerts) ? "quiet" : "partial"}
+        >
+          <strong>
+            {alertRulesQuiet(alerts)
+              ? `None of the ${alerts.counts.rules ?? alerts.rules?.length ?? ""} alert rules is firing`
+              : typeof alerts.counts.evaluated === "number"
+                ? `None of the ${alerts.counts.evaluated} evaluated alert rules is firing — ${alerts.counts.notEvaluated ?? 0} not evaluated`
+                : "No alert rule reported firing — how many rules were evaluated is not reported"}
+          </strong>
           {/*
             "No alerts firing · 0 counters · 0 gauges · uptime 0s" is what this
             read when `metrics` was absent: three fabricated zeros next to an
@@ -999,6 +1121,64 @@ function ObservabilityDashboardPageInner() {
               : "Metric totals not measured — the alert evaluation loaded, the metric snapshot did not."}
           </span>
         </section>
+      ) : null}
+
+      {alerts ? (
+        <div className="adm-help" data-alert-rule-scope style={{ marginTop: -4 }}>
+          Alert rules are threshold checks, evaluated {formatUserTime(alerts.evaluatedAtUtc)}. They are not
+          the overall platform state: open incidents, queues and workers are reported by the platform
+          posture above
+          {snapshot ? <> — currently <strong>{identifierLabel(snapshot.overall.state)}</strong></> : null}.
+        </div>
+      ) : null}
+
+      {alerts?.rules && alerts.rules.length > 0 ? (
+        <details data-alert-rules open={(alerts.counts.notEvaluated ?? 0) > 0 || alerts.counts.total > 0}>
+          <summary style={{ cursor: "pointer", fontWeight: 650 }}>
+            Alert rules — {alerts.counts.evaluated ?? alerts.rules.filter((r) => r.evaluated).length} of{" "}
+            {alerts.rules.length} evaluated
+          </summary>
+          <div style={{ overflowX: "auto" }}>
+            <table style={ruleTableStyle} data-testid="admin-observability-alert-rules">
+              <thead>
+                <tr>
+                  <th style={ruleThStyle}>Rule</th>
+                  <th style={ruleThStyle}>State</th>
+                  <th style={ruleThStyle}>Observed</th>
+                  <th style={ruleThStyle}>Threshold</th>
+                  <th style={ruleThStyle}>Source and time</th>
+                </tr>
+              </thead>
+              <tbody>
+                {alerts.rules.map((r) => (
+                  <tr key={r.id} data-alert-rule={r.id} data-alert-rule-status={r.status}>
+                    <td style={ruleTdStyle}>
+                      <strong>{r.id}</strong>
+                      <div className="adm-help">{r.reason}</div>
+                    </td>
+                    <td style={ruleTdStyle}>
+                      <Badge tone={badgeToneForHealth(ruleSemantic(r))} subtle>
+                        {RULE_STATUS_LABEL[r.status]}
+                      </Badge>
+                    </td>
+                    <td style={ruleTdStyle}>{r.evaluated && r.observedValue !== null ? r.observedValue : "—"}</td>
+                    <td style={ruleTdStyle}>
+                      {r.op} {r.value} · {identifierLabel(r.severity)} · window {r.window}
+                    </td>
+                    <td style={ruleTdStyle}>
+                      {r.source}
+                      {r.observedAtUtc ? <> · read {formatUserTime(r.observedAtUtc)}</> : null}
+                      {r.notEvaluatedReason ? (
+                        <div className="adm-help"><strong>Not evaluated:</strong> {r.notEvaluatedReason}</div>
+                      ) : null}
+                      {r.caveat ? <div className="adm-help">{r.caveat}</div> : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
       ) : null}
 
       {/* Phase 28-I — summary-first rollup. Alerts firing, degraded
@@ -1020,11 +1200,17 @@ function ObservabilityDashboardPageInner() {
                   ? "high"
                   : alerts.counts.warning > 0
                     ? "warning"
-                    : "healthy"
+                    : // OA-09 — green only when every rule was evaluated.
+                      alertRulesQuiet(alerts)
+                      ? "healthy"
+                      : "unknown"
           }
           hint={
             alerts
-              ? `${alerts.counts.critical} critical · ${alerts.counts.high} high · ${alerts.counts.warning} warning`
+              ? `${alerts.counts.critical} critical · ${alerts.counts.high} high · ${alerts.counts.warning} warning` +
+                (typeof alerts.counts.notEvaluated === "number"
+                  ? ` · ${alerts.counts.evaluated ?? 0} of ${alerts.counts.rules ?? 0} rules evaluated`
+                  : " · rule coverage not reported")
               : "Loading…"
           }
         />
@@ -1070,8 +1256,35 @@ function ObservabilityDashboardPageInner() {
               : "Loading…"
           }
         />
+        {/*
+          OA-37 — "WORKER HEARTBEAT" IS THE HEARTBEAT. This tile read the
+          readiness `workers` axis, which is the reviewer reconcile sweep (an
+          API-side scheduled job), under the heartbeat's name. It now reads the
+          snapshot's worker verdict — the lease heartbeat System health uses —
+          and the reconcile sweep keeps a tile under its own name.
+        */}
         <SummaryTile
           label="Worker heartbeat"
+          value={
+            snapshotUnavailable ? "?" : !snapshot ? "—" : snapshot.workers.state
+          }
+          tone={
+            snapshotUnavailable
+              ? "unknown"
+              : !snapshot
+                ? "neutral"
+                : summaryToneForHealth(toHealthSemantic(snapshot.workers.state))
+          }
+          hint={
+            snapshotUnavailable
+              ? "Health snapshot unavailable — treat as unknown"
+              : !snapshot
+                ? "Loading…"
+                : snapshot.workers.reason
+          }
+        />
+        <SummaryTile
+          label="Reviewer reconcile sweep"
           value={
             readinessError
               ? "?"
@@ -1084,13 +1297,7 @@ function ObservabilityDashboardPageInner() {
               ? "unknown"
               : !workersSubsystem
                 ? "neutral"
-                : workersSubsystem.status === "CRITICAL"
-                  ? "critical"
-                  : workersSubsystem.status === "DEGRADED"
-                    ? "warning"
-                    : workersSubsystem.status === "UNKNOWN"
-                      ? "unknown"
-                      : "healthy"
+                : summaryToneForHealth(toHealthSemantic(workersSubsystem.status))
           }
           hint={
             readinessError
@@ -1100,8 +1307,37 @@ function ObservabilityDashboardPageInner() {
                 : workersSubsystem.detail || workersSubsystem.reasonCode
           }
         />
+        {/*
+          OA-45 — "QUEUE HEALTH" IS THE QUEUE MEASUREMENT.
+          This tile read the readiness `queues` axis, whose rule is "no open
+          platform-scope WORKER incident at high/critical". In production it
+          said HEALTHY while this page's own subsystem list said Queues
+          DEGRADED. It now reads the snapshot's queue verdict — the one
+          measurement the Queues page, System health and Alerts use — and the
+          incident axis has its own tile, named for what it measures.
+        */}
         <SummaryTile
           label="Queue health"
+          value={
+            snapshotUnavailable ? "?" : !snapshot ? "—" : snapshot.queues.state
+          }
+          tone={
+            snapshotUnavailable
+              ? "unknown"
+              : !snapshot
+                ? "neutral"
+                : summaryToneForHealth(toHealthSemantic(snapshot.queues.state))
+          }
+          hint={
+            snapshotUnavailable
+              ? "Health snapshot unavailable — treat as unknown"
+              : !snapshot
+                ? "Loading…"
+                : snapshot.queues.reason
+          }
+        />
+        <SummaryTile
+          label="Worker incident backlog"
           value={
             readinessError
               ? "?"
@@ -1114,13 +1350,7 @@ function ObservabilityDashboardPageInner() {
               ? "unknown"
               : !queuesSubsystem
                 ? "neutral"
-                : queuesSubsystem.status === "CRITICAL"
-                  ? "critical"
-                  : queuesSubsystem.status === "DEGRADED"
-                    ? "warning"
-                    : queuesSubsystem.status === "UNKNOWN"
-                      ? "unknown"
-                      : "healthy"
+                : summaryToneForHealth(toHealthSemantic(queuesSubsystem.status))
           }
           hint={
             readinessError
@@ -1435,6 +1665,60 @@ type SummaryTone =
   | "critical"
   | "unknown";
 
+
+/**
+ * OA-37 — a summary tile's tone from the shared health state, not from a
+ * per-tile ladder of string comparisons.
+ */
+function summaryToneForHealth(state: HealthSemantic): SummaryTone {
+  switch (state) {
+    case "healthy":
+      return "healthy";
+    case "degraded":
+    case "stale":
+      return "warning";
+    case "failed":
+      return "critical";
+    case "unavailable":
+    case "not_measured":
+    default:
+      return "unknown";
+  }
+}
+
+/** The "not established" ribbon: neutral and dashed, never the green one. */
+const neutralRibbonStyle: React.CSSProperties = {
+  marginTop: 16,
+  padding: 12,
+  background: "var(--surface-header)",
+  border: "1px dashed var(--border-standard)",
+  color: "var(--ink-secondary)",
+  borderRadius: 12,
+  display: "flex",
+  alignItems: "baseline",
+  flexWrap: "wrap",
+  gap: 12,
+};
+
+const ruleTableStyle: React.CSSProperties = {
+  width: "100%",
+  borderCollapse: "collapse",
+  marginTop: 8,
+  fontSize: 12.5,
+};
+const ruleThStyle: React.CSSProperties = {
+  textAlign: "left",
+  padding: "6px 8px",
+  borderBottom: "1px solid var(--border-standard)",
+  color: "var(--ink-muted)",
+  fontWeight: 650,
+};
+const ruleTdStyle: React.CSSProperties = {
+  padding: "8px",
+  borderBottom: "1px solid var(--border-subtle, var(--border-standard))",
+  verticalAlign: "top",
+  overflowWrap: "anywhere",
+};
 
 function SummaryTile({
   label,

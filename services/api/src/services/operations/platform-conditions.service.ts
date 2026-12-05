@@ -26,17 +26,19 @@
  */
 
 import { prisma } from "../../db.js";
-import type { IncidentSeverity } from "@proovra/shared";
+import { QUEUE_RECENT_FAILURE_WINDOW_SECONDS, type IncidentSeverity } from "@proovra/shared";
 import { buildConditionMetric } from "@proovra/shared-runtime";
 
 import {
   recordIncident,
   resolveConditionFromSourceRecovery,
+  resolveSupersededScopeCopiesFromSourceRecovery,
 } from "../observability/incident.service.js";
 import type { SourceObservation } from "./operations-source-probes.js";
 
 /** A job that exhausted its retries inside this window keeps a queue failing. */
-export const QUEUE_FAILURE_WINDOW_MS = 60 * 60 * 1000;
+// OA-45 — one window for "this failure is current", shared with the console.
+export const QUEUE_FAILURE_WINDOW_MS = QUEUE_RECENT_FAILURE_WINDOW_SECONDS * 1000;
 /** At this many recent final failures on one queue the condition is HIGH. */
 export const QUEUE_FAILURE_HIGH_COUNT = 5;
 
@@ -178,6 +180,10 @@ export type PlatformConditionsResult = {
   queues: Record<string, SourceObservation["activity"]>;
   recorded: number;
   resolved: number;
+  /** OA-46 — old per-workspace heartbeat copies closed by this pass's recovery. */
+  supersededCopiesResolved?: number;
+  /** True when more copies than one tick's bound remain for the next tick. */
+  supersededCopiesRemaining?: boolean;
 };
 
 /**
@@ -225,6 +231,18 @@ export async function reconcilePlatformConditions(
         safeMessage: "A live background worker reported a heartbeat inside its liveness window. Resolved from the worker-fleet liveness authority.",
       });
       if (r.resolved) result.resolved += 1;
+      // OA-46 — the per-workspace copies written before worker liveness became
+      // ONE platform condition state the same fact, and no other path reaches
+      // them: the same recovery observation closes them, bounded per tick.
+      const copies = await resolveSupersededScopeCopiesFromSourceRecovery({
+        sourceId: "platform.worker_heartbeat_stale",
+        now,
+        safeMessage:
+          "A live background worker reported a heartbeat inside its liveness window. This per-workspace copy of the platform worker-liveness condition is resolved from the same worker-fleet liveness authority.",
+      });
+      result.resolved += copies.resolved;
+      result.supersededCopiesResolved = copies.resolved;
+      result.supersededCopiesRemaining = copies.truncated;
     }
   } catch {
     result.heartbeat = "UNKNOWN";

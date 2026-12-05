@@ -120,3 +120,70 @@ transcription.
   source does not exist, but it is not coverage.
 * **It has never run against the real API.** The exposition format and the
   `/metrics` bearer-token gate were read from source, not exercised.
+
+## The protected `/metrics` endpoint: required deployment configuration (OA-11)
+
+`GET /metrics` on the API is the only thing Prometheus scrapes, and it is
+closed by default. This is the intended behaviour and must not be changed to
+make a 503 go away:
+
+| API configuration | `GET /metrics` without credentials | with `Authorization: Bearer <token>` |
+|---|---|---|
+| `METRICS_SCRAPE_TOKEN` unset, deployed environment | `503 METRICS_SCRAPE_TOKEN_NOT_CONFIGURED` | `503` (nothing to compare against) |
+| `METRICS_SCRAPE_TOKEN` set, shorter than 16 characters | `503 METRICS_SCRAPE_TOKEN_TOO_WEAK` | `503` |
+| `METRICS_SCRAPE_TOKEN` set, 16 characters or more | `401 unauthorized` | `200`, Prometheus exposition |
+| unset, unambiguous development or test environment | `200` | `200` |
+
+Never expose `/metrics` publicly, never proxy it without the bearer token, and
+never set a short token to "get it working".
+
+### What the deployment needs
+
+Both are protected deployment settings. Neither is created by the application,
+by a release, or in a chat; the owner sets them on the host.
+
+1. **`METRICS_SCRAPE_TOKEN`** in the API's environment file (the one
+   `docker-compose.prod.yml` reads): a random value of 16 characters or more.
+   The same value goes in `infra/prometheus/secrets/metrics-scrape-token` for
+   the scraper (step 1 of "On the host" above). The API reads it at request
+   time; recreate the API container after changing the env file.
+2. **`OPS_ALERT_WEBHOOK_URL`** in the same file: the receiver's webhook address
+   for the API's own alerts (the outage watchdog: worker down, restart loop,
+   backup / off-host copy / restore drill missing, disk low). Without it every
+   such alert is dropped without being sent. `OPS_ALERT_WEBHOOK_FORMAT`
+   (`auto | discord | slack | generic`) overrides receiver detection. This is a
+   different setting from Grafana's `PROOVRA_ALERT_WEBHOOK_URL` above; the two
+   may point at the same receiver.
+
+A missing value is a **deployment prerequisite**, not something the code can
+supply. Until both are set, external monitoring is not possible and outage
+alerts reach nobody.
+
+### How to check, without reading a secret
+
+* Console: **Platform admin → System health → Monitoring readiness**
+  (`GET /v1/admin/platform/monitoring`, platform administrators only). It shows
+  the metrics endpoint's configuration and what an unauthenticated request
+  gets, the outage watchdog's last evaluation and the signals it holds, and
+  whether an alert channel is configured. It lists each missing setting under
+  "Deployment prerequisites outstanding". It never shows a token or an address.
+* From outside: `curl -s -o /dev/null -w '%{http_code}\n' https://<api-host>/metrics`
+  must print `401` once the token is set (and `503` before). `200` without a
+  token on a deployed host is a fault.
+* Alert delivery: `services/api/src/scripts/ops-alert-delivery-test.ts` sends a
+  synthetic alert and recovery through the same transport the watchdog uses and
+  reads them back. It posts to the real receiver, so the owner runs it.
+
+### What the console does and does not claim
+
+* "Protected by a scrape token" means the endpoint is configured so a scraper
+  can attach. Whether one is attached is **not measured** by the API.
+* The watchdog is "Healthy" only when it recorded an evaluation in the last 15
+  minutes (it runs with the five-minute platform maintenance sweep) and holds
+  no signal. No recorded evaluation is "Not measured"; an old one is "Stale";
+  an unreadable or unanswering state store is "Unavailable". The read is
+  bounded, so a Redis that accepts the connection and never answers cannot hang
+  the page.
+* Alert delivery is "Healthy" only when this API process saw the receiver
+  accept its most recent alert within 24 hours. "Configured" with nothing sent
+  is "Not measured". A receiver's acceptance is not proof that anyone read it.

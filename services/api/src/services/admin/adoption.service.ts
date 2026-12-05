@@ -198,6 +198,9 @@ export async function computeAdoptionReport(): Promise<AdoptionReport> {
       select: { teamId: true },
     }),
     prisma.ssoConnection.aggregate({
+      // OA-37 — the label says status=ACTIVE, so the count is of ACTIVE rows.
+      // It counted every row, so a revoked one still read "Used".
+      where: { status: "ACTIVE" },
       _count: { _all: true },
       _min: { createdAt: true },
       _max: { createdAt: true },
@@ -208,6 +211,9 @@ export async function computeAdoptionReport(): Promise<AdoptionReport> {
       select: { teamId: true },
     }),
     prisma.scimProvisioningToken.aggregate({
+      // OA-37 — the label says status=ACTIVE, so the count is of ACTIVE rows.
+      // It counted every row, so a revoked one still read "Used".
+      where: { status: "ACTIVE" },
       _count: { _all: true },
       _min: { createdAt: true },
       _max: { createdAt: true },
@@ -281,6 +287,9 @@ export async function computeAdoptionReport(): Promise<AdoptionReport> {
       select: { teamId: true },
     }),
     prisma.apiCredential.aggregate({
+      // OA-37 — the label says status=ACTIVE, so the count is of ACTIVE rows.
+      // It counted every row, so a revoked one still read "Used".
+      where: { status: "ACTIVE" },
       _count: { _all: true },
       _min: { createdAt: true },
       _max: { createdAt: true },

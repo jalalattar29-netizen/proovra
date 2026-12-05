@@ -23,7 +23,15 @@
 import { Queue, type QueueOptions } from "bullmq";
 import IORedis from "ioredis";
 
-import { deadLetterNeedsAttention, isDeadLetterQueue, type DeadLetterSummary } from "@proovra/shared";
+import {
+  classifyQueue,
+  classifyQueueFleet,
+  deadLetterNeedsAttention,
+  isDeadLetterQueue,
+  type DeadLetterSummary,
+  type QueueClassification,
+  type QueueFleetClassification,
+} from "@proovra/shared";
 import { readDeadLetterSummary, type DeadLetterQueueLike } from "@proovra/shared-runtime/ops";
 
 import { prisma } from "../../db.js";
@@ -175,6 +183,21 @@ export type QueueInventoryItem = {
   disabledReason: string | null;
   /** WORK queue, or a dead-letter SINK whose counts are retained history. */
   role?: "WORK" | "DEAD_LETTER";
+  /**
+   * OA-45 — did the queue backend answer THIS probe? `false` = it did not;
+   * `null` = the probe was not made. In both cases `counts` are placeholders,
+   * not measurements: read them through `classification`, which carries null.
+   */
+  reachable?: boolean | null;
+  /** Failure time of the oldest / newest failed job the queue still retains. */
+  failedOldestAtUtc?: string | null;
+  failedNewestAtUtc?: string | null;
+  /**
+   * OA-45 — THE classification, from the shared rule. System health,
+   * Observability, Queues and Alerts all render this and nothing else, so the
+   * four cannot disagree. `health` above is derived from it.
+   */
+  classification?: QueueClassification;
   /** A sink's entries by the state of the condition each records (2026-10-13). */
   deadLetter?: DeadLetterSummary | null;
 };
@@ -219,31 +242,254 @@ const QUEUE_LABELS: Record<string, string> = {
   // true, and meaningless, because nothing ever enqueued onto them.
 };
 
-function classifyHealth(item: {
-  counts: QueueInventoryItem["counts"];
-  stalledCount: number;
-  oldestWaitingAgeMs: number | null;
-  deadLetter?: DeadLetterSummary | null;
-}): QueueHealthStatus {
+/**
+ * OA-45 — ONE CLASSIFICATION, FOUR SEPARATE FACTS.
+ *
+ * This used to end with `if (counts.failed > 0) return "degraded"`. BullMQ keeps
+ * a failed job until somebody removes it, so a queue whose last failure was in
+ * August read "degraded" in December with no age beside it, while System health
+ * — asking a different question of a different table — read "healthy". Both
+ * were faithful to their own definition and neither said which one it used.
+ *
+ * The shared rule (`classifyQueue`) keeps the facts apart: reachability,
+ * processing now, backlog, and retained failures with their oldest and newest
+ * failure time. Only a CURRENT problem degrades a queue.
+ */
+function classifyItem(
+  item: {
+    counts: QueueInventoryItem["counts"];
+    stalledCount: number;
+    oldestWaitingAgeMs: number | null;
+    deadLetter?: DeadLetterSummary | null;
+    failedOldestAtUtc: string | null;
+    failedNewestAtUtc: string | null;
+  },
+  nowMs: number,
+): QueueClassification {
   // A SINK (2026-10-13): its retained entries never age into "waiting too
   // long" — nothing processes them. It needs an operator only while an entry's
-  // condition is unresolved (an unclassifiable sink is reported unknown).
+  // condition is unresolved (an unclassifiable sink is reported not measured).
   if (item.deadLetter !== undefined) {
-    if (item.deadLetter === null) return "unknown";
-    return deadLetterNeedsAttention(item.deadLetter) ? "degraded" : "healthy";
+    if (item.deadLetter === null) {
+      return {
+        state: "not_measured",
+        reachability: "reachable",
+        processing: "unknown",
+        backlog: null,
+        retainedFailures: null,
+        summary: "Reachable; its dead-letter entries could not be classified, so whether any needs attention is not known.",
+      };
+    }
+    const unresolved = item.deadLetter.unresolvedNew + item.deadLetter.unresolvedOlder;
+    return {
+      state: deadLetterNeedsAttention(item.deadLetter) ? "degraded" : "healthy",
+      reachability: "reachable",
+      processing: "normal",
+      // A sink is history, never backlog: nothing processes it.
+      backlog: 0,
+      retainedFailures: null,
+      summary:
+        unresolved > 0
+          ? `Reachable; ${unresolved} dead-letter ${unresolved === 1 ? "entry records a condition" : "entries record conditions"} not yet acknowledged or resolved; ${item.deadLetter.retained} retained in total.`
+          : `Reachable; ${item.deadLetter.retained} retained dead-letter ${item.deadLetter.retained === 1 ? "entry" : "entries"}, none awaiting attention.`,
+    };
   }
-  if (item.stalledCount > 0) return "degraded";
-  // Waiting jobs older than 5 minutes are degraded.
-  if (item.oldestWaitingAgeMs !== null && item.oldestWaitingAgeMs > 5 * 60_000) {
-    return "degraded";
-  }
-  if (item.counts.failed > 0) return "degraded";
-  return "healthy";
+  return classifyQueue(
+    {
+      reachable: true,
+      waiting: item.counts.waiting,
+      active: item.counts.active,
+      delayed: item.counts.delayed,
+      stalled: item.stalledCount,
+      failed: item.counts.failed,
+      oldestWaitingAgeSeconds:
+        item.oldestWaitingAgeMs === null ? null : Math.round(item.oldestWaitingAgeMs / 1000),
+      oldestFailureAtUtc: item.failedOldestAtUtc,
+      newestFailureAtUtc: item.failedNewestAtUtc,
+    },
+    nowMs,
+  );
 }
 
-export async function getQueueInventory(): Promise<
-  ReadonlyArray<QueueInventoryItem>
-> {
+/** The legacy `health` word, derived from the classification — never separately. */
+function classifyHealth(item: { classification: QueueClassification }): QueueHealthStatus {
+  switch (item.classification.state) {
+    case "healthy":
+      return "healthy";
+    case "degraded":
+      return "degraded";
+    case "failed":
+      return "outage";
+    default:
+      return "unknown";
+  }
+}
+
+const NOT_PROBED: QueueClassification = classifyQueue(
+  { reachable: null, waiting: 0, active: 0, delayed: 0, stalled: 0, failed: 0, oldestWaitingAgeSeconds: null, oldestFailureAtUtc: null, newestFailureAtUtc: null },
+  0,
+);
+const UNREACHABLE: QueueClassification = classifyQueue(
+  { reachable: false, waiting: 0, active: 0, delayed: 0, stalled: 0, failed: 0, oldestWaitingAgeSeconds: null, oldestFailureAtUtc: null, newestFailureAtUtc: null },
+  0,
+);
+
+/**
+ * The classification of any inventory row, including one built by an older
+ * caller or a test double that carries only `health`. A row without failure
+ * times is classified with their age unknown — never assumed old.
+ */
+export function queueClassificationOf(
+  item: QueueInventoryItem,
+  nowMs: number = Date.now(),
+): QueueClassification {
+  if (item.classification) return item.classification;
+  if (item.health === "outage") return UNREACHABLE;
+  if (item.health === "unknown" || item.health === "disabled" || item.health === "unconfigured") {
+    return NOT_PROBED;
+  }
+  return classifyItem(
+    {
+      counts: item.counts,
+      stalledCount: item.stalledCount,
+      oldestWaitingAgeMs: item.oldestWaitingAgeMs,
+      ...(item.role === "DEAD_LETTER" || item.deadLetter !== undefined
+        ? { deadLetter: item.deadLetter ?? null }
+        : {}),
+      failedOldestAtUtc: item.failedOldestAtUtc ?? null,
+      failedNewestAtUtc: item.failedNewestAtUtc ?? null,
+    },
+    nowMs,
+  );
+}
+
+/** The `finishedOn` of the job at one end of the failed set, bounded. */
+async function failedJobTimeAt(
+  q: Queue,
+  name: string,
+  end: "oldest" | "newest",
+  budgetMs: number,
+): Promise<string | null> {
+  try {
+    // The failed set is ordered by failure time: ascending = oldest first.
+    const jobs = await withDeadline(
+      `${name}.failed.${end}`,
+      q.getJobs(["failed"], 0, 0, end === "oldest"),
+      Math.max(1, budgetMs),
+    );
+    const at = jobs[0]?.finishedOn;
+    return typeof at === "number" && Number.isFinite(at) ? new Date(at).toISOString() : null;
+  } catch {
+    // Unreadable: the age is unknown, which the classification reports as such.
+    return null;
+  }
+}
+
+export type QueueMeasurement = {
+  /** When THIS set of rows was actually probed — not when it was returned. */
+  measuredAtUtc: string;
+  /**
+   * True when the rows were not probed for this call: the backend was found
+   * unreachable moments ago and is not hammered again until the hold expires.
+   */
+  heldFromEarlierProbe: boolean;
+  queues: ReadonlyArray<QueueInventoryItem>;
+  /** The platform-level verdict, from the same per-queue classifications. */
+  fleet: QueueFleetClassification;
+  /**
+   * The last measurement in which EVERY queue answered, when the current one
+   * is not such a measurement. Old values, explicitly dated: a console may show
+   * them as "last known at <time>", never as the current state.
+   */
+  lastKnown: {
+    measuredAtUtc: string;
+    queues: ReadonlyArray<QueueInventoryItem>;
+    fleet: QueueFleetClassification;
+  } | null;
+};
+
+/**
+ * OA-12 — NO REPEATED WORK DURING AN OUTAGE.
+ *
+ * One page load of Overview used to walk the whole inventory about nine times
+ * (alerts → inventory + worker health → inventory; evidence health → inventory;
+ * the snapshot → all of those again), sequentially. With Redis answering that
+ * is wasteful; with Redis hung each walk spends its full three-second budget,
+ * so the page waited for the sum.
+ *
+ *   * Concurrent callers share ONE probe (single flight).
+ *   * A completed measurement is reused for `QUEUE_MEASUREMENT_REUSE_MS`, so
+ *     the aggregates of one request read one measurement. Callers that must
+ *     see a change they just made (the Queues page after a retry) pass
+ *     `fresh: true`.
+ *   * When the backend did not answer, that result is HELD for
+ *     `QUEUE_OUTAGE_HOLD_MS`: the next caller is told "unreachable as of
+ *     <time>" at once instead of spending another budget finding out again.
+ *     `fresh: true` does not override the hold — a refresh button must not
+ *     be able to queue probes against a dead backend.
+ */
+const QUEUE_MEASUREMENT_REUSE_MS = Number(process.env.QUEUE_MEASUREMENT_REUSE_MS ?? 1500);
+const QUEUE_OUTAGE_HOLD_MS = Number(process.env.QUEUE_OUTAGE_HOLD_MS ?? 10_000);
+
+let _inFlight: Promise<QueueMeasurement> | null = null;
+let _last: { atMs: number; value: QueueMeasurement } | null = null;
+let _lastGood: QueueMeasurement["lastKnown"] = null;
+
+/** Test seam. Never called by production code. */
+export function __resetQueueMeasurementForTests(): void {
+  _inFlight = null;
+  _last = null;
+  _lastGood = null;
+}
+
+export async function getQueueMeasurement(options?: {
+  fresh?: boolean;
+}): Promise<QueueMeasurement> {
+  const now = Date.now();
+  if (_last) {
+    const age = now - _last.atMs;
+    const backendDown = _last.value.fleet.reachable === 0 && _last.value.fleet.queueCount > 0;
+    if (backendDown && age < QUEUE_OUTAGE_HOLD_MS) {
+      return { ..._last.value, heldFromEarlierProbe: true };
+    }
+    if (!options?.fresh && age < QUEUE_MEASUREMENT_REUSE_MS) return _last.value;
+  }
+  if (_inFlight) return _inFlight;
+  _inFlight = (async () => {
+    try {
+      const startedMs = Date.now();
+      const queues = await probeQueueInventory();
+      const fleet = classifyQueueFleet(queues.map((q) => queueClassificationOf(q, startedMs)));
+      const measuredAtUtc = new Date(startedMs).toISOString();
+      const complete = fleet.queueCount > 0 && fleet.reachable === fleet.queueCount;
+      if (complete) _lastGood = { measuredAtUtc, queues, fleet };
+      const value: QueueMeasurement = {
+        measuredAtUtc,
+        heldFromEarlierProbe: false,
+        queues,
+        fleet,
+        lastKnown: complete ? null : _lastGood,
+      };
+      _last = { atMs: Date.now(), value };
+      return value;
+    } finally {
+      _inFlight = null;
+    }
+  })();
+  return _inFlight;
+}
+
+/**
+ * The inventory rows of the current measurement. Kept for its many callers;
+ * it is `getQueueMeasurement().queues` and nothing else.
+ */
+export async function getQueueInventory(options?: {
+  fresh?: boolean;
+}): Promise<ReadonlyArray<QueueInventoryItem>> {
+  return (await getQueueMeasurement(options)).queues;
+}
+
+async function probeQueueInventory(): Promise<ReadonlyArray<QueueInventoryItem>> {
   const out: QueueInventoryItem[] = [];
   const budgetExpiresAt = Date.now() + QUEUE_INVENTORY_BUDGET_MS;
   for (const name of KNOWN_QUEUE_NAMES) {
@@ -255,6 +501,8 @@ export async function getQueueInventory(): Promise<
         label: QUEUE_LABELS[name] ?? name,
         counts: { waiting: 0, active: 0, delayed: 0, failed: 0, completed: 0 },
         stalledCount: 0,
+        reachable: null,
+        classification: NOT_PROBED,
         health: "disabled",
         oldestWaitingAgeMs: null,
         disabledReason,
@@ -275,6 +523,8 @@ export async function getQueueInventory(): Promise<
         health: "unknown",
         oldestWaitingAgeMs: null,
         disabledReason: "not probed — queue inventory time budget exhausted",
+        reachable: null,
+        classification: NOT_PROBED,
       });
       continue;
     }
@@ -320,7 +570,22 @@ export async function getQueueInventory(): Promise<
             Math.max(1, budgetExpiresAt - Date.now()),
           ).catch(() => null)
         : undefined;
-      const projection = {
+      // OA-45 — WHEN did the retained failures happen? Read only when there
+      // are any; two bounded single-job reads of the failed set's two ends.
+      const failedCount = Number(counts.failed ?? 0);
+      const failedNewestAtUtc =
+        !sink && failedCount > 0
+          ? await failedJobTimeAt(q, name, "newest", budgetExpiresAt - Date.now())
+          : null;
+      const failedOldestAtUtc =
+        !sink && failedCount > 0
+          ? failedCount === 1
+            ? failedNewestAtUtc
+            : await failedJobTimeAt(q, name, "oldest", budgetExpiresAt - Date.now())
+          : null;
+      const measured = {
+        failedOldestAtUtc,
+        failedNewestAtUtc,
         counts: {
           waiting: Number(counts.waiting ?? 0),
           active: Number(counts.active ?? 0),
@@ -338,11 +603,14 @@ export async function getQueueInventory(): Promise<
           : oldestWaitingAgeMs,
         ...(sink ? { deadLetter } : {}),
       };
+      // Classified ONCE; `health` below is read off this classification.
+      const projection = { ...measured, classification: classifyItem(measured, Date.now()) };
       out.push({
         queueName: name,
         label: QUEUE_LABELS[name] ?? name,
         ...projection,
         role: sink ? "DEAD_LETTER" : "WORK",
+        reachable: true,
         health: classifyHealth(projection),
         disabledReason: null,
       });
@@ -355,6 +623,8 @@ export async function getQueueInventory(): Promise<
         health: "outage",
         oldestWaitingAgeMs: null,
         disabledReason: null,
+        reachable: false,
+        classification: UNREACHABLE,
       });
     }
   }
@@ -408,9 +678,12 @@ export async function listFailedJobs(
   const capped = Math.min(Math.max(limit, 1), 50);
   const q = getQueueHandle(queueName);
   if (!q) return { jobs: [], total: 0, limit: capped };
+  // OA-12 — bounded like every other Redis await here. A hung backend makes
+  // this REJECT (the caller reports the queue unreadable) instead of never
+  // settling, which a `catch` cannot see.
   const [failed, total] = await Promise.all([
-    q.getFailed(0, capped - 1),
-    q.getFailedCount(),
+    withDeadline(`${queueName}.getFailed`, q.getFailed(0, capped - 1)),
+    withDeadline(`${queueName}.getFailedCount`, q.getFailedCount()),
   ]);
   const jobs = failed.map((job) => {
     const data = (job.data ?? {}) as Record<string, unknown>;
@@ -517,7 +790,7 @@ export async function getWorkerHealth(): Promise<
           "Stalled jobs detected. Inspect the failed-jobs view and consider replay for the safe category.";
       } else if (q.counts.failed > 0) {
         recommendedAction =
-          "Failed jobs in queue. Triage via the failed-jobs view.";
+          "A job failed within the last hour. Triage via the failed-jobs view.";
       } else if (
         q.oldestWaitingAgeMs !== null &&
         q.oldestWaitingAgeMs > 5 * 60_000

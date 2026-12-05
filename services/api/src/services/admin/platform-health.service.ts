@@ -30,8 +30,28 @@ import {
   type SubsystemId,
 } from "../../runtime/runtime-readiness.js";
 import { probeSignerHealth } from "../operations/signer-health.service.js";
-import { getQueueInventory } from "../operations/queue-inventory.service.js";
-import { getWorkerFleetHealth } from "../operations/worker-liveness.service.js";
+import {
+  getQueueMeasurement,
+  queueClassificationOf,
+  type QueueMeasurement,
+} from "../operations/queue-inventory.service.js";
+import {
+  apiReleaseRevision,
+  buildReleaseView,
+  type ReleaseView,
+} from "../operations/release-identity.service.js";
+import {
+  toHealthSemantic,
+  worstHealth,
+  type HealthSemantic,
+  type QueueClassification,
+  type QueueFleetClassification,
+} from "@proovra/shared";
+import { boundedProbe, probeFailureSentence } from "./bounded-probe.js";
+import {
+  getWorkerFleetHealth,
+  resolveStaleAfterSeconds,
+} from "../operations/worker-liveness.service.js";
 import { buildObservabilityHealth } from "../observability/registry.js";
 import { computeReadinessPosture } from "../operations/readiness-posture.service.js";
 import { probeAzureDocumentIntelligence } from "../redaction/providers/azure-document-intelligence-client.js";
@@ -65,10 +85,22 @@ export type ServiceStatus =
   | "unknown"
   | "not_connected";
 
+/**
+ * OA-37 — the ONE meaning of each status word, from the shared semantics.
+ * The console colours a row from `semantic`, never from the label.
+ *   healthy → healthy · degraded, stopped → degraded · critical → failed ·
+ *   stale → stale · unavailable → unavailable · unknown, not_connected → not_measured
+ */
+export function serviceStatusSemantic(status: ServiceStatus): HealthSemantic {
+  return toHealthSemantic(status);
+}
+
 export type ServiceStatusRow = {
   key: string;
   label: string;
   status: ServiceStatus;
+  /** The shared six-state meaning of `status`. Set for every row on the way out. */
+  semantic?: HealthSemantic;
   lastCheckedAtUtc: string;
   lastSuccessAtUtc?: string | null;
   lastError?: string | null;
@@ -104,10 +136,41 @@ export type PlatformNow = {
   queueTelemetryAgeSeconds: NowMetric;
 };
 
+/** OA-45 — the one queue measurement, as System health shows it. */
+export type PlatformQueueFacts = {
+  /** When the rows were actually probed. */
+  measuredAtUtc: string;
+  /** True when the backend was found unreachable moments ago and not re-probed. */
+  heldFromEarlierProbe: boolean;
+  fleet: QueueFleetClassification;
+  queues: Array<{
+    queueName: string;
+    label: string;
+    role: "WORK" | "DEAD_LETTER";
+    classification: QueueClassification;
+  }>;
+  /** The last complete measurement, when this one is not complete. Dated, never current. */
+  lastKnown: { measuredAtUtc: string; fleet: QueueFleetClassification } | null;
+};
+
+/** OA-12 — which dependency probes answered, timed out or failed this evaluation. */
+export type PlatformProbeReport = {
+  id: string;
+  label: string;
+  outcome: "answered" | "timed_out" | "failed";
+  elapsedMs: number;
+};
+
 export type PlatformHealth = {
   generatedAtUtc: string;
   services: ServiceStatusRow[];
   now: PlatformNow;
+  /** OA-36 / OA-44 — what is running, with source and observation time. */
+  release: ReleaseView;
+  /** OA-45 — `null` only when the measurement itself did not answer. */
+  queues: PlatformQueueFacts | null;
+  /** OA-12 — partial source failures, returned rather than swallowed. */
+  probes: PlatformProbeReport[];
 };
 
 // ---------------------------------------------------------------------------
@@ -138,17 +201,49 @@ const IN_PROGRESS_UPLOAD_STATUSES = ["CREATED", "UPLOADING", "PARTIAL"] as const
  * Distinct revisions are listed, so a half-finished rollout is visible rather
  * than averaged away.
  */
-function describeFleetBuilds(
-  instances: ReadonlyArray<{ buildRevision: string | null }>,
-): string {
-  if (instances.length === 0) return "";
-  const revisions = [
-    ...new Set(instances.map((i) => i.buildRevision ?? "unknown")),
-  ];
-  if (revisions.length === 1) {
-    return `Build ${revisions[0]}.`;
+/*
+ * OA-44 — THE LIVE FLEET, AND ONLY THE LIVE FLEET.
+ *
+ * This took `fleet.instances` — every lease ever written — and listed each
+ * one's build. The lease table keeps a row per worker instance for ever, so in
+ * production it printed thirty-seven identifiers (and the word "unknown") and
+ * concluded "the fleet is not on one revision" about ONE live worker running
+ * the API's own build.
+ *
+ * The sentence is now written from `ReleaseView`, which separates live, stale
+ * and stopped: the builds named are those of workers inside the freshness
+ * window; stale and stopped workers are counted, separately, as what they are;
+ * and a live worker that reported no build is said to have reported none.
+ */
+function describeFleetBuilds(release: ReleaseView): string {
+  const w = release.workers;
+  if (!w.measured) return "";
+  const parts: string[] = [];
+  if (w.live.length > 0) {
+    if (w.liveRevisions.length === 1) {
+      parts.push(`Live fleet build ${w.liveRevisions[0]}.`);
+    } else if (w.liveRevisions.length > 1) {
+      parts.push(
+        `Live fleet builds ${w.liveRevisions.join(", ")} — the live fleet is not on one revision.`,
+      );
+    }
+    if (w.liveBuildNotReported > 0) {
+      parts.push(
+        `${w.liveBuildNotReported} live worker${w.liveBuildNotReported === 1 ? "" : "s"} did not report a build.`,
+      );
+    }
   }
-  return `Builds ${revisions.join(", ")} — the fleet is not on one revision.`;
+  if (w.staleCount > 0) {
+    parts.push(
+      `${w.staleCount} worker${w.staleCount === 1 ? "" : "s"} stopped reporting without recording a shutdown (stale; not part of the live fleet).`,
+    );
+  }
+  if (w.stoppedCount > 0) {
+    parts.push(
+      `${w.stoppedCount} earlier worker instance${w.stoppedCount === 1 ? "" : "s"} recorded a clean stop; their builds are history and are not listed as the fleet.`,
+    );
+  }
+  return parts.join(" ");
 }
 
 /** Map a runtime-readiness ReadinessStatus onto our ServiceStatus vocabulary. */
@@ -184,33 +279,57 @@ async function measured(run: () => Promise<number>): Promise<NowMetric> {
 export async function buildPlatformHealth(): Promise<PlatformHealth> {
   const nowIso = new Date().toISOString();
 
-  // ---- Live probes (each isolated so one failure never sinks the page) ----
+  // ---- Live probes ---------------------------------------------------------
+  //
+  // OA-12 — each probe is isolated AND bounded. `.catch(() => null)` isolated a
+  // probe that threw; it could not help with one that never settled, and a
+  // Redis that accepts the socket and stops replying is exactly that. Every
+  // probe now answers within its deadline as answered / timed out / failed,
+  // the three outcomes are returned in `probes`, and a probe that produced no
+  // value turns its rows into "unavailable" with the reason — never healthy,
+  // never a zero.
   const [
-    readiness,
-    signer,
-    queueInventory,
-    observability,
-    posture,
+    readinessProbe,
+    signerProbe,
+    queueProbe,
+    postureProbe,
+    fleetProbe,
+    ssoProbe,
   ] = await Promise.all([
-    runReadinessCheck(prisma).catch(() => null),
-    probeSignerHealth().catch(() => null),
-    getQueueInventory().catch(() => null),
-    Promise.resolve().then(() => {
-      try {
-        return buildObservabilityHealth();
-      } catch {
-        return null;
-      }
-    }),
-    computeReadinessPosture(prisma).catch(() => null),
+    boundedProbe(() => runReadinessCheck(prisma)),
+    boundedProbe(() => probeSignerHealth()),
+    boundedProbe(() => getQueueMeasurement()),
+    boundedProbe(() => computeReadinessPosture(prisma)),
+    boundedProbe(() => getWorkerFleetHealth()),
+    // SSO/SCIM is a PLATFORM view: buildSsoHealthSnapshot is per-team, so for
+    // a platform status we honestly report whether any SsoConnection exists
+    // at all rather than fabricating a team-scoped health.
+    boundedProbe(() => prisma.ssoConnection.count()),
   ]);
+  const readiness = readinessProbe.value;
+  const signer = signerProbe.value;
+  const queueMeasurement: QueueMeasurement | null = queueProbe.value;
+  const posture = postureProbe.value;
+  const ssoConnectionCount = ssoProbe.value;
+  let observability: ReturnType<typeof buildObservabilityHealth> | null;
+  try {
+    observability = buildObservabilityHealth();
+  } catch {
+    observability = null;
+  }
 
-  // SSO/SCIM is a PLATFORM view: buildSsoHealthSnapshot is per-team, so for
-  // a platform status we honestly report whether any SsoConnection exists
-  // at all rather than fabricating a team-scoped health.
-  const ssoConnectionCount = await prisma.ssoConnection
-    .count()
-    .catch(() => null);
+  const probes: PlatformProbeReport[] = [
+    { id: "readiness", label: "Runtime readiness", ...pick(readinessProbe) },
+    { id: "signer", label: "Signer health", ...pick(signerProbe) },
+    { id: "queues", label: "Queue measurement", ...pick(queueProbe) },
+    { id: "posture", label: "Readiness posture", ...pick(postureProbe) },
+    { id: "worker_heartbeat", label: "Worker heartbeat", ...pick(fleetProbe) },
+    { id: "sso", label: "SSO connections", ...pick(ssoProbe) },
+  ];
+  const readinessFailure =
+    readinessProbe.outcome === "answered"
+      ? null
+      : probeFailureSentence("The runtime readiness aggregator", readinessProbe);
 
   const subsystemById = new Map<SubsystemId, ReadinessStatus>();
   const subsystemDetail = new Map<SubsystemId, string>();
@@ -234,11 +353,14 @@ export async function buildPlatformHealth(): Promise<PlatformHealth> {
       services.push({
         key,
         label,
-        status: "unknown",
+        // A probe that EXISTS and did not answer is "unavailable": the
+        // measurement was attempted. "unknown" is kept for a subsystem the
+        // report simply does not contain.
+        status: readiness ? "unknown" : "unavailable",
         lastCheckedAtUtc: nowIso,
         lastError: readiness
           ? "Subsystem not present in the readiness report."
-          : "Runtime readiness aggregator did not run this cycle.",
+          : (readinessFailure ?? "Runtime readiness aggregator did not run this cycle."),
         detail: fallbackDetail,
       });
       return;
@@ -256,11 +378,14 @@ export async function buildPlatformHealth(): Promise<PlatformHealth> {
   services.push({
     key: "api",
     label: "API service",
-    status: readiness ? "healthy" : "unknown",
+    // The API answering THIS request is itself the live signal that it is
+    // serving; what a silent aggregator leaves unknown is its dependencies,
+    // and each of those says so on its own row.
+    status: "healthy",
     lastCheckedAtUtc: nowIso,
     detail: readiness
       ? "The API served this health request and ran the readiness aggregator."
-      : "The readiness aggregator did not complete this cycle.",
+      : `The API served this health request. ${readinessFailure ?? "The readiness aggregator did not complete this cycle."}`,
   });
 
   // ---- Database / Redis / Storage / Object Lock / Workers / Queues ---------
@@ -304,28 +429,70 @@ export async function buildPlatformHealth(): Promise<PlatformHealth> {
    * this page and Observability cannot disagree. The reconcile sweep keeps its
    * own row below, under the name of the thing it actually measures.
    */
-  const fleet = await getWorkerFleetHealth();
+  const fleet = fleetProbe.value;
+  const release = buildReleaseView({
+    apiRevision: apiReleaseRevision(),
+    // An unreadable or silent lease store is "not known", never an empty fleet.
+    instances: fleet && fleet.state !== "UNAVAILABLE" ? fleet.instances : null,
+    freshnessWindowSeconds: fleet?.staleAfterSeconds ?? resolveStaleAfterSeconds(),
+    evaluatedAtUtc: nowIso,
+  });
+  if (!fleet) {
+    services.push({
+      key: "workers",
+      label: "Background workers",
+      status: "unavailable",
+      lastCheckedAtUtc: nowIso,
+      lastError: probeFailureSentence("The worker heartbeat store", fleetProbe as never),
+    });
+  } else {
+    /*
+     * OA-44 — MISMATCH SEVERITY, ONE RULE. A live fleet that is not on one
+     * revision used to be stated in the detail of a GREEN row. The release
+     * block below classifies a mismatch as degraded; the row now carries the
+     * same verdict, so the sentence and the colour cannot disagree.
+     */
+    const liveMixed = fleet.state === "HEALTHY" && release.workers.liveRevisions.length > 1;
+    services.push({
+      key: "workers",
+      label: "Background workers",
+      status:
+        fleet.state === "HEALTHY"
+          ? liveMixed
+            ? "degraded"
+            : "healthy"
+          : fleet.state === "STALE"
+            ? "stale"
+            : fleet.state === "STOPPED"
+              ? "stopped"
+              : fleet.state === "UNAVAILABLE"
+                ? "unavailable"
+                : "unknown",
+      // The last heartbeat, so a stale row shows how old the truth is rather
+      // than the moment we happened to look.
+      lastCheckedAtUtc: fleet.lastHeartbeatAtUtc ?? nowIso,
+      detail:
+        fleet.lastHeartbeatAtUtc === null
+          ? fleet.reason
+          : `${fleet.reason} Last heartbeat ${fleet.lastHeartbeatAgeSeconds}s ago; a worker is considered live for ${fleet.staleAfterSeconds}s after it reports. ${describeFleetBuilds(release)}`.trim(),
+      lastError: fleet.state === "UNAVAILABLE" ? fleet.reason : undefined,
+    });
+  }
+
+  // ---- Release alignment (OA-36) — API build vs live worker builds ---------
   services.push({
-    key: "workers",
-    label: "Background workers",
+    key: "release_alignment",
+    label: "Release alignment (API and workers)",
     status:
-      fleet.state === "HEALTHY"
+      release.alignment.health === "healthy"
         ? "healthy"
-        : fleet.state === "STALE"
-          ? "stale"
-          : fleet.state === "STOPPED"
-            ? "stopped"
-            : fleet.state === "UNAVAILABLE"
-              ? "unavailable"
-              : "unknown",
-    // The last heartbeat, so a stale row shows how old the truth is rather
-    // than the moment we happened to look.
-    lastCheckedAtUtc: fleet.lastHeartbeatAtUtc ?? nowIso,
-    detail:
-      fleet.lastHeartbeatAtUtc === null
-        ? fleet.reason
-        : `${fleet.reason} Last heartbeat ${fleet.lastHeartbeatAgeSeconds}s ago; a worker is considered live for ${fleet.staleAfterSeconds}s after it reports. ${describeFleetBuilds(fleet.instances)}`,
-    lastError: fleet.state === "UNAVAILABLE" ? fleet.reason : undefined,
+        : release.alignment.health === "degraded"
+          ? "degraded"
+          : release.alignment.health === "unavailable"
+            ? "unavailable"
+            : "unknown",
+    lastCheckedAtUtc: nowIso,
+    detail: `${release.alignment.reason} API build: ${release.api.revision ?? "not stated"}. The web build is not observed by the API; see Running revisions.`,
   });
 
   pushSubsystem(
@@ -334,11 +501,26 @@ export async function buildPlatformHealth(): Promise<PlatformHealth> {
     "workers",
     "Presence of a recent reviewer_reconcile_run security event. This is an API-side scheduled sweep, not worker liveness.",
   );
+  /*
+   * OA-45 — "JOB QUEUES" NOW MEANS THE QUEUES.
+   *
+   * This row was the readiness `queues` axis, whose rule is "no open
+   * platform-scope WORKER incident at HIGH/CRITICAL". In production it read
+   * Healthy while the Queues page showed three queues holding 73 failed jobs
+   * and called them Degraded: two true statements under two definitions,
+   * neither of which said which one it used.
+   *
+   * The row is now the ONE queue measurement every surface uses — reachable,
+   * processing now, backlog, retained failures with their oldest and newest
+   * failure time — and the incident-derived axis keeps its own row below
+   * under the name of what it measures.
+   */
+  services.push(queueRow(queueMeasurement, queueProbe, nowIso));
   pushSubsystem(
+    "worker_incident_backlog",
+    "Worker incident backlog",
     "queues",
-    "Job queues",
-    "queues",
-    "Queue reachability probe via runtime-readiness.",
+    "Open platform-scope WORKER incidents at HIGH/CRITICAL severity. This is the incident table, not a queue measurement.",
   );
 
   // ---- KMS / Signing — live signer probe (KMS GetPublicKey or PEM check). --
@@ -477,29 +659,54 @@ export async function buildPlatformHealth(): Promise<PlatformHealth> {
   // ---- Backup / Restore — honest posture (never a fabricated positive). ----
   if (posture) {
     const b = posture.backup;
-    // The launch gate is the honest signal: green only when backups are
-    // independently verified AND a restore has been tested.
-    const backupStatus: ServiceStatus = b.databaseBackupLaunchActionRequired
-      ? "degraded"
-      : "healthy";
+    /*
+     * OA-10 — green ONLY when a recorded backup and off-host copy are inside
+     * 48 hours and a recorded restore drill is inside 35 days. The gate used
+     * to clear on any two timestamps of any age, including dates typed into
+     * configuration. When it is not clear, the row names WHICH of the three
+     * recorded facts is old, missing or unreadable.
+     */
+    const ev = b.databaseBackupEvidence;
+    const facts = [
+      { name: "verified backup", fact: ev.verifiedBackup },
+      { name: "off-host copy", fact: ev.offHostCopy },
+      { name: "restore drill", fact: ev.restoreDrill },
+    ];
+    const worstFact = worstHealth(facts.map((f) => f.fact.state));
+    const backupStatus: ServiceStatus = !b.databaseBackupLaunchActionRequired
+      ? "healthy"
+      : worstFact === "unavailable"
+        ? "unavailable"
+        : worstFact === "stale"
+          ? "stale"
+          : "degraded";
     services.push({
       key: "backup_restore",
       label: "Backup / Restore",
       status: backupStatus,
       lastCheckedAtUtc: posture.generatedAtUtc,
       lastSuccessAtUtc: b.databaseBackupLastVerifiedAtUtc,
-      detail: b.databaseBackupReason,
+      detail:
+        `${b.databaseBackupReason} ` +
+        facts
+          .map(
+            (f) =>
+              `${f.name}: ${f.fact.state.replace("_", " ")}${f.fact.recordedAtUtc ? ` (recorded ${f.fact.recordedAtUtc})` : ""}`,
+          )
+          .join("; ") +
+        ".",
       lastError: b.databaseBackupLaunchActionRequired
-        ? "Backups are not independently verified, or a restore has never been tested. This is an honest launch-action signal, not a live outage."
+        ? "A recorded backup and off-host copy inside 48 hours and a recorded restore drill inside 35 days are required. Dates supplied through configuration are an assertion and do not count. This is a recovery-readiness signal, not a live outage."
         : null,
     });
   } else {
     services.push({
       key: "backup_restore",
       label: "Backup / Restore",
-      status: "unknown",
+      // The posture was asked for and did not answer: unavailable, not unknown.
+      status: "unavailable",
       lastCheckedAtUtc: nowIso,
-      lastError: "Readiness posture could not be computed this cycle.",
+      lastError: probeFailureSentence("The readiness posture", postureProbe),
     });
   }
 
@@ -517,12 +724,87 @@ export async function buildPlatformHealth(): Promise<PlatformHealth> {
   }
 
   // ---- Now panel — every number REAL or null-with-reason. ------------------
-  const now = await buildNow(nowIso, queueInventory);
+  const now = await buildNow(nowIso, queueMeasurement);
+
+  const queues: PlatformQueueFacts | null = queueMeasurement
+    ? {
+        measuredAtUtc: queueMeasurement.measuredAtUtc,
+        heldFromEarlierProbe: queueMeasurement.heldFromEarlierProbe,
+        fleet: queueMeasurement.fleet,
+        queues: queueMeasurement.queues.map((q) => ({
+          queueName: q.queueName,
+          label: q.label,
+          role: q.role ?? "WORK",
+          classification: queueClassificationOf(q),
+        })),
+        lastKnown: queueMeasurement.lastKnown
+          ? {
+              measuredAtUtc: queueMeasurement.lastKnown.measuredAtUtc,
+              fleet: queueMeasurement.lastKnown.fleet,
+            }
+          : null,
+      }
+    : null;
 
   return {
     generatedAtUtc: nowIso,
-    services,
+    // OA-37 — every row leaves with its shared meaning attached.
+    services: services.map((row) => ({
+      ...row,
+      semantic: serviceStatusSemantic(row.status),
+    })),
     now,
+    release,
+    queues,
+    probes,
+  };
+}
+
+function pick(r: { outcome: "answered" | "timed_out" | "failed"; elapsedMs: number }) {
+  return { outcome: r.outcome, elapsedMs: r.elapsedMs };
+}
+
+/** The "Job queues" row, from the one queue measurement (OA-45). */
+function queueRow(
+  measurement: QueueMeasurement | null,
+  probe: { outcome: "answered" | "timed_out" | "failed"; deadlineMs?: number },
+  nowIso: string,
+): ServiceStatusRow {
+  if (!measurement) {
+    return {
+      key: "queues",
+      label: "Job queues",
+      status: "unavailable",
+      lastCheckedAtUtc: nowIso,
+      lastError: probeFailureSentence("The queue measurement", probe as never),
+    };
+  }
+  const f = measurement.fleet;
+  const status: ServiceStatus =
+    f.state === "healthy"
+      ? "healthy"
+      : f.state === "degraded"
+        ? "degraded"
+        : f.state === "failed"
+          ? "critical"
+          : f.state === "unavailable"
+            ? "unavailable"
+            : "unknown";
+  const lastKnown = measurement.lastKnown
+    ? ` Last complete measurement ${measurement.lastKnown.measuredAtUtc}: ${measurement.lastKnown.fleet.summary} These are old values, shown as last known — not the current state.`
+    : "";
+  return {
+    key: "queues",
+    label: "Job queues",
+    status,
+    // When the queues were probed, not when this row was built: a held outage
+    // result is as old as the probe that found it.
+    lastCheckedAtUtc: measurement.measuredAtUtc,
+    detail: `${f.summary}${lastKnown}`,
+    lastError:
+      f.state === "failed"
+        ? "The queue backend (Redis) did not answer. Jobs already queued are kept by Redis; nothing can be read or enqueued until it answers."
+        : null,
   };
 }
 
@@ -706,7 +988,7 @@ async function buildWebhookRow(
 
 async function buildNow(
   nowIso: string,
-  queueInventory: Awaited<ReturnType<typeof getQueueInventory>> | null,
+  queueMeasurement: QueueMeasurement | null,
 ): Promise<PlatformNow> {
   const now = Date.now();
   const activeSince = new Date(now - ACTIVE_SESSION_WINDOW_MS);
@@ -754,18 +1036,33 @@ async function buildNow(
 
   // jobsPending — reuse the queue inventory we already read (never re-hit
   // Redis here). Null-with-reason when the inventory was unreadable.
+  /*
+   * OA-12 — A QUEUE THAT DID NOT ANSWER HAS NO KNOWN BACKLOG.
+   *
+   * This summed `counts` over every inventory row. A row for a queue that
+   * could not be read carries zeros as placeholders, so with Redis unreachable
+   * the tile read "Jobs pending: 0" — an all-clear manufactured out of an
+   * outage. The backlog is now the measurement's own figure, which is null
+   * unless every queue answered.
+   */
   let jobsPending: NowMetric;
-  if (queueInventory) {
-    let pending = 0;
-    for (const q of queueInventory) {
-      pending += q.counts.waiting + q.counts.active + q.counts.delayed;
-    }
-    jobsPending = { value: pending };
-  } else {
+  if (!queueMeasurement) {
     jobsPending = {
       value: null,
-      reason: "Queue inventory was unreadable (worker/Redis not connected).",
+      reason: "The queue measurement did not answer, so the backlog is not known.",
     };
+  } else if (queueMeasurement.fleet.backlog === null || queueMeasurement.fleet.backlogIsPartial) {
+    const lk = queueMeasurement.lastKnown;
+    jobsPending = {
+      value: null,
+      reason:
+        `${queueMeasurement.fleet.queueCount - queueMeasurement.fleet.reachable} of ${queueMeasurement.fleet.queueCount} queues did not answer at ${queueMeasurement.measuredAtUtc}, so the backlog is not known.` +
+        (lk && lk.fleet.backlog !== null
+          ? ` Last known: ${lk.fleet.backlog} at ${lk.measuredAtUtc} (stale).`
+          : ""),
+    };
+  } else {
+    jobsPending = { value: queueMeasurement.fleet.backlog };
   }
 
   // queueTelemetryAgeSeconds — age of the latest persisted sample. Null

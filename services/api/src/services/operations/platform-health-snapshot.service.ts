@@ -96,12 +96,22 @@ import {
   type AlertSource,
   type PlatformAlert,
 } from "../admin/alerts.service.js";
-import { getQueueInventory } from "./queue-inventory.service.js";
+import {
+  getQueueMeasurement,
+  queueClassificationOf,
+  type QueueMeasurement,
+} from "./queue-inventory.service.js";
+import type { QueueFleetClassification } from "@proovra/shared";
+import { boundedProbe } from "../admin/bounded-probe.js";
+import { readUnresolvedIncidentCurrency } from "./incident-currency.service.js";
 import { getWorkerFleetHealth } from "./worker-liveness.service.js";
 import { runReadinessCheck } from "../../runtime/runtime-readiness.js";
 import { buildEvidenceHealthSnapshot } from "./evidence-health.service.js";
 import {
+  describeIncidentCurrency,
+  INCIDENT_CURRENCY_STALE_AFTER_MS,
   readScheduledSweepHealth,
+  type IncidentCurrencySummary,
   type MonitoredSweepKind,
   type ScheduledSweepHealth,
 } from "@proovra/shared-runtime";
@@ -188,6 +198,27 @@ export type IncidentBreakdown = {
    * excluded from every tenant surface by `platformInternalExclusion()`.
    */
   platformInternal: number | null;
+  /**
+   * OA-46 — the same incidents split by CURRENCY (see `incident-currency.ts`):
+   * a current condition, a stale one (its source re-records it every sweep and
+   * has stopped), or history (its source has no producer any more).
+   *
+   * `open` splits `bySeverity` (OPEN rows); `unresolved` splits
+   * `unresolvedDurable` (OPEN + ACKNOWLEDGED). `null` when the read failed.
+   * Nothing is dropped: current + stale + historical is the whole count.
+   */
+  currency: {
+    open: IncidentCurrencySummary;
+    unresolved: IncidentCurrencySummary;
+    /** True when more unresolved rows exist than were classified. */
+    partial: boolean;
+    staleAfterMinutes: number;
+  } | null;
+  /**
+   * The critical/high OPEN incidents in one sentence with the three
+   * populations kept apart. `null` when the read failed.
+   */
+  headline: string | null;
 };
 
 export type SignalBreakdown = {
@@ -225,6 +256,16 @@ export type PlatformHealthSnapshot = {
 
   dependencies: SubsystemHealth[];
   queues: SubsystemHealth;
+  /**
+   * OA-45 — the facts behind `queues`, kept apart: reachability, processing
+   * now, backlog, retained failures with oldest/newest failure time. `null`
+   * when the measurement itself could not be made.
+   */
+  queueFacts: (QueueFleetClassification & {
+    measuredAtUtc: string;
+    heldFromEarlierProbe: boolean;
+    lastKnownAtUtc: string | null;
+  }) | null;
   workers: SubsystemHealth;
   search: SubsystemHealth;
   evidencePipeline: SubsystemHealth;
@@ -370,21 +411,26 @@ async function runSource<T>(
   fn: () => Promise<T>,
   reports: SourceReport[],
 ): Promise<T | null> {
-  try {
-    const value = await fn();
+  // OA-12 — bounded as well as caught. A source that never settles (a hung
+  // dependency behind it) used to hold the whole evaluation open; it is now
+  // recorded UNAVAILABLE at its deadline, exactly like one that threw.
+  const result = await boundedProbe(fn);
+  if (result.outcome === "answered") {
     reports.push({ id, label, outcome: "OK", detail: null });
-    return value;
-  } catch {
-    reports.push({
-      id,
-      label,
-      outcome: "UNAVAILABLE",
-      // Operator-safe: names the source, never the error. The technical cause
-      // is logged by the route, which has the request logger.
-      detail: `${label} could not be read. Values it feeds are reported as unknown, not as zero.`,
-      });
-    return null;
+    return result.value;
   }
+  reports.push({
+    id,
+    label,
+    outcome: "UNAVAILABLE",
+    // Operator-safe: names the source, never the error. The technical cause
+    // is logged by the route, which has the request logger.
+    detail:
+      result.outcome === "timed_out"
+        ? `${label} did not answer within ${Math.round(result.deadlineMs / 1000)}s. Values it feeds are reported as unknown, not as zero.`
+        : `${label} could not be read. Values it feeds are reported as unknown, not as zero.`,
+  });
+  return null;
 }
 
 /**
@@ -453,6 +499,14 @@ export async function buildPlatformHealthSnapshot(): Promise<PlatformHealthSnaps
     },
     sources,
   );
+  // OA-46 — classified from rows by the one shared rule. Its own source, so a
+  // failed read is named rather than becoming "0 current conditions".
+  const incidentCurrency = await runSource(
+    "incident_currency",
+    "Incident currency (current / stale / historical)",
+    () => readUnresolvedIncidentCurrency(),
+    sources,
+  );
 
   const bySeverity = new Map<string, number>();
   if (incidentRows) {
@@ -475,6 +529,17 @@ export async function buildPlatformHealthSnapshot(): Promise<PlatformHealthSnaps
       info: incidentRows ? (bySeverity.get("INFO") ?? 0) : null,
     },
     platformInternal: incidentRows ? incidentRows.platformInternal : null,
+    currency: incidentCurrency
+      ? {
+          open: incidentCurrency.open,
+          unresolved: incidentCurrency.unresolved,
+          partial: incidentCurrency.partial,
+          staleAfterMinutes: Math.round(INCIDENT_CURRENCY_STALE_AFTER_MS / 60_000),
+        }
+      : null,
+    headline: incidentCurrency
+      ? `Open incidents — ${describeIncidentCurrency(incidentCurrency.open)}.`
+      : null,
   };
 
   // ---- Signals, and the reconciliation against incidents ------------------
@@ -484,6 +549,24 @@ export async function buildPlatformHealthSnapshot(): Promise<PlatformHealthSnaps
     () => buildPlatformAlerts(),
     sources,
   );
+
+  /*
+   * OA-08 — the alert builder reads six sources and reports each one's
+   * outcome. A builder that RETURNED with a source unread is a partial
+   * reading: its total is a floor, and this evaluation says so instead of
+   * recording the source "OK".
+   */
+  if (alertResult) {
+    const unread = [
+      ...(alertResult.unavailableSources ?? []),
+      ...(alertResult.partialSources ?? []),
+    ];
+    const report = sources.find((r) => r.id === "signals");
+    if (report && unread.length > 0) {
+      report.outcome = "PARTIAL";
+      report.detail = `Alert signals from ${unread.join(", ")} could not be fully read, so the signal total is a floor and not a count.`;
+    }
+  }
 
   const emptyByCategory: Record<AlertSource, number> = {
     incident: 0,
@@ -547,12 +630,28 @@ export async function buildPlatformHealthSnapshot(): Promise<PlatformHealthSnaps
       : unresolvedDurable + signals.additional;
 
   // ---- Queues + workers ---------------------------------------------------
-  const inventory = await runSource(
+  const queueMeasurement = await runSource<QueueMeasurement>(
     "queues",
     "Queue inventory",
-    () => getQueueInventory(),
+    () => getQueueMeasurement(),
     sources,
   );
+  /*
+   * OA-08 / OA-12 — a measurement that RETURNED is not a measurement that
+   * ANSWERED. The inventory never throws: with the backend unreachable it
+   * returns rows marked unreachable or not probed. The source used to be
+   * recorded "OK" regardless, so `unavailableSources` stayed empty during a
+   * Redis outage. It is now recorded for what it was.
+   */
+  if (queueMeasurement) {
+    const f = queueMeasurement.fleet;
+    const report = sources.find((r) => r.id === "queues");
+    if (report && f.queueCount > 0 && f.reachable < f.queueCount) {
+      report.outcome = f.reachable === 0 ? "UNAVAILABLE" : "PARTIAL";
+      report.detail =
+        `${f.queueCount - f.reachable} of ${f.queueCount} queues did not answer at ${queueMeasurement.measuredAtUtc}. Their backlog and failures are not known; they are not zero.`;
+    }
+  }
   /**
    * The heartbeat is its own source, recorded as one, so an unreadable
    * heartbeat store shows up in `unavailableSources` instead of quietly
@@ -569,8 +668,24 @@ export async function buildPlatformHealthSnapshot(): Promise<PlatformHealthSnaps
 
   const nowIso = new Date().toISOString();
 
+  /*
+   * OA-45 — THE QUEUE VERDICT IS THE SHARED CLASSIFICATION, AND NOTHING ELSE.
+   *
+   * This block had its own rule: any failed job on any queue made "Queues"
+   * DEGRADED, with no age. System health had another (no open worker incident
+   * → healthy) and the Queues page a third. BullMQ retains a failed job until
+   * someone removes it, so in production 73 failures dated June to October
+   * read "Degraded" here and "Healthy" there in December.
+   *
+   * The one measurement keeps four facts apart — reachable, processing now,
+   * backlog, retained failures with oldest and newest failure time — and only
+   * a CURRENT problem degrades. The state, the sentence and the facts below
+   * all come from it, so this subsystem, System health, the Queues page and
+   * the alerts cannot disagree.
+   */
+  const queueFacts: QueueFleetClassification | null = queueMeasurement?.fleet ?? null;
   const queueHealth: SubsystemHealth = (() => {
-    if (!inventory) {
+    if (!queueMeasurement || !queueFacts) {
       return {
         id: "queues",
         label: "Queues",
@@ -584,54 +699,60 @@ export async function buildPlatformHealthSnapshot(): Promise<PlatformHealthSnaps
         observedAtUtc: nowIso,
       };
     }
-    const outage = inventory.filter((q) => q.health === "outage");
-    const failed = inventory.filter((q) => q.counts.failed > 0);
-    const degraded = inventory.filter((q) => q.health === "degraded");
-    if (outage.length > 0) {
-      return {
-        id: "queues",
-        label: "Queues",
-        state: "CRITICAL",
-        reason: `${outage.length} queue${outage.length === 1 ? " is" : "s are"} unreachable.`,
-        operatorAction: "Restore the queue backend, then replay failed jobs.",
-        runbookSlug: "queue-outage",
-        affectedResource: outage.map((q) => q.label).join(", "),
-        observedAtUtc: nowIso,
-      };
+    const names = (pred: (q: QueueMeasurement["queues"][number]) => boolean) =>
+      queueMeasurement.queues.filter(pred).map((q) => q.label).join(", ") || null;
+    const lastKnown = queueMeasurement.lastKnown
+      ? ` Last complete measurement ${queueMeasurement.lastKnown.measuredAtUtc}: ${queueMeasurement.lastKnown.fleet.summary} (old values, not the current state).`
+      : "";
+    switch (queueFacts.state) {
+      case "failed":
+        return {
+          id: "queues",
+          label: "Queues",
+          state: "CRITICAL",
+          reason: `${queueFacts.summary}${lastKnown}`,
+          operatorAction: "Restore the queue backend. Do not replay anything until it answers.",
+          runbookSlug: "queue-outage",
+          affectedResource: names((q) => queueClassificationOf(q).reachability === "unreachable"),
+          observedAtUtc: queueMeasurement.measuredAtUtc,
+        };
+      case "degraded":
+        return {
+          id: "queues",
+          label: "Queues",
+          state: "DEGRADED",
+          reason: queueFacts.summary,
+          operatorAction:
+            "Inspect the affected queue before replaying — a replay of a poisoned job re-fails it.",
+          runbookSlug: "queue-failed-jobs",
+          affectedResource: names((q) => queueClassificationOf(q).state === "degraded"),
+          observedAtUtc: queueMeasurement.measuredAtUtc,
+        };
+      case "healthy":
+        return {
+          id: "queues",
+          label: "Queues",
+          state: "HEALTHY",
+          reason: queueFacts.summary,
+          // Healthy carries no action. Retained historical failures are stated
+          // in the reason with their dates; reviewing them is housekeeping.
+          operatorAction: null,
+          runbookSlug: null,
+          affectedResource: null,
+          observedAtUtc: queueMeasurement.measuredAtUtc,
+        };
+      default:
+        return {
+          id: "queues",
+          label: "Queues",
+          state: "UNKNOWN",
+          reason: `${queueFacts.summary}${lastKnown}`,
+          operatorAction: "Re-evaluate; if queues stay unprobed, check Redis latency from the API process.",
+          runbookSlug: "queue-inventory-unavailable",
+          affectedResource: names((q) => queueClassificationOf(q).reachability !== "reachable"),
+          observedAtUtc: queueMeasurement.measuredAtUtc,
+        };
     }
-    if (failed.length > 0 || degraded.length > 0) {
-      // Deduplicated by queue name. A queue that is BOTH backed up and holding
-      // failed jobs appears in both lists, and naming it twice in one sentence
-      // reads as two affected queues.
-      const affected = [...new Map(
-        [...failed, ...degraded].map((q) => [q.queueName, q]),
-      ).values()];
-      const totalFailed = failed.reduce((n, q) => n + q.counts.failed, 0);
-      return {
-        id: "queues",
-        label: "Queues",
-        state: "DEGRADED",
-        reason:
-          totalFailed > 0
-            ? `${totalFailed} failed job${totalFailed === 1 ? "" : "s"} across ${failed.length} queue${failed.length === 1 ? "" : "s"}.`
-            : `${degraded.length} queue${degraded.length === 1 ? " is" : "s are"} backed up.`,
-        operatorAction:
-          "Inspect the failed jobs before replaying — a replay of a poisoned job re-fails it.",
-        runbookSlug: "queue-failed-jobs",
-        affectedResource: affected.map((q) => q.label).join(", "),
-        observedAtUtc: nowIso,
-      };
-    }
-    return {
-      id: "queues",
-      label: "Queues",
-      state: "HEALTHY",
-      reason: `${inventory.length} queue${inventory.length === 1 ? "" : "s"} reachable with no failed jobs.`,
-      operatorAction: null,
-      runbookSlug: null,
-      affectedResource: null,
-      observedAtUtc: nowIso,
-    };
   })();
 
   /**
@@ -845,11 +966,15 @@ export async function buildPlatformHealthSnapshot(): Promise<PlatformHealthSnaps
       };
     }
     const tsa = evidence.preservation.tsaFailures;
+    // OA-46 — records whose trusted timestamp was never obtained. A different
+    // population from `tsa` (a kept token whose validation failed), and the
+    // one the open "Trusted timestamp missing" incidents are about.
+    const tsaAbsent = evidence.preservation.timestamps.absent;
     const noReport = evidence.evidence.withoutReport;
     // `null` is NOT zero. A metric that could not be measured leaves the
     // pipeline state unknown rather than letting the metrics that DID answer
     // vote it healthy.
-    if (tsa === null || noReport === null) {
+    if (tsa === null || tsaAbsent === null || noReport === null) {
       return {
         id: "evidence_pipeline",
         label: "Evidence pipeline",
@@ -862,12 +987,12 @@ export async function buildPlatformHealthSnapshot(): Promise<PlatformHealthSnaps
         observedAtUtc: evidence.generatedAtUtc,
       };
     }
-    if (tsa > 0 || noReport > 0) {
+    if (tsa > 0 || tsaAbsent > 0 || noReport > 0) {
       return {
         id: "evidence_pipeline",
         label: "Evidence pipeline",
         state: "DEGRADED",
-        reason: `${tsa} record${tsa === 1 ? "" : "s"} with a failed timestamp; ${noReport} signed record${noReport === 1 ? "" : "s"} with no report. These populations OVERLAP — see Evidence health for the distinct total.`,
+        reason: `${tsaAbsent} record${tsaAbsent === 1 ? "" : "s"} with no trusted timestamp (never obtained); ${tsa} record${tsa === 1 ? "" : "s"} whose timestamp token failed validation; ${noReport} signed record${noReport === 1 ? "" : "s"} with no report. These populations can OVERLAP — see Evidence health for the distinct total.`,
         operatorAction:
           "Open Evidence health and filter by cohort before retrying anything.",
         runbookSlug: "evidence-integrity-recovery",
@@ -879,7 +1004,7 @@ export async function buildPlatformHealthSnapshot(): Promise<PlatformHealthSnaps
       id: "evidence_pipeline",
       label: "Evidence pipeline",
       state: "HEALTHY",
-      reason: "No failed timestamps and no signed records missing a report.",
+      reason: "No record is missing its trusted timestamp, no timestamp token failed validation, and no signed record is missing a report.",
       operatorAction: null,
       runbookSlug: null,
       affectedResource: null,
@@ -926,14 +1051,47 @@ export async function buildPlatformHealthSnapshot(): Promise<PlatformHealthSnaps
     freshnessSeconds > SNAPSHOT_STALENESS_BOUND_SECONDS;
 
   // ---- Overall ------------------------------------------------------------
+  /*
+   * OA-46 — THE INCIDENT STATE IS DECIDED BY CURRENT CONDITIONS.
+   *
+   * It used to be "any OPEN critical incident makes the platform CRITICAL".
+   * In production that was 67 critical rows, of which 33 were per-workspace
+   * copies of a worker heartbeat that had recovered two months earlier and
+   * others came from sources that no longer exist — so the platform read
+   * CRITICAL about conditions nothing was observing, and would have kept
+   * reading it after every real fault was fixed.
+   *
+   * A CURRENT critical incident still makes it CRITICAL and a current high one
+   * DEGRADED, exactly as before. STALE and HISTORICAL incidents no longer
+   * decide the state, and are not dropped: they stay OPEN, stay in every
+   * count above, are counted separately in `incidents.currency`, and are
+   * named in the reason sentence whenever they exist — including under a
+   * healthy state, which then says an operator still has them to close.
+   * ONLY A ROW POSITIVELY CLASSIFIED stale or historical is discounted. The
+   * current count is the table's own count minus those, so an incident the
+   * classification did not reach (a bounded read, a row opened between the
+   * two queries, a failed currency read) is treated as current, never as
+   * history.
+   */
+  const openCurrency = incidents.currency?.open ?? null;
+  const notCurrentAt = (severity: "CRITICAL" | "HIGH"): number => {
+    const c = openCurrency?.bySeverity[severity];
+    return c ? c.stale + c.historical : 0;
+  };
+  const currentCritical = Math.max(0, (incidents.bySeverity.critical ?? 0) - notCurrentAt("CRITICAL"));
+  const currentHigh = Math.max(0, (incidents.bySeverity.high ?? 0) - notCurrentAt("HIGH"));
+  const notCurrentOpen = openCurrency ? openCurrency.total.stale + openCurrency.total.historical : 0;
   const incidentState: HealthState =
     incidents.openDurable === null
       ? "UNKNOWN"
-      : (incidents.bySeverity.critical ?? 0) > 0
+      : currentCritical > 0
         ? "CRITICAL"
-        : (incidents.bySeverity.high ?? 0) > 0
+        : currentHigh > 0
           ? "DEGRADED"
           : "HEALTHY";
+  const incidentHeadline =
+    incidents.headline ??
+    `${incidents.bySeverity.critical ?? 0} critical and ${incidents.bySeverity.high ?? 0} high open incidents (not classified as current or historical).`;
 
   const composed = worst([
     incidentState,
@@ -970,10 +1128,12 @@ export async function buildPlatformHealthSnapshot(): Promise<PlatformHealthSnaps
       ...dependencies,
     ].filter((s) => s.state === overallState);
     if (overallState === "HEALTHY") {
-      return "Every source answered and none reported a fault.";
+      return notCurrentOpen > 0
+        ? `Every source answered and none reported a current fault. ${notCurrentOpen} open incident${notCurrentOpen === 1 ? " is" : "s are"} stale or historical and still wait${notCurrentOpen === 1 ? "s" : ""} for an operator to close ${notCurrentOpen === 1 ? "it" : "them"}.`
+        : "Every source answered and none reported a fault.";
     }
     if (incidentState === overallState && drivers.length === 0) {
-      return `${incidents.bySeverity.critical ?? 0} critical and ${incidents.bySeverity.high ?? 0} high open incidents.`;
+      return incidentHeadline;
     }
     return drivers.length > 0
       ? `${drivers.map((d) => d.label).join(", ")} — ${drivers[0]!.reason}`
@@ -989,6 +1149,15 @@ export async function buildPlatformHealthSnapshot(): Promise<PlatformHealthSnaps
     distinctAttentionItems,
     dependencies,
     queues: queueHealth,
+    queueFacts:
+      queueMeasurement && queueFacts
+        ? {
+            ...queueFacts,
+            measuredAtUtc: queueMeasurement.measuredAtUtc,
+            heldFromEarlierProbe: queueMeasurement.heldFromEarlierProbe,
+            lastKnownAtUtc: queueMeasurement.lastKnown?.measuredAtUtc ?? null,
+          }
+        : null,
     workers: workerHealth,
     search: searchHealth,
     evidencePipeline,

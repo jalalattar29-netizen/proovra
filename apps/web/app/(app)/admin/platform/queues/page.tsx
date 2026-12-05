@@ -27,7 +27,15 @@
  *   * Step-up modal handled via `useStepUpAction`.
  */
 
-import { identifierLabel } from "@proovra/shared";
+import {
+  HEALTH_SEMANTIC_LABEL,
+  identifierLabel,
+  toHealthSemantic,
+  type HealthSemantic,
+  type QueueClassification,
+  type QueueFleetClassification,
+} from "@proovra/shared";
+import { badgeToneForHealth } from "../../../../../lib/healthTone";
 import { toSafeUserError } from "../../../../../lib/feedback/toSafeUserError";
 import { useCallback, useEffect, useState } from "react";
 
@@ -74,6 +82,18 @@ type QueueInventoryItem = {
   oldestWaitingAgeMs: number | null;
   /** Operator-readable reason when the queue is unconfigured / disabled. */
   disabledReason?: string | null;
+  /** OA-45 — the shared classification this page, System health and Alerts all read. */
+  classification?: QueueClassification;
+  failedOldestAtUtc?: string | null;
+  failedNewestAtUtc?: string | null;
+};
+
+/** OA-45 — the one queue measurement, with the time it was made. */
+type QueueMeasurementView = {
+  measuredAtUtc: string;
+  heldFromEarlierProbe: boolean;
+  fleet: QueueFleetClassification;
+  lastKnown: { measuredAtUtc: string; fleet: QueueFleetClassification } | null;
 };
 
 type WorkerHealthRow = {
@@ -124,6 +144,7 @@ function OperationsQueuesContent() {
   const teamId = useTeamId();
   const stepUp = useStepUpAction({ teamId });
   const [queues, setQueues] = useState<QueueInventoryItem[] | null>(null);
+  const [measurement, setMeasurement] = useState<QueueMeasurementView | null>(null);
   const [workers, setWorkers] = useState<WorkerHealthRow[] | null>(null);
   const [matrix, setMatrix] = useState<MatrixEntry[] | null>(null);
   const [selectedQueue, setSelectedQueue] = useState<string | null>(null);
@@ -184,10 +205,16 @@ function OperationsQueuesContent() {
       ),
     ]).then(([qOut, wOut, mOut]) => {
       if (qOut.status === "fulfilled") {
-        setQueues((qOut.value as { queues: QueueInventoryItem[] }).queues ?? []);
+        const body = qOut.value as {
+          queues: QueueInventoryItem[];
+          measurement?: QueueMeasurementView;
+        };
+        setQueues(body.queues ?? []);
+        setMeasurement(body.measurement ?? null);
         setQueuesError(null);
       } else {
         setQueues(null);
+        setMeasurement(null);
         setQueuesError(
           toSafeUserError(qOut.reason, {
             message: "The queue inventory could not be read.",
@@ -366,6 +393,7 @@ function OperationsQueuesContent() {
           {queuesError} Worker health and replay safety below are unaffected.
         </div>
       ) : null}
+      {measurement ? <QueueMeasurementSummary measurement={measurement} /> : null}
       <QueueOverviewCards
         queues={queues}
         workers={workers}
@@ -426,16 +454,100 @@ function OperationsQueuesContent() {
   );
 }
 
-function healthBadge(h: QueueInventoryItem["health"]) {
-  if (h === "healthy")
-    return "verified";
-  if (h === "degraded")
-    return "pending";
-  if (h === "outage")
-    return "risk";
-  if (h === "disabled")
-    return "neutral";
-  return "neutral";
+/**
+ * OA-37 — the queue's state on the shared six-state scale. The classification
+ * the API sends is the authority; the legacy `health` word is mapped through
+ * the shared table only when an older API omitted the classification.
+ */
+function queueSemantic(q: QueueInventoryItem): HealthSemantic {
+  return q.classification?.state ?? toHealthSemantic(q.health);
+}
+
+/**
+ * OA-45 — the four queue facts for the whole platform, above the per-queue
+ * cards. One measurement: System health, Observability and Alerts read it too.
+ */
+function QueueMeasurementSummary({ measurement }: { measurement: QueueMeasurementView }) {
+  const f = measurement.fleet;
+  const r = f.retainedFailures;
+  return (
+    <section className="adm-card" style={{ marginTop: 16, padding: 12 }} data-testid="queue-measurement">
+      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <Badge tone={badgeToneForHealth(f.state)}>
+          <span data-testid="queue-measurement-state">{HEALTH_SEMANTIC_LABEL[f.state]}</span>
+        </Badge>
+        <strong style={{ fontSize: 13 }}>Queues, as measured {formatCellDateTime(measurement.measuredAtUtc)}</strong>
+      </div>
+      <dl
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+          gap: 12,
+          margin: "10px 0 0",
+          fontSize: 12.5,
+        }}
+      >
+        <div>
+          <dt className="adm-help">Reachability</dt>
+          <dd style={{ margin: 0 }} data-testid="queue-measurement-reachability">
+            {f.reachable} of {f.queueCount} queues answered
+            {f.unreachable > 0 ? ` · ${f.unreachable} did not answer` : ""}
+            {f.notProbed > 0 ? ` · ${f.notProbed} not probed` : ""}
+          </dd>
+        </div>
+        <div>
+          <dt className="adm-help">Processing now</dt>
+          <dd style={{ margin: 0 }} data-testid="queue-measurement-processing">
+            {f.reachable === 0
+              ? "Not known"
+              : f.processingProblems === 0
+                ? "Normal"
+                : `${f.processingProblems} queue${f.processingProblems === 1 ? "" : "s"} with a current problem`}
+          </dd>
+        </div>
+        <div>
+          <dt className="adm-help">Backlog</dt>
+          <dd style={{ margin: 0 }} data-testid="queue-measurement-backlog">
+            {f.backlog === null
+              ? "Not known"
+              : `${f.backlog} waiting, active or delayed${f.backlogIsPartial ? " (a floor: not every queue answered)" : ""}`}
+          </dd>
+        </div>
+        <div>
+          <dt className="adm-help">Retained failed jobs</dt>
+          <dd style={{ margin: 0 }} data-testid="queue-measurement-failures">
+            {r.count === null
+              ? "Not known"
+              : r.count === 0
+                ? "None"
+                : `${r.count} on ${r.queuesWithFailures} queue${r.queuesWithFailures === 1 ? "" : "s"}`}
+            {r.count && r.newestFailureAtUtc ? ` · newest ${formatCellDateTime(r.newestFailureAtUtc)}` : ""}
+            {r.count && r.oldestFailureAtUtc && r.oldestFailureAtUtc !== r.newestFailureAtUtc
+              ? ` · oldest ${formatCellDateTime(r.oldestFailureAtUtc)}`
+              : ""}
+            {r.count && r.recentQueues === 0 && r.newestFailureAtUtc
+              ? " · historical: none failed in the last hour, so this is not a current outage"
+              : ""}
+          </dd>
+        </div>
+      </dl>
+      <p className="adm-help" style={{ margin: "10px 0 0" }}>
+        A queue is degraded only by a current problem: stalled work, a job waiting more than five
+        minutes, or a failure in the last hour. Failed jobs stay in the queue until removed, so older
+        ones are shown with their dates and do not by themselves mark a queue degraded. Nothing is
+        replayed automatically, and destruction (purge) jobs can never be replayed.
+        {measurement.heldFromEarlierProbe
+          ? " The queue backend did not answer at the time shown and is not re-probed on every request; this result is held for a few seconds."
+          : ""}
+      </p>
+      {measurement.lastKnown ? (
+        <div className="apf-note" data-tone="warning" data-testid="queue-measurement-last-known">
+          Last complete measurement {formatCellDateTime(measurement.lastKnown.measuredAtUtc)}:{" "}
+          {measurement.lastKnown.fleet.summary} These are earlier values, not the current state.
+        </div>
+      ) : null}
+    </section>
+  );
 }
 
 /**
@@ -450,11 +562,13 @@ function healthBadge(h: QueueInventoryItem["health"]) {
 function effectiveHealth(
   q: QueueInventoryItem,
   workers: WorkerHealthRow[] | null,
-): QueueInventoryItem["health"] {
-  if (q.health !== "healthy" || workers === null) return q.health;
+): HealthSemantic {
+  const state = queueSemantic(q);
+  if (state !== "healthy" || workers === null) return state;
   const worker = workers.find((w) => w.queueName === q.queueName);
-  if (!worker) return q.health;
-  return worker.status === "missing" ? "unknown" : q.health;
+  if (!worker) return state;
+  // No worker has registered: the queue is unobserved, not healthy.
+  return worker.status === "missing" ? "not_measured" : state;
 }
 
 function QueueOverviewCards({
@@ -533,40 +647,88 @@ function QueueOverviewCards({
                   healthy but no worker holds a lease, it says so instead.
                   Every other health verdict is the server's and is
                   untouched. */}
-              <Badge tone={healthBadge(effectiveHealth(q, workers))}>
-                {effectiveHealth(q, workers)}
+              <Badge tone={badgeToneForHealth(effectiveHealth(q, workers))}>
+                {HEALTH_SEMANTIC_LABEL[effectiveHealth(q, workers)]}
               </Badge>
             </div>
             <div className="adm-help" style={{ marginTop: 6, fontSize: 11 }}>
               {q.queueName}
             </div>
-            <div
-              style={{
-                display: "flex",
-                gap: 12,
-                marginTop: 8,
-                fontSize: 12,
-              }}
-            >
-              <span>
-                <strong>{q.counts.waiting}</strong> waiting
-              </span>
-              <span>
-                <strong>{q.counts.active}</strong> active
-              </span>
-              <span
-                style={{
-                  color: q.counts.failed > 0 ? "var(--danger-strong)" : "var(--ink-secondary)",
-                }}
+            {q.classification && q.classification.reachability !== "reachable" ? (
+              /* OA-12 — a queue that did not answer has no counts. The zeros
+                 the row carries are placeholders and are not printed. */
+              <div
+                style={{ marginTop: 8, fontSize: 12, color: "var(--ink-secondary)" }}
+                data-queue-counts="not-known"
               >
-                <strong>{q.counts.failed}</strong> failed
-              </span>
-              {q.stalledCount > 0 ? (
-                <span style={{ color: "var(--danger-strong)" }}>
-                  <strong>{q.stalledCount}</strong> stalled
-                </span>
-              ) : null}
-            </div>
+                {q.classification.reachability === "unreachable"
+                  ? "Did not answer — waiting, active and failed counts are not known."
+                  : "Not probed in this measurement — counts are not known."}
+              </div>
+            ) : (
+              <>
+                <div
+                  style={{
+                    display: "flex",
+                    gap: 12,
+                    marginTop: 8,
+                    fontSize: 12,
+                  }}
+                >
+                  <span>
+                    <strong>{q.counts.waiting}</strong> waiting
+                  </span>
+                  <span>
+                    <strong>{q.counts.active}</strong> active
+                  </span>
+                  <span
+                    style={{
+                      // Red is for a failure that is current (or whose age is
+                      // not known) — not for one retained from months ago.
+                      color:
+                        q.counts.failed > 0 &&
+                        q.classification?.retainedFailures?.recency !== "historical"
+                          ? "var(--danger-strong)"
+                          : "var(--ink-secondary)",
+                    }}
+                  >
+                    <strong>{q.counts.failed}</strong>{" "}
+                    {q.classification?.retainedFailures?.recency === "historical"
+                      ? "retained failed"
+                      : "failed"}
+                  </span>
+                  {q.stalledCount > 0 ? (
+                    <span style={{ color: "var(--danger-strong)" }}>
+                      <strong>{q.stalledCount}</strong> stalled
+                    </span>
+                  ) : null}
+                </div>
+                {q.counts.failed > 0 && q.classification?.retainedFailures ? (
+                  <div
+                    className="adm-help"
+                    style={{ marginTop: 6, fontSize: 11 }}
+                    data-queue-failure-age={q.classification.retainedFailures.recency}
+                  >
+                    {q.classification.retainedFailures.recency === "age_unknown"
+                      ? "Failure time could not be read."
+                      : <>
+                          Newest failure{" "}
+                          {q.classification.retainedFailures.newestFailureAtUtc
+                            ? formatCellDateTime(q.classification.retainedFailures.newestFailureAtUtc)
+                            : "—"}
+                          {q.classification.retainedFailures.oldestFailureAtUtc &&
+                          q.classification.retainedFailures.oldestFailureAtUtc !==
+                            q.classification.retainedFailures.newestFailureAtUtc
+                            ? <> · oldest {formatCellDateTime(q.classification.retainedFailures.oldestFailureAtUtc)}</>
+                            : null}
+                          {q.classification.retainedFailures.recency === "historical"
+                            ? " · historical, not a current outage"
+                            : " · within the last hour"}
+                        </>}
+                  </div>
+                ) : null}
+              </>
+            )}
           </button>
         );
       })}

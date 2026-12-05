@@ -1056,7 +1056,20 @@ export async function resolveConditionFromSourceRecovery(
     select: { id: true, status: true, metricSnapshot: true, severity: true },
   });
   if (!existing) return { resolved: false };
+  return closeConditionRowFromSourceRecovery(
+    existing,
+    { safeMessage: input.safeMessage, metric: input.metric, now },
+    client,
+  );
+}
 
+/** The ONE close path for a source-recovery resolution of a row already read. */
+async function closeConditionRowFromSourceRecovery(
+  existing: { id: string; status: prismaPkg.IncidentStatus; metricSnapshot: unknown },
+  input: { safeMessage: string; metric?: ConditionMetricSnapshot | null; now: Date },
+  client: PrismaClient,
+): Promise<{ resolved: boolean }> {
+  const now = input.now;
   const decision = decideObservationTransition({
     currentStatus: existing.status as IncidentTransitionStatus,
     observation: "SOURCE_RECOVERED" satisfies SourceObservation,
@@ -1131,6 +1144,83 @@ export async function resolveConditionFromSourceRecovery(
 
   bump("operational_incident_resolved");
   return { resolved: true };
+}
+
+/** The most superseded-scope copies one sweep tick closes; the rest wait for the next tick. */
+export const SUPERSEDED_SCOPE_COPY_SWEEP_LIMIT = 200;
+
+/**
+ * OA-46 — CLOSE THE OLD-SCOPE COPIES OF A PLATFORM CONDITION WHEN ITS SOURCE RECOVERS.
+ *
+ * A source that is ONE platform condition today (`platform.worker_heartbeat_stale`)
+ * was once written once PER WORKSPACE, under a legacy fingerprint
+ * (`dashboard:worker:heartbeat_stale:<workspace>`). The writer moved to the
+ * platform scope; its recovery call (`resolveConditionFromSourceRecovery` with
+ * `platform: true`) selects exactly the one platform row by fingerprint, and the
+ * workspace sweep excludes platform-internal sources. So the copies written
+ * before the move had NO recovery path left: production held 33 of them, OPEN
+ * and CRITICAL, two months after the heartbeat came back.
+ *
+ * They state the same fact as the platform row, so the same positive recovery
+ * observation closes them, through the same close path (compare-and-set,
+ * `resolved_by_domain_truth` event, SLA cycle closed). Called ONLY by the
+ * source's own writer, in the sweep tick, and ONLY when its probe answered
+ * RECOVERED. Selection is by the source's declared id (outside the platform
+ * scope) or its declared legacy fingerprint prefixes — never by age, never by
+ * tenant. Bounded per tick, oldest first. A retired source declares no
+ * recovery, so this refuses it: nothing here can close a condition nobody
+ * observed recovering.
+ */
+export async function resolveSupersededScopeCopiesFromSourceRecovery(
+  input: { sourceId: string; safeMessage: string; now?: Date; limit?: number },
+  client: PrismaClient = defaultPrisma,
+): Promise<{ examined: number; resolved: number; truncated: boolean }> {
+  const lifecycle = lifecycleForSourceId(input.sourceId);
+  if (
+    !lifecycle ||
+    lifecycle.discoveryState !== "ACTIVE" ||
+    lifecycle.resolutionAuthority !== "SOURCE_TRUTH" ||
+    lifecycle.recoveryPolicy !== "PROBE_AUTO_RESOLVE"
+  ) {
+    return { examined: 0, resolved: 0, truncated: false };
+  }
+  const now = input.now ?? new Date();
+  const take = Math.max(
+    1,
+    Math.min(input.limit ?? SUPERSEDED_SCOPE_COPY_SWEEP_LIMIT, SUPERSEDED_SCOPE_COPY_SWEEP_LIMIT),
+  );
+  const legacyPrefixes: string[] = [];
+  for (const f of lifecycle.legacyFingerprints) {
+    if (f.kind === "PREFIX") legacyPrefixes.push(`${f.prefix}:`);
+  }
+  const rows = await client.operationalIncident.findMany({
+    where: {
+      status: {
+        in: [
+          prismaPkg.IncidentStatus.OPEN,
+          prismaPkg.IncidentStatus.ACKNOWLEDGED,
+          prismaPkg.IncidentStatus.SUPPRESSED,
+        ],
+      },
+      // Never the platform row itself: its own recovery call owns it.
+      NOT: platformIncidentWhere(),
+      OR: [
+        { sourceId: input.sourceId },
+        // A row written before `source_id` existed carries NULL there.
+        ...legacyPrefixes.map((prefix) => ({ sourceId: null, fingerprint: { startsWith: prefix } })),
+      ],
+    },
+    select: { id: true, status: true, metricSnapshot: true },
+    orderBy: [{ firstSeenAtUtc: "asc" }, { id: "asc" }],
+    take: take + 1,
+  });
+  const page = rows.slice(0, take);
+  let resolved = 0;
+  for (const row of page) {
+    const r = await closeConditionRowFromSourceRecovery(row, { safeMessage: input.safeMessage, now }, client);
+    if (r.resolved) resolved += 1;
+  }
+  return { examined: page.length, resolved, truncated: rows.length > take };
 }
 
 /**

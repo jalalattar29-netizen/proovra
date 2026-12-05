@@ -60,7 +60,8 @@ describe("Phase P1 — evidence-health service honesty", () => {
     expect(SERVICE).toMatch(
       /from\s+"\.\/queue-inventory\.service\.js"/,
     );
-    expect(SERVICE).toMatch(/getQueueInventory/);
+    // OA-45 (2026-12-05) — the same service's one shared measurement.
+    expect(SERVICE).toMatch(/getQueueMeasurement/);
     // Must never construct a Redis / BullMQ connection of its own.
     const clean = stripComments(SERVICE);
     expect(clean).not.toMatch(/new\s+IORedis/);

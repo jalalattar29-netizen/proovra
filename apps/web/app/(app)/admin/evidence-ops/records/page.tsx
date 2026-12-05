@@ -122,6 +122,10 @@ type Response = {
 const SIGNALS = [
   { value: "", label: "— none (filter by cohort instead) —" },
   { value: "TSA_FAILED", label: "Timestamp (TSA) validation failures" },
+  // OA-46 — the other timestamp states, so each tile has its own list.
+  { value: "TSA_ABSENT", label: "Trusted timestamp not obtained (absent)" },
+  { value: "TSA_PENDING", label: "Trusted timestamp requested, pending" },
+  { value: "TSA_NOT_CHECKED", label: "Timestamp token recorded, not validated" },
   { value: "OTS_FAILED", label: "OpenTimestamps anchoring failures" },
   { value: "HASH_MISMATCH", label: "Hash mismatch" },
   { value: "VERIFICATION_FAILED", label: "Verification failed" },

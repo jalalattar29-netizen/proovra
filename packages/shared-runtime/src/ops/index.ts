@@ -19,3 +19,5 @@ export * from "./incident-sla-cycle.js";
 // THE dead-letter reader: a sink's retained entries classified by their
 // incident lifecycle (unresolved new/older, acknowledged, resolved).
 export * from "./dead-letter.js";
+// OA-46 — is an unresolved incident a current condition, a stale one, or history?
+export * from "./incident-currency.js";

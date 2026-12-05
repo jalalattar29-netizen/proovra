@@ -1223,7 +1223,11 @@ describe("Phase 2 Drift Remediation — Prisma field pins (GROUP D)", () => {
 // and step-up-idp.routes.ts (the unauthenticated begin of the Organization
 // sign-in that answers an IDP_REAUTH challenge). Each is an identity surface
 // of its own, beside mfa.routes.ts and saml-auth.routes.ts.
-const ROUTE_COUNT_PHASE_2_BASELINE = 140; // +1: _enterprise-surface-gate.ts (WS-ENT, PRO-K1-03 / PRO-A2-09) — a shared gate helper, not a route surface
+// 2026-12-05 (owner-admin remediation OA-11): 140 -> 141 —
+// admin-platform-monitoring.routes.ts, the read-only platform-admin view of the
+// protected /metrics configuration, the outage watchdog's state and alert-delivery
+// readiness. A platform surface of its own, beside admin-platform-health.routes.ts.
+const ROUTE_COUNT_PHASE_2_BASELINE = 141; // 140 was +1: _enterprise-surface-gate.ts (WS-ENT, PRO-K1-03 / PRO-A2-09) — a shared gate helper, not a route surface
 
 describe("Phase 2 Drift Remediation — central handler sanity (GROUP E)", () => {
   it("E.1 — central error handler maps Prisma P2022/P2021 → 503 SCHEMA_NOT_READY", () => {

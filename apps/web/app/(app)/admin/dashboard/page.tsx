@@ -180,7 +180,9 @@ function eventSeverityTone(severity?: string | null): BadgeTone {
   const value = (severity ?? "").toLowerCase();
   if (value === "high" || value === "critical") return "risk";
   if (value === "medium" || value === "warning") return "pending";
-  return "verified";
+  // OA-37 — a low, informational or UNRECOGNISED severity is not "verified".
+  // Green is a claim; an unknown word does not get to make it.
+  return "neutral";
 }
 
 /**
@@ -255,7 +257,9 @@ function StatRow({ label, value, tone }: { label: string; value: number; tone: B
       }}
     >
       <span style={{ fontSize: 13.5, fontWeight: 600, color: "var(--ink-primary)" }}>{label}</span>
-      <Badge tone={tone}>{formatCount(value) ?? "0"}</Badge>
+      {/* OA-37 — tone from the value's state: a count of zero is neutral, so
+          "limit reached: 0" is not painted as an alarm. */}
+      <Badge tone={value > 0 ? tone : "neutral"}>{formatCount(value) ?? "0"}</Badge>
     </div>
   );
 }
@@ -445,7 +449,7 @@ export default function AdminDashboardPage() {
     return [
       { label: "Free", value: b.free, tone: "neutral" as BadgeTone },
       { label: "Pay-as-you-go", value: b.payg, tone: "info" as BadgeTone },
-      { label: "Pro", value: b.pro, tone: "verified" as BadgeTone },
+      { label: "Pro", value: b.pro, tone: "info" as BadgeTone },
       { label: "Team", value: b.team, tone: "governance" as BadgeTone },
     ];
   }, [bundle]);
@@ -454,7 +458,7 @@ export default function AdminDashboardPage() {
     if (!bundle) return [];
     const e = bundle.summary.evidenceByType;
     return [
-      { label: "Photos", value: e.photos, tone: "verified" as BadgeTone },
+      { label: "Photos", value: e.photos, tone: "info" as BadgeTone },
       { label: "Videos", value: e.videos, tone: "info" as BadgeTone },
       { label: "Documents", value: e.documents, tone: "pending" as BadgeTone },
       { label: "Other", value: e.other, tone: "neutral" as BadgeTone },

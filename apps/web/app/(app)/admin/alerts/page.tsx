@@ -45,6 +45,8 @@ import {
 } from "../../../../lib/admin/read-state";
 import { AdmReadFailure } from "../../../../components/admin/AdminSurfaces";
 import { formatUserDateTime } from "../../../../lib/date";
+import { badgeToneForHealth } from "../../../../lib/healthTone";
+import { HEALTH_SEMANTIC_LABEL, type HealthSemantic } from "@proovra/shared";
 
 type AlertSeverity = "critical" | "high" | "medium" | "low";
 
@@ -64,6 +66,18 @@ type PlatformAlert = {
   organizationId: string | null;
   createdAt: string;
   href: string | null;
+  /** OA-45 / OA-46 — does this condition hold now, or is it a retained record? */
+  currency?: "current" | "stale" | "historical";
+};
+
+/** OA-08 — what happened when one alert source was read. */
+type AlertSourceStatus = {
+  id: AlertSource;
+  label: string;
+  outcome: "read" | "partial" | "unavailable";
+  state: HealthSemantic;
+  detail: string | null;
+  observedAtUtc: string;
 };
 
 type AlertsResponse = {
@@ -79,6 +93,20 @@ type AlertsResponse = {
   truncated?: boolean;
   cappedSources?: string[];
   sourceCap?: number;
+  /** OA-08 — one entry per source, whatever happened to it. */
+  sources?: AlertSourceStatus[];
+  unavailableSources?: AlertSource[];
+  partialSources?: AlertSource[];
+  /** True only when there are no signals AND every source was fully read. */
+  allClear?: boolean;
+  currentCounts?: Record<AlertSeverity, number>;
+  currencyCounts?: { current: number; stale: number; historical: number };
+};
+
+const CURRENCY_LABEL: Record<NonNullable<PlatformAlert["currency"]>, string> = {
+  current: "Current",
+  stale: "Stale — not re-observed",
+  historical: "Historical",
 };
 
 
@@ -114,6 +142,49 @@ function formatTimestamp(value: string) {
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return value;
   return formatUserDateTime(value);
+}
+
+/**
+ * OA-08 — the sources that were not (fully) read, named, with the shared
+ * state and tone. Rendered as an alert: the page cannot be trusted for these.
+ */
+function AlertSourcesNotice({
+  sources,
+  total,
+  empty,
+}: {
+  sources: AlertSourceStatus[];
+  total: number;
+  /** True when no alert came back at all. */
+  empty?: boolean;
+}) {
+  return (
+    <Card variant="status" tone="neutral" padding="comfortable">
+      <div role="alert" data-testid="admin-alerts-sources-partial" style={{ display: "grid", gap: 8 }}>
+        <div style={{ fontWeight: 650, color: "var(--ink-primary)" }}>
+          {empty
+            ? "No alerts were returned — but this is not an all-clear"
+            : "This list is incomplete"}
+        </div>
+        <div style={{ fontSize: 13, color: "var(--ink-secondary)", lineHeight: 1.55 }}>
+          {sources.length} of {total} alert source{total === 1 ? "" : "s"} could not be fully read.
+          Alerts from {sources.length === 1 ? "that source" : "those sources"} are not known; they are not counted as none.
+        </div>
+        <ul style={{ margin: 0, paddingLeft: 0, listStyle: "none", display: "grid", gap: 6 }}>
+          {sources.map((x) => (
+            <li key={x.id} className="adm-row" style={{ gap: 8, alignItems: "baseline", flexWrap: "wrap" }}>
+              <Badge tone={badgeToneForHealth(x.state)} dot>
+                {x.label}: {x.outcome === "partial" ? "Partly read" : HEALTH_SEMANTIC_LABEL[x.state]}
+              </Badge>
+              {x.detail ? (
+                <span style={{ fontSize: 12.5, color: "var(--ink-secondary)" }}>{x.detail}</span>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Card>
+  );
 }
 
 export default function AdminAlertsPage() {
@@ -172,6 +243,19 @@ export default function AdminAlertsPage() {
 
   const total = data?.total ?? 0;
   const hasAlerts = total > 0;
+  /*
+   * OA-08 — AN EMPTY LIST IS ONLY "NO ACTIVE ALERTS" WHEN EVERY SOURCE WAS READ.
+   *
+   * The list is a union of six source reads. Each used to fail silently, so an
+   * empty list could mean "nothing is wrong" or "the incident table could not
+   * be read" and this page printed the same sentence for both. The API now
+   * reports each source; the all-clear is the API's `allClear`, never
+   * `total === 0`.
+   */
+  const sources = data?.sources ?? [];
+  const unreadSources = sources.filter((x) => x.outcome !== "read");
+  const allClear = data ? (data.allClear ?? (total === 0 && unreadSources.length === 0)) : false;
+  const currency = data?.currencyCounts ?? null;
 
   return (
     <PageRouteGate routeId="platform.alerts">
@@ -196,15 +280,39 @@ export default function AdminAlertsPage() {
             /* A read that did not complete is not an all-clear, and it does not
                get to borrow the empty state's sentence. */
             <AdmReadFailure failure={failure} onRetry={() => void load()} />
+          ) : !loading && !hasAlerts && allClear ? (
+            <div style={{ display: "grid", gap: 12 }}>
+              <EmptyState variant="inline"
+                framed
+                title={ADMIN_EMPTY_COPY["/admin/alerts"].title}
+                purpose={ADMIN_EMPTY_COPY["/admin/alerts"].body}
+                data-testid="admin-alerts-empty"
+              />
+              {sources.length > 0 ? (
+                <div data-testid="admin-alerts-sources-read" style={{ fontSize: 12, color: "var(--ink-muted)" }}>
+                  All {sources.length} alert sources were read at{" "}
+                  {formatTimestamp(sources[0]!.observedAtUtc)}:{" "}
+                  {sources.map((x) => x.label).join(", ")}.
+                </div>
+              ) : null}
+            </div>
           ) : !loading && !hasAlerts ? (
-            <EmptyState variant="inline"
-              framed
-              title={ADMIN_EMPTY_COPY["/admin/alerts"].title}
-              purpose={ADMIN_EMPTY_COPY["/admin/alerts"].body}
-              data-testid="admin-alerts-empty"
-            />
+            /* No signals came back AND a source was not read: that is not an
+               all-clear, and it does not borrow the empty state's sentence. */
+            <AlertSourcesNotice sources={unreadSources} total={sources.length} empty />
           ) : (
             <div style={{ display: "grid", gap: 20 }}>
+              {!loading && unreadSources.length > 0 ? (
+                <AlertSourcesNotice sources={unreadSources} total={sources.length} />
+              ) : null}
+              {!loading && currency ? (
+                <div data-testid="admin-alerts-currency" style={{ fontSize: 12.5, color: "var(--ink-secondary)", lineHeight: 1.55 }}>
+                  <strong>{currency.current}</strong> current
+                  {currency.stale > 0 ? <> · <strong>{currency.stale}</strong> stale (an incident whose source has not re-observed it)</> : null}
+                  {currency.historical > 0 ? <> · <strong>{currency.historical}</strong> historical (a retained record, not a condition that holds now)</> : null}
+                  . Stale and historical signals keep their severity and are marked on the row; nothing is hidden.
+                </div>
+              ) : null}
               {SEVERITY_ORDER.map((sev) => {
                 const rows = grouped[sev];
                 if (!loading && rows.length === 0) return null;
@@ -278,6 +386,11 @@ export default function AdminAlertsPage() {
                                 <Badge tone="neutral" subtle>
                                   {SOURCE_LABEL[a.source] ?? a.source}
                                 </Badge>
+                                {a.currency && a.currency !== "current" ? (
+                                  <Badge tone="neutral" subtle>
+                                    {CURRENCY_LABEL[a.currency]}
+                                  </Badge>
+                                ) : null}
                                 <span className="adm-alert-row__when">
                                   {formatTimestamp(a.createdAt)}
                                 </span>

@@ -56,6 +56,41 @@ import { identifierLabel } from "@proovra/shared";
 
 type ValidationOutcome = "passed" | "warning" | "failed" | "unsupported";
 
+/**
+ * OA-38 — WHAT THE TWO RUNS ACTUALLY EXECUTE.
+ *
+ * The confirmation dialogs said the backup run "checks the most recent backup
+ * set" and the restore run "rehearses a restore … into an isolated validation
+ * target". Neither happens. These lists restate, check for check, what
+ * `recovery-validation.service.ts` executes (validateBackupInner /
+ * validateRestoreInner), and what it reports as unsupported.
+ */
+const BACKUP_VALIDATION_CHECKS: ReadonlyArray<string> = [
+  "Database connectivity (one read query)",
+  "S3 Object Lock status of the evidence bucket",
+  "A sample of this workspace's recent export artifacts is present in storage",
+  "Audit-trail continuity over the last 24 hours",
+];
+const BACKUP_VALIDATION_UNSUPPORTED: ReadonlyArray<string> = [
+  "Database backups (not read by this run)",
+  "S3 object backups / versioning",
+];
+const RESTORE_VALIDATION_CHECKS: ReadonlyArray<string> = [
+  "Schema migrations are recorded in the database",
+  "Object Lock retention is configured on the evidence bucket",
+  "Audit lineage continuity over the last 7 days",
+  "Queue / Redis reachability",
+];
+const RESTORE_VALIDATION_UNSUPPORTED: ReadonlyArray<string> = [
+  "Full disaster-recovery rehearsal",
+  "Cross-region failover",
+];
+
+const BACKUP_VALIDATION_DESCRIPTION =
+  "Runs four application-layer checks for the active workspace: database connectivity, S3 Object Lock status, presence of a sample of recent export artifacts, and audit-trail continuity over 24 hours. It does not read or verify a database backup. Nothing is restored and no evidence or configuration is changed; the result is recorded as a report in the workspace's recovery history.";
+const RESTORE_VALIDATION_DESCRIPTION =
+  "Runs four readiness checks: schema migrations recorded, Object Lock retention configured, audit lineage continuity over 7 days, and queue / Redis reachability. It does not restore a database or any object, and it is not a restore drill. Live data is not modified; the result is recorded as a report in the workspace's recovery history. Step-up is required before it runs.";
+
 type ValidationCheck = {
   id: string;
   label: string;
@@ -178,13 +213,12 @@ function OperationsRecoveryContent() {
 
   const runBackup = useCallback(async () => {
     if (!teamId || busy !== null) return;
-    // A disaster-recovery rehearsal: it reads the backup set and RECORDS a
-    // report that the readiness overview then shows. Named and bounded
-    // before it runs.
+    // OA-38 — this said it "checks the most recent backup set". It does not
+    // read a backup at all: see BACKUP_VALIDATION_CHECKS for what executes.
     const ok = await confirm({
       title: "Run backup validation for this workspace?",
       description:
-        "Checks the most recent backup set for the active workspace and records a validation report in its recovery history. Nothing is restored and no evidence or configuration is changed; the report becomes the workspace's current backup-readiness verdict.",
+        BACKUP_VALIDATION_DESCRIPTION,
       confirmLabel: "Validate backup",
       tone: "warning",
       testId: "recovery-validate-backup",
@@ -218,7 +252,7 @@ function OperationsRecoveryContent() {
     const ok = await confirm({
       title: "Run restore validation for this workspace?",
       description:
-        "Rehearses a restore of the active workspace's backup into an isolated validation target and records a report in its recovery history. Live data is not modified. Step-up is required before it runs.",
+        RESTORE_VALIDATION_DESCRIPTION,
       confirmLabel: "Validate restore",
       tone: "warning",
       testId: "recovery-validate-restore",
@@ -278,7 +312,7 @@ function OperationsRecoveryContent() {
     <PageHeader
       eyebrow="Platform operations"
       title="Recovery Validation"
-      subtitle={"What the PROOVRA application can validate at the application layer. Infrastructure-layer database backups, full disaster-recovery rehearsals, and cross-region failover live outside this surface and are listed below as unsupported domains. There are no fake blanket guarantees here."}
+      subtitle={"Application-layer checks for the active workspace: connectivity, Object Lock configuration, a sample of export artifacts, audit continuity and queue reachability. These runs do not read a database backup and do not restore anything. Recorded database backups and the scheduled restore drill are reported on Production readiness; full disaster-recovery rehearsals and cross-region failover are listed below as unsupported."}
       secondaryActions={
         <>
           <button type="button" className="apf-control" onClick={load}>
@@ -318,6 +352,8 @@ function OperationsRecoveryContent() {
         </p>
       ) : (
         <>
+          <WhatTheseValidationsExecute />
+
           <ReadinessSummary
             overview={overview}
             busy={busy}
@@ -460,6 +496,52 @@ function ReadinessSummary({
   );
 }
 
+/** OA-38 — always visible: what runs, what does not, where the real drill is. */
+function WhatTheseValidationsExecute() {
+  const list = (items: ReadonlyArray<string>) => (
+    <ul style={{ margin: "6px 0 0", paddingInlineStart: 18, fontSize: 13 }}>
+      {items.map((i) => (
+        <li key={i}>{i}</li>
+      ))}
+    </ul>
+  );
+  return (
+    <section className="adm-card" style={{ marginTop: 16 }} data-testid="recovery-what-executes">
+      <h2 className="apf-section-title">What these validations execute</h2>
+      <p className="adm-help" style={{ marginTop: 4 }}>
+        Neither run reads a database backup or restores a database. They are not a
+        restore drill. Recorded backups, the off-host copy and the scheduled
+        restore drill are on{" "}
+        <a className="adm-link" href="/admin/platform/readiness" data-testid="recovery-readiness-link">
+          Production readiness
+        </a>
+        .
+      </p>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+          gap: 16,
+          marginTop: 12,
+        }}
+      >
+        <div data-testid="recovery-backup-checks">
+          <div className="apf-muted">Backup validation runs</div>
+          {list(BACKUP_VALIDATION_CHECKS)}
+          <div className="apf-muted" style={{ marginTop: 8 }}>Reported as unsupported</div>
+          {list(BACKUP_VALIDATION_UNSUPPORTED)}
+        </div>
+        <div data-testid="recovery-restore-checks">
+          <div className="apf-muted">Restore validation runs (step-up)</div>
+          {list(RESTORE_VALIDATION_CHECKS)}
+          <div className="apf-muted" style={{ marginTop: 8 }}>Reported as unsupported</div>
+          {list(RESTORE_VALIDATION_UNSUPPORTED)}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function UnsupportedDomainsPanel({
   domains,
 }: {
@@ -476,9 +558,11 @@ function UnsupportedDomainsPanel({
     >
       <h2 className="apf-section-title">Unsupported domains (honest disclosure)</h2>
       <p className="apf-muted">
-        These categories are explicitly NOT validated by the PROOVRA
-        application layer. They must be exercised through the infrastructure
-        provider's tooling and confirmed out-of-band.
+        These categories are explicitly NOT validated by the runs on this
+        page. Recorded database backups and the scheduled restore drill are
+        reported on Production readiness; everything else here must be
+        exercised through the infrastructure provider's tooling and confirmed
+        out-of-band.
       </p>
       <ul style={{ marginTop: 8, paddingInlineStart: 18, fontSize: 13 }}>
         {domains.map((d) => (

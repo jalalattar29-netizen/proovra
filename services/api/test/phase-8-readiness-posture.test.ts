@@ -165,18 +165,23 @@ describe("Phase 8 — posture computation honesty", () => {
     expect(serialized).not.toContain(process.env.DATABASE_URL);
   });
 
-  it("restore-tested + last-verified dates clear the launch gate", async () => {
+  // OA-10 — this test used to assert that two env-supplied dates CLEARED the
+  // launch gate. That was the defect: a date typed into configuration is the
+  // operator's assertion, not a verified backup or a tested restore.
+  it("env-declared backup/restore dates are an assertion and never clear the launch gate", async () => {
     process.env.DATABASE_URL = "postgres://x";
     process.env.DATABASE_BACKUP_LAST_VERIFIED_AT = "2027-01-05T00:00:00.000Z";
     process.env.DATABASE_RESTORE_TESTED_AT = "2027-01-06T00:00:00.000Z";
     const p = await computeReadinessPosture({} as never);
-    expect(p.backup.databaseBackupLastVerifiedAtUtc).toBe(
+    expect(p.backup.databaseBackupLastVerifiedAtUtc).toBeNull();
+    expect(p.backup.databaseRestoreTestedAtUtc).toBeNull();
+    expect(p.backup.databaseBackupLaunchActionRequired).toBe(true);
+    expect(p.backup.databaseBackupEvidence.configurationAssertion.backupLastVerifiedAtUtc).toBe(
       "2027-01-05T00:00:00.000Z",
     );
-    expect(p.backup.databaseRestoreTestedAtUtc).toBe(
+    expect(p.backup.databaseBackupEvidence.configurationAssertion.restoreTestedAtUtc).toBe(
       "2027-01-06T00:00:00.000Z",
     );
-    expect(p.backup.databaseBackupLaunchActionRequired).toBe(false);
   });
 
   it("invalid backup timestamps are treated as unknown (never fabricated)", async () => {

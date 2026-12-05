@@ -12,6 +12,7 @@ import {
 import { getWorkerFleetHealth } from "../operations/worker-liveness.service.js";
 import { untriagedIncidentWhere } from "../operations/incident-open-statuses.js";
 import { buildEvidenceHealthSnapshot } from "../operations/evidence-health.service.js";
+import { boundedProbe, OWNER_PROBE_DEADLINE_MS } from "./bounded-probe.js";
 import {
   measure,
   metricError,
@@ -101,6 +102,14 @@ export type PlatformOverview = {
     /** One sentence naming what decided `level`. Never empty. */
     reason: string;
     activeIncidents: OverviewFigure;
+    /**
+     * OA-46 — the open incidents split into current conditions, stale ones and
+     * history, from the snapshot (one classification for every surface).
+     * `null` when it could not be read: never "0 current".
+     */
+    incidentCurrency: PlatformHealthSnapshot["incidents"]["currency"];
+    /** The critical/high open incidents in one sentence, the three kept apart. */
+    incidentHeadline: string | null;
     degradedServices: Metric<number>;
     unresolvedAlerts: Metric<number>;
     criticalAlerts: Metric<number>;
@@ -204,8 +213,20 @@ export async function buildPlatformOverview(
   const since30d = new Date(now - 30 * DAY_MS);
   const since24h = new Date(now - DAY_MS);
 
+  // OA-12 — bounded as well as caught: a read that never settles becomes an
+  // ERROR metric at its deadline instead of holding the whole page open.
   const m = <T>(label: string, fn: () => Promise<T>) =>
-    measure(label, fn, onError);
+    measure(
+      label,
+      async () => {
+        const r = await boundedProbe(fn, undefined, (err) => {
+          throw err;
+        });
+        if (r.outcome === "answered") return r.value;
+        throw new Error(`${label}: no answer within ${OWNER_PROBE_DEADLINE_MS}ms`);
+      },
+      onError,
+    );
 
   const [
     alerts,
@@ -493,12 +514,30 @@ export async function buildPlatformOverview(
   const unresolvedAlerts: Metric<number> = fromSnapshot(
     snapshot?.signals.activeUnresolved,
   );
-  const criticalAlerts: Metric<number> = alertsValue
-    ? metricValue(alertsValue.counts.critical)
-    : { state: "ERROR", value: null, reason: "Alert rollup unavailable." };
-  const highAlerts: Metric<number> = alertsValue
-    ? metricValue(alertsValue.counts.high)
-    : { state: "ERROR", value: null, reason: "Alert rollup unavailable." };
+  /*
+   * OA-08 — a rollup with a source unread is a FLOOR. It used to be returned
+   * as a plain value, so "0 critical alerts" could mean "the incident table
+   * could not be read". It is now PARTIAL, naming the sources that did not
+   * answer, and PARTIAL is never painted as an all-clear.
+   */
+  const alertSeverityMetric = (severity: "critical" | "high"): Metric<number> => {
+    if (!alertsValue) {
+      return { state: "ERROR", value: null, reason: "Alert rollup unavailable." };
+    }
+    const unread = [...alertsValue.unavailableSources, ...alertsValue.partialSources];
+    if (unread.length === 0) return metricValue(alertsValue.counts[severity]);
+    return metricPartial(
+      alertsValue.counts[severity],
+      {
+        measured: alertsValue.sources.length - unread.length,
+        population: alertsValue.sources.length,
+        limit: alertsValue.sources.length,
+      },
+      `At least ${alertsValue.counts[severity]}. Alert sources not fully read: ${unread.join(", ")} — their alerts are not known and are not counted as none.`,
+    );
+  };
+  const criticalAlerts: Metric<number> = alertSeverityMetric("critical");
+  const highAlerts: Metric<number> = alertSeverityMetric("high");
   const incidentBackedSignals: Metric<number> = fromSnapshot(
     snapshot?.signals.incidentBacked,
   );
@@ -651,6 +690,8 @@ export async function buildPlatformOverview(
         fromSnapshot(snapshot?.incidents.openDurable),
         "/admin/operations?status=OPEN",
       ),
+      incidentCurrency: snapshot?.incidents.currency ?? null,
+      incidentHeadline: snapshot?.incidents.headline ?? null,
       degradedServices,
       unresolvedAlerts,
       criticalAlerts,

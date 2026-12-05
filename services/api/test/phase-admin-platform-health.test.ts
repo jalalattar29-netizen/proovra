@@ -63,7 +63,10 @@ describe("platform-health service — CONNECTS existing health services", () => 
   it("reuses runtime-readiness, signer, queue-inventory, observability, posture", () => {
     expect(SERVICE).toContain("runReadinessCheck");
     expect(SERVICE).toContain("probeSignerHealth");
-    expect(SERVICE).toContain("getQueueInventory");
+    // OA-45 (2026-12-05) — still the queue-inventory service; the function is
+    // now the one queue measurement every surface shares.
+    expect(SERVICE).toContain("getQueueMeasurement");
+    expect(SERVICE).toContain("../operations/queue-inventory.service.js");
     expect(SERVICE).toContain("buildObservabilityHealth");
     expect(SERVICE).toContain("computeReadinessPosture");
   });
