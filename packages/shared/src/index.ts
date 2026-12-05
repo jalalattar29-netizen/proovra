@@ -2983,3 +2983,9 @@ export type {
   ReviewStepUpFlagKey,
   StepUpRefusalReason,
 } from "./review-step-up-policy.js";
+
+// -----------------------------------------------------------------------------
+// OA-37 / OA-45 — one definition of healthy / degraded / failed / unavailable /
+// stale / not measured, and one queue classification, for the API and the web.
+// -----------------------------------------------------------------------------
+export * from "./health-semantics.js";
