@@ -22,6 +22,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // Module doubles. Declared before the import so the builder binds to them.
 // ---------------------------------------------------------------------------
 
+// OA-12 — every source of the snapshot is bounded. The deadline is a module
+// constant, so it is set before the builder is imported; every double below
+// answers at once, so only the "never answers" case ever reaches it.
+vi.hoisted(() => {
+  process.env.OWNER_PROBE_DEADLINE_MS = "400";
+});
+
 const incidentGroupBy = vi.fn();
 const incidentCount = vi.fn();
 // OA-46 — the unresolved rows the currency classification reads.
@@ -58,10 +65,33 @@ vi.mock("../src/services/admin/alerts.service.js", () => ({
   buildPlatformAlerts: (...a: unknown[]) => buildPlatformAlertsMock(...a),
 }));
 
-vi.mock("../src/services/operations/queue-inventory.service.js", () => ({
-  getQueueInventory: (...a: unknown[]) => getQueueInventoryMock(...a),
-  getWorkerHealth: (...a: unknown[]) => getWorkerHealthMock(...a),
-}));
+// OA-45 (2026-12-05) — the snapshot reads the ONE queue measurement. The
+// double keeps this file's inventory rows as its input and derives the
+// measurement from them with the REAL classification, so what is asserted
+// about queue state below is the shared rule's verdict and not a second copy.
+vi.mock("../src/services/operations/queue-inventory.service.js", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../src/services/operations/queue-inventory.service.js")>();
+  const { classifyQueueFleet } = await import("@proovra/shared");
+  return {
+    ...actual,
+    getQueueInventory: (...a: unknown[]) => getQueueInventoryMock(...a),
+    getWorkerHealth: (...a: unknown[]) => getWorkerHealthMock(...a),
+    getQueueMeasurement: async (...a: unknown[]) => {
+      const queues = (await getQueueInventoryMock(...a)) as Parameters<
+        typeof actual.queueClassificationOf
+      >[0][];
+      const nowMs = Date.now();
+      return {
+        measuredAtUtc: new Date(nowMs).toISOString(),
+        heldFromEarlierProbe: false,
+        queues,
+        fleet: classifyQueueFleet(queues.map((q) => actual.queueClassificationOf(q, nowMs))),
+        lastKnown: null,
+      };
+    },
+  };
+});
 
 vi.mock("../src/runtime/runtime-readiness.js", () => ({
   runReadinessCheck: (...a: unknown[]) => runReadinessCheckMock(...a),
@@ -762,5 +792,105 @@ describe("OA-46 — open incidents are split into current, stale and historical"
     const s = await buildPlatformHealthSnapshot();
     expect(s.evidencePipeline.state).toBe("DEGRADED");
     expect(s.evidencePipeline.reason).toMatch(/35 records with no trusted timestamp \(never obtained\); 0 records whose timestamp token failed validation/);
+  });
+});
+
+// ===========================================================================
+// OA-45 / OA-12 / OA-08 — the snapshot's queue verdict is the shared
+// classification, and a measurement that returned is not one that answered.
+// ===========================================================================
+describe("OA-45 — the snapshot reads the one queue measurement", () => {
+  const queueRow = (over: Record<string, unknown>) => ({
+    queueName: "report",
+    label: "Report",
+    counts: { waiting: 0, active: 0, delayed: 0, failed: 0, completed: 0 },
+    stalledCount: 0,
+    health: "healthy",
+    oldestWaitingAgeMs: null,
+    disabledReason: null,
+    ...over,
+  });
+
+  it("failures retained from months ago leave Queues HEALTHY, counted and dated", async () => {
+    getQueueInventoryMock.mockResolvedValue([
+      queueRow({
+        counts: { waiting: 0, active: 0, delayed: 0, failed: 41, completed: 0 },
+        failedOldestAtUtc: "2026-06-13T10:00:00.000Z",
+        failedNewestAtUtc: "2026-10-19T10:00:00.000Z",
+      }),
+    ]);
+    const s = await buildPlatformHealthSnapshot();
+    expect(s.queues.state).toBe("HEALTHY");
+    expect(s.queues.operatorAction).toBeNull();
+    expect(s.queues.reason).toMatch(/41 retained failures/);
+    expect(s.queues.reason).toMatch(/2026-10-19/);
+    expect(s.queueFacts).toMatchObject({
+      state: "healthy",
+      reachable: 1,
+      processingProblems: 0,
+      backlog: 0,
+    });
+    expect(s.queueFacts!.retainedFailures).toMatchObject({
+      count: 41,
+      recentQueues: 0,
+      oldestFailureAtUtc: "2026-06-13T10:00:00.000Z",
+      newestFailureAtUtc: "2026-10-19T10:00:00.000Z",
+    });
+    expect(typeof s.queueFacts!.measuredAtUtc).toBe("string");
+  });
+
+  it("a failure inside the last hour is DEGRADED and names the queue", async () => {
+    getQueueInventoryMock.mockResolvedValue([
+      queueRow({
+        counts: { waiting: 0, active: 0, delayed: 0, failed: 1, completed: 0 },
+        failedOldestAtUtc: new Date(Date.now() - 60_000).toISOString(),
+        failedNewestAtUtc: new Date(Date.now() - 60_000).toISOString(),
+      }),
+    ]);
+    const s = await buildPlatformHealthSnapshot();
+    expect(s.queues.state).toBe("DEGRADED");
+    expect(s.queues.affectedResource).toBe("Report");
+    expect(s.queueFacts!.retainedFailures.recentQueues).toBe(1);
+  });
+
+  it("an inventory that RETURNED with every queue unreachable is an unavailable source, not an OK one", async () => {
+    getQueueInventoryMock.mockResolvedValue([queueRow({ health: "outage" })]);
+    const s = await buildPlatformHealthSnapshot();
+    expect(s.queues.state).toBe("CRITICAL");
+    expect(s.evaluation.unavailableSources).toContain("queues");
+    // Not known — not zero.
+    expect(s.queueFacts!.backlog).toBeNull();
+    expect(s.queueFacts!.retainedFailures.count).toBeNull();
+    expect(s.overall.state).not.toBe("HEALTHY");
+  });
+
+  it("an alert builder that could not read a source makes the signals a partial reading", async () => {
+    buildPlatformAlertsMock.mockResolvedValue({
+      items: [],
+      counts: { critical: 0, high: 0, medium: 0, low: 0 },
+      total: 0,
+      reconciliation: { incidentBacked: 0, additional: 0 },
+      readOnly: true,
+      unavailableSources: ["incident"],
+      partialSources: [],
+    });
+    const s = await buildPlatformHealthSnapshot();
+    expect(s.evaluation.partialSources).toContain("signals");
+    const signals = s.evaluation.sources.find((x) => x.id === "signals")!;
+    expect(signals.detail).toMatch(/incident/);
+    expect(signals.detail).toMatch(/floor/);
+    // A partial evaluation is not a fully-successful one, so it cannot be green.
+    expect(s.overall.state).not.toBe("HEALTHY");
+  });
+
+  it("a source that never answers is recorded UNAVAILABLE instead of holding the evaluation", async () => {
+    // The probe deadline is 400 ms in this file (set before the imports).
+    runReadinessCheckMock.mockImplementation(() => new Promise(() => {}));
+    const started = Date.now();
+    const s = await buildPlatformHealthSnapshot();
+    expect(Date.now() - started).toBeLessThan(3000);
+    expect(s.evaluation.unavailableSources).toContain("readiness");
+    expect(s.evaluation.sources.find((x) => x.id === "readiness")!.detail).toMatch(/did not answer within/);
+    expect(s.search.state).toBe("UNKNOWN");
   });
 });

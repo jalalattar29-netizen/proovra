@@ -41,7 +41,7 @@ import {
   setGauge,
   snapshotMetrics,
 } from "@proovra/shared-runtime";
-import { evaluateAlerts } from "@proovra/shared";
+import { evaluatePlatformAlertRules } from "../services/observability/alert-rule-evaluation.service.js";
 
 /**
  * THE canonical platform metrics handler.
@@ -80,26 +80,43 @@ export const platformAlertsHandler = async (
   _req: FastifyRequest,
   reply: FastifyReply,
 ) => {
-  const snap = snapshotMetrics();
-  const merged: Record<string, number | undefined> = {
-    ...snap.counters,
-    ...snap.gauges,
-  };
-  const firing = evaluateAlerts(merged);
-  const critical = firing.filter((a) => a.severity === "CRITICAL").length;
-  setGauge("observability_alerts_firing", firing.length);
-  setGauge("observability_alerts_firing_critical", critical);
+  /*
+   * OA-09 — every rule is evaluated from a real measurement taken now, or
+   * reported "not evaluated" with its reason. This handler used to feed the
+   * in-process registry to `evaluateAlerts`; the registry reports a metric
+   * nobody wrote as 0, so rules with no writer read "not firing" and the
+   * ribbon said "No alerts firing" with nothing measured.
+   */
+  const { rules, summary, evaluatedAtUtc } = await evaluatePlatformAlertRules();
+  const firing = rules.filter((r) => r.firing);
+  setGauge("observability_alerts_firing", summary.firing);
+  setGauge("observability_alerts_firing_critical", summary.critical);
   bump("observability_alert_evaluations_total");
   return reply.code(200).send({
     scope: "PLATFORM",
+    // Unchanged for existing readers: the rules that fire, with the value seen.
     firing,
     counts: {
-      total: firing.length,
-      critical,
-      high: firing.filter((a) => a.severity === "HIGH").length,
-      warning: firing.filter((a) => a.severity === "WARNING").length,
+      total: summary.firing,
+      critical: summary.critical,
+      high: summary.high,
+      warning: summary.warning,
+      // New: how much of the catalog these counts actually cover.
+      rules: summary.total,
+      evaluated: summary.evaluated,
+      notEvaluated: summary.notEvaluated,
     },
-    evaluatedAtUtc: new Date().toISOString(),
+    /** Every rule in the catalog: evaluated or not, source, time, reason. */
+    rules,
+    /**
+     * True only when every rule was evaluated and none fires. With any rule
+     * not evaluated, "none firing" covers only the evaluated ones — and in
+     * either case it is a statement about these threshold rules, not an
+     * overall all-clear: open incidents and queue state are reported by the
+     * health snapshot.
+     */
+    allEvaluatedAndQuiet: summary.allEvaluatedAndQuiet,
+    evaluatedAtUtc,
   });
 };
 

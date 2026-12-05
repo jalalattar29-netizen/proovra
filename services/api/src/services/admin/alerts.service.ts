@@ -25,15 +25,24 @@
  *   - No secrets, no raw/hashed IPs, no tokens, no free-form metadata.
  *   - Every alert is derived from a REAL row/count; nothing is fabricated.
  *   - If a source cannot be read (e.g. Redis down for the queue inventory)
- *     that source contributes no alerts rather than a fabricated one.
+ *     that source contributes no alerts rather than a fabricated one — AND IS
+ *     NAMED in `sources` / `unavailableSources` (OA-08). Each of the six source
+ *     blocks used to end in an empty `catch`, so a list that was empty because
+ *     its queries threw was indistinguishable from a list that was empty
+ *     because nothing was wrong, and the page said "No active alerts" for both.
+ *     `allClear` is true only when the list is empty AND every source was read.
  */
 
 import { prisma } from "../../db.js";
 import {
-  getQueueInventory,
-  getWorkerHealth,
+  getQueueMeasurement,
+  queueClassificationOf,
 } from "../operations/queue-inventory.service.js";
+import { getWorkerFleetLiveness } from "../operations/worker-liveness.service.js";
 import { buildEvidenceHealthSnapshot } from "../operations/evidence-health.service.js";
+import { readUnresolvedIncidentCurrency } from "../operations/incident-currency.service.js";
+import type { HealthSemantic } from "@proovra/shared";
+import { boundedProbe } from "./bounded-probe.js";
 
 export type AlertSeverity = "critical" | "high" | "medium" | "low";
 
@@ -78,6 +87,32 @@ export type PlatformAlert = {
    * asking that question rather than testing an id for null.
    */
   incidentBacked: boolean;
+  /**
+   * OA-45 / OA-46 — is this a condition that holds NOW?
+   *
+   *   current     observed now, or an incident whose source still watches it.
+   *   stale       an incident whose source has not re-observed it inside its
+   *               freshness rule.
+   *   historical  a retained record of something that happened: an incident
+   *               from a retired source, or failed jobs a queue still holds
+   *               from weeks ago. Shown, dated, and counted apart.
+   *
+   * The stored state of nothing is changed by this field; it is a reading.
+   */
+  currency: "current" | "stale" | "historical";
+};
+
+/** OA-08 — what happened when one source was read. */
+export type AlertSourceStatus = {
+  id: AlertSource;
+  label: string;
+  /** `read` = fully read · `partial` = part of it answered · `unavailable` = could not be read. */
+  outcome: "read" | "partial" | "unavailable";
+  /** The shared semantic: healthy (read) / degraded (partial) / unavailable. */
+  state: HealthSemantic;
+  /** Operator-safe. Never an error message, a stack or a connection string. */
+  detail: string | null;
+  observedAtUtc: string;
 };
 
 export type AlertsResult = {
@@ -110,6 +145,21 @@ export type AlertsResult = {
   };
   /** True — the list is a read-only point-in-time snapshot (no ack/resolve). */
   readOnly: true;
+  /** OA-08 — one entry per source, whatever happened to it. */
+  sources: AlertSourceStatus[];
+  /** Ids of sources that could not be read at all. Their alerts are UNKNOWN, not absent. */
+  unavailableSources: AlertSource[];
+  /** Ids of sources that answered only in part. */
+  partialSources: AlertSource[];
+  /**
+   * The ONLY field a surface may turn into "No active alerts": no signals AND
+   * every source fully read. An empty list with an unread source is not clear.
+   */
+  allClear: boolean;
+  /** Severity counts of CURRENT conditions only — what needs somebody now. */
+  currentCounts: Record<AlertSeverity, number>;
+  /** How many signals are current, stale and historical. They sum to `total`. */
+  currencyCounts: { current: number; stale: number; historical: number };
 };
 
 const RECENT_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -141,10 +191,58 @@ function incidentSeverity(raw: string): AlertSeverity {
  */
 const SOURCE_CAP = 100;
 
+const SOURCE_LABEL: Record<AlertSource, string> = {
+  incident: "Operational incidents",
+  security: "Security events",
+  operational: "Job queues and workers",
+  delivery: "Report and package delivery",
+  health: "Evidence health",
+  billing: "Payments",
+  identity: "SSO connections",
+};
+
 export async function buildPlatformAlerts(): Promise<AlertsResult> {
   const now = Date.now();
+  const nowIso = new Date(now).toISOString();
   const recentSince = new Date(now - RECENT_WINDOW_MS);
   const alerts: PlatformAlert[] = [];
+  const sources: AlertSourceStatus[] = [];
+
+  /**
+   * OA-08 — run one source and RECORD what happened. A source that throws or
+   * does not answer within its deadline contributes no alerts and is reported
+   * `unavailable`; the reason is operator-safe and the cause goes nowhere near
+   * the browser.
+   */
+  const readSource = async (
+    id: AlertSource,
+    work: () => Promise<{ outcome: "read" | "partial"; detail: string | null } | void>,
+  ): Promise<void> => {
+    const result = await boundedProbe(work);
+    if (result.outcome === "answered") {
+      const reported = result.value ?? { outcome: "read" as const, detail: null };
+      sources.push({
+        id,
+        label: SOURCE_LABEL[id],
+        outcome: reported.outcome,
+        state: reported.outcome === "read" ? "healthy" : "degraded",
+        detail: reported.detail,
+        observedAtUtc: nowIso,
+      });
+      return;
+    }
+    sources.push({
+      id,
+      label: SOURCE_LABEL[id],
+      outcome: "unavailable",
+      state: "unavailable",
+      detail:
+        result.outcome === "timed_out"
+          ? `${SOURCE_LABEL[id]} did not answer in time. Alerts from this source are not known; this is not "none".`
+          : `${SOURCE_LABEL[id]} could not be read. Alerts from this source are not known; this is not "none".`,
+      observedAtUtc: nowIso,
+    });
+  };
 
   // Every contributing query runs with `take: SOURCE_CAP`. There is no single
   // number to disclose, because the result is a UNION of capped reads — but a
@@ -159,7 +257,7 @@ export async function buildPlatformAlerts(): Promise<AlertsResult> {
   // ---------------------------------------------------------------------------
   // OperationalIncident (status OPEN) — one alert per open incident.
   // ---------------------------------------------------------------------------
-  try {
+  await readSource("incident", async () => {
     const openIncidents = await prisma.operationalIncident.findMany({
       where: { status: "OPEN" },
       orderBy: [{ lastSeenAtUtc: "desc" }],
@@ -172,6 +270,18 @@ export async function buildPlatformAlerts(): Promise<AlertsResult> {
       },
     });
     noteIfCapped("incident", openIncidents.length);
+    /*
+     * OA-46 — current, stale or historical, from the ONE classification the
+     * incident feed and the platform headline use. If that reading fails, the
+     * alerts are still emitted and treated as current (never discounted on a
+     * failed read), and the source is reported partial.
+     */
+    let currency: Awaited<ReturnType<typeof readUnresolvedIncidentCurrency>> | null = null;
+    try {
+      currency = await readUnresolvedIncidentCurrency();
+    } catch {
+      currency = null;
+    }
     for (const i of openIncidents) {
       alerts.push({
         severity: incidentSeverity(String(i.severity)),
@@ -185,16 +295,22 @@ export async function buildPlatformAlerts(): Promise<AlertsResult> {
         href: `/admin/operations?incident=${encodeURIComponent(i.id)}`,
         incidentId: i.id,
         incidentBacked: true,
+        currency: currency?.byId.get(i.id)?.currency ?? "current",
       });
     }
-  } catch {
-    // Non-fatal — no incident alerts contributed.
-  }
+    if (!currency) {
+      return {
+        outcome: "partial" as const,
+        detail:
+          "Open incidents were read, but whether each is current, stale or historical could not be established. All are shown as current.",
+      };
+    }
+  });
 
   // ---------------------------------------------------------------------------
   // SecurityEvent (HIGH / CRITICAL, recent).
   // ---------------------------------------------------------------------------
-  try {
+  await readSource("security", async () => {
     const securityRows = await prisma.securityEvent.findMany({
       where: {
         severity: { in: ["HIGH", "CRITICAL"] },
@@ -225,82 +341,127 @@ export async function buildPlatformAlerts(): Promise<AlertsResult> {
         href: "/admin/operations",
         incidentId: null,
         incidentBacked: false,
+        currency: "current",
       });
     }
-  } catch {
-    // Non-fatal.
-  }
+  });
 
   // ---------------------------------------------------------------------------
-  // Failed jobs / degraded queues + workers (reuse operations inventory).
-  // Redis outage → inventory throws → no operational alerts (honest).
+  // Job queues + workers — from the ONE queue measurement (OA-45).
+  //
+  // This block emitted "N failed jobs" at HIGH for any retained failure of any
+  // age, dated "now". In production that was three HIGH alerts for failures
+  // from June to October. It now reads the shared classification: a queue that
+  // does not answer is critical; a CURRENT processing problem is an alert at
+  // its own weight; failures retained from before the recent window are
+  // reported as historical, at low severity, dated at the newest failure.
   // ---------------------------------------------------------------------------
-  try {
-    const [inventory, workers] = await Promise.all([
-      getQueueInventory(),
-      getWorkerHealth(),
+  await readSource("operational", async () => {
+    const [measurement, fleet] = await Promise.all([
+      getQueueMeasurement(),
+      getWorkerFleetLiveness(),
     ]);
-    for (const q of inventory) {
-      if (q.counts.failed > 0) {
-        alerts.push({
-          severity: "high",
-          source: "operational",
-          title: `${q.label}: ${q.counts.failed} failed job${q.counts.failed === 1 ? "" : "s"}`,
-          organizationId: null,
-          createdAt: new Date(now).toISOString(),
-          // The queue triage surface, where failed jobs can be seen and replayed.
-          href: "/admin/platform/queues",
-          incidentId: null,
-          incidentBacked: false,
-        });
-      } else if (q.health === "outage") {
-        alerts.push({
-          severity: "critical",
-          source: "operational",
-          title: `${q.label}: queue unreachable`,
-          organizationId: null,
-          createdAt: new Date(now).toISOString(),
-          href: "/admin/platform/queues",
-          incidentId: null,
-          incidentBacked: false,
-        });
-      } else if (q.health === "degraded") {
-        alerts.push({
-          severity: "medium",
-          source: "operational",
-          title: `${q.label}: queue degraded`,
-          organizationId: null,
-          createdAt: new Date(now).toISOString(),
-          href: "/admin/security",
-          incidentId: null,
-          incidentBacked: false,
-        });
+    const measuredAt = measurement.measuredAtUtc;
+    const f = measurement.fleet;
+    if (f.queueCount > 0 && f.reachable === 0) {
+      // One alert for the backend, not one per queue: it is one fault.
+      alerts.push({
+        severity: "critical",
+        source: "operational",
+        title: `Queue backend unreachable: none of ${f.queueCount} queues answered`,
+        organizationId: null,
+        createdAt: measuredAt,
+        href: "/admin/platform/queues",
+        incidentId: null,
+        incidentBacked: false,
+        currency: "current",
+      });
+    } else {
+      for (const q of measurement.queues) {
+        const c = queueClassificationOf(q, now);
+        const push = (severity: AlertSeverity, title: string, at: string, currency: PlatformAlert["currency"]) =>
+          alerts.push({
+            severity,
+            source: "operational",
+            title: `${q.label}: ${title}`,
+            organizationId: null,
+            createdAt: at,
+            // The queue triage surface, where failed jobs can be seen.
+            href: "/admin/platform/queues",
+            incidentId: null,
+            incidentBacked: false,
+            currency,
+          });
+        if (c.reachability === "unreachable") {
+          push("critical", "queue unreachable", measuredAt, "current");
+          continue;
+        }
+        if (c.reachability === "not_probed") continue;
+        if (c.processing === "stalled") push("high", `${q.stalledCount} stalled job${q.stalledCount === 1 ? "" : "s"}`, measuredAt, "current");
+        else if (c.processing === "backed_up") push("medium", "queue backed up", measuredAt, "current");
+        const r = c.retainedFailures;
+        if (r && r.count > 0) {
+          const jobs = `${r.count} failed job${r.count === 1 ? "" : "s"}`;
+          if (r.recency === "recent") {
+            push("high", `${jobs}, newest within the last hour`, r.newestFailureAtUtc ?? measuredAt, "current");
+          } else if (r.recency === "age_unknown") {
+            push("medium", `${jobs} retained; failure time could not be read`, measuredAt, "current");
+          } else {
+            push(
+              "low",
+              `${jobs} retained from earlier (newest ${(r.newestFailureAtUtc ?? "").slice(0, 10)}); not a current outage`,
+              r.newestFailureAtUtc ?? measuredAt,
+              "historical",
+            );
+          }
+        } else if (c.state === "degraded" && c.processing === "normal") {
+          // A dead-letter sink with entries awaiting attention.
+          push("medium", "dead-letter entries awaiting attention", measuredAt, "current");
+        }
       }
     }
-    for (const w of workers) {
-      if (w.status === "missing") {
-        alerts.push({
-          severity: "critical",
-          source: "operational",
-          title: `Worker unreachable: ${w.queueName}`,
-          organizationId: null,
-          createdAt: new Date(now).toISOString(),
-          href: "/admin/security",
-          incidentId: null,
-          incidentBacked: false,
-        });
-      }
+    /*
+     * Workers: the heartbeat, once. This used to emit "Worker unreachable:
+     * <queue>" for every queue row whenever the fleet was not live — a dozen
+     * critical alerts for one fact, each named after a queue.
+     */
+    if (fleet.state === "STALE" || fleet.state === "NO_HEARTBEAT") {
+      alerts.push({
+        severity: "critical",
+        source: "operational",
+        title:
+          fleet.state === "STALE"
+            ? "No worker has reported inside the heartbeat window"
+            : "No worker has ever reported a heartbeat",
+        organizationId: null,
+        createdAt: fleet.newestHeartbeatAtUtc ?? nowIso,
+        href: "/admin/platform-health",
+        incidentId: null,
+        incidentBacked: false,
+        currency: "current",
+      });
     }
-  } catch {
-    // Non-fatal — queue/worker inventory unavailable.
-  }
+    const unread = f.queueCount - f.reachable;
+    if (fleet.state === "UNKNOWN") {
+      return {
+        outcome: "partial" as const,
+        detail: "The worker heartbeat store could not be read, so worker alerts are not known.",
+      };
+    }
+    if (unread > 0) {
+      return {
+        outcome: "partial" as const,
+        detail: `${unread} of ${f.queueCount} queues did not answer at ${measuredAt}. Their failures and backlog are not known; they are not zero.`,
+      };
+    }
+  });
 
   // ---------------------------------------------------------------------------
   // Failed reports / packages + degraded services (evidence-health snapshot).
   // The snapshot returns `Measured` (number | null) fields; null → not
-  // measured → no alert.
+  // measured → no alert, and the source is reported partial.
   // ---------------------------------------------------------------------------
-  try {
+  await readSource("delivery", async () => {
     const health = await buildEvidenceHealthSnapshot();
     const openReports = health.incidents.openReport;
     if (openReports !== null && openReports > 0) {
@@ -309,10 +470,11 @@ export async function buildPlatformAlerts(): Promise<AlertsResult> {
         source: "delivery",
         title: `${openReports} report incident${openReports === 1 ? "" : "s"} open`,
         organizationId: null,
-        createdAt: new Date(now).toISOString(),
+        createdAt: nowIso,
         href: "/admin/security",
         incidentId: null,
         incidentBacked: false,
+        currency: "current",
       });
     }
     const openPackages = health.incidents.openPackage;
@@ -322,20 +484,25 @@ export async function buildPlatformAlerts(): Promise<AlertsResult> {
         source: "delivery",
         title: `${openPackages} package incident${openPackages === 1 ? "" : "s"} open`,
         organizationId: null,
-        createdAt: new Date(now).toISOString(),
+        createdAt: nowIso,
         href: "/admin/security",
         incidentId: null,
         incidentBacked: false,
+        currency: "current",
       });
     }
-  } catch {
-    // Non-fatal — evidence-health snapshot unavailable.
-  }
+    if (openReports === null || openPackages === null) {
+      return {
+        outcome: "partial" as const,
+        detail: "The open report or package incident count could not be measured.",
+      };
+    }
+  });
 
   // ---------------------------------------------------------------------------
   // Billing failures — Payment status FAILED, recent.
   // ---------------------------------------------------------------------------
-  try {
+  await readSource("billing", async () => {
     const failedPayments = await prisma.payment.count({
       where: { status: "FAILED", createdAt: { gte: recentSince } },
     });
@@ -345,20 +512,19 @@ export async function buildPlatformAlerts(): Promise<AlertsResult> {
         source: "billing",
         title: `${failedPayments} failed payment${failedPayments === 1 ? "" : "s"} (24h)`,
         organizationId: null,
-        createdAt: new Date(now).toISOString(),
+        createdAt: nowIso,
         href: "/admin/billing",
         incidentId: null,
         incidentBacked: false,
+        currency: "current",
       });
     }
-  } catch {
-    // Non-fatal.
-  }
+  });
 
   // ---------------------------------------------------------------------------
   // Identity failures — SsoConnection with an unresolved outage.
   // ---------------------------------------------------------------------------
-  try {
+  await readSource("identity", async () => {
     const outages = await prisma.ssoConnection.findMany({
       where: { outageDetectedAtUtc: { not: null } },
       orderBy: [{ outageDetectedAtUtc: "desc" }],
@@ -380,11 +546,10 @@ export async function buildPlatformAlerts(): Promise<AlertsResult> {
         href: "/admin/security",
         incidentId: null,
         incidentBacked: false,
+        currency: "current",
       });
     }
-  } catch {
-    // Non-fatal.
-  }
+  });
 
   // Rank by severity, then recency (newest first) within a severity.
   alerts.sort((a, b) => {
@@ -399,9 +564,22 @@ export async function buildPlatformAlerts(): Promise<AlertsResult> {
     medium: 0,
     low: 0,
   };
-  for (const a of alerts) counts[a.severity] += 1;
+  const currentCounts: Record<AlertSeverity, number> = {
+    critical: 0,
+    high: 0,
+    medium: 0,
+    low: 0,
+  };
+  const currencyCounts = { current: 0, stale: 0, historical: 0 };
+  for (const a of alerts) {
+    counts[a.severity] += 1;
+    currencyCounts[a.currency] += 1;
+    if (a.currency === "current") currentCounts[a.severity] += 1;
+  }
 
   const incidentBacked = alerts.filter((a) => a.incidentBacked).length;
+  const unavailableSources = sources.filter((x) => x.outcome === "unavailable").map((x) => x.id);
+  const partialSources = sources.filter((x) => x.outcome === "partial").map((x) => x.id);
 
   return {
     items: alerts,
@@ -415,5 +593,12 @@ export async function buildPlatformAlerts(): Promise<AlertsResult> {
     truncated: cappedSources.length > 0,
     cappedSources,
     sourceCap: SOURCE_CAP,
+    sources,
+    unavailableSources,
+    partialSources,
+    allClear:
+      alerts.length === 0 && unavailableSources.length === 0 && partialSources.length === 0,
+    currentCounts,
+    currencyCounts,
   };
 }

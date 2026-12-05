@@ -26,8 +26,10 @@ import { prisma } from "../../db.js";
 import { EVIDENCE_HEALTH_SIGNALS } from "../admin/evidence-records.service.js";
 import { owedOutputNarrowing } from "../billing/owed-output-population.service.js";
 import {
-  getQueueInventory,
+  getQueueMeasurement,
+  queueClassificationOf,
   type QueueInventoryItem,
+  type QueueMeasurement,
 } from "./queue-inventory.service.js";
 
 /**
@@ -141,8 +143,23 @@ export interface EvidenceHealthSnapshot {
     totalStalled: Measured;
     /** Number of queues whose health is degraded/outage. */
     degradedCount: Measured;
-    /** Total queues we could read. */
+    /** Total queues in the measurement (answered or not). */
     queueCount: Measured;
+    /**
+     * OA-12 / OA-45 — the facts behind the three numbers above, from the one
+     * queue measurement. `totalFailed` and `totalStalled` are null whenever a
+     * queue did not answer: a partial sum is not a total and is never a zero.
+     */
+    unreachableCount: Measured;
+    /** When the queues were actually probed. null when they were not. */
+    measuredAtUtc: string | null;
+    /** Failure time of the oldest / newest retained failed job. */
+    oldestFailureAtUtc: string | null;
+    newestFailureAtUtc: string | null;
+    /** Queues whose newest failure is inside the recent-failure window. */
+    queuesFailingNow: Measured;
+    /** One sentence stating the queue facts. null when not measured. */
+    summary: string | null;
     /** Deep-link hint for the operator to the full queue console. */
     detailHref: string;
   };
@@ -173,8 +190,20 @@ async function measured(run: () => Promise<number>): Promise<Measured> {
  * queue-inventory.service.ts. Returns `null` blocks when the inventory
  * is unreadable.
  */
-function summariseQueues(inventory: ReadonlyArray<QueueInventoryItem>) {
+function summariseQueues(measurement: QueueMeasurement) {
+  const inventory: ReadonlyArray<QueueInventoryItem> = measurement.queues;
   const byName = new Map(inventory.map((q) => [q.queueName, q]));
+  /*
+   * OA-12 — A QUEUE THAT DID NOT ANSWER CONTRIBUTES NULL, NOT ZERO.
+   *
+   * The inventory never throws: an unreachable queue comes back as a row whose
+   * counts are placeholder zeros. This function summed those rows as if they
+   * were measurements, so with Redis hung the evidence console reported
+   * "failed report generation: 0" and "queued: 0" — the calmest possible
+   * reading, produced by the outage itself.
+   */
+  const answered = (q: QueueInventoryItem | null | undefined): q is QueueInventoryItem =>
+    !!q && queueClassificationOf(q).reachability === "reachable";
 
   const reportQueue = byName.get("report") ?? null;
   const reportDlq = byName.get("report-dlq") ?? null;
@@ -184,7 +213,7 @@ function summariseQueues(inventory: ReadonlyArray<QueueInventoryItem>) {
   // retained history — acknowledged or resolved entries — is not an active
   // failure. An unclassifiable sink falls back to its raw size rather than to 0.
   let reportFailedGeneration: Measured = null;
-  if (reportQueue) {
+  if (answered(reportQueue) && (!reportDlq || answered(reportDlq))) {
     const dlqUnresolved = !reportDlq
       ? 0
       : reportDlq.deadLetter
@@ -193,28 +222,33 @@ function summariseQueues(inventory: ReadonlyArray<QueueInventoryItem>) {
     reportFailedGeneration = reportQueue.counts.failed + dlqUnresolved;
   }
 
-  const reportQueued: Measured = reportQueue
+  const reportQueued: Measured = answered(reportQueue)
     ? reportQueue.counts.waiting +
       reportQueue.counts.active +
       reportQueue.counts.delayed
     : null;
 
-  let totalFailed = 0;
+  const fleet = measurement.fleet;
+  const complete = fleet.queueCount > 0 && fleet.reachable === fleet.queueCount;
   let totalStalled = 0;
-  let degradedCount = 0;
-  for (const q of inventory) {
-    totalFailed += q.counts.failed;
-    totalStalled += q.stalledCount;
-    if (q.health === "degraded" || q.health === "outage") degradedCount += 1;
-  }
+  for (const q of inventory) if (answered(q)) totalStalled += q.stalledCount;
 
   return {
     reportFailedGeneration,
     reportQueued,
-    totalFailed,
-    totalStalled,
-    degradedCount,
+    // Totals only when EVERY queue answered.
+    totalFailed: complete ? fleet.retainedFailures.count : null,
+    totalStalled: complete ? totalStalled : null,
+    // Queues with a CURRENT problem: a processing problem or not answering.
+    // Retained historical failures do not make a queue degraded (OA-45).
+    degradedCount: fleet.processingProblems + fleet.unreachable,
     queueCount: inventory.length,
+    unreachableCount: fleet.unreachable + fleet.notProbed,
+    measuredAtUtc: measurement.measuredAtUtc,
+    oldestFailureAtUtc: fleet.retainedFailures.oldestFailureAtUtc,
+    newestFailureAtUtc: fleet.retainedFailures.newestFailureAtUtc,
+    queuesFailingNow: fleet.reachable > 0 ? fleet.retainedFailures.recentQueues : null,
+    summary: fleet.summary,
   };
 }
 
@@ -243,15 +277,12 @@ export async function buildEvidenceHealthSnapshot(
   // Queue inventory is read once and reused. If Redis is down the whole
   // projection returns an empty array and the derived numbers become
   // null (honest), never fabricated.
-  let inventory: ReadonlyArray<QueueInventoryItem> = [];
-  let inventoryOk = false;
+  let queues: ReturnType<typeof summariseQueues> | null = null;
   try {
-    inventory = await getQueueInventory();
-    inventoryOk = true;
+    queues = summariseQueues(await getQueueMeasurement());
   } catch {
-    inventoryOk = false;
+    queues = null;
   }
-  const queues = inventoryOk ? summariseQueues(inventory) : null;
   // AUD-30 (2026-10-20): the backlog counts name records an output is OWED
   // for; the drill-down (EVIDENCE_HEALTH_SIGNALS) narrows identically.
   const owed = await owedOutputNarrowing();
@@ -424,6 +455,12 @@ export async function buildEvidenceHealthSnapshot(
       totalStalled: queues ? queues.totalStalled : null,
       degradedCount: queues ? queues.degradedCount : null,
       queueCount: queues ? queues.queueCount : null,
+      unreachableCount: queues ? queues.unreachableCount : null,
+      measuredAtUtc: queues ? queues.measuredAtUtc : null,
+      oldestFailureAtUtc: queues ? queues.oldestFailureAtUtc : null,
+      newestFailureAtUtc: queues ? queues.newestFailureAtUtc : null,
+      queuesFailingNow: queues ? queues.queuesFailingNow : null,
+      summary: queues ? queues.summary : null,
       detailHref: "/operations/queues",
     },
   };

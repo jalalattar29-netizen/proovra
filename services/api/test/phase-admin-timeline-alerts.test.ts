@@ -160,8 +160,12 @@ describe("alerts — honest, read-only, real counts", () => {
   it("derives alerts from the sanctioned live signals", () => {
     expect(ALERTS_SVC).toContain('status: "OPEN"');
     expect(ALERTS_SVC).toMatch(/severity:\s*\{\s*in:\s*\["HIGH",\s*"CRITICAL"\]/);
-    expect(ALERTS_SVC).toContain("getQueueInventory");
-    expect(ALERTS_SVC).toContain("getWorkerHealth");
+    // OA-45 (2026-12-05) — the queue signal is the ONE queue measurement and
+    // the worker signal is the heartbeat, each read once. They used to be
+    // `getQueueInventory` + `getWorkerHealth` (a second walk of the inventory
+    // that emitted one "worker unreachable" alert per queue).
+    expect(ALERTS_SVC).toContain("getQueueMeasurement");
+    expect(ALERTS_SVC).toContain("getWorkerFleetLiveness");
     expect(ALERTS_SVC).toContain("buildEvidenceHealthSnapshot");
     expect(ALERTS_SVC).toContain('status: "FAILED"');
     expect(ALERTS_SVC).toContain("outageDetectedAtUtc");

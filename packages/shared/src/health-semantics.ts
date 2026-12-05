@@ -194,8 +194,13 @@ export function isAllClear(sources: ReadonlyArray<HealthSemantic>): boolean {
  * A failure newer than this is a CURRENT processing problem. Older retained
  * failures are history: BullMQ keeps a failed job until somebody removes it, so
  * a queue that last failed in August still holds that job in December.
+ *
+ * One hour, because that is the window the Operations sweep already uses to
+ * keep a "background job failure" incident active (`QUEUE_FAILURE_WINDOW_MS`,
+ * which reads this constant): the console and the incident lifecycle agree
+ * about when a failure stops being current.
  */
-export const QUEUE_RECENT_FAILURE_WINDOW_SECONDS = 24 * 60 * 60;
+export const QUEUE_RECENT_FAILURE_WINDOW_SECONDS = 60 * 60;
 
 /** A waiting job older than this means the queue is not keeping up. */
 export const QUEUE_BACKLOG_AGE_LIMIT_SECONDS = 5 * 60;
@@ -329,7 +334,7 @@ export function classifyQueue(facts: QueueFacts, nowMs: number): QueueClassifica
       : processing === "backed_up"
         ? `the oldest waiting job is ${Math.round((facts.oldestWaitingAgeSeconds ?? 0) / 60)} min old`
         : processing === "failing_now"
-          ? "a job failed within the last 24 hours"
+          ? "a job failed within the last hour"
           : "processing normally";
   const backlogText = backlog === 0 ? "no backlog" : `${plural(backlog, "job", "jobs")} in backlog`;
   const failureText =

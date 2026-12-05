@@ -461,6 +461,222 @@ export function evaluateAlerts(
 }
 
 // -----------------------------------------------------------------------------
+// OA-09 — PER-RULE EVALUATION: evaluated / not evaluated, source, time, reason.
+//
+// `evaluateAlerts` above takes a bag of numbers and returns the rules that
+// fire. A rule whose metric is absent is skipped, and the in-process registry
+// reports every metric nobody has written as 0 — so a rule with NO writer
+// anywhere compared 0 with its threshold and read "not firing". Six of the
+// thirteen rules had no writer; one more was counted only inside the worker;
+// two read a gauge that one workspace's sweep overwrites for all. The ribbon
+// built from the result said "No alerts firing — 0 critical" in production
+// directly under 67 open critical incidents.
+//
+// A rule now has a READING: a number with the source it came from and the
+// time it was observed, or an explicit statement that it was not evaluated and
+// why. `ALERT_RULE_MEASUREMENTS` declares, for every rule in the catalog, what
+// measures it — or, for a valid rule nothing measures yet, that it is not
+// instrumented and why. No rule is dropped to obtain a green ribbon: an
+// uninstrumented rule stays in the catalog and is reported "not evaluated".
+// -----------------------------------------------------------------------------
+
+export type AlertRuleReading =
+  | {
+      evaluated: true;
+      observedValue: number;
+      /** Where the number came from. Operator-readable, never a secret. */
+      source: string;
+      observedAtUtc: string;
+      /** A limit on what the reading proves (e.g. cumulative, one process). */
+      caveat?: string | null;
+    }
+  | {
+      evaluated: false;
+      source: string;
+      /** Why there is no reading. Never empty. */
+      reason: string;
+    };
+
+export type AlertRuleEvaluation = OperationalAlertThreshold & {
+  status: "firing" | "ok" | "not_evaluated";
+  evaluated: boolean;
+  /** Always false when not evaluated: an unevaluated rule is not "ok". */
+  firing: boolean;
+  observedValue: number | null;
+  source: string;
+  observedAtUtc: string | null;
+  notEvaluatedReason: string | null;
+  caveat: string | null;
+};
+
+export type AlertRuleMeasurement =
+  | { kind: "measured"; source: string }
+  /** A valid rule that nothing measures. Kept, and reported not evaluated. */
+  | { kind: "not_instrumented"; source: string; justification: string };
+
+/**
+ * What measures each rule. Keyed by rule id; a contract test requires an
+ * entry for every rule in `OPERATIONAL_ALERT_THRESHOLDS`, so a rule cannot be
+ * added without saying what evaluates it.
+ */
+export const ALERT_RULE_MEASUREMENTS: Record<string, AlertRuleMeasurement> = {
+  queue_oldest_pending_age: {
+    kind: "measured",
+    source: "Queue measurement (BullMQ): the oldest waiting job across the work queues.",
+  },
+  queue_backlog_high: {
+    kind: "measured",
+    source: "Queue measurement (BullMQ): waiting + active + delayed across all queues.",
+  },
+  reconciliation_failed_rate: {
+    kind: "measured",
+    source: "Governance reconciliation runs recorded FAILED in the last 15 minutes.",
+  },
+  destruction_blocked_spike: {
+    kind: "measured",
+    source: "API process counter of destruction attempts blocked by a hold.",
+  },
+  immutable_storage_drift_open: {
+    kind: "not_instrumented",
+    source: "Immutable-storage reconciler.",
+    justification:
+      "The reconciler that would detect a disagreement between the database and S3 Object Lock is disabled: it runs without a storage probe, so no drift can be detected. The rule is valid and is kept; it cannot be evaluated until that comparison exists.",
+  },
+  stuck_destruction_executions: {
+    kind: "measured",
+    source: "Destruction executions recorded in a non-terminal state.",
+  },
+  ots_failure_rate: {
+    kind: "not_instrumented",
+    source: "Worker process counter of failed OpenTimestamps upgrades.",
+    justification:
+      "Failed upgrades are counted only inside the worker process, and no failure time is stored per record, so the API has no hourly reading. Records whose anchoring failed are counted on Evidence operations.",
+  },
+  audit_chain_drift: {
+    kind: "not_instrumented",
+    source: "Admin audit chain verification.",
+    justification:
+      "No scheduled verifier records a drift count. The chain is verified on demand from Admin activity; that result is shown there and is not carried into this rule.",
+  },
+  governance_notification_delivery_failed: {
+    kind: "measured",
+    source: "Governance notifications whose last delivery attempt in the last hour FAILED.",
+  },
+  high_severity_incident_open: {
+    kind: "measured",
+    source: "Operational incident table: OPEN incidents at HIGH severity.",
+  },
+  critical_severity_incident_open: {
+    kind: "measured",
+    source: "Operational incident table: OPEN incidents at CRITICAL severity.",
+  },
+  review_overdue_backlog: {
+    kind: "measured",
+    source: "Review workflows past their due time and not finished, across all workspaces.",
+  },
+  stale_session_backlog: {
+    kind: "not_instrumented",
+    source: "Per-workspace session sweep.",
+    justification:
+      "The backlog is computed by one workspace's session sweep at a time and each sweep overwrites the same gauge, so the value is whichever workspace swept last, not a platform figure. No platform-wide reading exists.",
+  },
+};
+
+function compareAlertRule(t: OperationalAlertThreshold, observed: number): boolean {
+  return (
+    (t.op === ">" && observed > t.value) ||
+    (t.op === ">=" && observed >= t.value) ||
+    (t.op === "<" && observed < t.value) ||
+    (t.op === "<=" && observed <= t.value)
+  );
+}
+
+/**
+ * Evaluate every rule in the catalog against its reading. Pure.
+ *
+ * A rule with no reading, a reading marked not evaluated, or a non-finite
+ * value is `not_evaluated` — never `ok`. A rule declared not instrumented is
+ * `not_evaluated` with its written justification even if a caller supplies a
+ * number for it.
+ */
+export function evaluateAlertRules(
+  readings: Record<string, AlertRuleReading | undefined>,
+): AlertRuleEvaluation[] {
+  return OPERATIONAL_ALERT_THRESHOLDS.map((t): AlertRuleEvaluation => {
+    const declared = ALERT_RULE_MEASUREMENTS[t.id];
+    const notEvaluated = (source: string, reason: string): AlertRuleEvaluation => ({
+      ...t,
+      status: "not_evaluated",
+      evaluated: false,
+      firing: false,
+      observedValue: null,
+      source,
+      observedAtUtc: null,
+      notEvaluatedReason: reason,
+      caveat: null,
+    });
+    if (!declared) {
+      return notEvaluated("None declared.", "No measurement is declared for this rule.");
+    }
+    if (declared.kind === "not_instrumented") {
+      return notEvaluated(declared.source, declared.justification);
+    }
+    const reading = readings[t.id];
+    if (!reading) {
+      return notEvaluated(declared.source, "No reading was produced for this rule in this evaluation.");
+    }
+    if (!reading.evaluated) return notEvaluated(reading.source, reading.reason);
+    if (!Number.isFinite(reading.observedValue)) {
+      return notEvaluated(reading.source, "The reading was not a number.");
+    }
+    const firing = compareAlertRule(t, reading.observedValue);
+    return {
+      ...t,
+      status: firing ? "firing" : "ok",
+      evaluated: true,
+      firing,
+      observedValue: reading.observedValue,
+      source: reading.source,
+      observedAtUtc: reading.observedAtUtc,
+      notEvaluatedReason: null,
+      caveat: reading.caveat ?? null,
+    };
+  });
+}
+
+export type AlertRuleSummary = {
+  total: number;
+  evaluated: number;
+  notEvaluated: number;
+  firing: number;
+  critical: number;
+  high: number;
+  warning: number;
+  /**
+   * True only when EVERY rule was evaluated and none fires. The one condition
+   * under which a surface may say "no alert rule is firing" without a
+   * qualifier — and even then it is a statement about these rules, not about
+   * the platform.
+   */
+  allEvaluatedAndQuiet: boolean;
+};
+
+export function summariseAlertRules(rules: ReadonlyArray<AlertRuleEvaluation>): AlertRuleSummary {
+  const firing = rules.filter((r) => r.firing);
+  const notEvaluated = rules.filter((r) => !r.evaluated).length;
+  return {
+    total: rules.length,
+    evaluated: rules.length - notEvaluated,
+    notEvaluated,
+    firing: firing.length,
+    critical: firing.filter((r) => r.severity === "CRITICAL").length,
+    high: firing.filter((r) => r.severity === "HIGH").length,
+    warning: firing.filter((r) => r.severity === "WARNING").length,
+    allEvaluatedAndQuiet: notEvaluated === 0 && firing.length === 0 && rules.length > 0,
+  };
+}
+
+// -----------------------------------------------------------------------------
 // Safe label extraction — strips known-sensitive prefixes.
 // -----------------------------------------------------------------------------
 

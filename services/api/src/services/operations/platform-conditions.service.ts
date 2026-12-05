@@ -26,7 +26,7 @@
  */
 
 import { prisma } from "../../db.js";
-import type { IncidentSeverity } from "@proovra/shared";
+import { QUEUE_RECENT_FAILURE_WINDOW_SECONDS, type IncidentSeverity } from "@proovra/shared";
 import { buildConditionMetric } from "@proovra/shared-runtime";
 
 import {
@@ -37,7 +37,8 @@ import {
 import type { SourceObservation } from "./operations-source-probes.js";
 
 /** A job that exhausted its retries inside this window keeps a queue failing. */
-export const QUEUE_FAILURE_WINDOW_MS = 60 * 60 * 1000;
+// OA-45 — one window for "this failure is current", shared with the console.
+export const QUEUE_FAILURE_WINDOW_MS = QUEUE_RECENT_FAILURE_WINDOW_SECONDS * 1000;
 /** At this many recent final failures on one queue the condition is HIGH. */
 export const QUEUE_FAILURE_HIGH_COUNT = 5;
 

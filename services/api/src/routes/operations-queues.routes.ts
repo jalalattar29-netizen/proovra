@@ -31,7 +31,7 @@ import { requireAuth } from "../middleware/auth.js";
 import { requireStepUpForSensitiveAction } from "../services/identity-security/step-up-middleware.js";
 import { bump } from "../services/ops/metrics.service.js";
 import {
-  getQueueInventory,
+  getQueueMeasurement,
   getWorkerHealth,
   listFailedJobs,
 } from "../services/operations/queue-inventory.service.js";
@@ -131,7 +131,11 @@ export async function operationsQueuesRoutes(app: FastifyInstance) {
         .parse(req.query ?? {});
       const ctx = await requirePlatformOpsActor(req, reply, q.teamId);
       if (!ctx) return;
-      const items = await getQueueInventory();
+      // OA-45 — the ONE measurement System health, Observability and Alerts
+      // read. `fresh`: this page must show the effect of an action the
+      // operator just took; an outage result is still held (see the service).
+      const measurement = await getQueueMeasurement({ fresh: true });
+      const items = measurement.queues;
       // Aggregate counters for the dashboard summary card. Queues
       // marked "disabled" (no producer in this build) are excluded
       // from degradation totals — they are honestly off, not broken.
@@ -141,6 +145,8 @@ export async function operationsQueuesRoutes(app: FastifyInstance) {
       for (const it of items) {
         totalFailed += it.counts.failed;
         totalStalled += it.stalledCount;
+        // `health` is derived from the shared classification: "degraded" is a
+        // CURRENT processing problem, never merely a retained old failure.
         if (it.health === "degraded" || it.health === "outage")
           degradedCount++;
       }
@@ -152,6 +158,18 @@ export async function operationsQueuesRoutes(app: FastifyInstance) {
           totalFailed,
           totalStalled,
           degradedCount,
+        },
+        // The four facts, kept apart, with the time they were measured.
+        measurement: {
+          measuredAtUtc: measurement.measuredAtUtc,
+          heldFromEarlierProbe: measurement.heldFromEarlierProbe,
+          fleet: measurement.fleet,
+          lastKnown: measurement.lastKnown
+            ? {
+                measuredAtUtc: measurement.lastKnown.measuredAtUtc,
+                fleet: measurement.lastKnown.fleet,
+              }
+            : null,
         },
       });
     },

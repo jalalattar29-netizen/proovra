@@ -2179,10 +2179,17 @@ export type {
   SpanOutcome,
   SpanSink,
   TraceContext,
+  AlertRuleEvaluation,
+  AlertRuleMeasurement,
+  AlertRuleReading,
+  AlertRuleSummary,
 } from "./observability-runtime.js";
 
 export {
   OPERATIONAL_ALERT_THRESHOLDS,
+  ALERT_RULE_MEASUREMENTS,
+  evaluateAlertRules,
+  summariseAlertRules,
   evaluateAlerts,
   formatPrometheusExposition,
   newTraceContext,
