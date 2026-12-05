@@ -101,7 +101,7 @@ import {
   queueClassificationOf,
   type QueueMeasurement,
 } from "./queue-inventory.service.js";
-import type { QueueFleetClassification } from "@proovra/shared";
+import { describeQueueReachability, type QueueFleetClassification } from "@proovra/shared";
 import { boundedProbe } from "../admin/bounded-probe.js";
 import { readUnresolvedIncidentCurrency } from "./incident-currency.service.js";
 import { getWorkerFleetHealth } from "./worker-liveness.service.js";
@@ -649,7 +649,7 @@ export async function buildPlatformHealthSnapshot(): Promise<PlatformHealthSnaps
     if (report && f.queueCount > 0 && f.reachable < f.queueCount) {
       report.outcome = f.reachable === 0 ? "UNAVAILABLE" : "PARTIAL";
       report.detail =
-        `${f.queueCount - f.reachable} of ${f.queueCount} queues did not answer at ${queueMeasurement.measuredAtUtc}. Their backlog and failures are not known; they are not zero.`;
+        `${describeQueueReachability(f)} at ${queueMeasurement.measuredAtUtc}. The backlog and failures of the queues that did not answer are not known; they are not zero.`;
     }
   }
   /**

@@ -8,6 +8,7 @@ import {
   QUEUE_RECENT_FAILURE_WINDOW_SECONDS,
   classifyQueue,
   classifyQueueFleet,
+  describeQueueReachability,
   currentHealth,
   evaluateAlertRules,
   healthTone,
@@ -258,4 +259,21 @@ test("OA-09: an evaluated rule carries value, source and time; a reading that sa
   assert.equal(summary.critical, 1);
   assert.equal(summary.firing, 1);
   assert.equal(summary.allEvaluatedAndQuiet, false);
+});
+
+test("OA-12: how many queues answered is one sentence, from one formatter", () => {
+  const d = (reachable, unreachable, notProbed) =>
+    describeQueueReachability({ queueCount: reachable + unreachable + notProbed, reachable, unreachable, notProbed });
+  assert.equal(d(13, 0, 0), "13 of 13 queues answered");
+  assert.equal(d(0, 2, 11), "None of 13 queues answered (2 probed and did not answer, 11 not probed after that)");
+  assert.equal(d(0, 13, 0), "None of 13 queues answered (13 probed and did not answer)");
+  assert.equal(d(11, 2, 0), "11 of 13 queues answered (2 probed and did not answer)");
+  assert.equal(d(12, 0, 1), "12 of 13 queues answered (1 not probed)");
+  assert.equal(d(0, 0, 0), "No queue was measured");
+  // The fleet summary opens with it, whatever the shape.
+  const down = classifyQueue({ ...reachable(), reachable: false }, NOW);
+  const unprobed = classifyQueue({ ...reachable(), reachable: null }, NOW);
+  const fleet = classifyQueueFleet([down, down, ...Array.from({ length: 11 }, () => unprobed)]);
+  assert.ok(fleet.summary.startsWith(`${describeQueueReachability(fleet)}; `), fleet.summary);
+  assert.doesNotMatch(fleet.summary, /queues of 13 did not answer|were not probed/);
 });

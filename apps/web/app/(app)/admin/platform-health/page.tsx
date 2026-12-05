@@ -43,6 +43,7 @@ import { formatUserDateTime } from "../../../../lib/date";
 import { badgeToneForHealth } from "../../../../lib/healthTone";
 import { MonitoringReadiness } from "../../../../components/admin/MonitoringReadiness";
 import {
+  describeQueueReachability,
   HEALTH_SEMANTICS,
   HEALTH_SEMANTIC_LABEL,
   HEALTH_SEMANTIC_MEANING,
@@ -617,7 +618,7 @@ function QueueFactsCard({ facts }: { facts: PlatformQueueFacts }) {
               value:
                 f.queueCount === 0
                   ? "No queue measured"
-                  : `${f.reachable} of ${f.queueCount} queues answered${f.unreachable > 0 ? ` · ${f.unreachable} did not answer` : ""}${f.notProbed > 0 ? ` · ${f.notProbed} not probed` : ""}`,
+                  : describeQueueReachability(f),
             },
             {
               key: "processing",
