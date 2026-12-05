@@ -6,7 +6,7 @@
  * Consumes the P2.5 backend:
  *
  *   GET  /v1/operations/recovery
- *   POST /v1/operations/recovery/validate-backup
+ *   POST /v1/operations/recovery/validate-backup    (step-up)
  *   POST /v1/operations/recovery/validate-restore   (step-up)
  *   GET  /v1/operations/recovery/reports
  *   GET  /v1/operations/recovery/reports/:id
@@ -484,15 +484,14 @@ function ReadinessSummary({
           disabled={busy !== null}
           data-testid="run-backup-validation"
         >
-          {busy === "backup" ? "Running…" : "Run backup validation"}
+          {busy === "backup" ? "Running…" : "Run backup validation (step-up)"}
         </Button>
         {/* SECONDARY, beside a primary, deliberately.
             Two filled purple buttons sat side by side here, identical in
             weight — so nothing on the card said which validation an operator
-            should reach for, and the one that needs a SECOND FACTOR looked
-            exactly as routine as the one that does not. The backup validation
-            is the ordinary run; the restore validation is the escalation, and
-            its own label already says so. */}
+            should reach for. The backup validation is the ordinary run; the
+            restore validation is the escalation. OA-31: BOTH now take a fresh
+            step-up, and both labels say so. */}
         <Button variant="secondary" size="sm"
           onClick={onRunRestore}
           disabled={busy !== null}

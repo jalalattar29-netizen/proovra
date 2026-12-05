@@ -655,6 +655,32 @@ export async function verifyAdminAuditChain(options?: {
 
 /** OA-42 — the stored-column definition of a platform administrative event. */
 export const PLATFORM_ADMIN_AUDIT_AUTHORITIES = ["PLATFORM_ADMIN", "PLATFORM_OPS"] as const;
+/**
+ * OA-42 — ACTION FAMILIES THAT ARE PLATFORM ADMINISTRATION BY WHAT THEY ARE.
+ *
+ * Membership through "the actor is an administrator NOW" or through an
+ * authority marker depends on who wrote the row and on who still holds the
+ * role. These families are written only by platform routes, or record a
+ * decision ABOUT platform staff access — the whole support-access and
+ * break-glass lifecycle, including the customer's own approve / deny / revoke
+ * and the expiry the clock performs — so they belong to the default view
+ * whoever the actor was and whatever they hold today. No ordinary tenant event
+ * uses any of these names.
+ */
+export const PLATFORM_ADMIN_AUDIT_ACTION_PREFIXES = [
+  "admin.",
+  "ADMIN_",
+  "ENTERPRISE_",
+  "identity.support_access.",
+  "identity.break_glass.",
+  "break_glass.",
+  "mfa.platform_recovery.",
+  "operations.signer.",
+  "operations.queue_job.",
+  "operations.media_intelligence_job.",
+] as const;
+export const PLATFORM_ADMIN_AUDIT_ACTIONS = ["billing.evidence_credits_granted", "ORG_PLAN_GRANTED"] as const;
+
 export function platformAdminScopeClauses(
   platformAdminUserIds: string[],
 ): Prisma.AdminAuditLogWhereInput[] {
@@ -663,10 +689,25 @@ export function platformAdminScopeClauses(
     { category: "platform_admin_manual" },
     { actorAuthority: { in: [...PLATFORM_ADMIN_AUDIT_AUTHORITIES] } },
     { actorType: "SUPPORT_CONTEXT" },
-    { action: { startsWith: "admin." } },
+    ...PLATFORM_ADMIN_AUDIT_ACTION_PREFIXES.map((prefix) => ({ action: { startsWith: prefix } })),
+    { action: { in: [...PLATFORM_ADMIN_AUDIT_ACTIONS] } },
     ...(ids.length > 0 ? [{ userId: { in: ids } }] : []),
   ];
 }
+
+/**
+ * Rows nobody performed: the clock (the expiry sweep) ended a support grant or
+ * an unanswered request. They are stored with the grant's HOLDER as the row's
+ * user, which the console showed in the Actor column — as if the operator had
+ * acted. Presented, for existing and new rows alike, as a system actor; the
+ * holder is the SUBJECT. Stored rows are not rewritten (the chain is
+ * append-only, and its hashes cover the stored values).
+ */
+export const CLOCK_ENDED_AUDIT_ACTIONS: ReadonlySet<string> = new Set([
+  "identity.support_access.expired",
+  "identity.support_access.request_expired",
+]);
+export const CLOCK_ACTOR_DISPLAY = "System — expiry";
 
 export async function listAdminAuditLogs(params: {
   limit: number;
@@ -751,6 +792,8 @@ export async function listAdminAuditLogs(params: {
     chainVersion: number;
     createdAt: string;
     anchoredAt: string | null;
+    /** The account a clock-ended row is ABOUT (its stored user), else null. */
+    subjectUserId: string | null;
   }>;
 }> {
   const db = params.db ?? prisma;
@@ -895,8 +938,9 @@ export async function listAdminAuditLogs(params: {
   });
 
   return {
-    items: rows.map((r) => ({
+    items: rows.map((r) => presentClockEnded({
       id: r.id,
+      subjectUserId: null,
       userId: r.userId === LEGACY_PUBLIC_VERIFY_USER_ID ? null : r.userId,
       isPublic: r.isPublic || r.userId === LEGACY_PUBLIC_VERIFY_USER_ID,
       action: r.action,
@@ -937,4 +981,12 @@ export async function listAdminAuditLogs(params: {
       anchoredAt: r.anchoredAt ? r.anchoredAt.toISOString() : null,
     })),
   };
+}
+
+/** A clock-ended row reads as the system's act, with its holder as the subject. */
+function presentClockEnded<
+  T extends { action: string; userId: string | null; actorType: string; actorDisplay: string | null; subjectUserId: string | null },
+>(item: T): T {
+  if (!CLOCK_ENDED_AUDIT_ACTIONS.has(item.action)) return item;
+  return { ...item, subjectUserId: item.userId, userId: null, actorType: "SYSTEM", actorDisplay: CLOCK_ACTOR_DISPLAY };
 }

@@ -689,6 +689,10 @@ export async function sweepExpiredSupportAccess(
           outcome: "success",
           sourceApp: "API",
           // The grant's holder is the subject; nobody acted, the clock did.
+          // New rows SAY so in their sealed actor columns (the read side
+          // presents older rows the same way without rewriting them).
+          actorType: "SYSTEM",
+          actorDisplay: "System — expiry",
           actorUserId: grant.supportUserId,
           supportActorUserId: grant.supportUserId,
           organizationId: grant.organizationId,

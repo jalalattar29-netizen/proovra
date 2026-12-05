@@ -508,6 +508,118 @@ describe("OA R1 follow-up — gates, required fields, searches, authority, expor
   });
 
   // ---------------------------------------------------------------------------
+  describe("OA-42 — what the default Platform administration scope contains", () => {
+    it("holds one row of every platform-administration kind whoever the actor is, shows a clock-ended row as the system's, and leaves a customer's ordinary event out", async () => {
+      const viewer = await admin("oaf-scope-viewer");
+      // The actor of every row below holds NO platform authority: membership
+      // must come from what the row IS, not from who still holds the role.
+      const former = await fixtures.seedUser(deps(), "oaf-scope-former");
+      const t = tag();
+      const org = customerA.organizationId;
+      const ws = customerA.workspaceId;
+      const resource = `oa42-${t}`;
+      const platform = (action: string, extra: Record<string, unknown> = {}) =>
+        audit.emitPlatformAudit({ action, outcome: "success", sourceApp: "API", actorUserId: former.userId, resourceType: "oa42_fixture", resourceId: resource, ...extra });
+      const tenant = (action: string, extra: Record<string, unknown> = {}) =>
+        audit.emitTenantAudit({ action, outcome: "success", sourceApp: "API", actorUserId: former.userId, organizationId: org, workspaceId: ws, resourceType: "oa42_fixture", resourceId: resource, ...extra });
+
+      // Platform administration, by family (the names the product writes).
+      const members = [
+        // support access: the operator's request / withdrawal / start / revoke,
+        // the CUSTOMER's approve / deny / revoke, and the clock's expiry
+        "identity.support_access.requested",
+        "identity.support_access.request_withdrawn",
+        "identity.support_access.started",
+        "identity.support_access.revoked",
+        "identity.support_access.approved",
+        "identity.support_access.denied",
+        "identity.support_access.expired",
+        "identity.support_access.request_expired",
+        "identity.break_glass.activated",
+        "identity.break_glass.revoked",
+        // leads and lifecycle
+        "admin.demo_requests.update",
+        "ADMIN_CONTACT_SALES_UPDATE",
+        // incidents
+        "admin.incident_acknowledge",
+        "admin.incident_resolve",
+        "admin.incident_remediate",
+        // queues, signers, media intelligence
+        "operations.queue_job.replay_requested",
+        "operations.queue_job.cancelled",
+        "operations.signer.retired",
+        "operations.signer.revoked",
+        "operations.media_intelligence_job.retry_requested",
+        // commercial and identity actions of the platform
+        "billing.evidence_credits_granted",
+        "ORG_PLAN_GRANTED",
+        "ENTERPRISE_PROVISIONED",
+        "mfa.platform_recovery.completed",
+        "admin.organization_suspended",
+        "admin.platform_admin_granted",
+        "admin.audit_log_export",
+        "admin.roster_search",
+      ];
+      for (const action of members) {
+        // Tenant-attributed like the real support / queue / enterprise rows.
+        if (/^(identity\.|operations\.|ENTERPRISE_|ORG_PLAN)/.test(action)) await tenant(action);
+        else await platform(action);
+      }
+      // Membership by authority marker rather than by name (as the entitlement
+      // and media-intelligence dismiss rows are written).
+      await tenant("billing.entitlement_revoked", { actorAuthority: "PLATFORM_ADMIN" });
+      await tenant("operations.media_intelligence_run.dismissed", { actorAuthority: "PLATFORM_OPS" });
+      // NOT platform administration: the customer's own ordinary events, and a
+      // tenant operations act under a workspace permission.
+      const outsiders = ["billing.accounts_list", "evidence.viewed", "identity.member.invited", "operations.media_intelligence_run.dismissed.by_member"];
+      for (const action of outsiders) await tenant(action);
+
+      const list = async (scope: string) => {
+        const seen: Array<{ action: string; userId: string | null; actorType: string; actorDisplay: string | null; subjectUserId: string | null }> = [];
+        let cursor = "";
+        for (let i = 0; i < 5; i += 1) {
+          const res = await call(viewer, "GET", `/v1/admin/audit-log?limit=100&scope=${scope}&search=${resource}${cursor ? `&cursor=${cursor}` : ""}`);
+          expect(res.statusCode, res.body).toBe(200);
+          const j = res.json() as { items: typeof seen; nextCursor: string | null };
+          seen.push(...j.items);
+          if (!j.nextCursor) break;
+          cursor = j.nextCursor;
+        }
+        return seen;
+      };
+      const scoped = await list("platform_admin");
+      const actions = new Set(scoped.map((r) => r.action));
+      for (const action of [...members, "billing.entitlement_revoked", "operations.media_intelligence_run.dismissed"]) {
+        expect(actions.has(action), `${action} must be in the Platform administration scope`).toBe(true);
+      }
+      for (const action of outsiders) {
+        expect(actions.has(action), `${action} is a customer's own event and must stay out`).toBe(false);
+      }
+      // Everything is there under "All event sources".
+      const all = new Set((await list("all")).map((r) => r.action));
+      for (const action of outsiders) expect(all.has(action), action).toBe(true);
+
+      // A clock-ended row: the system acted, the holder is the subject.
+      for (const action of ["identity.support_access.expired", "identity.support_access.request_expired"]) {
+        const row = scoped.find((r) => r.action === action)!;
+        expect(row).toMatchObject({ actorType: "SYSTEM", actorDisplay: "System — expiry", userId: null, subjectUserId: former.userId });
+      }
+      // …while a row a person performed keeps that person as its actor.
+      expect(scoped.find((r) => r.action === "identity.support_access.requested")).toMatchObject({ userId: former.userId, subjectUserId: null });
+      // The stored row is untouched (append-only chain): the holder is still its user.
+      const stored = await prisma.adminAuditLog.findFirstOrThrow({ where: { action: "identity.support_access.expired", resourceId: resource } });
+      expect(stored.userId).toBe(former.userId);
+      // The export says the same as the list.
+      const csv = await call(viewer, "GET", `/v1/admin/audit-log/export?scope=platform_admin&search=${resource}&action=identity.support_access.expired`);
+      const header = csv.body.split("\r\n")[0]!.split(",");
+      const cells = csv.body.split("\r\n")[1]!.split(",");
+      expect(cells[header.indexOf("actorType")]).toBe("SYSTEM");
+      expect(cells[header.indexOf("actorDisplay")]).toBe("System — expiry");
+      expect(cells[header.indexOf("userId")]).toBe("");
+    }, 300_000);
+  });
+
+  // ---------------------------------------------------------------------------
   describe("OA-15 — truncation and continuation on a real chain", () => {
     it("with a 50-row limit a 130-row result arrives in three requests, each saying whether more follows, with no row twice or missing", async () => {
       const operator = await admin("oaf-export");
