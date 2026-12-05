@@ -129,6 +129,8 @@ const REVIEWED_MINIMUM = {
   "/admin/billing | ResultCount | past-due subscription": "EXACT_TOTAL",
   "/admin/billing | ResultCount | subscription needing attention": "EXACT_TOTAL",
   "/admin/billing | ResultCount | open review item": "EXACT_TOTAL",
+  "/admin/billing | ResultCount | subscription in this status": "EXACT_TOTAL",
+  "/admin/billing | ResultCount | failed payment": "EXACT_TOTAL",
   // OA-13 — the same table and the same server total; it now lists requests
   // waiting for the customer beside grants, and the noun says so.
   "/admin/support-access | ResultCount | support request or grant": "EXACT_TOTAL",

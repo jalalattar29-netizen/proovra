@@ -287,6 +287,15 @@ export default function AdminBillingPage() {
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [loading, detail, params]);
 
+  // The other window for the failed-payment list. Built here rather than
+  // inline in the count's props so the count audit (admin-count-truth) can
+  // read that ResultCount's props: nested JSX inside them hid it from the scan.
+  const failedPaymentsWindowSwitch = detail?.attention.failedPaymentsWindow?.days ? (
+    <Link href="/admin/billing?paymentStatus=FAILED">Show all time</Link>
+  ) : (
+    <Link href="/admin/billing?paymentStatus=FAILED&paymentWindowDays=30">Last 30 days</Link>
+  );
+
   const attentionColumns: DataTableColumn<AttentionRow>[] = [
     { key: "subject", header: "Affected", render: (r) => <SubjectCell s={r} /> },
     {
@@ -553,7 +562,10 @@ export default function AdminBillingPage() {
                 <ResultCount
                   shown={detail.subscriptionList.rows.length}
                   total={detail.subscriptionList.total}
-                  noun={`${identifierLabel(detail.subscriptionList.status).toLowerCase()} subscription`}
+                  // A fixed noun: the table's own name carries the status, and the
+                  // count audit (admin-count-truth) reads the noun from source.
+                  noun="subscription in this status"
+                  pluralNoun="subscriptions in this status"
                   filtered
                   data-testid="admin-billing-subscription-list-count"
                   action={<Link href="/admin/billing">Clear status</Link>}
@@ -662,15 +674,7 @@ export default function AdminBillingPage() {
                   noun="failed payment"
                   filtered={Boolean(detail.attention.failedPaymentsWindow?.days)}
                   data-testid="admin-billing-failed-payments-count"
-                  action={
-                    detail.attention.failedPaymentsWindow?.days ? (
-                      <Link href="/admin/billing?paymentStatus=FAILED">Show all time</Link>
-                    ) : (
-                      <Link href="/admin/billing?paymentStatus=FAILED&paymentWindowDays=30">
-                        Last 30 days
-                      </Link>
-                    )
-                  }
+                  action={failedPaymentsWindowSwitch}
                 />
               ) : null}
             </Card>
