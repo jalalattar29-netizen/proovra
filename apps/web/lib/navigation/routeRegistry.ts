@@ -2037,7 +2037,7 @@ export const ROUTE_REGISTRY: ReadonlyArray<RouteDefinition> = [
     href: "/admin/support-access",
     label: "Support access & break-glass",
     description:
-      "Support-access and break-glass grant lifecycle (PLATFORM_ADMIN only): enter session-bound support context, revoke support grants, cut emergency access. Dual-identity audited.",
+      "Support-access and break-glass grant lifecycle (PLATFORM_ADMIN only): request customer-approved support access, revoke support grants, cut emergency access. Audited on the platform and customer trails.",
     domain: "PLATFORM_ADMIN",
     requiredCapabilities: ["PLATFORM_ADMIN"],
     requiredActiveSpace: "PLATFORM_ADMIN",

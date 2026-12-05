@@ -25,9 +25,11 @@
  *   "POST /v1/admin/incidents/:id/acknowledge"
  *   "POST /v1/admin/incidents/:id/resolve"
  *   "POST /v1/admin/incidents/:id/assign"
- *   "POST /v1/support-access/start"
- *   "POST /v1/support-access/enter"
+ *   "POST /v1/support-access/requests"            (OA-13: ask the customer)
+ *   "POST /v1/support-access/requests/:id/withdraw"
+ *   "POST /v1/support-access/start"               (the emergency start only)
  *   "POST /v1/support-access/revoke"
+ *   and the absence of any "POST /v1/support-access/enter" (OA-13)
  *   "POST /v1/break-glass/activate"
  *   "POST /v1/break-glass/revoke"
  */
@@ -968,196 +970,339 @@ describe("Operations — incident actions", () => {
 });
 
 // ===========================================================================
-// POST /v1/support-access/{start,enter,revoke} — support-access
+// POST /v1/support-access/{requests,start,revoke} — support-access
 // ===========================================================================
 
-describe("Support access — POST /v1/support-access/start", () => {
+describe("Support access — POST /v1/support-access/requests (OA-13)", () => {
   /**
-   * OWN-2 — a mint form now needs a customer approver, or a stated reason
-   * there is none.
-   *
-   * The default here supplies the APPROVER, because that is the policy default
-   * and the case most requests take. The exception path gets its own case
-   * below rather than being folded into the fixture: "support entered without
-   * customer approval" is a different fact from "support entered with it", and
-   * a fixture that always took the exception would stop this file being able
-   * to tell them apart.
+   * OA-13 — the customer's approval is the customer's. The console used to take
+   * the user id of a customer administrator, typed by the operator, and send it
+   * as `approvedByUserId`. It now sends a REQUEST — customer, scope, reason and
+   * duration — and has no field in which an approver could be named.
    */
-  const APPROVER = "99999999-9999-4999-8999-999999999999";
+  const WORKSPACE = "88888888-bbbb-4bbb-8bbb-888888888888";
 
-  async function fillMintForm(opts: { approver?: boolean } = {}) {
+  async function fillRequestForm(opts: { workspace?: boolean } = {}) {
     await mountSupportAccess();
     await type(q('[data-testid="mint-organization-id"]'), ORG);
     await type(
       q('[data-testid="mint-reason"]'),
       "Customer export incident 4821",
     );
-    if (opts.approver === false) {
-      await type(
-        q('[data-testid="mint-approval-exception"]'),
-        "customer IdP outage, no administrator contactable",
-      );
-    } else {
-      await type(q('[data-testid="mint-approver-user-id"]'), APPROVER);
+    if (opts.workspace) {
+      await type(q('[data-testid="request-workspace-id"]'), WORKSPACE);
     }
   }
+  const sendButton = () =>
+    screen.getByRole("button", { name: "Send request to the customer" });
 
-  it("asks first, before any request; cancel mints nothing", async () => {
-    await fillMintForm();
-    await click(screen.getByRole("button", { name: "Create support grant" }));
+  it("has no field in which staff could name the customer's approver", async () => {
+    await mountSupportAccess();
+    expect(q('[data-testid="mint-approver-user-id"]')).toBeNull();
+    expect(document.body.textContent).not.toContain("Customer approver (user ID");
+    expect(screen.queryByRole("button", { name: "Create support grant" })).toBeNull();
+  });
 
-    const d = dialog("support-access-start");
+  it("asks first, before any request; cancel sends nothing", async () => {
+    await fillRequestForm();
+    await click(sendButton());
+
+    const d = dialog("support-access-request");
     expect(d).not.toBeNull();
-    expect(d!.textContent).toContain("support grant");
+    expect(d!.textContent).toContain("Nothing is disclosed to you until one of them approves");
     expect(writes()).toHaveLength(0);
 
-    await cancelDialog("support-access-start");
+    await cancelDialog("support-access-request");
     expect(writes()).toHaveLength(0);
     expect(q("[data-support-access-notice]")).toBeNull();
   });
 
-  it("confirm posts once with the full mint body, and the notice waits for the server", async () => {
+  it("confirm posts the request once — customer, scope, reason, duration, and no approver — and the notice waits for the server", async () => {
     const gate = deferred<unknown>();
     supportMutationReply = () => gate.promise;
-    await fillMintForm();
+    await fillRequestForm();
     const grantReadsBefore = gets().filter((r) =>
       r.path.startsWith("/v1/support-access/grants"),
     ).length;
 
-    await click(screen.getByRole("button", { name: "Create support grant" }));
-    await confirmDialog("support-access-start");
+    await click(sendButton());
+    await confirmDialog("support-access-request");
 
     expect(writes()).toHaveLength(1);
-    expect(posts()[0].path).toBe("/v1/support-access/start");
-    expect(JSON.parse(posts()[0].body as string)).toEqual({
+    expect(posts()[0].path).toBe("/v1/support-access/requests");
+    const body = JSON.parse(posts()[0].body as string);
+    expect(body).toEqual({
       teamId: WS,
       organizationId: ORG,
+      scopeTeamId: null,
       reason: "Customer export incident 4821",
-      accessLevel: "READ_ONLY",
-      approvedByUserId: APPROVER,
-      // Null, not the exception text: naming an approver and also explaining
-      // their absence would write a contradiction into the audit trail.
-      customerApprovalUnavailableReason: null,
+      durationMinutes: 60,
     });
+    expect(body).not.toHaveProperty("approvedByUserId");
     expect(q("[data-support-access-notice]")).toBeNull();
 
-    gate.resolve({ ok: true });
+    gate.resolve({
+      request: supportGrant({ status: "PENDING", effectiveStatus: "PENDING" }),
+      notification: { approvers: 2, enqueued: 2, failed: false },
+    });
     await settle();
 
-    expect(q("[data-support-access-notice]")?.textContent).toContain(
-      "Support grant created.",
-    );
-    // refreshFromServer — the grants table was re-read.
+    const notice = q("[data-support-access-notice]")?.textContent ?? "";
+    expect(notice).toContain("Request sent. It is waiting for the customer.");
+    expect(notice).toContain("2 of 2 owners and administrators were sent a notice.");
+    expect(notice).not.toContain("granted");
+    // refreshFromServer — the table was re-read.
     expect(
       gets().filter((r) => r.path.startsWith("/v1/support-access/grants"))
         .length,
     ).toBeGreaterThan(grantReadsBefore);
   });
 
-  it("without an approver it sends the stated reason instead, and no approver", async () => {
-    // The bounded exception (OWN-2). The server refuses a grant carrying
-    // neither, so what matters here is that the console sends exactly one of
-    // the two and never both.
-    await fillMintForm({ approver: false });
-    await click(screen.getByRole("button", { name: "Create support grant" }));
-    await confirmDialog("support-access-start");
+  it("a workspace narrows the request, and a notice that could not be written is said", async () => {
+    supportMutationReply = () => ({
+      request: supportGrant({ status: "PENDING", effectiveStatus: "PENDING" }),
+      notification: { approvers: 1, enqueued: 0, failed: true },
+    });
+    await fillRequestForm({ workspace: true });
+    await click(sendButton());
+    await confirmDialog("support-access-request");
 
-    expect(writes()).toHaveLength(1);
-    const body = JSON.parse(posts()[0].body as string);
-    expect(body.approvedByUserId).toBeNull();
-    expect(body.customerApprovalUnavailableReason).toBe(
-      "customer IdP outage, no administrator contactable",
+    expect(JSON.parse(posts()[0].body as string).scopeTeamId).toBe(WORKSPACE);
+    expect(q("[data-support-access-notice]")?.textContent).toContain(
+      "The email notice to the customer could not be written.",
     );
   });
 
-  it("refuses to mint with neither an approver nor a reason", async () => {
-    // The state the route now rejects. The console says which field is missing
-    // rather than letting the operator press a button on an action over a
-    // customer's data and read a 400 afterwards.
+  it("says which field is missing instead of offering the button", async () => {
+    await mountSupportAccess();
+    expect((sendButton() as HTMLButtonElement).disabled).toBe(true);
+    expect(document.body.textContent).toContain(
+      "Enter the customer organization this access is over.",
+    );
+    await type(q('[data-testid="mint-organization-id"]'), ORG);
+    expect((sendButton() as HTMLButtonElement).disabled).toBe(true);
+    expect(document.body.textContent).toContain(
+      "The recorded reason needs at least 8 characters.",
+    );
+  });
+
+  it("a 500 shows the mutation-failure card and no notice", async () => {
+    supportMutationReply = () => apiFailure(500);
+    await fillRequestForm();
+    await click(sendButton());
+    await confirmDialog("support-access-request");
+
+    expect(q('[data-support-access-mutation-failure="error"]')).not.toBeNull();
+    expect(q("[data-support-access-notice]")).toBeNull();
+    expect(document.body.textContent).not.toContain("request failed");
+  });
+
+  it("a waiting request shows as waiting, never as approved, and can be withdrawn", async () => {
+    supportGrantsReply = () => ({
+      grants: [
+        supportGrant({
+          status: "PENDING",
+          effectiveStatus: "PENDING",
+          requestedAtUtc: "2026-09-01T08:00:00.000Z",
+          requestedDurationSeconds: 3600,
+          requestExpiresAtUtc: "2026-09-04T08:00:00.000Z",
+          organizationName: "Northgate Insurance",
+        }),
+      ],
+      total: 1,
+      limit: 50,
+    });
+    const gate = deferred<unknown>();
+    supportMutationReply = () => gate.promise;
+    await mountSupportAccess();
+
+    expect(q('[data-support-grant-status="PENDING"]')).not.toBeNull();
+    expect(q('[data-support-grant-basis="none"]')?.textContent).toBe("Not approved yet");
+    expect(document.body.textContent).toContain("1 hour requested");
+    expect(document.body.textContent).toContain("Northgate Insurance");
+    // A request is not access: nothing to revoke, nothing to enter.
+    expect(q(`[data-support-access-revoke="${GRANT}"]`)).toBeNull();
+
+    await click(q(`[data-support-access-withdraw="${GRANT}"]`));
+    const d = dialog("support-access-withdraw");
+    expect(d).not.toBeNull();
+    expect(d!.textContent).toContain("an approval is only ever of the exact request that was shown");
+    expect(writes()).toHaveLength(0);
+    await confirmDialog("support-access-withdraw");
+
+    expect(writes()).toHaveLength(1);
+    expect(posts()[0].path).toBe(`/v1/support-access/requests/${GRANT}/withdraw`);
+    expect(q("[data-support-access-notice]")).toBeNull();
+    gate.resolve({ request: supportGrant({ status: "WITHDRAWN", effectiveStatus: "WITHDRAWN" }) });
+    await settle();
+    expect(q("[data-support-access-notice]")?.textContent).toContain("Request withdrawn.");
+  });
+
+  it("the table says how each grant came to exist", async () => {
+    supportGrantsReply = () => ({
+      grants: [
+        supportGrant({
+          id: "a0000000-0000-4000-8000-000000000001",
+          effectiveStatus: "ACTIVE",
+          approvalBasis: "CUSTOMER_APPROVED",
+          approvedByUserId: "99999999-9999-4999-8999-999999999999",
+          approvedAtUtc: "2026-09-01T08:00:00.000Z",
+          requestedAtUtc: "2026-09-01T07:00:00.000Z",
+        }),
+        supportGrant({
+          id: "a0000000-0000-4000-8000-000000000002",
+          effectiveStatus: "ACTIVE",
+          approvalBasis: "EMERGENCY_NO_APPROVER",
+          emergencyReason: "customer IdP outage",
+        }),
+        supportGrant({
+          id: "a0000000-0000-4000-8000-000000000003",
+          effectiveStatus: "ACTIVE",
+          approvalBasis: null,
+          approvedByUserId: "99999999-9999-4999-8999-999999999999",
+        }),
+        supportGrant({
+          id: "a0000000-0000-4000-8000-000000000004",
+          status: "DENIED",
+          effectiveStatus: "DENIED",
+          requestedAtUtc: "2026-09-01T07:00:00.000Z",
+          requestedDurationSeconds: 1800,
+        }),
+      ],
+      total: 4,
+      limit: 50,
+    });
+    await mountSupportAccess();
+
+    expect(q('[data-support-grant-basis="CUSTOMER_APPROVED"]')?.textContent).toContain(
+      "Approved by the customer",
+    );
+    expect(q('[data-support-grant-basis="EMERGENCY_NO_APPROVER"]')?.textContent).toBe(
+      "Emergency start, no customer approval",
+    );
+    expect(document.body.textContent).toContain("Recorded reason: customer IdP outage");
+    const basisTexts = Array.from(
+      document.querySelectorAll('[data-support-grant-basis="none"]'),
+    ).map((n) => n.textContent);
+    // A legacy approver was typed by staff: it is not shown as an approval.
+    expect(basisTexts).toContain(
+      "Recorded before customer approval existed: the approver was stated by staff",
+    );
+    expect(basisTexts).toContain("Denied by the customer");
+    expect(document.body.textContent).toContain("never active");
+  });
+});
+
+describe("Support access — the emergency start, POST /v1/support-access/start", () => {
+  async function fillEmergencyForm() {
     await mountSupportAccess();
     await type(q('[data-testid="mint-organization-id"]'), ORG);
     await type(
       q('[data-testid="mint-reason"]'),
       "Customer export incident 4821",
     );
-    const button = screen.getByRole("button", { name: "Create support grant" });
-    expect(
-      (button as HTMLButtonElement).disabled,
-      "the console offered to mint a grant with no customer in it",
-    ).toBe(true);
-    expect(document.body.textContent).toContain(
-      "state why no approver was reachable",
+    await type(
+      q('[data-testid="mint-approval-exception"]'),
+      "customer IdP outage, no administrator contactable",
     );
+  }
+  const startButton = () =>
+    screen.getByRole("button", { name: "Start emergency support access" });
+
+  it("is its own, separately named action and refuses without its recorded reason", async () => {
+    await mountSupportAccess();
+    expect(q("[data-support-emergency-heading]")?.textContent).toBe(
+      "Emergency start without customer approval",
+    );
+    await type(q('[data-testid="mint-organization-id"]'), ORG);
+    await type(q('[data-testid="mint-reason"]'), "Customer export incident 4821");
+    expect((startButton() as HTMLButtonElement).disabled).toBe(true);
+    expect(document.body.textContent).toContain(
+      "State why no customer owner or administrator could be reached",
+    );
+  });
+
+  it("asks first with the danger tone and says it is not an approval; cancel starts nothing", async () => {
+    await fillEmergencyForm();
+    await click(startButton());
+
+    const d = dialog("support-access-start");
+    expect(d).not.toBeNull();
+    expect(d!.getAttribute("data-confirm-action-tone")).toBe("danger");
+    expect(d!.textContent).toContain("never shown as approved by the customer");
+    expect(writes()).toHaveLength(0);
+
+    await cancelDialog("support-access-start");
+    expect(writes()).toHaveLength(0);
+  });
+
+  it("confirm posts the reason and no approver, once, and announces it as an emergency start", async () => {
+    supportMutationReply = () => ({
+      grant: { id: GRANT, accessLevel: "READ_ONLY", approvalBasis: "EMERGENCY_NO_APPROVER" },
+      notification: { approvers: 1, enqueued: 1, failed: false },
+    });
+    await fillEmergencyForm();
+    await click(startButton());
+    await confirmDialog("support-access-start");
+
+    expect(writes()).toHaveLength(1);
+    expect(posts()[0].path).toBe("/v1/support-access/start");
+    const body = JSON.parse(posts()[0].body as string);
+    expect(body).toEqual({
+      teamId: WS,
+      organizationId: ORG,
+      scopeTeamId: null,
+      reason: "Customer export incident 4821",
+      customerApprovalUnavailableReason:
+        "customer IdP outage, no administrator contactable",
+    });
+    expect(body).not.toHaveProperty("approvedByUserId");
+    const notice = q("[data-support-access-notice]")?.textContent ?? "";
+    expect(notice).toContain("Emergency support access started without customer approval.");
+    expect(notice).toContain("1 of 1 owner and administrator was sent a notice.");
   });
 
   it("a 500 shows the mutation-failure card and no notice", async () => {
     supportMutationReply = () => apiFailure(500);
-    await fillMintForm();
-    await click(screen.getByRole("button", { name: "Create support grant" }));
+    await fillEmergencyForm();
+    await click(startButton());
     await confirmDialog("support-access-start");
 
     expect(q('[data-support-access-mutation-failure="error"]')).not.toBeNull();
     expect(q("[data-support-access-notice]")).toBeNull();
-    expect(document.body.textContent).not.toContain("request failed");
   });
 });
 
-describe("Support access — POST /v1/support-access/enter", () => {
-  it("asks first; cancel enters nothing", async () => {
+describe("Support access — no \"Enter support context\" control (OA-13)", () => {
+  /**
+   * The Enter control minted a token that no request ever carried, under copy
+   * saying later requests were scoped by it. It is gone; the page states what
+   * a grant permits instead.
+   */
+  it("an active grant offers Revoke and nothing to enter, and no request goes to /enter", async () => {
     await mountSupportAccess();
-    await click(q(`[data-support-access-enter="${GRANT}"]`));
 
-    const d = dialog("support-access-enter");
-    expect(d).not.toBeNull();
-    expect(d!.textContent).toContain("support audit trail");
-    expect(writes()).toHaveLength(0);
-
-    await cancelDialog("support-access-enter");
-    expect(writes()).toHaveLength(0);
+    expect(q(`[data-support-access-revoke="${GRANT}"]`)).not.toBeNull();
+    expect(q(`[data-support-access-enter="${GRANT}"]`)).toBeNull();
+    expect(q("[data-support-access-enter]")).toBeNull();
     expect(q("[data-support-context-active]")).toBeNull();
+    expect(q("[data-support-context-exit]")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Enter" })).toBeNull();
+    expect(document.body.textContent).not.toContain("Enter support context");
+    expect(document.body.textContent).not.toContain("Not in support context");
+    expect(requestLog.some((r) => r.path.includes("/v1/support-access/enter"))).toBe(false);
   });
 
-  it("confirm posts { teamId, grantId } once; the context banner waits for the server and the token never renders", async () => {
-    const gate = deferred<unknown>();
-    supportMutationReply = () => gate.promise;
+  it("states what an active grant permits, and what it does not", async () => {
     await mountSupportAccess();
-
-    await click(q(`[data-support-access-enter="${GRANT}"]`));
-    await confirmDialog("support-access-enter");
-
-    expect(writes()).toHaveLength(1);
-    expect(posts()[0].path).toBe("/v1/support-access/enter");
-    expect(JSON.parse(posts()[0].body as string)).toEqual({
-      teamId: WS,
-      grantId: GRANT,
-    });
-    expect(q("[data-support-context-active]")).toBeNull();
-
-    gate.resolve({
-      supportContextToken: "SECRET-CONTEXT-TOKEN-NEVER-RENDERED",
-      expiresInSeconds: 900,
-    });
-    await settle();
-
-    expect(q(`[data-support-context-active="${GRANT}"]`)).not.toBeNull();
-    expect(q("[data-support-access-notice]")?.textContent).toContain(
-      "Support context active for this tab.",
-    );
-    // Secret discipline — the token reaches no rendered markup.
-    expect(document.body.innerHTML).not.toContain(
-      "SECRET-CONTEXT-TOKEN-NEVER-RENDERED",
-    );
-  });
-
-  it("a 500 leaves the tab out of support context", async () => {
-    supportMutationReply = () => apiFailure(500);
-    await mountSupportAccess();
-    await click(q(`[data-support-access-enter="${GRANT}"]`));
-    await confirmDialog("support-access-enter");
-
-    expect(q('[data-support-access-mutation-failure="error"]')).not.toBeNull();
-    expect(q("[data-support-context-active]")).toBeNull();
-    expect(q("[data-support-access-notice]")).toBeNull();
+    const card = q("[data-support-grant-permits]");
+    expect(card).not.toBeNull();
+    const text = card!.textContent ?? "";
+    expect(text).toContain("There is nothing to enter or switch on.");
+    expect(text).toContain("See the titles of this customer's records");
+    expect(text).toContain("See the email address of a record's owner");
+    expect(text).toContain("Sign in as a customer user, join a workspace");
+    expect(text).toContain("Open, download, change, share or delete a record");
   });
 });
 

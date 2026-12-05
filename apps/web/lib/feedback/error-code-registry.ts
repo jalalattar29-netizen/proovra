@@ -378,9 +378,16 @@ export const ERROR_CODE_DISPOSITIONS: Readonly<
     disposition: "internal",
     why: "PROOVRA support break-glass; never rendered to a customer.",
   },
-  SUPPORT_ACCESS_APPROVER_INVALID: {
+  // OA-13 — staff sent an approver's id (a customer approval is the customer's
+  // own act on a request), or asked for an elevated emergency start. The reader
+  // is PROOVRA support staff on the platform console, whose form offers neither.
+  SUPPORT_ACCESS_CUSTOMER_APPROVAL_REQUIRED: {
     disposition: "internal",
-    why: "PROOVRA support break-glass; never rendered to a customer.",
+    why: "PROOVRA support console; the form has no approver field, so only a hand-made request meets it.",
+  },
+  SUPPORT_ACCESS_LEVEL_UNSUPPORTED: {
+    disposition: "internal",
+    why: "PROOVRA support console; the form offers no access level, so only a hand-made request meets it.",
   },
   // OWN-2 — refused because the grant named neither a customer approver nor a
   // reason none was reachable. Internal for the same reason as its siblings:

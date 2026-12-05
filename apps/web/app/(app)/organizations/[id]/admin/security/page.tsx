@@ -14,6 +14,7 @@ import { useParams } from "next/navigation";
 import { PageRouteGate } from "../../../../../../components/navigation/PageRouteGate";
 import { OrganizationSecurityPolicyEditor } from "../../../../../../components/organizations/OrganizationSecurityPolicyEditor";
 import { HeldEmergencyGrantsPanel } from "../../../../../../components/identity-security/HeldEmergencyGrantsPanel";
+import { SupportAccessRequestsPanel } from "../../../../../../components/identity-security/SupportAccessRequestsPanel";
 
 export default function OrganizationAdminSecurityPage() {
   const params = useParams<{ id: string }>();
@@ -24,6 +25,9 @@ export default function OrganizationAdminSecurityPage() {
           administrator to hold over this Organization. Nothing renders unless
           they hold a live grant here. */}
       {orgId ? <HeldEmergencyGrantsPanel organizationId={orgId} /> : null}
+      {/* OA-13 — where this organization's owners and administrators approve,
+          deny or revoke PROOVRA support access. The API decides who may. */}
+      {orgId ? <SupportAccessRequestsPanel organizationId={orgId} /> : null}
       <OrganizationSecurityPolicyEditor orgId={orgId} />
     </PageRouteGate>
   );
