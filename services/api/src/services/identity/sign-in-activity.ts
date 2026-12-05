@@ -70,10 +70,11 @@ export const INTERACTIVE_SIGN_IN_SESSION_SQL = `s."parent_session_id_hash" IS NU
  * An allow-list: an event type nobody classified is not activity.
  */
 export const QUALIFYING_ACTIVITY_EVENT_TYPES = [
-  // a sign-in or sign-out the person performed
-  "login_completed",
-  "logout_completed",
-  "password_reset_completed",
+  // NOT here: login_completed, logout_completed, password_reset_completed.
+  // A sign-in is counted as a sign-in (the session inventory) and shown as
+  // "Last sign-in". Listing its event here made every sign-in also read as
+  // "Last activity" at the same instant, which is the one confusion the two
+  // figures exist to prevent (browser verification, 2026-12-05).
   // navigation by a signed-in person
   "page_view",
   "pricing_page_viewed",
