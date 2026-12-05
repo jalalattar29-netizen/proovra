@@ -269,6 +269,10 @@ const CLASSIFIED_MODULES = new Map([
     "src/services/identity-security/session-timeout-policy.service.ts",
     "INFORMATIONAL ROLE READ — derives WHICH session-timeout field applies to a user. Makes no allow/deny decision, and a suspended member's timeout still needs deriving while their session is torn down.",
   ],
+  [
+    "src/services/admin/people-population.ts",
+    "PLATFORM-ADMIN POPULATION COUNT (OA-05) — one aggregate `teamMember.count()` for the People page's totals line (every membership row, by definition, whatever its status). Returns a number, never a row; nothing reads it to grant or deny access. Reached only behind `requirePlatformAdmin` (GET /v1/admin/users). Its only TeamMember read.",
+  ],
 ]);
 
 // ---------------------------------------------------------------------------

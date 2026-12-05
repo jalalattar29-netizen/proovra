@@ -727,7 +727,8 @@ export default function AdminPeoplePage() {
                 border: selected ? "1px solid var(--accent-500)" : "1px solid var(--border-default)",
                 background: selected ? "var(--surface-card)" : "transparent",
                 fontWeight: selected ? 650 : 500,
-                color: selected ? "var(--ink-primary)" : "var(--ink-secondary)",
+                // The console's one selected-tab ink (as `.adm-tab[aria-selected]`).
+                color: selected ? "var(--accent-600)" : "var(--ink-secondary)",
                 cursor: "pointer",
               }}
             >

@@ -627,12 +627,13 @@ describe("legacy report/package recovery (Postgres + Redis + MinIO, real process
       expect(sample!.waiting).toBeGreaterThan(0);
       expect(sample!.deadLetter).toMatchObject({ unresolvedNew: 1, acknowledged: 0, resolved: 0 });
       const { getQueueInventory } = await import("../src/services/operations/queue-inventory.service.js");
-      const inv = (await getQueueInventory()).find((q) => q.queueName === "report-dlq")!;
+      const inv = (await getQueueInventory({ fresh: true })).find((q) => q.queueName === "report-dlq")!;
       expect(inv).toMatchObject({ role: "DEAD_LETTER", health: "degraded", stalledCount: 0 });
       // Acknowledging the condition settles the entry (the canonical lifecycle).
       await prisma.operationalIncident.update({ where: { id: incident.id }, data: { status: "ACKNOWLEDGED", acknowledgedAtUtc: new Date() } });
       expect(await read(dlqQueue)).toMatchObject({ unresolvedNew: 0, acknowledged: 1 });
-      expect((await getQueueInventory()).find((q) => q.queueName === "report-dlq")!.health).toBe("healthy");
+      // A read after one's own change asks for a fresh measurement (OA-12 reuses one for 1.5 s).
+      expect((await getQueueInventory({ fresh: true })).find((q) => q.queueName === "report-dlq")!.health).toBe("healthy");
 
       // 7 — the customer/operator state agrees: terminal, technical, supersedable once.
       const pre = await assessment.assessEvidenceOutputRecovery({ id: ev.evidenceId, ownerUserId: ev.ownerUserId, teamId: ev.teamId });
