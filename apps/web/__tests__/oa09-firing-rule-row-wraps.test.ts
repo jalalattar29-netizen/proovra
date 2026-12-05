@@ -6,8 +6,8 @@
  * and — the page clips horizontal overflow — its detail and the end of its
  * reason were cut off. Nobody had seen it because the rules never fired.
  *
- * jsdom does not lay anything out, so the real regression check is the browser
- * spec (e2e/acceptance/zz-oa-rem/r2/d-layout-keyboard.audit.ts). This pins the
+ * jsdom does not lay anything out, so the real check was a browser run at 390 px
+ * on an isolated stack (local verification, not part of the repository). This pins the
  * properties that fix it, at the source, so a restyle cannot quietly bring the
  * fixed-column grid back.
  */
