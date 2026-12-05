@@ -16,6 +16,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 type FetchOpts = { rawText?: boolean; onResponseHeaders?: (h: Headers, status: number) => void } | undefined;
 let requestLog: Array<{ path: string; rawText: boolean }> = [];
 let exportParts: Array<{ body: string; rows?: string; truncated?: boolean; next?: string }> = [];
+let hiddenReads: number | null = 0;
+let urlQuery = "";
+let replaced: string[] = [];
 
 vi.mock("../../lib/api", () => ({
   apiFetch: async (path: string, _init?: unknown, opts?: FetchOpts) => {
@@ -32,7 +35,10 @@ vi.mock("../../lib/api", () => ({
       // for a non-JSON body otherwise — which is how the file came out empty.
       return opts?.rawText ? part.body : null;
     }
-    if (path.startsWith("/v1/admin/audit-log")) return { items: [], nextCursor: null, hasMore: false };
+    if (path.startsWith("/v1/admin/audit-log")) {
+      const q = new URLSearchParams(path.split("?")[1] ?? "");
+      return { items: [], nextCursor: null, hasMore: false, hiddenReadCount: q.get("activity") === "changes" ? hiddenReads : null };
+    }
     return {};
   },
   readApiToken: () => null,
@@ -48,8 +54,8 @@ vi.mock("next/link", () => ({
   ),
 }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: () => {}, replace: () => {}, back: () => {} }),
-  useSearchParams: () => new URLSearchParams(""),
+  useRouter: () => ({ push: () => {}, replace: (to: string) => void replaced.push(to), back: () => {} }),
+  useSearchParams: () => new URLSearchParams(urlQuery),
   usePathname: () => "/admin/audit",
   useParams: () => ({}),
 }));
@@ -92,6 +98,9 @@ let saved: Blob[] = [];
 beforeEach(() => {
   requestLog = [];
   exportParts = [];
+  hiddenReads = 0;
+  urlQuery = "";
+  replaced = [];
   saved = [];
   (URL as unknown as { createObjectURL: (b: Blob) => string }).createObjectURL = (b: Blob) => {
     saved.push(b);
@@ -201,6 +210,93 @@ describe("OA-42 — Admin activity opens on platform administrative events", () 
     const requests = listRequests();
     expect(requests[requests.length - 1]!.get("scope")).toBe("all");
     expect(document.body.textContent).toMatch(/Every event source/);
+  });
+});
+
+describe("OA-42 — changes and decisions first; views and searches on request", () => {
+  it("opens without the reads, says how many are hidden, and the control brings them back in the list, the export and the URL", async () => {
+    hiddenReads = 1250;
+    await mountPage();
+    expect(listRequests()[0]!.get("activity")).toBe("changes");
+    const control = screen.getByRole("checkbox", { name: "Include views and searches" }) as HTMLInputElement;
+    expect(control.checked).toBe(false);
+    expect(control.tabIndex).toBe(0); // reachable with the keyboard
+    expect(screen.getByTestId("admin-audit-hidden-reads").textContent).toBe(
+      "Showing changes and decisions. 1,250 view/search records hidden.",
+    );
+    expect(replaced).toEqual([]); // the defaults leave the address alone
+
+    exportParts = [{ body: "createdAt,id\r\n2026-12-05,a", rows: "1" }];
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /Export CSV/ }));
+    });
+    await settle();
+    expect(exportRequests()[0]!.query.get("activity")).toBe("changes");
+    expect(exportRequests()[0]!.query.get("scope")).toBe("platform_admin");
+
+    await act(async () => {
+      fireEvent.click(control);
+    });
+    await settle();
+    expect(control.checked).toBe(true);
+    expect(listRequests().at(-1)!.get("activity")).toBe("all");
+    // Independent of the event-source choice, which did not move.
+    expect(listRequests().at(-1)!.get("scope")).toBe("platform_admin");
+    expect(screen.getByTestId("admin-audit-hidden-reads").textContent).toBe("Showing changes, decisions, views and searches.");
+    expect(replaced.at(-1)).toBe("/admin/audit?views=1");
+
+    exportParts = [{ body: "createdAt,id\r\n2026-12-05,a", rows: "1" }];
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /Export CSV/ }));
+    });
+    await settle();
+    expect(exportRequests().at(-1)!.query.get("activity")).toBe("all");
+  });
+
+  it("one hidden record is singular; none is said plainly", async () => {
+    hiddenReads = 1;
+    await mountPage();
+    expect(screen.getByTestId("admin-audit-hidden-reads").textContent).toBe(
+      "Showing changes and decisions. 1 view/search record hidden.",
+    );
+    cleanup();
+    hiddenReads = 0;
+    await mountPage();
+    expect(screen.getByTestId("admin-audit-hidden-reads").textContent).toBe(
+      "Showing changes and decisions. No view or search records match these filters.",
+    );
+  });
+
+  it("the address restores the choices: views, all event sources and an action family", async () => {
+    urlQuery = "views=1&events=all&family=identity.support_access.";
+    await mountPage();
+    const first = listRequests()[0]!;
+    expect(first.get("activity")).toBe("all");
+    expect(first.get("scope")).toBe("all");
+    expect(first.get("actionPrefix")).toBe("identity.support_access.");
+    expect((screen.getByRole("checkbox", { name: "Include views and searches" }) as HTMLInputElement).checked).toBe(true);
+  });
+
+  it("an action family is sent to the list and to the export; a family the page does not know is ignored", async () => {
+    urlQuery = "family=evidence.";
+    await mountPage();
+    expect(listRequests()[0]!.get("actionPrefix")).toBeNull();
+    await act(async () => {
+      fireEvent.click(screen.getByLabelText("Action"));
+    });
+    await settle();
+    await act(async () => {
+      fireEvent.click(document.querySelector('[role="option"][data-value="admin."]') as HTMLElement);
+    });
+    await settle();
+    expect(listRequests().at(-1)!.get("actionPrefix")).toBe("admin.");
+    expect(listRequests().at(-1)!.get("activity")).toBe("changes");
+    exportParts = [{ body: "createdAt,id", rows: "0" }];
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /Export CSV/ }));
+    });
+    await settle();
+    expect(exportRequests().at(-1)!.query.get("actionPrefix")).toBe("admin.");
   });
 });
 

@@ -620,6 +620,80 @@ describe("OA R1 follow-up — gates, required fields, searches, authority, expor
   });
 
   // ---------------------------------------------------------------------------
+  describe("OA-42 — changes and decisions without the reads", () => {
+    it("activity=changes hides the pure-read records and says how many; activity=all shows them; an unknown action is shown; the export equals the list in both modes", async () => {
+      const viewer = await admin("oaf-activity");
+      const actor = await fixtures.seedUser(deps(), "oaf-activity-actor");
+      const resource = `oa42act-${tag()}`;
+      const emit = (action: string) =>
+        audit.emitPlatformAudit({ action, outcome: "success", sourceApp: "API", actorUserId: actor.userId, actorAuthority: "PLATFORM_ADMIN", resourceType: "oa42_fixture", resourceId: resource });
+      const reads = ["billing.accounts_list", "billing.accounts_list", "billing.accounts_list", "admin.roster_search", "admin.global_search_performed", "admin.user_detail_viewed", "admin.audit_log_list_view"];
+      const changes = ["admin.organization_suspended", "billing.entitlement_revoked", "admin.platform_admin_granted", "admin.audit_log_export", "identity.support_access.requested"];
+      const unknown = `admin.brand_new_action_${tag()}`; // not on any list: must be shown
+      for (const a of [...reads.slice(0, 4), ...changes.slice(0, 3), unknown, ...reads.slice(4), ...changes.slice(3)]) await emit(a);
+
+      const list = async (query: string) => {
+        const res = await call(viewer, "GET", `/v1/admin/audit-log?limit=100&search=${resource}&${query}`);
+        expect(res.statusCode, res.body).toBe(200);
+        return res.json() as { items: Array<{ id: string; action: string }>; hasMore: boolean; hiddenReadCount: number | null };
+      };
+      const exported = async (query: string) => {
+        const res = await call(viewer, "GET", `/v1/admin/audit-log/export?search=${resource}&${query}`);
+        expect(res.statusCode, res.body.slice(0, 200)).toBe(200);
+        const lines = res.body.split("\r\n");
+        const idCol = lines[0]!.split(",").indexOf("id");
+        return { ids: lines.slice(1).filter((l) => l.length > 0).map((l) => l.split(",")[idCol]!), rows: res.headers["x-proovra-export-rows"] };
+      };
+
+      const changesOnly = await list("scope=platform_admin&activity=changes");
+      expect(changesOnly.items.map((r) => r.action).sort()).toEqual([...changes, unknown].sort());
+      expect(changesOnly.hiddenReadCount).toBe(reads.length);
+      expect(changesOnly.hasMore).toBe(false);
+      const everything = await list("scope=platform_admin&activity=all");
+      expect(everything.items).toHaveLength(reads.length + changes.length + 1);
+      expect(everything.hiddenReadCount).toBeNull();
+      // The API's own default is unchanged: no parameter means everything.
+      expect((await list("scope=platform_admin")).items).toHaveLength(reads.length + changes.length + 1);
+      // Independent of the event-source scope.
+      expect((await list("scope=all&activity=changes")).items).toHaveLength(changes.length + 1);
+
+      // Paging stays true under the filter: 2 per page walks exactly the changes.
+      const walked: string[] = [];
+      let cursor = "";
+      for (let i = 0; i < 10; i += 1) {
+        const res = await call(viewer, "GET", `/v1/admin/audit-log?limit=2&search=${resource}&scope=platform_admin&activity=changes${cursor ? `&cursor=${cursor}` : ""}`);
+        const j = res.json() as { items: Array<{ id: string }>; nextCursor: string | null; hiddenReadCount: number | null };
+        walked.push(...j.items.map((r) => r.id));
+        // The hidden count is stated on the first page only.
+        expect(j.hiddenReadCount).toBe(i === 0 ? reads.length : null);
+        if (!j.nextCursor) break;
+        cursor = j.nextCursor;
+      }
+      expect(walked).toEqual(changesOnly.items.map((r) => r.id));
+
+      // The export equals the list, in both modes.
+      const exportChanges = await exported("scope=platform_admin&activity=changes");
+      expect(exportChanges.ids).toEqual(changesOnly.items.map((r) => r.id));
+      expect(exportChanges.rows).toBe(String(changes.length + 1));
+      const exportAll = await exported("scope=platform_admin&activity=all");
+      expect(exportAll.ids).toEqual(everything.items.map((r) => r.id));
+
+      // The action family filter (a prefix the scope knows), with and without reads.
+      const family = await list("scope=platform_admin&activity=changes&actionPrefix=admin.");
+      expect(family.items.map((r) => r.action).sort()).toEqual(
+        ["admin.organization_suspended", "admin.platform_admin_granted", "admin.audit_log_export", unknown].sort(),
+      );
+      expect(family.hiddenReadCount).toBe(4); // roster search, global search, user detail, audit list view
+      expect((await exported("scope=platform_admin&activity=changes&actionPrefix=admin.")).ids).toEqual(family.items.map((r) => r.id));
+      expect((await list("actionPrefix=identity.support_access.")).items.map((r) => r.action)).toEqual(["identity.support_access.requested"]);
+      // Not a free-text prefix: an unknown family is a 400, not a scan.
+      const bad = await call(viewer, "GET", `/v1/admin/audit-log?search=${resource}&actionPrefix=evidence.`);
+      expect(bad.statusCode).toBe(400);
+      expect((await call(viewer, "GET", `/v1/admin/audit-log?search=${resource}&activity=reads`)).statusCode).toBe(400);
+    }, 300_000);
+  });
+
+  // ---------------------------------------------------------------------------
   describe("OA-15 — truncation and continuation on a real chain", () => {
     it("with a 50-row limit a 130-row result arrives in three requests, each saying whether more follows, with no row twice or missing", async () => {
       const operator = await admin("oaf-export");
