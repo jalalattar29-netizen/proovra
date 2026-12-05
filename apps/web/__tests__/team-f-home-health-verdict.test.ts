@@ -43,10 +43,47 @@ test("one CRITICAL attention item (a failed TSA timestamp) means the workspace i
   assert.equal(vm.workspaceHealthOverall, "action_required");
 });
 
+/** A pipeline section that WAS read and holds nothing to act on. */
+const READ_QUIET_PIPELINE = {
+  sections: {
+    pipelineDetail: {
+      data: {
+        evidence: { reported: 0, signed: 0 },
+        reports: { missingFromSigned: 0, ready: 0, failed: 0 },
+        packages: { failed: 0, blocked: 0 },
+      },
+    },
+  },
+} as never;
+
 test("with no attention item and quiet metrics the verdict can still be 'healthy' (control)", () => {
-  const vm = normalizeHomeViewModel(inputs());
+  // OA-41 — the control now READS the pipeline. It used to pass no command
+  // centre at all, which pinned "nothing was read" as Healthy: the very claim
+  // the finding is about.
+  const vm = normalizeHomeViewModel(inputs({ commandCenter: READ_QUIET_PIPELINE }));
   if (vm.workspacePriorities.some((p) => p.severity !== "info")) return; // fixture raised one; nothing to assert
   assert.equal(vm.workspaceHealthOverall, "healthy");
+});
+
+test("OA-41: nothing flagged and the pipeline not read is 'unknown', never 'healthy'", () => {
+  const none = normalizeHomeViewModel(inputs());
+  const sectionDown = normalizeHomeViewModel(
+    inputs({ commandCenter: { sections: { pipelineDetail: { data: null } } } as never }),
+  );
+  for (const vm of [none, sectionDown]) {
+    if (vm.workspacePriorities.some((p) => p.severity !== "info")) continue;
+    assert.equal(vm.workspaceHealthOverall, "unknown");
+  }
+  // At least one of the two fixtures must have reached the assertion.
+  assert.ok(
+    [none, sectionDown].some((vm) => !vm.workspacePriorities.some((p) => p.severity !== "info")),
+    "no fixture was quiet enough to test the verdict",
+  );
+  // A known problem still wins over "unknown".
+  const failed = normalizeHomeViewModel(
+    inputs({ trustSummary: { totalEvidence: 3, signed: 3, tsa: { stamped: 2, failed: 1 } } as never }),
+  );
+  assert.equal(failed.workspaceHealthOverall, "action_required");
 });
 
 test("the Home cases KPI and health row say 'cases', the product word", () => {

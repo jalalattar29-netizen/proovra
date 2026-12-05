@@ -995,7 +995,11 @@ export type HomeViewModel = {
   /** Real prioritized actions for active users (replaces onboarding). */
   workspacePriorities: WorkspacePriority[];
   /** Overall workspace verdict derived from the health metric tones. */
-  workspaceHealthOverall: "healthy" | "needs_attention" | "action_required";
+  /**
+   * OA-41 — `unknown`: nothing is flagged, but the pipeline section was not
+   * read, so "Healthy" would be a claim nobody checked.
+   */
+  workspaceHealthOverall: "healthy" | "needs_attention" | "action_required" | "unknown";
   /** Phase HOME-EXEC — the one-glance executive state band. */
   executiveSummary: ExecutiveSummary;
 };
@@ -3077,8 +3081,9 @@ function buildWorkspaceHealth(args: {
   // `pipelineDetail.data` is null when that section was unavailable (or the
   // whole read has not answered). These two rows then printed 0 — "Need a
   // report 0" in GREEN — a claim nobody had checked. They now read "—" in the
-  // neutral tone, as Storage does without a figure. The card's overall
-  // verdict is unchanged by this: it has no "unknown" state (see the matrix).
+  // neutral tone, as Storage does without a figure, and the card's overall
+  // verdict becomes "unknown" instead of "healthy" when nothing else is
+  // flagged (normalizeHomeViewModel).
   const pipelineRead = p != null;
   const metrics: WorkspaceHealthMetric[] = [
     pipelineRead
@@ -4206,7 +4211,12 @@ export function normalizeHomeViewModel(
       : workspaceHealth.some((m) => m.tone === "warn") ||
           workspacePriorities.some((p) => p.severity === "warning")
         ? "needs_attention"
-        : "healthy";
+        : // OA-41 — nothing flagged is "Healthy" only if the pipeline was
+          // actually read. Its two rows carry "—" when it was not
+          // (buildWorkspaceHealth); a known problem above still wins.
+          workspaceHealth.some((m) => m.key === "need_report" && m.value === "—")
+          ? "unknown"
+          : "healthy";
 
   // Phase HOME-EXEC — composed from the decision engine + trust floors.
   const executiveSummary = buildExecutiveSummary({

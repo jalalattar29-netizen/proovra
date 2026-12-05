@@ -1186,9 +1186,11 @@ export function VerificationHealthCard({ health }: { health: VerificationHealth 
 // ============================================================================
 
 const HEALTH_OVERALL: Record<
-  "healthy" | "needs_attention" | "action_required",
+  "healthy" | "needs_attention" | "action_required" | "unknown",
   { labelKey: TranslationKey; tone: HomeTone }
 > = {
+  // OA-41 — the pipeline was not read; neither green nor amber.
+  unknown: { labelKey: "homeVerdictUnknown", tone: "neutral" },
   healthy: { labelKey: "homeVerdictHealthy", tone: "ok" },
   needs_attention: { labelKey: "homeVerdictNeedsAttention", tone: "warn" },
   action_required: { labelKey: "homeVerdictActionRequired", tone: "danger" },
@@ -1227,7 +1229,7 @@ export function WorkspaceHealthCard({
   overall,
 }: {
   metrics: WorkspaceHealthMetric[];
-  overall: "healthy" | "needs_attention" | "action_required";
+  overall: "healthy" | "needs_attention" | "action_required" | "unknown";
 }) {
   const t = useT();
   const verdict = HEALTH_OVERALL[overall];
