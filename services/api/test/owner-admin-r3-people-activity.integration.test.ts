@@ -324,6 +324,9 @@ describe("OWNER ADMIN R3 — people, registration channel, sign-in and activity 
     expect(verified?.accountStatus).toBe("ACTIVE");
     expect(verified?.lastSignInAt, "the verification link's session is a sign-in").not.toBeNull();
     expect(verified?.lastLoginAt).toBe(verified?.lastSignInAt);
+    // Signing in is not "activity": the person has done nothing yet, and the
+    // roster must not show the sign-in a second time under Last activity.
+    expect(verified?.lastActivityAt, "a sign-in alone is not Last activity").toBeNull();
     const signInAt = verified!.lastSignInAt as string;
 
     const afterVerify = await dashboard("24h");
