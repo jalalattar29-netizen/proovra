@@ -21,6 +21,7 @@ import {
 } from "../services/operations/recovery-validation.service.js";
 import { getObjectLockStatus } from "../services/operations/object-lock-status.service.js";
 import { requirePlatformOpsActor } from "./require-platform-ops-actor.js";
+import { platformOperationClassification } from "../services/operations/step-up-classification.js";
 
 /**
  * ADM-013 — the authority for this family lives in ONE place.
@@ -76,6 +77,14 @@ export async function operationsRecoveryRoutes(app: FastifyInstance) {
             "cross_region_failover",
             "infrastructure_layer_restore_orchestration",
           ],
+        },
+        // OA-31 — whether each validation takes a fresh step-up, read from the
+        // one classification table rather than restated by the page.
+        stepUp: {
+          validateBackup:
+            platformOperationClassification("POST /v1/operations/recovery/validate-backup")?.stepUp ?? "required",
+          validateRestore:
+            platformOperationClassification("POST /v1/operations/recovery/validate-restore")?.stepUp ?? "required",
         },
         recentReports: reports,
         // The cap travels WITH the list. The page used to hardcode nothing at

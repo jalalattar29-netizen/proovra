@@ -4,18 +4,18 @@
   "generator": "services/api/scripts/generate-runtime-capability-map.mjs",
   "note": "GENERATED. Every field below is derived from the tree at run time by the AST analyzers. Human judgement lives ONLY in scripts/capability-authority/manifests/*, each entry carrying the source evidence it was read from. Do not hand-edit this file.",
   "generatorHash": "e505c1f1736b2ac5208be3386e64e438da63200d3bdde7e12d668973a11a8c2b",
-  "routeInventoryHash": "a2721202620aa831e1948726b6969af9464d751495dc71daeba1ec3aad658912",
-  "consumerInventoryHash": "3e0b127ea5d8c9413be1f83c9102537f8fd9046cdaa02348751c8a9fcc60032a",
+  "routeInventoryHash": "c958bea6d49c533686505914b159cc0366772c00b40f32d8b00fe6eb4fa79c6c",
+  "consumerInventoryHash": "c002eee8a515b320bd5e51def3abc037497e592a34a916440433dee41e55f4f1",
   "dispositionsHash": "32c8f57c74641ee7a843caca40a02919a91e9de3213c647d802419409ed04b19",
   "totals": {
-    "RegisteredRoutes": 1280,
-    "ProductionRegisteredRoutes": 1279,
+    "RegisteredRoutes": 1282,
+    "ProductionRegisteredRoutes": 1281,
     "DevelopmentOnlyRoutes": 1,
-    "ProductConsumedRoutes": 1063,
+    "ProductConsumedRoutes": 1065,
     "NonProductDispositionedRoutes": 190,
     "UndisposedRoutes": 26,
     "ConservationIdentityHolds": true,
-    "ProductConsumerRoutes": 1063,
+    "ProductConsumerRoutes": 1065,
     "MachineOnlyConsumerRoutes": 7,
     "NoConsumerRoutes": 210,
     "AuthorizationUnresolved": 0,
@@ -56,22 +56,22 @@
       "MISSING_PRODUCT_UI_RELEASE_REQUIRED": 0,
       "MISSING_PRODUCT_UI_POST_RELEASE": 13
     },
-    "TerminalWriters": 1751,
-    "ReachableSensitiveMutations": 1712,
-    "ClassifiedSensitiveMutations": 1712,
+    "TerminalWriters": 1754,
+    "ReachableSensitiveMutations": 1713,
+    "ClassifiedSensitiveMutations": 1713,
     "UnclassifiedMutationWriters": 0,
     "UnclassifiedWritersTotal": 1,
-    "NonRequestWriters": 39,
+    "NonRequestWriters": 41,
     "ModuleScopedAttributionWriters": 0,
-    "DeadUnreachableWriters": 15,
-    "DeadUnreachableWritersPending": 15,
+    "DeadUnreachableWriters": 17,
+    "DeadUnreachableWritersPending": 17,
     "PreservedPlannedWriters": 0,
     "PortAttributedWriters": 0,
     "AuthorizationAfterMutation": 0,
     "TenantUnboundMutations": 0,
     "UnsafeEffectsInsideTransactions": 0,
     "byFamily": {
-      "ACCOUNT_SESSION_SECURITY": 288,
+      "ACCOUNT_SESSION_SECURITY": 290,
       "ORGANIZATION": 44,
       "ORGANIZATION_MEMBERSHIP": 35,
       "WORKSPACE": 85,
@@ -80,7 +80,7 @@
       "EVIDENCE_CUSTODY_FINALIZATION": 415,
       "LEGAL_HOLD_RETENTION_DELETION": 63,
       "EXTERNAL_REVIEW_INTAKE_SHARE": 108,
-      "BILLING_SUBSCRIPTION_SEAT": 121,
+      "BILLING_SUBSCRIPTION_SEAT": 122,
       "SSO_OIDC_SCIM_PROVISIONING": 66,
       "AUTOMATION_QUEUE_WEBHOOK": 134,
       "REPORT_EXPORT_REDACTION": 84,
@@ -96,11 +96,11 @@
       "SEED": 0,
       "INJECTED_PORT_IMPLEMENTATION": 0,
       "PRESERVED_PLANNED_WRITER": 0,
-      "DEAD_UNREACHABLE_WRITER": 15
+      "DEAD_UNREACHABLE_WRITER": 17
     },
     "MutationConservationHolds": true,
     "byWriterBucket": {
-      "ROUTE_ATTRIBUTED_REACHABLE": 1519,
+      "ROUTE_ATTRIBUTED_REACHABLE": 1520,
       "JOB_ATTRIBUTED_REACHABLE": 181,
       "MODULE_SCOPED_REACHABLE": 0,
       "REGISTERED_CLI": 10,
@@ -109,7 +109,7 @@
       "TEST_OR_BUILD_ONLY": 0,
       "PRESERVED_PLANNED_WRITER": 0,
       "PORT_ATTRIBUTED_REACHABLE": 0,
-      "DEAD_UNREACHABLE": 15,
+      "DEAD_UNREACHABLE": 17,
       "UNRESOLVED": 0
     },
     "WriterBucketOverlaps": 0,
@@ -124,8 +124,8 @@
     "UnprocessedQueueFamilies": 0,
     "MutationReachabilityUnresolved": 0,
     "MutationUnresolvedByReason": {
-      "METHOD_ON_VALUE": 13266,
-      "UNRESOLVED_IDENTIFIER": 1907
+      "METHOD_ON_VALUE": 13306,
+      "UNRESOLVED_IDENTIFIER": 1909
     },
     "MutationFixpointRounds": 11,
     "MutationClosurePass": false,
@@ -134,7 +134,7 @@
     "byMandateDisposition": {
       "DEVELOPMENT_ONLY": 2,
       "UNDISPOSED": 26,
-      "PRODUCT_CONNECTED": 1068,
+      "PRODUCT_CONNECTED": 1070,
       "EXTERNAL_API": 19,
       "MACHINE_OR_CRON": 23,
       "WEBHOOK": 4,
@@ -146,7 +146,7 @@
       "MISSING_PRODUCT_UI_POST_RELEASE": 13
     },
     "MandateDispositionConservationHolds": true,
-    "TenantBindingResolved": 1278,
+    "TenantBindingResolved": 1280,
     "TenantBindingUnresolved": 0,
     "byDataScope": {
       "PUBLIC_DATA": 37,
@@ -154,18 +154,18 @@
       "PLATFORM_GLOBAL": 52,
       "WORKSPACE_SCOPED": 712,
       "ORGANIZATION_SCOPED": 141,
-      "MULTI_TENANT_PLATFORM_ADMIN": 147,
+      "MULTI_TENANT_PLATFORM_ADMIN": 149,
       "TOKEN_SCOPED": 39,
       "PROVIDER_SCOPED": 4,
       "MACHINE_SCOPED": 25,
       "NO_DATA_ACCESS": 63
     },
     "TenantUnboundInsertRoutes": 0,
-    "OrganizationRoutesMeasured": 1037,
+    "OrganizationRoutesMeasured": 1039,
     "OrganizationAuthorizationUnresolved": 0,
     "OrganizationRoutesMissingRequiredAuthorization": 0,
     "CurrentWorkspaceIdAuthorizationUses": 0,
-    "ClassifiedSecurityRoutes": 1278,
+    "ClassifiedSecurityRoutes": 1280,
     "UnclassifiedSecurityRoutes": 0,
     "DevelopmentGatedRoutes": 1,
     "SecurityFamilyConservationHolds": true,
@@ -191,8 +191,8 @@
         "tagged": 141
       },
       "PLATFORM_ADMIN": {
-        "primary": 147,
-        "tagged": 147
+        "primary": 149,
+        "tagged": 149
       },
       "API_KEY_SCOPED": {
         "primary": 5,
@@ -240,25 +240,25 @@
       }
     }
   },
-  "totalRoutes": 1280,
+  "totalRoutes": 1282,
   "classificationCounts": {
     "BACKEND_ONLY_UNWIRED": 26,
     "COMPATIBILITY_TEMPORARY": 11,
     "INTERNAL_REQUIRED": 180,
-    "TARGET_COMPLETE": 1063
+    "TARGET_COMPLETE": 1065
   },
   "evidenceLevelCounts": {
     "BEHAVIORALLY_PROVEN": 405,
     "BEHAVIORAL_SERVICE_ONLY": 18,
     "STRUCTURALLY_CONNECTED_ONLY": 516,
-    "UNPROVEN": 341
+    "UNPROVEN": 343
   },
   "verticalCounts": {
     "ENTERPRISE_IDENTITY_SECURITY": 181,
     "EVIDENCE_OPERATIONS": 279,
     "OPERATIONS_AUTOMATION": 1,
     "OPERATIONS_INTELLIGENCE": 126,
-    "PLATFORM_CORE": 553,
+    "PLATFORM_CORE": 555,
     "TRUST_ADMINISTRATION": 140
   },
   "capabilities": [
@@ -964,7 +964,7 @@
       "method": "GET",
       "route": "/v1/admin/audit-log",
       "registeringFile": "services/api/src/routes/admin-audit.routes.ts",
-      "productConsumer": "apps/web/app/(app)/admin/audit/page.tsx:344",
+      "productConsumer": "apps/web/app/(app)/admin/audit/page.tsx:358",
       "machineConsumer": null,
       "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
@@ -976,7 +976,7 @@
       "method": "GET",
       "route": "/v1/admin/audit-log/export",
       "registeringFile": "services/api/src/routes/admin-audit.routes.ts",
-      "productConsumer": "apps/web/app/(app)/admin/audit/page.tsx:398",
+      "productConsumer": "apps/web/app/(app)/admin/audit/page.tsx:423",
       "machineConsumer": null,
       "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
@@ -988,7 +988,7 @@
       "method": "GET",
       "route": "/v1/admin/audit-log/verify",
       "registeringFile": "services/api/src/routes/admin-audit.routes.ts",
-      "productConsumer": "apps/web/app/(app)/admin/audit/page.tsx:431",
+      "productConsumer": "apps/web/app/(app)/admin/audit/page.tsx:467",
       "machineConsumer": null,
       "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
@@ -1072,7 +1072,7 @@
       "method": "GET",
       "route": "/v1/admin/customers/:id",
       "registeringFile": "services/api/src/routes/admin-organizations.routes.ts",
-      "productConsumer": "apps/web/app/(app)/admin/customers/[id]/page.tsx:437",
+      "productConsumer": "apps/web/app/(app)/admin/customers/[id]/page.tsx:454",
       "machineConsumer": null,
       "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
@@ -1504,7 +1504,7 @@
       "method": "GET",
       "route": "/v1/admin/users/:id",
       "registeringFile": "services/api/src/routes/admin-users.routes.ts",
-      "productConsumer": "apps/web/app/(app)/admin/users/[id]/page.tsx:218",
+      "productConsumer": "apps/web/app/(app)/admin/users/[id]/page.tsx:225",
       "machineConsumer": null,
       "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
@@ -5152,7 +5152,7 @@
       "method": "GET",
       "route": "/v1/operations/recovery/reports/:id",
       "registeringFile": "services/api/src/routes/operations-recovery.routes.ts",
-      "productConsumer": "apps/web/app/(app)/admin/platform/recovery/page.tsx:261",
+      "productConsumer": "apps/web/app/(app)/admin/platform/recovery/page.tsx:270",
       "machineConsumer": null,
       "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
@@ -5709,6 +5709,18 @@
       "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
       "evidenceLevel": "STRUCTURALLY_CONNECTED_ONLY"
+    },
+    {
+      "capabilityId": "GET:/v1/packaging/entitlements/grants",
+      "vertical": "PLATFORM_CORE",
+      "method": "GET",
+      "route": "/v1/packaging/entitlements/grants",
+      "registeringFile": "services/api/src/routes/product-and-lifecycle.routes.ts",
+      "productConsumer": "apps/web/app/(app)/admin/customers/[id]/CustomerContractPanel.tsx:132",
+      "machineConsumer": null,
+      "authorization": "MULTI_GATE",
+      "classification": "TARGET_COMPLETE",
+      "evidenceLevel": "UNPROVEN"
     },
     {
       "capabilityId": "GET:/v1/platform/context",
@@ -7444,7 +7456,7 @@
       "method": "PATCH",
       "route": "/v1/admin/orgs/:id/contract",
       "registeringFile": "services/api/src/routes/admin-provisioning.routes.ts",
-      "productConsumer": "apps/web/app/(app)/admin/customers/[id]/CustomerContractPanel.tsx:142",
+      "productConsumer": "apps/web/app/(app)/admin/customers/[id]/CustomerContractPanel.tsx:185",
       "machineConsumer": null,
       "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
@@ -8020,7 +8032,7 @@
       "method": "POST",
       "route": "/v1/admin/billing/evidence-credits",
       "registeringFile": "services/api/src/routes/admin-billing.routes.ts",
-      "productConsumer": "apps/web/app/(app)/admin/users/[id]/EvidenceCreditGrant.tsx:108",
+      "productConsumer": "apps/web/app/(app)/admin/users/[id]/EvidenceCreditGrant.tsx:114",
       "machineConsumer": null,
       "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
@@ -8344,7 +8356,7 @@
       "method": "POST",
       "route": "/v1/admin/orgs/:id/owner-invite/reissue",
       "registeringFile": "services/api/src/routes/admin-provisioning.routes.ts",
-      "productConsumer": "apps/web/app/(app)/admin/customers/[id]/CustomerContractPanel.tsx:152",
+      "productConsumer": "apps/web/app/(app)/admin/customers/[id]/CustomerContractPanel.tsx:195",
       "machineConsumer": null,
       "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
@@ -8356,7 +8368,7 @@
       "method": "POST",
       "route": "/v1/admin/orgs/:id/resume",
       "registeringFile": "services/api/src/routes/admin-provisioning.routes.ts",
-      "productConsumer": "apps/web/app/(app)/admin/customers/[id]/page.tsx:395",
+      "productConsumer": "apps/web/app/(app)/admin/customers/[id]/page.tsx:409",
       "machineConsumer": null,
       "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
@@ -8368,7 +8380,7 @@
       "method": "POST",
       "route": "/v1/admin/orgs/:id/suspend",
       "registeringFile": "services/api/src/routes/admin-provisioning.routes.ts",
-      "productConsumer": "apps/web/app/(app)/admin/customers/[id]/page.tsx:395",
+      "productConsumer": "apps/web/app/(app)/admin/customers/[id]/page.tsx:409",
       "machineConsumer": null,
       "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
@@ -8380,7 +8392,7 @@
       "method": "POST",
       "route": "/v1/admin/orgs/:id/terminate",
       "registeringFile": "services/api/src/routes/admin-provisioning.routes.ts",
-      "productConsumer": "apps/web/app/(app)/admin/customers/[id]/CustomerContractPanel.tsx:180",
+      "productConsumer": "apps/web/app/(app)/admin/customers/[id]/CustomerContractPanel.tsx:223",
       "machineConsumer": null,
       "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
@@ -8392,7 +8404,7 @@
       "method": "POST",
       "route": "/v1/admin/orgs/:id/terminate/cancel",
       "registeringFile": "services/api/src/routes/admin-provisioning.routes.ts",
-      "productConsumer": "apps/web/app/(app)/admin/customers/[id]/CustomerContractPanel.tsx:191",
+      "productConsumer": "apps/web/app/(app)/admin/customers/[id]/CustomerContractPanel.tsx:234",
       "machineConsumer": null,
       "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
@@ -8404,7 +8416,7 @@
       "method": "POST",
       "route": "/v1/admin/users/:id/mfa/platform-recovery",
       "registeringFile": "services/api/src/routes/admin-users.routes.ts",
-      "productConsumer": "apps/web/app/(app)/admin/users/[id]/PlatformFactorRecovery.tsx:76",
+      "productConsumer": "apps/web/app/(app)/admin/users/[id]/PlatformFactorRecovery.tsx:82",
       "machineConsumer": null,
       "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
@@ -13012,7 +13024,7 @@
       "method": "POST",
       "route": "/v1/operations/recovery/validate-backup",
       "registeringFile": "services/api/src/routes/operations-recovery.routes.ts",
-      "productConsumer": "apps/web/app/(app)/admin/platform/recovery/page.tsx:197",
+      "productConsumer": "apps/web/app/(app)/admin/platform/recovery/page.tsx:200",
       "machineConsumer": null,
       "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
@@ -13024,7 +13036,7 @@
       "method": "POST",
       "route": "/v1/operations/recovery/validate-restore",
       "registeringFile": "services/api/src/routes/operations-recovery.routes.ts",
-      "productConsumer": "apps/web/app/(app)/admin/platform/recovery/page.tsx:232",
+      "productConsumer": "apps/web/app/(app)/admin/platform/recovery/page.tsx:241",
       "machineConsumer": null,
       "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
@@ -13194,7 +13206,7 @@
       "registeringFile": "services/api/src/routes/ops.routes.ts",
       "productConsumer": "apps/web/app/(app)/admin/platform/media-graph/page.tsx:549",
       "machineConsumer": null,
-      "authorization": "AUTHENTICATED",
+      "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
       "evidenceLevel": "UNPROVEN"
     },
@@ -13720,11 +13732,23 @@
       "method": "POST",
       "route": "/v1/packaging/entitlements/grant",
       "registeringFile": "services/api/src/routes/product-and-lifecycle.routes.ts",
-      "productConsumer": "apps/web/app/(app)/admin/customers/[id]/CustomerContractPanel.tsx:201",
+      "productConsumer": "apps/web/app/(app)/admin/customers/[id]/CustomerContractPanel.tsx:244",
       "machineConsumer": null,
       "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
       "evidenceLevel": "BEHAVIORALLY_PROVEN"
+    },
+    {
+      "capabilityId": "POST:/v1/packaging/entitlements/revoke",
+      "vertical": "PLATFORM_CORE",
+      "method": "POST",
+      "route": "/v1/packaging/entitlements/revoke",
+      "registeringFile": "services/api/src/routes/product-and-lifecycle.routes.ts",
+      "productConsumer": "apps/web/app/(app)/admin/customers/[id]/CustomerContractPanel.tsx:280",
+      "machineConsumer": null,
+      "authorization": "MULTI_GATE",
+      "classification": "TARGET_COMPLETE",
+      "evidenceLevel": "UNPROVEN"
     },
     {
       "capabilityId": "POST:/v1/platform/context/switch-workspace",
@@ -15791,7 +15815,9 @@
         "GET /v1/admin/overview",
         "GET /v1/admin/platform/health-snapshot",
         "GET /v1/admin/search",
+        "GET /v1/admin/users",
         "GET /v1/admin/users/:id",
+        "GET /v1/admin/workspaces",
         "GET /v1/admin/workspaces/:id",
         "GET /v1/ai/availability",
         "GET /v1/ai/qc/samples",
@@ -16668,6 +16694,7 @@
         "POST /v1/orgs/:orgId/domains/:id/verify",
         "POST /v1/packaging/entitlements/apply-product-line",
         "POST /v1/packaging/entitlements/grant",
+        "POST /v1/packaging/entitlements/revoke",
         "POST /v1/platform/context/switch-workspace",
         "POST /v1/portal/auth",
         "POST /v1/portal/logout",
@@ -21670,6 +21697,7 @@
         "POST /v1/orgs/:orgId/domains/:id/verify",
         "POST /v1/packaging/entitlements/apply-product-line",
         "POST /v1/packaging/entitlements/grant",
+        "POST /v1/packaging/entitlements/revoke",
         "POST /v1/platform/context/switch-workspace",
         "POST /v1/portal/auth",
         "POST /v1/portal/logout",
@@ -22804,6 +22832,7 @@
         "POST /v1/orgs/:orgId/domains/:id/verify",
         "POST /v1/packaging/entitlements/apply-product-line",
         "POST /v1/packaging/entitlements/grant",
+        "POST /v1/packaging/entitlements/revoke",
         "POST /v1/platform/context/switch-workspace",
         "POST /v1/portal/auth",
         "POST /v1/portal/logout",
@@ -23963,6 +23992,7 @@
         "POST /v1/orgs/:orgId/domains/:id/verify",
         "POST /v1/packaging/entitlements/apply-product-line",
         "POST /v1/packaging/entitlements/grant",
+        "POST /v1/packaging/entitlements/revoke",
         "POST /v1/platform/context/switch-workspace",
         "POST /v1/portal/auth",
         "POST /v1/portal/logout",
@@ -25122,6 +25152,7 @@
         "POST /v1/orgs/:orgId/domains/:id/verify",
         "POST /v1/packaging/entitlements/apply-product-line",
         "POST /v1/packaging/entitlements/grant",
+        "POST /v1/packaging/entitlements/revoke",
         "POST /v1/platform/context/switch-workspace",
         "POST /v1/portal/auth",
         "POST /v1/portal/logout",
@@ -26256,6 +26287,7 @@
         "POST /v1/orgs/:orgId/domains/:id/verify",
         "POST /v1/packaging/entitlements/apply-product-line",
         "POST /v1/packaging/entitlements/grant",
+        "POST /v1/packaging/entitlements/revoke",
         "POST /v1/platform/context/switch-workspace",
         "POST /v1/portal/auth",
         "POST /v1/portal/logout",
@@ -27415,6 +27447,7 @@
         "POST /v1/orgs/:orgId/domains/:id/verify",
         "POST /v1/packaging/entitlements/apply-product-line",
         "POST /v1/packaging/entitlements/grant",
+        "POST /v1/packaging/entitlements/revoke",
         "POST /v1/platform/context/switch-workspace",
         "POST /v1/portal/auth",
         "POST /v1/portal/logout",
@@ -28549,6 +28582,7 @@
         "POST /v1/orgs/:orgId/domains/:id/verify",
         "POST /v1/packaging/entitlements/apply-product-line",
         "POST /v1/packaging/entitlements/grant",
+        "POST /v1/packaging/entitlements/revoke",
         "POST /v1/platform/context/switch-workspace",
         "POST /v1/portal/auth",
         "POST /v1/portal/logout",
@@ -33102,8 +33136,8 @@
       }
     },
     {
-      "writerId": "services/api/src/routes/ops.routes.ts#bulkOperationalActionRun.update@4020",
-      "terminalLocation": "services/api/src/routes/ops.routes.ts:4020",
+      "writerId": "services/api/src/routes/ops.routes.ts#bulkOperationalActionRun.update@4025",
+      "terminalLocation": "services/api/src/routes/ops.routes.ts:4025",
       "file": "services/api/src/routes/ops.routes.ts",
       "enclosingDeclaration": "opsRoutes",
       "kind": "DATABASE",
@@ -33135,8 +33169,8 @@
       }
     },
     {
-      "writerId": "services/api/src/routes/ops.routes.ts#stepUpChallenge.updateMany@452",
-      "terminalLocation": "services/api/src/routes/ops.routes.ts:452",
+      "writerId": "services/api/src/routes/ops.routes.ts#stepUpChallenge.updateMany@457",
+      "terminalLocation": "services/api/src/routes/ops.routes.ts:457",
       "file": "services/api/src/routes/ops.routes.ts",
       "enclosingDeclaration": "runMasterReconcile",
       "kind": "DATABASE",
@@ -33168,8 +33202,8 @@
       }
     },
     {
-      "writerId": "services/api/src/routes/ops.routes.ts#trustedDevice.updateMany@461",
-      "terminalLocation": "services/api/src/routes/ops.routes.ts:461",
+      "writerId": "services/api/src/routes/ops.routes.ts#trustedDevice.updateMany@466",
+      "terminalLocation": "services/api/src/routes/ops.routes.ts:466",
       "file": "services/api/src/routes/ops.routes.ts",
       "enclosingDeclaration": "runMasterReconcile",
       "kind": "DATABASE",
@@ -33862,8 +33896,8 @@
       }
     },
     {
-      "writerId": "services/api/src/routes/platform-context.routes.ts#user.update@525",
-      "terminalLocation": "services/api/src/routes/platform-context.routes.ts:525",
+      "writerId": "services/api/src/routes/platform-context.routes.ts#user.update@529",
+      "terminalLocation": "services/api/src/routes/platform-context.routes.ts:529",
       "file": "services/api/src/routes/platform-context.routes.ts",
       "enclosingDeclaration": "platformContextRoutes",
       "kind": "DATABASE",
@@ -33895,8 +33929,8 @@
       }
     },
     {
-      "writerId": "services/api/src/routes/product-and-lifecycle.routes.ts#lifecycleWebhookDelivery.updateMany@1479",
-      "terminalLocation": "services/api/src/routes/product-and-lifecycle.routes.ts:1479",
+      "writerId": "services/api/src/routes/product-and-lifecycle.routes.ts#lifecycleWebhookDelivery.updateMany@1650",
+      "terminalLocation": "services/api/src/routes/product-and-lifecycle.routes.ts:1650",
       "file": "services/api/src/routes/product-and-lifecycle.routes.ts",
       "enclosingDeclaration": "productAndLifecycleRoutes",
       "kind": "DATABASE",
@@ -39367,6 +39401,7 @@
         "POST /v1/orgs/:orgId/domains/:id/verify",
         "POST /v1/packaging/entitlements/apply-product-line",
         "POST /v1/packaging/entitlements/grant",
+        "POST /v1/packaging/entitlements/revoke",
         "POST /v1/platform/context/switch-workspace",
         "POST /v1/portal/auth",
         "POST /v1/portal/logout",
@@ -40549,6 +40584,7 @@
         "POST /v1/orgs/:orgId/domains/:id/verify",
         "POST /v1/packaging/entitlements/apply-product-line",
         "POST /v1/packaging/entitlements/grant",
+        "POST /v1/packaging/entitlements/revoke",
         "POST /v1/platform/context/switch-workspace",
         "POST /v1/portal/auth",
         "POST /v1/portal/logout",
@@ -41731,6 +41767,7 @@
         "POST /v1/orgs/:orgId/domains/:id/verify",
         "POST /v1/packaging/entitlements/apply-product-line",
         "POST /v1/packaging/entitlements/grant",
+        "POST /v1/packaging/entitlements/revoke",
         "POST /v1/platform/context/switch-workspace",
         "POST /v1/portal/auth",
         "POST /v1/portal/logout",
@@ -45768,6 +45805,7 @@
         "POST /v1/orgs/:orgId/domains/:id/verify",
         "POST /v1/packaging/entitlements/apply-product-line",
         "POST /v1/packaging/entitlements/grant",
+        "POST /v1/packaging/entitlements/revoke",
         "POST /v1/platform/context/switch-workspace",
         "POST /v1/portal/auth",
         "POST /v1/portal/logout",
@@ -55809,6 +55847,8 @@
         "PATCH /v1/teams/:id/members/:memberId",
         "POST /v1/admin/enterprise/provision",
         "POST /v1/admin/orgs/:id/owner-invite/reissue",
+        "POST /v1/admin/orgs/:id/resume",
+        "POST /v1/admin/orgs/:id/suspend",
         "POST /v1/admin/orgs/:id/terminate",
         "POST /v1/admin/orgs/:id/terminate/cancel",
         "POST /v1/capture/direct-sessions/:id/complete",
@@ -61985,6 +62025,7 @@
         "POST /v1/orgs/:orgId/domains/:id/verify",
         "POST /v1/packaging/entitlements/apply-product-line",
         "POST /v1/packaging/entitlements/grant",
+        "POST /v1/packaging/entitlements/revoke",
         "POST /v1/platform/context/switch-workspace",
         "POST /v1/portal/auth",
         "POST /v1/portal/logout",
@@ -63564,8 +63605,8 @@
       }
     },
     {
-      "writerId": "services/api/src/services/identity-security/step-up.service.ts#stepUpChallenge.update@1396",
-      "terminalLocation": "services/api/src/services/identity-security/step-up.service.ts:1396",
+      "writerId": "services/api/src/services/identity-security/step-up.service.ts#stepUpChallenge.update@1401",
+      "terminalLocation": "services/api/src/services/identity-security/step-up.service.ts:1401",
       "file": "services/api/src/services/identity-security/step-up.service.ts",
       "enclosingDeclaration": "consumeApprovedChallenge",
       "kind": "DATABASE",
@@ -63698,8 +63739,10 @@
         "POST /v1/lifecycle/retention/policies",
         "POST /v1/lifecycle/retention/policies/:id/release",
         "POST /v1/operations/custody-attestations/backfill",
+        "POST /v1/operations/queues/:queueName/jobs/:jobId/cancel",
         "POST /v1/operations/queues/:queueName/jobs/:jobId/replay",
         "POST /v1/operations/queues/:queueName/jobs/:jobId/retry",
+        "POST /v1/operations/recovery/validate-backup",
         "POST /v1/operations/recovery/validate-restore",
         "POST /v1/operations/signers/:id/promote",
         "POST /v1/operations/signers/:id/retire",
@@ -63716,6 +63759,7 @@
         "POST /v1/orgs/:orgId/domains/:id/verify",
         "POST /v1/packaging/entitlements/apply-product-line",
         "POST /v1/packaging/entitlements/grant",
+        "POST /v1/packaging/entitlements/revoke",
         "POST /v1/redaction/versions/:id/publish",
         "POST /v1/review-operations/bulk",
         "POST /v1/review-operations/evidence/:evidenceId/decision",
@@ -63875,8 +63919,8 @@
       }
     },
     {
-      "writerId": "services/api/src/services/identity-security/step-up.service.ts#stepUpChallenge.updateMany@1445",
-      "terminalLocation": "services/api/src/services/identity-security/step-up.service.ts:1445",
+      "writerId": "services/api/src/services/identity-security/step-up.service.ts#stepUpChallenge.updateMany@1458",
+      "terminalLocation": "services/api/src/services/identity-security/step-up.service.ts:1458",
       "file": "services/api/src/services/identity-security/step-up.service.ts",
       "enclosingDeclaration": "consumeApprovedChallenge",
       "kind": "DATABASE",
@@ -64009,8 +64053,10 @@
         "POST /v1/lifecycle/retention/policies",
         "POST /v1/lifecycle/retention/policies/:id/release",
         "POST /v1/operations/custody-attestations/backfill",
+        "POST /v1/operations/queues/:queueName/jobs/:jobId/cancel",
         "POST /v1/operations/queues/:queueName/jobs/:jobId/replay",
         "POST /v1/operations/queues/:queueName/jobs/:jobId/retry",
+        "POST /v1/operations/recovery/validate-backup",
         "POST /v1/operations/recovery/validate-restore",
         "POST /v1/operations/signers/:id/promote",
         "POST /v1/operations/signers/:id/retire",
@@ -64027,6 +64073,7 @@
         "POST /v1/orgs/:orgId/domains/:id/verify",
         "POST /v1/packaging/entitlements/apply-product-line",
         "POST /v1/packaging/entitlements/grant",
+        "POST /v1/packaging/entitlements/revoke",
         "POST /v1/redaction/versions/:id/publish",
         "POST /v1/review-operations/bulk",
         "POST /v1/review-operations/evidence/:evidenceId/decision",
@@ -64120,8 +64167,8 @@
       }
     },
     {
-      "writerId": "services/api/src/services/identity-security/step-up.service.ts#stepUpChallenge.updateMany@1478",
-      "terminalLocation": "services/api/src/services/identity-security/step-up.service.ts:1478",
+      "writerId": "services/api/src/services/identity-security/step-up.service.ts#stepUpChallenge.updateMany@1491",
+      "terminalLocation": "services/api/src/services/identity-security/step-up.service.ts:1491",
       "file": "services/api/src/services/identity-security/step-up.service.ts",
       "enclosingDeclaration": "answerPasskeyChallenge",
       "kind": "DATABASE",
@@ -64154,8 +64201,8 @@
       }
     },
     {
-      "writerId": "services/api/src/services/identity-security/step-up.service.ts#stepUpChallenge.updateMany@1514",
-      "terminalLocation": "services/api/src/services/identity-security/step-up.service.ts:1514",
+      "writerId": "services/api/src/services/identity-security/step-up.service.ts#stepUpChallenge.updateMany@1527",
+      "terminalLocation": "services/api/src/services/identity-security/step-up.service.ts:1527",
       "file": "services/api/src/services/identity-security/step-up.service.ts",
       "enclosingDeclaration": "markLadderChallengeApproved",
       "kind": "DATABASE",
@@ -64192,8 +64239,8 @@
       }
     },
     {
-      "writerId": "services/api/src/services/identity-security/step-up.service.ts#stepUpChallenge.updateMany@1604",
-      "terminalLocation": "services/api/src/services/identity-security/step-up.service.ts:1604",
+      "writerId": "services/api/src/services/identity-security/step-up.service.ts#stepUpChallenge.updateMany@1617",
+      "terminalLocation": "services/api/src/services/identity-security/step-up.service.ts:1617",
       "file": "services/api/src/services/identity-security/step-up.service.ts",
       "enclosingDeclaration": "beginIdpHandoff",
       "kind": "DATABASE",
@@ -64225,8 +64272,8 @@
       }
     },
     {
-      "writerId": "services/api/src/services/identity-security/step-up.service.ts#stepUpChallenge.updateMany@1682",
-      "terminalLocation": "services/api/src/services/identity-security/step-up.service.ts:1682",
+      "writerId": "services/api/src/services/identity-security/step-up.service.ts#stepUpChallenge.updateMany@1695",
+      "terminalLocation": "services/api/src/services/identity-security/step-up.service.ts:1695",
       "file": "services/api/src/services/identity-security/step-up.service.ts",
       "enclosingDeclaration": "cancelOutstandingStepUpChallenges",
       "kind": "DATABASE",
@@ -64274,8 +64321,8 @@
       }
     },
     {
-      "writerId": "services/api/src/services/identity-security/step-up.service.ts#stepUpChallenge.updateMany@1873",
-      "terminalLocation": "services/api/src/services/identity-security/step-up.service.ts:1873",
+      "writerId": "services/api/src/services/identity-security/step-up.service.ts#stepUpChallenge.updateMany@1886",
+      "terminalLocation": "services/api/src/services/identity-security/step-up.service.ts:1886",
       "file": "services/api/src/services/identity-security/step-up.service.ts",
       "enclosingDeclaration": "recordStepUpDenial",
       "kind": "DATABASE",
@@ -68824,6 +68871,8 @@
         "DELETE /v1/teams/:id/members/:memberId",
         "PATCH /v1/evidence/:id/reviewer-workflow",
         "PATCH /v1/teams/:id/members/:memberId",
+        "POST /v1/admin/orgs/:id/resume",
+        "POST /v1/admin/orgs/:id/suspend",
         "POST /v1/admin/orgs/:id/terminate",
         "POST /v1/admin/orgs/:id/terminate/cancel",
         "POST /v1/capture/direct-sessions/:id/complete",
@@ -68937,6 +68986,8 @@
         "DELETE /v1/teams/:id/members/:memberId",
         "PATCH /v1/evidence/:id/reviewer-workflow",
         "PATCH /v1/teams/:id/members/:memberId",
+        "POST /v1/admin/orgs/:id/resume",
+        "POST /v1/admin/orgs/:id/suspend",
         "POST /v1/admin/orgs/:id/terminate",
         "POST /v1/admin/orgs/:id/terminate/cancel",
         "POST /v1/capture/direct-sessions/:id/complete",
@@ -69050,6 +69101,8 @@
         "DELETE /v1/teams/:id/members/:memberId",
         "PATCH /v1/evidence/:id/reviewer-workflow",
         "PATCH /v1/teams/:id/members/:memberId",
+        "POST /v1/admin/orgs/:id/resume",
+        "POST /v1/admin/orgs/:id/suspend",
         "POST /v1/admin/orgs/:id/terminate",
         "POST /v1/admin/orgs/:id/terminate/cancel",
         "POST /v1/capture/direct-sessions/:id/complete",
@@ -69167,6 +69220,8 @@
         "DELETE /v1/teams/:id/members/:memberId",
         "PATCH /v1/evidence/:id/reviewer-workflow",
         "PATCH /v1/teams/:id/members/:memberId",
+        "POST /v1/admin/orgs/:id/resume",
+        "POST /v1/admin/orgs/:id/suspend",
         "POST /v1/admin/orgs/:id/terminate",
         "POST /v1/admin/orgs/:id/terminate/cancel",
         "POST /v1/capture/direct-sessions/:id/complete",
@@ -69284,6 +69339,8 @@
         "DELETE /v1/teams/:id/members/:memberId",
         "PATCH /v1/evidence/:id/reviewer-workflow",
         "PATCH /v1/teams/:id/members/:memberId",
+        "POST /v1/admin/orgs/:id/resume",
+        "POST /v1/admin/orgs/:id/suspend",
         "POST /v1/admin/orgs/:id/terminate",
         "POST /v1/admin/orgs/:id/terminate/cancel",
         "POST /v1/capture/direct-sessions/:id/complete",
@@ -69401,6 +69458,8 @@
         "DELETE /v1/teams/:id/members/:memberId",
         "PATCH /v1/evidence/:id/reviewer-workflow",
         "PATCH /v1/teams/:id/members/:memberId",
+        "POST /v1/admin/orgs/:id/resume",
+        "POST /v1/admin/orgs/:id/suspend",
         "POST /v1/admin/orgs/:id/terminate",
         "POST /v1/admin/orgs/:id/terminate/cancel",
         "POST /v1/capture/direct-sessions/:id/complete",
@@ -69518,6 +69577,8 @@
         "DELETE /v1/teams/:id/members/:memberId",
         "PATCH /v1/evidence/:id/reviewer-workflow",
         "PATCH /v1/teams/:id/members/:memberId",
+        "POST /v1/admin/orgs/:id/resume",
+        "POST /v1/admin/orgs/:id/suspend",
         "POST /v1/admin/orgs/:id/terminate",
         "POST /v1/admin/orgs/:id/terminate/cancel",
         "POST /v1/capture/direct-sessions/:id/complete",
@@ -69635,6 +69696,8 @@
         "DELETE /v1/teams/:id/members/:memberId",
         "PATCH /v1/evidence/:id/reviewer-workflow",
         "PATCH /v1/teams/:id/members/:memberId",
+        "POST /v1/admin/orgs/:id/resume",
+        "POST /v1/admin/orgs/:id/suspend",
         "POST /v1/admin/orgs/:id/terminate",
         "POST /v1/admin/orgs/:id/terminate/cancel",
         "POST /v1/capture/direct-sessions/:id/complete",
@@ -69752,6 +69815,8 @@
         "DELETE /v1/teams/:id/members/:memberId",
         "PATCH /v1/evidence/:id/reviewer-workflow",
         "PATCH /v1/teams/:id/members/:memberId",
+        "POST /v1/admin/orgs/:id/resume",
+        "POST /v1/admin/orgs/:id/suspend",
         "POST /v1/admin/orgs/:id/terminate",
         "POST /v1/admin/orgs/:id/terminate/cancel",
         "POST /v1/capture/direct-sessions/:id/complete",
@@ -69869,6 +69934,8 @@
         "DELETE /v1/teams/:id/members/:memberId",
         "PATCH /v1/evidence/:id/reviewer-workflow",
         "PATCH /v1/teams/:id/members/:memberId",
+        "POST /v1/admin/orgs/:id/resume",
+        "POST /v1/admin/orgs/:id/suspend",
         "POST /v1/admin/orgs/:id/terminate",
         "POST /v1/admin/orgs/:id/terminate/cancel",
         "POST /v1/capture/direct-sessions/:id/complete",
@@ -69986,6 +70053,8 @@
         "DELETE /v1/teams/:id/members/:memberId",
         "PATCH /v1/evidence/:id/reviewer-workflow",
         "PATCH /v1/teams/:id/members/:memberId",
+        "POST /v1/admin/orgs/:id/resume",
+        "POST /v1/admin/orgs/:id/suspend",
         "POST /v1/admin/orgs/:id/terminate",
         "POST /v1/admin/orgs/:id/terminate/cancel",
         "POST /v1/capture/direct-sessions/:id/complete",
@@ -70466,6 +70535,8 @@
         "DELETE /v1/teams/:id/members/:memberId",
         "PATCH /v1/evidence/:id/reviewer-workflow",
         "PATCH /v1/teams/:id/members/:memberId",
+        "POST /v1/admin/orgs/:id/resume",
+        "POST /v1/admin/orgs/:id/suspend",
         "POST /v1/admin/orgs/:id/terminate",
         "POST /v1/admin/orgs/:id/terminate/cancel",
         "POST /v1/capture/direct-sessions/:id/complete",
@@ -70616,6 +70687,8 @@
         "DELETE /v1/teams/:id/members/:memberId",
         "PATCH /v1/evidence/:id/reviewer-workflow",
         "PATCH /v1/teams/:id/members/:memberId",
+        "POST /v1/admin/orgs/:id/resume",
+        "POST /v1/admin/orgs/:id/suspend",
         "POST /v1/admin/orgs/:id/terminate",
         "POST /v1/admin/orgs/:id/terminate/cancel",
         "POST /v1/capture/direct-sessions/:id/complete",
@@ -70733,6 +70806,8 @@
         "DELETE /v1/teams/:id/members/:memberId",
         "PATCH /v1/evidence/:id/reviewer-workflow",
         "PATCH /v1/teams/:id/members/:memberId",
+        "POST /v1/admin/orgs/:id/resume",
+        "POST /v1/admin/orgs/:id/suspend",
         "POST /v1/admin/orgs/:id/terminate",
         "POST /v1/admin/orgs/:id/terminate/cancel",
         "POST /v1/capture/direct-sessions/:id/complete",
@@ -70850,6 +70925,8 @@
         "DELETE /v1/teams/:id/members/:memberId",
         "PATCH /v1/evidence/:id/reviewer-workflow",
         "PATCH /v1/teams/:id/members/:memberId",
+        "POST /v1/admin/orgs/:id/resume",
+        "POST /v1/admin/orgs/:id/suspend",
         "POST /v1/admin/orgs/:id/terminate",
         "POST /v1/admin/orgs/:id/terminate/cancel",
         "POST /v1/capture/direct-sessions/:id/complete",
@@ -72862,6 +72939,8 @@
       "entryRoutes": [
         "DELETE /v1/teams/:id/members/:memberId",
         "PATCH /v1/teams/:id/members/:memberId",
+        "POST /v1/admin/orgs/:id/resume",
+        "POST /v1/admin/orgs/:id/suspend",
         "POST /v1/admin/orgs/:id/terminate",
         "POST /v1/admin/orgs/:id/terminate/cancel",
         "POST /v1/identity/access-reviews/:id/decision",
@@ -72914,6 +72993,8 @@
       "entryRoutes": [
         "DELETE /v1/teams/:id/members/:memberId",
         "PATCH /v1/teams/:id/members/:memberId",
+        "POST /v1/admin/orgs/:id/resume",
+        "POST /v1/admin/orgs/:id/suspend",
         "POST /v1/admin/orgs/:id/terminate",
         "POST /v1/admin/orgs/:id/terminate/cancel",
         "POST /v1/identity/access-reviews/:id/decision",
@@ -73491,6 +73572,8 @@
       "entryRoutes": [
         "DELETE /v1/teams/:id/members/:memberId",
         "PATCH /v1/teams/:id/members/:memberId",
+        "POST /v1/admin/orgs/:id/resume",
+        "POST /v1/admin/orgs/:id/suspend",
         "POST /v1/admin/orgs/:id/terminate",
         "POST /v1/admin/orgs/:id/terminate/cancel",
         "POST /v1/evidence-requests/:id/deliveries/:deliveryId/retry",
@@ -73547,6 +73630,8 @@
       "entryRoutes": [
         "DELETE /v1/teams/:id/members/:memberId",
         "PATCH /v1/teams/:id/members/:memberId",
+        "POST /v1/admin/orgs/:id/resume",
+        "POST /v1/admin/orgs/:id/suspend",
         "POST /v1/admin/orgs/:id/terminate",
         "POST /v1/admin/orgs/:id/terminate/cancel",
         "POST /v1/evidence-requests/:id/deliveries/:deliveryId/retry",
@@ -73603,6 +73688,8 @@
       "entryRoutes": [
         "DELETE /v1/teams/:id/members/:memberId",
         "PATCH /v1/teams/:id/members/:memberId",
+        "POST /v1/admin/orgs/:id/resume",
+        "POST /v1/admin/orgs/:id/suspend",
         "POST /v1/admin/orgs/:id/terminate",
         "POST /v1/admin/orgs/:id/terminate/cancel",
         "POST /v1/evidence-requests/:id/deliveries/:deliveryId/retry",
@@ -73659,6 +73746,8 @@
       "entryRoutes": [
         "DELETE /v1/teams/:id/members/:memberId",
         "PATCH /v1/teams/:id/members/:memberId",
+        "POST /v1/admin/orgs/:id/resume",
+        "POST /v1/admin/orgs/:id/suspend",
         "POST /v1/admin/orgs/:id/terminate",
         "POST /v1/admin/orgs/:id/terminate/cancel",
         "POST /v1/evidence-requests/:id/deliveries/:deliveryId/retry",
@@ -73715,6 +73804,8 @@
       "entryRoutes": [
         "DELETE /v1/teams/:id/members/:memberId",
         "PATCH /v1/teams/:id/members/:memberId",
+        "POST /v1/admin/orgs/:id/resume",
+        "POST /v1/admin/orgs/:id/suspend",
         "POST /v1/admin/orgs/:id/terminate",
         "POST /v1/admin/orgs/:id/terminate/cancel",
         "POST /v1/evidence-requests/:id/deliveries/:deliveryId/retry",
@@ -73771,6 +73862,8 @@
       "entryRoutes": [
         "DELETE /v1/teams/:id/members/:memberId",
         "PATCH /v1/teams/:id/members/:memberId",
+        "POST /v1/admin/orgs/:id/resume",
+        "POST /v1/admin/orgs/:id/suspend",
         "POST /v1/admin/orgs/:id/terminate",
         "POST /v1/admin/orgs/:id/terminate/cancel",
         "POST /v1/evidence-requests/:id/deliveries/:deliveryId/retry",
@@ -73827,6 +73920,8 @@
       "entryRoutes": [
         "DELETE /v1/teams/:id/members/:memberId",
         "PATCH /v1/teams/:id/members/:memberId",
+        "POST /v1/admin/orgs/:id/resume",
+        "POST /v1/admin/orgs/:id/suspend",
         "POST /v1/admin/orgs/:id/terminate",
         "POST /v1/admin/orgs/:id/terminate/cancel",
         "POST /v1/identity/access-reviews/:id/decision",
@@ -73880,6 +73975,8 @@
       "entryRoutes": [
         "DELETE /v1/teams/:id/members/:memberId",
         "PATCH /v1/teams/:id/members/:memberId",
+        "POST /v1/admin/orgs/:id/resume",
+        "POST /v1/admin/orgs/:id/suspend",
         "POST /v1/admin/orgs/:id/terminate",
         "POST /v1/admin/orgs/:id/terminate/cancel",
         "POST /v1/identity/access-reviews/:id/decision",
@@ -74001,6 +74098,8 @@
       "entryRoutes": [
         "DELETE /v1/teams/:id/members/:memberId",
         "PATCH /v1/teams/:id/members/:memberId",
+        "POST /v1/admin/orgs/:id/resume",
+        "POST /v1/admin/orgs/:id/suspend",
         "POST /v1/admin/orgs/:id/terminate",
         "POST /v1/admin/orgs/:id/terminate/cancel",
         "POST /v1/identity/access-reviews/:id/decision",
@@ -74985,6 +75084,7 @@
         "POST /v1/orgs/:orgId/domains/:id/verify",
         "POST /v1/packaging/entitlements/apply-product-line",
         "POST /v1/packaging/entitlements/grant",
+        "POST /v1/packaging/entitlements/revoke",
         "POST /v1/platform/context/switch-workspace",
         "POST /v1/portal/auth",
         "POST /v1/portal/logout",
@@ -76109,6 +76209,7 @@
         "POST /v1/orgs/:orgId/domains/:id/verify",
         "POST /v1/packaging/entitlements/apply-product-line",
         "POST /v1/packaging/entitlements/grant",
+        "POST /v1/packaging/entitlements/revoke",
         "POST /v1/platform/context/switch-workspace",
         "POST /v1/portal/auth",
         "POST /v1/portal/logout",
@@ -77233,6 +77334,7 @@
         "POST /v1/orgs/:orgId/domains/:id/verify",
         "POST /v1/packaging/entitlements/apply-product-line",
         "POST /v1/packaging/entitlements/grant",
+        "POST /v1/packaging/entitlements/revoke",
         "POST /v1/platform/context/switch-workspace",
         "POST /v1/portal/auth",
         "POST /v1/portal/logout",
@@ -78367,6 +78469,7 @@
         "POST /v1/orgs/:orgId/domains/:id/verify",
         "POST /v1/packaging/entitlements/apply-product-line",
         "POST /v1/packaging/entitlements/grant",
+        "POST /v1/packaging/entitlements/revoke",
         "POST /v1/platform/context/switch-workspace",
         "POST /v1/portal/auth",
         "POST /v1/portal/logout",
@@ -79500,6 +79603,7 @@
         "POST /v1/orgs/:orgId/domains/:id/verify",
         "POST /v1/packaging/entitlements/apply-product-line",
         "POST /v1/packaging/entitlements/grant",
+        "POST /v1/packaging/entitlements/revoke",
         "POST /v1/platform/context/switch-workspace",
         "POST /v1/portal/auth",
         "POST /v1/portal/logout",
@@ -80624,6 +80728,7 @@
         "POST /v1/orgs/:orgId/domains/:id/verify",
         "POST /v1/packaging/entitlements/apply-product-line",
         "POST /v1/packaging/entitlements/grant",
+        "POST /v1/packaging/entitlements/revoke",
         "POST /v1/platform/context/switch-workspace",
         "POST /v1/portal/auth",
         "POST /v1/portal/logout",
@@ -81757,6 +81862,7 @@
         "POST /v1/orgs/:orgId/domains/:id/verify",
         "POST /v1/packaging/entitlements/apply-product-line",
         "POST /v1/packaging/entitlements/grant",
+        "POST /v1/packaging/entitlements/revoke",
         "POST /v1/platform/context/switch-workspace",
         "POST /v1/portal/auth",
         "POST /v1/portal/logout",
@@ -82881,6 +82987,7 @@
         "POST /v1/orgs/:orgId/domains/:id/verify",
         "POST /v1/packaging/entitlements/apply-product-line",
         "POST /v1/packaging/entitlements/grant",
+        "POST /v1/packaging/entitlements/revoke",
         "POST /v1/platform/context/switch-workspace",
         "POST /v1/portal/auth",
         "POST /v1/portal/logout",
@@ -84005,6 +84112,7 @@
         "POST /v1/orgs/:orgId/domains/:id/verify",
         "POST /v1/packaging/entitlements/apply-product-line",
         "POST /v1/packaging/entitlements/grant",
+        "POST /v1/packaging/entitlements/revoke",
         "POST /v1/platform/context/switch-workspace",
         "POST /v1/portal/auth",
         "POST /v1/portal/logout",
@@ -85139,6 +85247,7 @@
         "POST /v1/orgs/:orgId/domains/:id/verify",
         "POST /v1/packaging/entitlements/apply-product-line",
         "POST /v1/packaging/entitlements/grant",
+        "POST /v1/packaging/entitlements/revoke",
         "POST /v1/platform/context/switch-workspace",
         "POST /v1/portal/auth",
         "POST /v1/portal/logout",
@@ -86663,6 +86772,7 @@
         "POST /v1/orgs/:orgId/domains/:id/verify",
         "POST /v1/packaging/entitlements/apply-product-line",
         "POST /v1/packaging/entitlements/grant",
+        "POST /v1/packaging/entitlements/revoke",
         "POST /v1/platform/context/switch-workspace",
         "POST /v1/portal/auth",
         "POST /v1/portal/logout",
@@ -87788,6 +87898,7 @@
         "POST /v1/orgs/:orgId/domains/:id/verify",
         "POST /v1/packaging/entitlements/apply-product-line",
         "POST /v1/packaging/entitlements/grant",
+        "POST /v1/packaging/entitlements/revoke",
         "POST /v1/platform/context/switch-workspace",
         "POST /v1/portal/auth",
         "POST /v1/portal/logout",
@@ -88913,6 +89024,7 @@
         "POST /v1/orgs/:orgId/domains/:id/verify",
         "POST /v1/packaging/entitlements/apply-product-line",
         "POST /v1/packaging/entitlements/grant",
+        "POST /v1/packaging/entitlements/revoke",
         "POST /v1/platform/context/switch-workspace",
         "POST /v1/portal/auth",
         "POST /v1/portal/logout",
@@ -90038,6 +90150,7 @@
         "POST /v1/orgs/:orgId/domains/:id/verify",
         "POST /v1/packaging/entitlements/apply-product-line",
         "POST /v1/packaging/entitlements/grant",
+        "POST /v1/packaging/entitlements/revoke",
         "POST /v1/platform/context/switch-workspace",
         "POST /v1/portal/auth",
         "POST /v1/portal/logout",
@@ -91163,6 +91276,7 @@
         "POST /v1/orgs/:orgId/domains/:id/verify",
         "POST /v1/packaging/entitlements/apply-product-line",
         "POST /v1/packaging/entitlements/grant",
+        "POST /v1/packaging/entitlements/revoke",
         "POST /v1/platform/context/switch-workspace",
         "POST /v1/portal/auth",
         "POST /v1/portal/logout",
@@ -92288,6 +92402,7 @@
         "POST /v1/orgs/:orgId/domains/:id/verify",
         "POST /v1/packaging/entitlements/apply-product-line",
         "POST /v1/packaging/entitlements/grant",
+        "POST /v1/packaging/entitlements/revoke",
         "POST /v1/platform/context/switch-workspace",
         "POST /v1/portal/auth",
         "POST /v1/portal/logout",
@@ -93413,6 +93528,7 @@
         "POST /v1/orgs/:orgId/domains/:id/verify",
         "POST /v1/packaging/entitlements/apply-product-line",
         "POST /v1/packaging/entitlements/grant",
+        "POST /v1/packaging/entitlements/revoke",
         "POST /v1/platform/context/switch-workspace",
         "POST /v1/portal/auth",
         "POST /v1/portal/logout",
@@ -94538,6 +94654,7 @@
         "POST /v1/orgs/:orgId/domains/:id/verify",
         "POST /v1/packaging/entitlements/apply-product-line",
         "POST /v1/packaging/entitlements/grant",
+        "POST /v1/packaging/entitlements/revoke",
         "POST /v1/platform/context/switch-workspace",
         "POST /v1/portal/auth",
         "POST /v1/portal/logout",
@@ -96846,8 +96963,8 @@
       }
     },
     {
-      "writerId": "services/api/src/services/organization/org-lifecycle.service.ts#apiCredential.updateMany@184",
-      "terminalLocation": "services/api/src/services/organization/org-lifecycle.service.ts:184",
+      "writerId": "services/api/src/services/organization/org-lifecycle.service.ts#apiCredential.updateMany@315",
+      "terminalLocation": "services/api/src/services/organization/org-lifecycle.service.ts:315",
       "file": "services/api/src/services/organization/org-lifecycle.service.ts",
       "enclosingDeclaration": "suspendOrganization",
       "kind": "DATABASE",
@@ -96880,8 +96997,8 @@
       }
     },
     {
-      "writerId": "services/api/src/services/organization/org-lifecycle.service.ts#apiCredential.updateMany@427",
-      "terminalLocation": "services/api/src/services/organization/org-lifecycle.service.ts:427",
+      "writerId": "services/api/src/services/organization/org-lifecycle.service.ts#apiCredential.updateMany@668",
+      "terminalLocation": "services/api/src/services/organization/org-lifecycle.service.ts:668",
       "file": "services/api/src/services/organization/org-lifecycle.service.ts",
       "enclosingDeclaration": "resumeOrganization",
       "kind": "DATABASE",
@@ -96914,8 +97031,8 @@
       }
     },
     {
-      "writerId": "services/api/src/services/organization/org-lifecycle.service.ts#organization.update@129",
-      "terminalLocation": "services/api/src/services/organization/org-lifecycle.service.ts:129",
+      "writerId": "services/api/src/services/organization/org-lifecycle.service.ts#organization.update@260",
+      "terminalLocation": "services/api/src/services/organization/org-lifecycle.service.ts:260",
       "file": "services/api/src/services/organization/org-lifecycle.service.ts",
       "enclosingDeclaration": "suspendOrganization",
       "kind": "DATABASE",
@@ -96948,8 +97065,8 @@
       }
     },
     {
-      "writerId": "services/api/src/services/organization/org-lifecycle.service.ts#organization.update@382",
-      "terminalLocation": "services/api/src/services/organization/org-lifecycle.service.ts:382",
+      "writerId": "services/api/src/services/organization/org-lifecycle.service.ts#organization.update@623",
+      "terminalLocation": "services/api/src/services/organization/org-lifecycle.service.ts:623",
       "file": "services/api/src/services/organization/org-lifecycle.service.ts",
       "enclosingDeclaration": "resumeOrganization",
       "kind": "DATABASE",
@@ -96982,8 +97099,8 @@
       }
     },
     {
-      "writerId": "services/api/src/services/organization/org-lifecycle.service.ts#organizationInvite.updateMany@227",
-      "terminalLocation": "services/api/src/services/organization/org-lifecycle.service.ts:227",
+      "writerId": "services/api/src/services/organization/org-lifecycle.service.ts#organizationInvite.updateMany@358",
+      "terminalLocation": "services/api/src/services/organization/org-lifecycle.service.ts:358",
       "file": "services/api/src/services/organization/org-lifecycle.service.ts",
       "enclosingDeclaration": "suspendOrganization",
       "kind": "DATABASE",
@@ -97016,8 +97133,8 @@
       }
     },
     {
-      "writerId": "services/api/src/services/organization/org-lifecycle.service.ts#scimProvisioningToken.updateMany@165",
-      "terminalLocation": "services/api/src/services/organization/org-lifecycle.service.ts:165",
+      "writerId": "services/api/src/services/organization/org-lifecycle.service.ts#scimProvisioningToken.updateMany@296",
+      "terminalLocation": "services/api/src/services/organization/org-lifecycle.service.ts:296",
       "file": "services/api/src/services/organization/org-lifecycle.service.ts",
       "enclosingDeclaration": "suspendOrganization",
       "kind": "DATABASE",
@@ -97050,8 +97167,8 @@
       }
     },
     {
-      "writerId": "services/api/src/services/organization/org-lifecycle.service.ts#scimProvisioningToken.updateMany@405",
-      "terminalLocation": "services/api/src/services/organization/org-lifecycle.service.ts:405",
+      "writerId": "services/api/src/services/organization/org-lifecycle.service.ts#scimProvisioningToken.updateMany@646",
+      "terminalLocation": "services/api/src/services/organization/org-lifecycle.service.ts:646",
       "file": "services/api/src/services/organization/org-lifecycle.service.ts",
       "enclosingDeclaration": "resumeOrganization",
       "kind": "DATABASE",
@@ -97084,8 +97201,8 @@
       }
     },
     {
-      "writerId": "services/api/src/services/organization/org-lifecycle.service.ts#ssoConnection.updateMany@156",
-      "terminalLocation": "services/api/src/services/organization/org-lifecycle.service.ts:156",
+      "writerId": "services/api/src/services/organization/org-lifecycle.service.ts#ssoConnection.updateMany@287",
+      "terminalLocation": "services/api/src/services/organization/org-lifecycle.service.ts:287",
       "file": "services/api/src/services/organization/org-lifecycle.service.ts",
       "enclosingDeclaration": "suspendOrganization",
       "kind": "DATABASE",
@@ -97118,8 +97235,8 @@
       }
     },
     {
-      "writerId": "services/api/src/services/organization/org-lifecycle.service.ts#ssoConnection.updateMany@399",
-      "terminalLocation": "services/api/src/services/organization/org-lifecycle.service.ts:399",
+      "writerId": "services/api/src/services/organization/org-lifecycle.service.ts#ssoConnection.updateMany@640",
+      "terminalLocation": "services/api/src/services/organization/org-lifecycle.service.ts:640",
       "file": "services/api/src/services/organization/org-lifecycle.service.ts",
       "enclosingDeclaration": "resumeOrganization",
       "kind": "DATABASE",
@@ -97152,8 +97269,8 @@
       }
     },
     {
-      "writerId": "services/api/src/services/organization/org-lifecycle.service.ts#user.updateMany@192",
-      "terminalLocation": "services/api/src/services/organization/org-lifecycle.service.ts:192",
+      "writerId": "services/api/src/services/organization/org-lifecycle.service.ts#user.updateMany@323",
+      "terminalLocation": "services/api/src/services/organization/org-lifecycle.service.ts:323",
       "file": "services/api/src/services/organization/org-lifecycle.service.ts",
       "enclosingDeclaration": "suspendOrganization",
       "kind": "DATABASE",
@@ -97560,8 +97677,41 @@
       }
     },
     {
-      "writerId": "services/api/src/services/packaging/entitlement.service.ts#entitlementGrant.upsert@971",
-      "terminalLocation": "services/api/src/services/packaging/entitlement.service.ts:971",
+      "writerId": "services/api/src/services/packaging/entitlement.service.ts#entitlementGrant.deleteMany@1120",
+      "terminalLocation": "services/api/src/services/packaging/entitlement.service.ts:1120",
+      "file": "services/api/src/services/packaging/entitlement.service.ts",
+      "enclosingDeclaration": "revokeEntitlementGrant",
+      "kind": "DATABASE",
+      "target": "entitlementGrant",
+      "mutationKind": "deleteMany",
+      "primaryFamily": "BILLING_SUBSCRIPTION_SEAT",
+      "insideTransaction": true,
+      "entryRoutes": [
+        "POST /v1/packaging/entitlements/revoke"
+      ],
+      "entryJobs": [],
+      "entryModules": [
+        "MODULE services/api/src/routes/product-and-lifecycle.routes.ts"
+      ],
+      "entrySchedules": [],
+      "invariants": {
+        "authorizationAuthority": "NAMED_AUTHORITY",
+        "authorizationBeforeMutation": true,
+        "ungovernedEntryRoutes": [],
+        "tenantBinding": "BOUND",
+        "tenantUnboundEntryRoutes": [],
+        "organizationLifecycleRequirement": "ENFORCED",
+        "transactionAuthority": "INSIDE_TRANSACTION",
+        "externalSideEffectBoundary": "NOT_APPLICABLE",
+        "idempotencyAuthority": "NOT_DECLARED",
+        "retrySemantics": "NOT_APPLICABLE",
+        "payloadVersionAuthority": "NOT_APPLICABLE",
+        "canonicalOrLegacy": "UNREGISTERED"
+      }
+    },
+    {
+      "writerId": "services/api/src/services/packaging/entitlement.service.ts#entitlementGrant.upsert@973",
+      "terminalLocation": "services/api/src/services/packaging/entitlement.service.ts:973",
       "file": "services/api/src/services/packaging/entitlement.service.ts",
       "enclosingDeclaration": "upsertEntitlementGrant",
       "kind": "DATABASE",
@@ -97952,8 +98102,68 @@
       }
     },
     {
-      "writerId": "services/api/src/services/platform-context/platform-context.service.ts#user.update@443",
-      "terminalLocation": "services/api/src/services/platform-context/platform-context.service.ts:443",
+      "writerId": "services/api/src/services/platform-admin-authority.service.ts#user.update@282",
+      "terminalLocation": "services/api/src/services/platform-admin-authority.service.ts:282",
+      "file": "services/api/src/services/platform-admin-authority.service.ts",
+      "enclosingDeclaration": "changePlatformAdmin",
+      "kind": "DATABASE",
+      "target": "user",
+      "mutationKind": "update",
+      "primaryFamily": "ACCOUNT_SESSION_SECURITY",
+      "insideTransaction": true,
+      "entryRoutes": [],
+      "entryJobs": [],
+      "entryModules": [],
+      "entrySchedules": [],
+      "invariants": {
+        "authorizationAuthority": "NON_REQUEST",
+        "authorizationBeforeMutation": "NOT_APPLICABLE",
+        "ungovernedEntryRoutes": [],
+        "tenantBinding": "NON_REQUEST",
+        "tenantUnboundEntryRoutes": [],
+        "organizationLifecycleRequirement": "NOT_APPLICABLE",
+        "transactionAuthority": "INSIDE_TRANSACTION",
+        "externalSideEffectBoundary": "NOT_APPLICABLE",
+        "idempotencyAuthority": "NOT_DECLARED",
+        "retrySemantics": "NOT_APPLICABLE",
+        "payloadVersionAuthority": "NOT_APPLICABLE",
+        "canonicalOrLegacy": "UNREGISTERED"
+      },
+      "nonRequestDisposition": "DEAD_UNREACHABLE_WRITER"
+    },
+    {
+      "writerId": "services/api/src/services/platform-admin-authority.service.ts#user.update@372",
+      "terminalLocation": "services/api/src/services/platform-admin-authority.service.ts:372",
+      "file": "services/api/src/services/platform-admin-authority.service.ts",
+      "enclosingDeclaration": "changePlatformAdmin",
+      "kind": "DATABASE",
+      "target": "user",
+      "mutationKind": "update",
+      "primaryFamily": "ACCOUNT_SESSION_SECURITY",
+      "insideTransaction": true,
+      "entryRoutes": [],
+      "entryJobs": [],
+      "entryModules": [],
+      "entrySchedules": [],
+      "invariants": {
+        "authorizationAuthority": "NON_REQUEST",
+        "authorizationBeforeMutation": "NOT_APPLICABLE",
+        "ungovernedEntryRoutes": [],
+        "tenantBinding": "NON_REQUEST",
+        "tenantUnboundEntryRoutes": [],
+        "organizationLifecycleRequirement": "NOT_APPLICABLE",
+        "transactionAuthority": "INSIDE_TRANSACTION",
+        "externalSideEffectBoundary": "NOT_APPLICABLE",
+        "idempotencyAuthority": "NOT_DECLARED",
+        "retrySemantics": "NOT_APPLICABLE",
+        "payloadVersionAuthority": "NOT_APPLICABLE",
+        "canonicalOrLegacy": "UNREGISTERED"
+      },
+      "nonRequestDisposition": "DEAD_UNREACHABLE_WRITER"
+    },
+    {
+      "writerId": "services/api/src/services/platform-context/platform-context.service.ts#user.update@478",
+      "terminalLocation": "services/api/src/services/platform-context/platform-context.service.ts:478",
       "file": "services/api/src/services/platform-context/platform-context.service.ts",
       "enclosingDeclaration": "buildPlatformContext",
       "kind": "DATABASE",
@@ -97986,8 +98196,8 @@
       }
     },
     {
-      "writerId": "services/api/src/services/platform-context/platform-context.service.ts#user.update@511",
-      "terminalLocation": "services/api/src/services/platform-context/platform-context.service.ts:511",
+      "writerId": "services/api/src/services/platform-context/platform-context.service.ts#user.update@546",
+      "terminalLocation": "services/api/src/services/platform-context/platform-context.service.ts:546",
       "file": "services/api/src/services/platform-context/platform-context.service.ts",
       "enclosingDeclaration": "buildPlatformContext",
       "kind": "DATABASE",
@@ -98020,8 +98230,8 @@
       }
     },
     {
-      "writerId": "services/api/src/services/platform-context/platform-context.service.ts#user.update@551",
-      "terminalLocation": "services/api/src/services/platform-context/platform-context.service.ts:551",
+      "writerId": "services/api/src/services/platform-context/platform-context.service.ts#user.update@586",
+      "terminalLocation": "services/api/src/services/platform-context/platform-context.service.ts:586",
       "file": "services/api/src/services/platform-context/platform-context.service.ts",
       "enclosingDeclaration": "buildPlatformContext",
       "kind": "DATABASE",
@@ -105824,6 +106034,7 @@
         "POST /v1/orgs/:orgId/domains/:id/verify",
         "POST /v1/packaging/entitlements/apply-product-line",
         "POST /v1/packaging/entitlements/grant",
+        "POST /v1/packaging/entitlements/revoke",
         "POST /v1/platform/context/switch-workspace",
         "POST /v1/portal/auth",
         "POST /v1/portal/logout",
@@ -118505,7 +118716,7 @@
       "method": "DELETE",
       "path": "/v1/ops/saved-views/:id",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3716",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3721",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -120060,7 +120271,7 @@
       "method": "GET",
       "path": "/healthz",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:809",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:814",
       "authorizationClass": "PUBLIC_UNGUARDED",
       "authorizationEvidence": [
         "no preHandler and no in-handler guard call was found"
@@ -120105,7 +120316,7 @@
       "method": "GET",
       "path": "/metrics",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:978",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:983",
       "authorizationClass": "CRON_SECRET",
       "authorizationEvidence": [
         "handler body -> handler: reaches the constant-time cron/integration shared-secret comparison (cronSecretMatches)"
@@ -120360,7 +120571,7 @@
       "method": "GET",
       "path": "/readyz",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:819",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:824",
       "authorizationClass": "PUBLIC_UNGUARDED",
       "authorizationEvidence": [
         "no preHandler and no in-handler guard call was found"
@@ -120628,7 +120839,7 @@
       "method": "GET",
       "path": "/v1/admin/audit-log",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/admin-audit.routes.ts:230",
+      "registrationEvidence": "services/api/src/routes/admin-audit.routes.ts:419",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -120641,7 +120852,7 @@
       "productConsumers": [
         {
           "file": "apps/web/app/(app)/admin/audit/page.tsx",
-          "line": 344,
+          "line": 358,
           "caller": "AdminAuditPage",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -120651,7 +120862,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/app/(app)/admin/audit/page.tsx:344 (AdminAuditPage, WEB)",
+      "dispositionEvidence": "apps/web/app/(app)/admin/audit/page.tsx:358 (AdminAuditPage, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -120685,7 +120896,7 @@
       "method": "GET",
       "path": "/v1/admin/audit-log/export",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/admin-audit.routes.ts:338",
+      "registrationEvidence": "services/api/src/routes/admin-audit.routes.ts:514",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -120698,7 +120909,7 @@
       "productConsumers": [
         {
           "file": "apps/web/app/(app)/admin/audit/page.tsx",
-          "line": 398,
+          "line": 423,
           "caller": "AdminAuditPage",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -120708,7 +120919,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/app/(app)/admin/audit/page.tsx:398 (AdminAuditPage, WEB)",
+      "dispositionEvidence": "apps/web/app/(app)/admin/audit/page.tsx:423 (AdminAuditPage, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -120744,7 +120955,7 @@
       "method": "GET",
       "path": "/v1/admin/audit-log/verify",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/admin-audit.routes.ts:435",
+      "registrationEvidence": "services/api/src/routes/admin-audit.routes.ts:626",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -120757,7 +120968,7 @@
       "productConsumers": [
         {
           "file": "apps/web/app/(app)/admin/audit/page.tsx",
-          "line": 431,
+          "line": 467,
           "caller": "AdminAuditPage",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -120767,7 +120978,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/app/(app)/admin/audit/page.tsx:431 (AdminAuditPage, WEB)",
+      "dispositionEvidence": "apps/web/app/(app)/admin/audit/page.tsx:467 (AdminAuditPage, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -121173,7 +121384,7 @@
       "productConsumers": [
         {
           "file": "apps/web/app/(app)/admin/customers/[id]/page.tsx",
-          "line": 437,
+          "line": 454,
           "caller": "AdminOrganizationDetailPage",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -121183,7 +121394,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/app/(app)/admin/customers/[id]/page.tsx:437 (AdminOrganizationDetailPage, WEB)",
+      "dispositionEvidence": "apps/web/app/(app)/admin/customers/[id]/page.tsx:454 (AdminOrganizationDetailPage, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -122394,7 +122605,7 @@
       "method": "GET",
       "path": "/v1/admin/lifecycle-requests",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/admin-users.routes.ts:158",
+      "registrationEvidence": "services/api/src/routes/admin-users.routes.ts:188",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -122938,7 +123149,7 @@
       "method": "GET",
       "path": "/v1/admin/platform/release",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:951",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:956",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -123122,7 +123333,7 @@
       "method": "GET",
       "path": "/v1/admin/runtime/schema-status",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1060",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1065",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -123412,7 +123623,7 @@
       "method": "GET",
       "path": "/v1/admin/users",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/admin-users.routes.ts:57",
+      "registrationEvidence": "services/api/src/routes/admin-users.routes.ts:59",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -123448,13 +123659,16 @@
       "tenantBindingAuthority": "requirePlatformAdmin",
       "membershipStatusRequirement": "ACTIVE (enforced by the named authority)",
       "modelsRead": [
+        "adminAuditLog",
         "analyticsEvent",
         "entitlement",
         "subscription",
         "team",
         "user"
       ],
-      "modelsWritten": [],
+      "modelsWritten": [
+        "adminAuditLog"
+      ],
       "tenantBindingResolved": true,
       "tenantBindingEvidence": [
         "services/api/src/routes/admin-users.routes.ts: platform-admin scope (multi-tenant by design)"
@@ -123470,7 +123684,7 @@
       "method": "GET",
       "path": "/v1/admin/users/:id",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/admin-users.routes.ts:89",
+      "registrationEvidence": "services/api/src/routes/admin-users.routes.ts:111",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -123483,7 +123697,7 @@
       "productConsumers": [
         {
           "file": "apps/web/app/(app)/admin/users/[id]/page.tsx",
-          "line": 218,
+          "line": 225,
           "caller": "AdminPersonDetailPage",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -123493,7 +123707,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/app/(app)/admin/users/[id]/page.tsx:218 (AdminPersonDetailPage, WEB)",
+      "dispositionEvidence": "apps/web/app/(app)/admin/users/[id]/page.tsx:225 (AdminPersonDetailPage, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -123545,7 +123759,7 @@
       "method": "GET",
       "path": "/v1/admin/workspaces",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/admin-workspaces.routes.ts:54",
+      "registrationEvidence": "services/api/src/routes/admin-workspaces.routes.ts:55",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -123581,11 +123795,15 @@
       "tenantBindingAuthority": "requirePlatformAdmin",
       "membershipStatusRequirement": "ACTIVE (enforced by the named authority)",
       "modelsRead": [
+        "adminAuditLog",
         "evidence",
         "operationalIncident",
-        "team"
+        "team",
+        "user"
       ],
-      "modelsWritten": [],
+      "modelsWritten": [
+        "adminAuditLog"
+      ],
       "tenantBindingResolved": true,
       "tenantBindingEvidence": [
         "services/api/src/routes/admin-workspaces.routes.ts: platform-admin scope (multi-tenant by design)",
@@ -123602,7 +123820,7 @@
       "method": "GET",
       "path": "/v1/admin/workspaces/:id",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/admin-workspaces.routes.ts:80",
+      "registrationEvidence": "services/api/src/routes/admin-workspaces.routes.ts:104",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -126065,6 +126283,7 @@
       "membershipStatusRequirement": "ACTIVE (enforced by the named authority)",
       "modelsRead": [
         "emergencyAccessGrant",
+        "stepUpChallenge",
         "user"
       ],
       "modelsWritten": [],
@@ -131120,6 +131339,7 @@
         "organizationSecurityPolicy",
         "securityEvent",
         "ssoConnection",
+        "stepUpChallenge",
         "team",
         "teamMember",
         "user"
@@ -134143,7 +134363,7 @@
       "method": "GET",
       "path": "/v1/exchange/chain-transfers",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:990",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1161",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -134212,7 +134432,7 @@
       "method": "GET",
       "path": "/v1/exchange/packages",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:433",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:604",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -134282,7 +134502,7 @@
       "method": "GET",
       "path": "/v1/exchange/packages/:packageId/deliveries",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:780",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:951",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -137974,6 +138194,7 @@
         "enterpriseContract",
         "organizationSecurityPolicy",
         "ssoConnection",
+        "stepUpChallenge",
         "team",
         "teamMember",
         "user"
@@ -138997,7 +139218,7 @@
         },
         {
           "file": "apps/web/components/identity-security/StepUpModal.tsx",
-          "line": 972,
+          "line": 984,
           "caller": "useStepUpAction",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -139007,7 +139228,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/mobile/src/ui/challenge-step-up.tsx:212 (useChallengeStepUp, MOBILE); apps/web/components/identity-security/StepUpModal.tsx:972 (useStepUpAction, WEB)",
+      "dispositionEvidence": "apps/mobile/src/ui/challenge-step-up.tsx:212 (useChallengeStepUp, MOBILE); apps/web/components/identity-security/StepUpModal.tsx:984 (useStepUpAction, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -141111,7 +141332,7 @@
       "method": "GET",
       "path": "/v1/integrations/webhooks/deliveries",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1315",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1486",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -141176,7 +141397,7 @@
       "method": "GET",
       "path": "/v1/integrations/webhooks/endpoints",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1176",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1347",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -141246,7 +141467,7 @@
       "method": "GET",
       "path": "/v1/integrations/webhooks/lifecycle-deliveries",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1362",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1533",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -142637,6 +142858,7 @@
         "report",
         "reviewEscalation",
         "ssoConnection",
+        "stepUpChallenge",
         "team",
         "teamMember",
         "user",
@@ -142904,7 +143126,7 @@
       "method": "GET",
       "path": "/v1/lifecycle/archive/costs",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:2133",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:2304",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -142971,7 +143193,7 @@
       "method": "GET",
       "path": "/v1/lifecycle/archive/transitions",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:2049",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:2220",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -143045,7 +143267,7 @@
       "method": "GET",
       "path": "/v1/lifecycle/dashboard",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:2457",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:2628",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -143136,7 +143358,7 @@
       "method": "GET",
       "path": "/v1/lifecycle/destruction/eligible-approvers",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:2190",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:2361",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -143206,7 +143428,7 @@
       "method": "GET",
       "path": "/v1/lifecycle/destruction/requests",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:2158",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:2329",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -143280,7 +143502,7 @@
       "method": "GET",
       "path": "/v1/lifecycle/destruction/requests/:id/certificate",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:2386",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:2557",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -143338,7 +143560,7 @@
       "method": "GET",
       "path": "/v1/lifecycle/destruction/requests/:id/certificate.json",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:2415",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:2586",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -143395,7 +143617,7 @@
       "method": "GET",
       "path": "/v1/lifecycle/legal-holds",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1684",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1855",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -143465,7 +143687,7 @@
       "method": "GET",
       "path": "/v1/lifecycle/retention/policies",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1533",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1704",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -143546,7 +143768,7 @@
       "method": "GET",
       "path": "/v1/lifecycle/retention/upcoming-expirations",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1654",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1825",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -143616,7 +143838,7 @@
       "method": "GET",
       "path": "/v1/lifecycle/verification-package/preview",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:2567",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:2738",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -143689,7 +143911,7 @@
       "method": "GET",
       "path": "/v1/lifecycle/violations",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:2598",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:2769",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -143757,7 +143979,7 @@
       "method": "GET",
       "path": "/v1/lifecycle/violations/counts",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:2640",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:2811",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -144594,6 +144816,7 @@
         "organizationSecurityPolicy",
         "securityEvent",
         "ssoConnection",
+        "stepUpChallenge",
         "team",
         "teamMember",
         "user"
@@ -144658,6 +144881,7 @@
         "organizationSecurityPolicy",
         "report",
         "ssoConnection",
+        "stepUpChallenge",
         "team",
         "teamMember",
         "user",
@@ -144729,6 +144953,7 @@
         "organizationSecurityPolicy",
         "report",
         "ssoConnection",
+        "stepUpChallenge",
         "team",
         "teamMember",
         "user",
@@ -144783,6 +145008,7 @@
         "organizationSecurityPolicy",
         "report",
         "ssoConnection",
+        "stepUpChallenge",
         "team",
         "teamMember",
         "user",
@@ -144845,6 +145071,7 @@
       "modelsRead": [
         "organizationSecurityPolicy",
         "ssoConnection",
+        "stepUpChallenge",
         "team",
         "teamMember",
         "user"
@@ -144906,6 +145133,7 @@
         "organizationSecurityPolicy",
         "reportGenerationRequest",
         "ssoConnection",
+        "stepUpChallenge",
         "team",
         "teamMember",
         "user"
@@ -144967,6 +145195,7 @@
       "modelsRead": [
         "organizationSecurityPolicy",
         "ssoConnection",
+        "stepUpChallenge",
         "team",
         "teamMember",
         "user"
@@ -145026,6 +145255,7 @@
       "modelsRead": [
         "organizationSecurityPolicy",
         "ssoConnection",
+        "stepUpChallenge",
         "team",
         "teamMember",
         "user"
@@ -145087,6 +145317,7 @@
         "organizationSecurityPolicy",
         "reportGenerationRequest",
         "ssoConnection",
+        "stepUpChallenge",
         "team",
         "teamMember",
         "user",
@@ -145213,6 +145444,7 @@
         "organizationSecurityPolicy",
         "securityEvent",
         "ssoConnection",
+        "stepUpChallenge",
         "team",
         "teamMember",
         "user"
@@ -145234,7 +145466,7 @@
       "method": "GET",
       "path": "/v1/operations/recovery/reports",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/operations-recovery.routes.ts:141",
+      "registrationEvidence": "services/api/src/routes/operations-recovery.routes.ts:167",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformOpsActor -> services/api/src/routes/require-platform-ops-actor.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -145264,6 +145496,7 @@
         "organizationSecurityPolicy",
         "securityEvent",
         "ssoConnection",
+        "stepUpChallenge",
         "team",
         "teamMember",
         "user"
@@ -145285,7 +145518,7 @@
       "method": "GET",
       "path": "/v1/operations/recovery/reports/:id",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/operations-recovery.routes.ts:164",
+      "registrationEvidence": "services/api/src/routes/operations-recovery.routes.ts:190",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformOpsActor -> services/api/src/routes/require-platform-ops-actor.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -145298,7 +145531,7 @@
       "productConsumers": [
         {
           "file": "apps/web/app/(app)/admin/platform/recovery/page.tsx",
-          "line": 261,
+          "line": 270,
           "caller": "OperationsRecoveryContent",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -145308,7 +145541,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/app/(app)/admin/platform/recovery/page.tsx:261 (OperationsRecoveryContent, WEB)",
+      "dispositionEvidence": "apps/web/app/(app)/admin/platform/recovery/page.tsx:270 (OperationsRecoveryContent, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -145324,6 +145557,7 @@
         "organizationSecurityPolicy",
         "securityEvent",
         "ssoConnection",
+        "stepUpChallenge",
         "team",
         "teamMember",
         "user"
@@ -145385,6 +145619,7 @@
         "securityEvent",
         "signerControlState",
         "ssoConnection",
+        "stepUpChallenge",
         "team",
         "teamMember",
         "user"
@@ -145446,6 +145681,7 @@
         "securityEvent",
         "signerControlState",
         "ssoConnection",
+        "stepUpChallenge",
         "team",
         "teamMember",
         "user"
@@ -145506,6 +145742,7 @@
         "organizationSecurityPolicy",
         "securityEvent",
         "ssoConnection",
+        "stepUpChallenge",
         "team",
         "teamMember",
         "user"
@@ -145565,6 +145802,7 @@
       "modelsRead": [
         "organizationSecurityPolicy",
         "ssoConnection",
+        "stepUpChallenge",
         "team",
         "teamMember",
         "user"
@@ -145586,7 +145824,7 @@
       "method": "GET",
       "path": "/v1/ops/alerts",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1029",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1034",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -145629,7 +145867,7 @@
       "method": "GET",
       "path": "/v1/ops/assignable-operators",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2516",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2521",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -145698,7 +145936,7 @@
       "method": "GET",
       "path": "/v1/ops/bulk-actions/:id",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:4052",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:4057",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsActor -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -145756,7 +145994,7 @@
       "method": "GET",
       "path": "/v1/ops/causality/chains",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3313",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3318",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsActor -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -145821,7 +146059,7 @@
       "method": "GET",
       "path": "/v1/ops/causality/chains/:id",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3337",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3342",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsActor -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -145888,7 +146126,7 @@
       "method": "GET",
       "path": "/v1/ops/health",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:827",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:832",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolvePlatformAdmin -> services/api/src/services/platform-admin.service.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -145927,6 +146165,7 @@
         "operationalIncident",
         "organizationSecurityPolicy",
         "ssoConnection",
+        "stepUpChallenge",
         "team",
         "teamMember",
         "user"
@@ -145951,7 +146190,7 @@
       "method": "GET",
       "path": "/v1/ops/incident-groups",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1774",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1779",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsActor -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -146034,7 +146273,7 @@
       "method": "GET",
       "path": "/v1/ops/incident-groups/:groupKey/affected",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1954",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1959",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsActor -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -146110,7 +146349,7 @@
       "method": "GET",
       "path": "/v1/ops/incidents",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1573",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1578",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsActor -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -146219,7 +146458,7 @@
       "method": "GET",
       "path": "/v1/ops/incidents/:id",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2005",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2010",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsActor -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -146321,7 +146560,7 @@
       "method": "GET",
       "path": "/v1/ops/media-intelligence/runs",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:4168",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:4173",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -146376,7 +146615,7 @@
       "method": "GET",
       "path": "/v1/ops/metrics",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:960",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:965",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -146428,7 +146667,7 @@
       "method": "GET",
       "path": "/v1/ops/saved-views",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3543",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3548",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -146544,7 +146783,7 @@
       "method": "GET",
       "path": "/v1/ops/summary",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1170",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1175",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuth -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -146652,7 +146891,7 @@
       "method": "GET",
       "path": "/v1/ops/workflows",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2825",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2830",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsActor -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -146717,7 +146956,7 @@
       "method": "GET",
       "path": "/v1/ops/workflows/:id",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2869",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2874",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsActor -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -147548,7 +147787,7 @@
       "method": "GET",
       "path": "/v1/orgs/:id/operations/incidents",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1355",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1360",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "checkOrgAccess -> services/api/src/services/organization/org-access.ts: reaches the canonical organization access evaluator (org lifecycle + ACTIVE org membership + role precedence + contract expiry) (checkOrgAccess)",
@@ -147630,7 +147869,7 @@
       "method": "GET",
       "path": "/v1/orgs/:id/operations/rollup",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1245",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1250",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "checkOrgAccess -> services/api/src/services/organization/org-access.ts: reaches the canonical organization access evaluator (org lifecycle + ACTIVE org membership + role precedence + contract expiry) (checkOrgAccess)",
@@ -148716,7 +148955,7 @@
       "method": "GET",
       "path": "/v1/packaging/entitlements",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:235",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:237",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -148773,6 +149012,63 @@
       "tenantIdSource": "CANONICAL_EVALUATOR_GUARD",
       "organizationLifecycleRequirement": "ENFORCED_BY_CANONICAL_EVALUATOR",
       "crossTenantRefusalSemantics": "refuses with 403/404",
+      "tenantStampingInsertSites": [],
+      "tenantUnboundInsertSites": []
+    },
+    {
+      "routeId": "GET /v1/packaging/entitlements/grants",
+      "method": "GET",
+      "path": "/v1/packaging/entitlements/grants",
+      "productionRegistered": true,
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:469",
+      "authorizationClass": "MULTI_GATE",
+      "authorizationEvidence": [
+        "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
+        "requirePlatformAdmin -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
+      ],
+      "gates": [
+        "ADMIN_GATED",
+        "AUTHENTICATED"
+      ],
+      "productConsumers": [
+        {
+          "file": "apps/web/app/(app)/admin/customers/[id]/CustomerContractPanel.tsx",
+          "line": 132,
+          "caller": "CustomerContractPanel",
+          "class": "WEB",
+          "primitive": "apiFetch",
+          "viaResolution": false
+        }
+      ],
+      "nonProductConsumers": [],
+      "primaryDisposition": "PRODUCT_CONSUMED",
+      "dispositionSource": "DERIVED",
+      "dispositionEvidence": "apps/web/app/(app)/admin/customers/[id]/CustomerContractPanel.tsx:132 (CustomerContractPanel, WEB)",
+      "dispositionReason": "reached from a product surface",
+      "replacement": null,
+      "result": "DISPOSED_PRODUCT_CONSUMED",
+      "primarySecurityFamily": "PLATFORM_ADMIN",
+      "secondarySecurityFamilies": [],
+      "authenticationAuthority": "MULTI_GATE",
+      "authorizationAuthority": "MULTI_GATE",
+      "dataScope": "MULTI_TENANT_PLATFORM_ADMIN",
+      "tenantType": "PLATFORM",
+      "tenantBindingAuthority": "requirePlatformAdmin",
+      "membershipStatusRequirement": "ACTIVE (enforced by the named authority)",
+      "modelsRead": [
+        "entitlementGrant",
+        "organization",
+        "team",
+        "user"
+      ],
+      "modelsWritten": [],
+      "tenantBindingResolved": true,
+      "tenantBindingEvidence": [
+        "services/api/src/routes/product-and-lifecycle.routes.ts: platform-admin scope (multi-tenant by design)"
+      ],
+      "tenantIdSource": "NAMED_AUTHORITY",
+      "organizationLifecycleRequirement": "NOT_APPLICABLE",
+      "crossTenantRefusalSemantics": "refuses with 404",
       "tenantStampingInsertSites": [],
       "tenantUnboundInsertSites": []
     },
@@ -148859,6 +149155,7 @@
         "organizationSecurityPolicy",
         "redactionProject",
         "ssoConnection",
+        "stepUpChallenge",
         "supportAccessGrant",
         "team",
         "teamInvite",
@@ -154039,7 +154336,7 @@
       "method": "GET",
       "path": "/v1/runtime/status",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/platform-context.routes.ts:159",
+      "registrationEvidence": "services/api/src/routes/platform-context.routes.ts:163",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuth -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -155600,6 +155897,7 @@
       "tenantBindingAuthority": "isPlatformAdmin",
       "membershipStatusRequirement": "ACTIVE (enforced by the named authority)",
       "modelsRead": [
+        "stepUpChallenge",
         "supportAccessGrant",
         "user"
       ],
@@ -159755,7 +160053,7 @@
       "method": "PATCH",
       "path": "/v1/admin/orgs/:id/contract",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/admin-provisioning.routes.ts:260",
+      "registrationEvidence": "services/api/src/routes/admin-provisioning.routes.ts:261",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -159768,7 +160066,7 @@
       "productConsumers": [
         {
           "file": "apps/web/app/(app)/admin/customers/[id]/CustomerContractPanel.tsx",
-          "line": 142,
+          "line": 185,
           "caller": "saveTerms",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -159778,7 +160076,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/app/(app)/admin/customers/[id]/CustomerContractPanel.tsx:142 (saveTerms, WEB)",
+      "dispositionEvidence": "apps/web/app/(app)/admin/customers/[id]/CustomerContractPanel.tsx:185 (saveTerms, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -159834,7 +160132,7 @@
       "method": "PATCH",
       "path": "/v1/admin/orgs/:id/plan",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/admin-provisioning.routes.ts:112",
+      "registrationEvidence": "services/api/src/routes/admin-provisioning.routes.ts:113",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -162119,7 +162417,7 @@
       "method": "PATCH",
       "path": "/v1/ops/saved-views/:id",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3638",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3643",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -163502,7 +163800,7 @@
       "method": "POST",
       "path": "/v1/admin/audit-log",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/admin-audit.routes.ts:120",
+      "registrationEvidence": "services/api/src/routes/admin-audit.routes.ts:309",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -163563,7 +163861,7 @@
       "productConsumers": [
         {
           "file": "apps/web/app/(app)/admin/users/[id]/EvidenceCreditGrant.tsx",
-          "line": 108,
+          "line": 114,
           "caller": "submit",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -163573,7 +163871,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/app/(app)/admin/users/[id]/EvidenceCreditGrant.tsx:108 (submit, WEB)",
+      "dispositionEvidence": "apps/web/app/(app)/admin/users/[id]/EvidenceCreditGrant.tsx:114 (submit, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -163984,7 +164282,7 @@
       "method": "POST",
       "path": "/v1/admin/enterprise/provision",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/admin-provisioning.routes.ts:186",
+      "registrationEvidence": "services/api/src/routes/admin-provisioning.routes.ts:187",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -165806,7 +166104,7 @@
       "method": "POST",
       "path": "/v1/admin/orgs/:id/owner-invite/reissue",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/admin-provisioning.routes.ts:312",
+      "registrationEvidence": "services/api/src/routes/admin-provisioning.routes.ts:313",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -165819,7 +166117,7 @@
       "productConsumers": [
         {
           "file": "apps/web/app/(app)/admin/customers/[id]/CustomerContractPanel.tsx",
-          "line": 152,
+          "line": 195,
           "caller": "reissue",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -165829,7 +166127,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/app/(app)/admin/customers/[id]/CustomerContractPanel.tsx:152 (reissue, WEB)",
+      "dispositionEvidence": "apps/web/app/(app)/admin/customers/[id]/CustomerContractPanel.tsx:195 (reissue, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -165894,7 +166192,7 @@
       "method": "POST",
       "path": "/v1/admin/orgs/:id/resume",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/admin-provisioning.routes.ts:389",
+      "registrationEvidence": "services/api/src/routes/admin-provisioning.routes.ts:396",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -165907,7 +166205,7 @@
       "productConsumers": [
         {
           "file": "apps/web/app/(app)/admin/customers/[id]/page.tsx",
-          "line": 395,
+          "line": 409,
           "caller": "runLifecycle",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -165917,7 +166215,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/app/(app)/admin/customers/[id]/page.tsx:395 (runLifecycle, WEB)",
+      "dispositionEvidence": "apps/web/app/(app)/admin/customers/[id]/page.tsx:409 (runLifecycle, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -165927,16 +166225,18 @@
       "authorizationAuthority": "MULTI_GATE",
       "dataScope": "MULTI_TENANT_PLATFORM_ADMIN",
       "tenantType": "PLATFORM",
-      "tenantBindingAuthority": "requirePlatformAdmin",
+      "tenantBindingAuthority": "resolveAccessibleWorkspace + requirePlatformAdmin",
       "membershipStatusRequirement": "ACTIVE (enforced by the named authority)",
       "modelsRead": [
         "adminAuditLog",
         "apiCredential",
         "authenticatedSession",
+        "evidenceRequest",
         "externalIdentityMapping",
         "identityLinkConsent",
         "mfaFactor",
         "mfaWebauthnCredential",
+        "notificationDelivery",
         "organization",
         "organizationMembership",
         "organizationSecurityPolicy",
@@ -165945,12 +166245,17 @@
         "stepUpChallenge",
         "team",
         "teamMember",
-        "user"
+        "user",
+        "webhookEndpoint",
+        "workflowIntakeLink",
+        "workspaceNotificationPreference"
       ],
       "modelsWritten": [
         "adminAuditLog",
         "apiCredential",
         "authenticatedSession",
+        "integrationWebhookDelivery",
+        "notificationDelivery",
         "organization",
         "organizationAuditEvent",
         "organizationInvite",
@@ -165963,10 +166268,18 @@
       ],
       "tenantBindingResolved": true,
       "tenantBindingEvidence": [
+        "services/api/src/services/access/accessible-workspaces.ts: the canonical accessible-workspace resolver",
         "services/api/src/routes/admin-provisioning.routes.ts: platform-admin scope (multi-tenant by design)",
         "services/api/src/services/access-control/session-quarantine.service.ts: authenticatedSession.findFirst — no tenant or self predicate",
         "services/api/src/services/identity-security/step-up-idp.ts: ssoConnection.findUnique — no tenant or self predicate",
-        "services/api/src/services/organization/org-lifecycle.service.ts: apiCredential.updateMany — no tenant or self predicate"
+        "services/api/src/services/organization/org-lifecycle.service.ts: apiCredential.updateMany — no tenant or self predicate",
+        "services/api/src/services/notifications/index.ts: notificationDelivery.updateMany — no tenant or self predicate",
+        "services/api/src/services/notifications/index.ts: notificationDelivery.findUnique — no tenant or self predicate",
+        "services/api/src/services/notifications/index.ts: evidenceRequest.findUnique — no tenant or self predicate",
+        "services/api/src/services/notifications/index.ts: workflowIntakeLink.findUnique — no tenant or self predicate",
+        "services/api/src/services/notifications/index.ts: notificationDelivery.update — no tenant or self predicate",
+        "services/api/src/services/notifications/index.ts: notificationDelivery.updateMany — no tenant or self predicate",
+        "services/api/src/services/notifications/index.ts: notificationDelivery.update — no tenant or self predicate"
       ],
       "tenantIdSource": "NAMED_AUTHORITY",
       "organizationLifecycleRequirement": "NOT_APPLICABLE",
@@ -165975,7 +166288,9 @@
         "services/api/src/services/organization/org-audit.service.ts: organizationAuditEvent.create",
         "services/api/src/services/identity-security/session-revocation.service.ts: revokedSession.createMany",
         "services/api/src/services/identity-security/session-revocation.service.ts: revokedSession.create",
-        "services/api/src/services/identity-security/session-revocation.service.ts: revokedSession.createMany"
+        "services/api/src/services/identity-security/session-revocation.service.ts: revokedSession.createMany",
+        "services/api/src/services/integrations/webhook-dispatcher.ts: integrationWebhookDelivery.create",
+        "services/api/src/services/integrations/webhook-dispatcher.ts: integrationWebhookDelivery.create"
       ],
       "tenantUnboundInsertSites": []
     },
@@ -165984,7 +166299,7 @@
       "method": "POST",
       "path": "/v1/admin/orgs/:id/suspend",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/admin-provisioning.routes.ts:389",
+      "registrationEvidence": "services/api/src/routes/admin-provisioning.routes.ts:396",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -165997,7 +166312,7 @@
       "productConsumers": [
         {
           "file": "apps/web/app/(app)/admin/customers/[id]/page.tsx",
-          "line": 395,
+          "line": 409,
           "caller": "runLifecycle",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -166007,7 +166322,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/app/(app)/admin/customers/[id]/page.tsx:395 (runLifecycle, WEB)",
+      "dispositionEvidence": "apps/web/app/(app)/admin/customers/[id]/page.tsx:409 (runLifecycle, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -166017,16 +166332,18 @@
       "authorizationAuthority": "MULTI_GATE",
       "dataScope": "MULTI_TENANT_PLATFORM_ADMIN",
       "tenantType": "PLATFORM",
-      "tenantBindingAuthority": "requirePlatformAdmin",
+      "tenantBindingAuthority": "resolveAccessibleWorkspace + requirePlatformAdmin",
       "membershipStatusRequirement": "ACTIVE (enforced by the named authority)",
       "modelsRead": [
         "adminAuditLog",
         "apiCredential",
         "authenticatedSession",
+        "evidenceRequest",
         "externalIdentityMapping",
         "identityLinkConsent",
         "mfaFactor",
         "mfaWebauthnCredential",
+        "notificationDelivery",
         "organization",
         "organizationMembership",
         "organizationSecurityPolicy",
@@ -166035,12 +166352,17 @@
         "stepUpChallenge",
         "team",
         "teamMember",
-        "user"
+        "user",
+        "webhookEndpoint",
+        "workflowIntakeLink",
+        "workspaceNotificationPreference"
       ],
       "modelsWritten": [
         "adminAuditLog",
         "apiCredential",
         "authenticatedSession",
+        "integrationWebhookDelivery",
+        "notificationDelivery",
         "organization",
         "organizationAuditEvent",
         "organizationInvite",
@@ -166053,10 +166375,18 @@
       ],
       "tenantBindingResolved": true,
       "tenantBindingEvidence": [
+        "services/api/src/services/access/accessible-workspaces.ts: the canonical accessible-workspace resolver",
         "services/api/src/routes/admin-provisioning.routes.ts: platform-admin scope (multi-tenant by design)",
         "services/api/src/services/access-control/session-quarantine.service.ts: authenticatedSession.findFirst — no tenant or self predicate",
         "services/api/src/services/identity-security/step-up-idp.ts: ssoConnection.findUnique — no tenant or self predicate",
-        "services/api/src/services/organization/org-lifecycle.service.ts: apiCredential.updateMany — no tenant or self predicate"
+        "services/api/src/services/organization/org-lifecycle.service.ts: apiCredential.updateMany — no tenant or self predicate",
+        "services/api/src/services/notifications/index.ts: notificationDelivery.updateMany — no tenant or self predicate",
+        "services/api/src/services/notifications/index.ts: notificationDelivery.findUnique — no tenant or self predicate",
+        "services/api/src/services/notifications/index.ts: evidenceRequest.findUnique — no tenant or self predicate",
+        "services/api/src/services/notifications/index.ts: workflowIntakeLink.findUnique — no tenant or self predicate",
+        "services/api/src/services/notifications/index.ts: notificationDelivery.update — no tenant or self predicate",
+        "services/api/src/services/notifications/index.ts: notificationDelivery.updateMany — no tenant or self predicate",
+        "services/api/src/services/notifications/index.ts: notificationDelivery.update — no tenant or self predicate"
       ],
       "tenantIdSource": "NAMED_AUTHORITY",
       "organizationLifecycleRequirement": "NOT_APPLICABLE",
@@ -166065,7 +166395,9 @@
         "services/api/src/services/organization/org-audit.service.ts: organizationAuditEvent.create",
         "services/api/src/services/identity-security/session-revocation.service.ts: revokedSession.createMany",
         "services/api/src/services/identity-security/session-revocation.service.ts: revokedSession.create",
-        "services/api/src/services/identity-security/session-revocation.service.ts: revokedSession.createMany"
+        "services/api/src/services/identity-security/session-revocation.service.ts: revokedSession.createMany",
+        "services/api/src/services/integrations/webhook-dispatcher.ts: integrationWebhookDelivery.create",
+        "services/api/src/services/integrations/webhook-dispatcher.ts: integrationWebhookDelivery.create"
       ],
       "tenantUnboundInsertSites": []
     },
@@ -166074,7 +166406,7 @@
       "method": "POST",
       "path": "/v1/admin/orgs/:id/terminate",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/admin-provisioning.routes.ts:457",
+      "registrationEvidence": "services/api/src/routes/admin-provisioning.routes.ts:464",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -166087,7 +166419,7 @@
       "productConsumers": [
         {
           "file": "apps/web/app/(app)/admin/customers/[id]/CustomerContractPanel.tsx",
-          "line": 180,
+          "line": 223,
           "caller": "terminate",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -166097,7 +166429,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/app/(app)/admin/customers/[id]/CustomerContractPanel.tsx:180 (terminate, WEB)",
+      "dispositionEvidence": "apps/web/app/(app)/admin/customers/[id]/CustomerContractPanel.tsx:223 (terminate, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -166177,7 +166509,7 @@
       "method": "POST",
       "path": "/v1/admin/orgs/:id/terminate/cancel",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/admin-provisioning.routes.ts:457",
+      "registrationEvidence": "services/api/src/routes/admin-provisioning.routes.ts:464",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -166190,7 +166522,7 @@
       "productConsumers": [
         {
           "file": "apps/web/app/(app)/admin/customers/[id]/CustomerContractPanel.tsx",
-          "line": 191,
+          "line": 234,
           "caller": "withdraw",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -166200,7 +166532,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/app/(app)/admin/customers/[id]/CustomerContractPanel.tsx:191 (withdraw, WEB)",
+      "dispositionEvidence": "apps/web/app/(app)/admin/customers/[id]/CustomerContractPanel.tsx:234 (withdraw, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -166280,7 +166612,7 @@
       "method": "POST",
       "path": "/v1/admin/users/:id/mfa/platform-recovery",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/admin-users.routes.ts:267",
+      "registrationEvidence": "services/api/src/routes/admin-users.routes.ts:297",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -166293,7 +166625,7 @@
       "productConsumers": [
         {
           "file": "apps/web/app/(app)/admin/users/[id]/PlatformFactorRecovery.tsx",
-          "line": 76,
+          "line": 82,
           "caller": "submit",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -166303,7 +166635,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/app/(app)/admin/users/[id]/PlatformFactorRecovery.tsx:76 (submit, WEB)",
+      "dispositionEvidence": "apps/web/app/(app)/admin/users/[id]/PlatformFactorRecovery.tsx:82 (submit, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -171930,6 +172262,7 @@
         "organizationSecurityPolicy",
         "revokedSession",
         "ssoConnection",
+        "stepUpChallenge",
         "supportAccessGrant",
         "team",
         "teamMember",
@@ -179108,6 +179441,7 @@
         "signerControlState",
         "signingKey",
         "ssoConnection",
+        "stepUpChallenge",
         "team",
         "teamMember",
         "user"
@@ -181909,7 +182243,7 @@
       "method": "POST",
       "path": "/v1/exchange/chain-transfers",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1017",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1188",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -181984,7 +182318,7 @@
       "method": "POST",
       "path": "/v1/exchange/chain-transfers/:id/accept",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1073",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1244",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -182065,7 +182399,7 @@
       "method": "POST",
       "path": "/v1/exchange/chain-transfers/:id/complete",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1144",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1315",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -182147,7 +182481,7 @@
       "method": "POST",
       "path": "/v1/exchange/chain-transfers/:id/reject",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1100",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1271",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -182222,7 +182556,7 @@
       "method": "POST",
       "path": "/v1/exchange/chain-transfers/:id/revoke",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1124",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1295",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -182297,7 +182631,7 @@
       "method": "POST",
       "path": "/v1/exchange/deliveries/:id/download",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:898",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1069",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -182379,7 +182713,7 @@
       "method": "POST",
       "path": "/v1/exchange/packages",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:488",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:659",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -182463,7 +182797,7 @@
       "method": "POST",
       "path": "/v1/exchange/packages/:id/build",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:578",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:749",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -182540,7 +182874,7 @@
       "method": "POST",
       "path": "/v1/exchange/packages/:id/deliveries",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:822",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:993",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -182624,7 +182958,7 @@
       "method": "POST",
       "path": "/v1/exchange/packages/:id/ready",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:684",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:855",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuth -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -182663,7 +182997,7 @@
       "method": "POST",
       "path": "/v1/exchange/packages/:id/revoke",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:952",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1123",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -182736,7 +183070,7 @@
       "method": "POST",
       "path": "/v1/exchange/packages/:id/sign-url",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:698",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:869",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -187991,7 +188325,7 @@
         },
         {
           "file": "apps/web/components/identity-security/StepUpModal.tsx",
-          "line": 784,
+          "line": 793,
           "caller": "useStepUpAction",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -187999,7 +188333,7 @@
         },
         {
           "file": "apps/web/components/identity-security/StepUpModal.tsx",
-          "line": 837,
+          "line": 849,
           "caller": "useStepUpAction",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -188007,7 +188341,7 @@
         },
         {
           "file": "apps/web/components/identity-security/StepUpModal.tsx",
-          "line": 923,
+          "line": 935,
           "caller": "useStepUpAction",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -188017,7 +188351,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/mobile/src/ui/challenge-step-up.tsx:244 (useChallengeStepUp, MOBILE); apps/web/components/identity-security/StepUpModal.tsx:784 (useStepUpAction, WEB); apps/web/components/identity-security/StepUpModal.tsx:837 (useStepUpAction, WEB)",
+      "dispositionEvidence": "apps/mobile/src/ui/challenge-step-up.tsx:244 (useChallengeStepUp, MOBILE); apps/web/components/identity-security/StepUpModal.tsx:793 (useStepUpAction, WEB); apps/web/components/identity-security/StepUpModal.tsx:849 (useStepUpAction, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -192716,7 +193050,7 @@
       "method": "POST",
       "path": "/v1/integrations/webhooks/endpoints",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1205",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1376",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -192798,7 +193132,7 @@
       "method": "POST",
       "path": "/v1/integrations/webhooks/endpoints/:id/deactivate",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1285",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1456",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -192867,7 +193201,7 @@
       "method": "POST",
       "path": "/v1/integrations/webhooks/lifecycle-deliveries/:id/replay",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1418",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1589",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -193905,7 +194239,7 @@
       "method": "POST",
       "path": "/v1/lifecycle/archive/transition",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:2082",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:2253",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -193997,7 +194331,7 @@
       "method": "POST",
       "path": "/v1/lifecycle/destruction/requests",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:2210",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:2381",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -194090,7 +194424,7 @@
       "method": "POST",
       "path": "/v1/lifecycle/destruction/requests/:id/approve",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:2259",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:2430",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -194189,7 +194523,7 @@
       "method": "POST",
       "path": "/v1/lifecycle/destruction/requests/:id/execute",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:2340",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:2511",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -194350,7 +194684,7 @@
       "method": "POST",
       "path": "/v1/lifecycle/destruction/requests/:id/reject",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:2305",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:2476",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -194441,7 +194775,7 @@
       "method": "POST",
       "path": "/v1/lifecycle/legal-holds",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1734",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1905",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -194556,7 +194890,7 @@
       "method": "POST",
       "path": "/v1/lifecycle/legal-holds/:id/release",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1868",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:2039",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -194646,7 +194980,7 @@
       "method": "POST",
       "path": "/v1/lifecycle/legal-holds/:id/release-approval",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1996",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:2167",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -194727,7 +195061,7 @@
       "method": "POST",
       "path": "/v1/lifecycle/legal-holds/:id/release-request",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1955",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:2126",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -194800,7 +195134,7 @@
       "method": "POST",
       "path": "/v1/lifecycle/retention/policies",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1558",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1729",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -194903,7 +195237,7 @@
       "method": "POST",
       "path": "/v1/lifecycle/retention/policies/:id/release",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1618",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:1789",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveWorkspace -> services/api/src/routes/redaction.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -196333,6 +196667,7 @@
         "securityEvent",
         "signingKey",
         "ssoConnection",
+        "stepUpChallenge",
         "team",
         "teamMember",
         "user"
@@ -196470,6 +196805,7 @@
         "organizationSecurityPolicy",
         "report",
         "ssoConnection",
+        "stepUpChallenge",
         "team",
         "teamMember",
         "user",
@@ -196519,17 +196855,29 @@
       "tenantBindingAuthority": "evaluateMemberAccess + teamMemberStatusGrantsAccess",
       "membershipStatusRequirement": "ACTIVE (enforced by the named authority)",
       "modelsRead": [
+        "authenticatedSession",
+        "externalIdentityMapping",
+        "identityLinkConsent",
+        "mfaFactor",
+        "mfaWebauthnCredential",
+        "organizationMembership",
         "organizationSecurityPolicy",
+        "riskSignal",
         "ssoConnection",
+        "stepUpChallenge",
         "team",
         "teamMember",
         "user"
       ],
-      "modelsWritten": [],
+      "modelsWritten": [
+        "stepUpChallenge"
+      ],
       "tenantBindingResolved": true,
       "tenantBindingEvidence": [
         "services/api/src/services/identity/access-policy.service.ts: the canonical member access-policy evaluator — ACTIVE workspace membership, the permission matrix, AND the central `organization_not_active` deny for a workspace whose parent CUSTOMER organization is missing/SUSPENDED/ARCHIVED",
-        "packages/shared/src/identity.ts: the canonical workspace membership-status predicate (packages/shared/src/identity.ts)"
+        "packages/shared/src/identity.ts: the canonical workspace membership-status predicate (packages/shared/src/identity.ts)",
+        "services/api/src/services/access-control/session-quarantine.service.ts: authenticatedSession.findFirst — no tenant or self predicate",
+        "services/api/src/services/identity-security/step-up-idp.ts: ssoConnection.findUnique — no tenant or self predicate"
       ],
       "tenantIdSource": "NAMED_AUTHORITY",
       "organizationLifecycleRequirement": "ENFORCED_BY_CANONICAL_EVALUATOR",
@@ -196701,7 +197049,7 @@
       "productConsumers": [
         {
           "file": "apps/web/app/(app)/admin/platform/recovery/page.tsx",
-          "line": 197,
+          "line": 200,
           "caller": "OperationsRecoveryContent",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -196711,7 +197059,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/app/(app)/admin/platform/recovery/page.tsx:197 (OperationsRecoveryContent, WEB)",
+      "dispositionEvidence": "apps/web/app/(app)/admin/platform/recovery/page.tsx:200 (OperationsRecoveryContent, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -196724,20 +197072,32 @@
       "tenantBindingAuthority": "evaluateMemberAccess + teamMemberStatusGrantsAccess",
       "membershipStatusRequirement": "ACTIVE (enforced by the named authority)",
       "modelsRead": [
+        "authenticatedSession",
+        "externalIdentityMapping",
+        "identityLinkConsent",
+        "mfaFactor",
+        "mfaWebauthnCredential",
+        "organizationMembership",
         "organizationSecurityPolicy",
         "report",
+        "riskSignal",
         "securityEvent",
         "ssoConnection",
+        "stepUpChallenge",
         "team",
         "teamMember",
         "user",
         "verificationPackage"
       ],
-      "modelsWritten": [],
+      "modelsWritten": [
+        "stepUpChallenge"
+      ],
       "tenantBindingResolved": true,
       "tenantBindingEvidence": [
         "services/api/src/services/identity/access-policy.service.ts: the canonical member access-policy evaluator — ACTIVE workspace membership, the permission matrix, AND the central `organization_not_active` deny for a workspace whose parent CUSTOMER organization is missing/SUSPENDED/ARCHIVED",
         "packages/shared/src/identity.ts: the canonical workspace membership-status predicate (packages/shared/src/identity.ts)",
+        "services/api/src/services/access-control/session-quarantine.service.ts: authenticatedSession.findFirst — no tenant or self predicate",
+        "services/api/src/services/identity-security/step-up-idp.ts: ssoConnection.findUnique — no tenant or self predicate",
         "services/api/src/services/operations/recovery-validation.service.ts: report.findFirst — no tenant or self predicate",
         "services/api/src/services/operations/recovery-validation.service.ts: verificationPackage.findFirst — no tenant or self predicate"
       ],
@@ -196752,7 +197112,7 @@
       "method": "POST",
       "path": "/v1/operations/recovery/validate-restore",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/operations-recovery.routes.ts:111",
+      "registrationEvidence": "services/api/src/routes/operations-recovery.routes.ts:137",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformOpsActor -> services/api/src/routes/require-platform-ops-actor.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -196765,7 +197125,7 @@
       "productConsumers": [
         {
           "file": "apps/web/app/(app)/admin/platform/recovery/page.tsx",
-          "line": 232,
+          "line": 241,
           "caller": "OperationsRecoveryContent",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -196775,7 +197135,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/app/(app)/admin/platform/recovery/page.tsx:232 (OperationsRecoveryContent, WEB)",
+      "dispositionEvidence": "apps/web/app/(app)/admin/platform/recovery/page.tsx:241 (OperationsRecoveryContent, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -196863,6 +197223,7 @@
         "organizationSecurityPolicy",
         "securityEvent",
         "ssoConnection",
+        "stepUpChallenge",
         "team",
         "teamMember",
         "user"
@@ -197145,6 +197506,7 @@
         "organizationSecurityPolicy",
         "securityEvent",
         "ssoConnection",
+        "stepUpChallenge",
         "team",
         "teamMember",
         "user"
@@ -197166,7 +197528,7 @@
       "method": "POST",
       "path": "/v1/ops/bulk-actions",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3827",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3832",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -197267,7 +197629,7 @@
       "method": "POST",
       "path": "/v1/ops/incidents/:id/ack",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2374",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2379",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -197361,7 +197723,7 @@
       "method": "POST",
       "path": "/v1/ops/incidents/:id/assign",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2547",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2552",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -197439,7 +197801,7 @@
       "method": "POST",
       "path": "/v1/ops/incidents/:id/remediate",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2236",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2241",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -197540,7 +197902,7 @@
       "method": "POST",
       "path": "/v1/ops/incidents/:id/resolve",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2401",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2406",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -197634,7 +197996,7 @@
       "method": "POST",
       "path": "/v1/ops/incidents/:id/suppress",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2429",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2434",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -197728,7 +198090,7 @@
       "method": "POST",
       "path": "/v1/ops/incidents/:id/unsuppress",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2467",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2472",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -197798,7 +198160,7 @@
       "method": "POST",
       "path": "/v1/ops/media-intelligence/dlq/replay",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:4341",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:4476",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformOpsActor -> services/api/src/routes/require-platform-ops-actor.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -197836,6 +198198,7 @@
       "modelsRead": [
         "organizationSecurityPolicy",
         "ssoConnection",
+        "stepUpChallenge",
         "team",
         "teamMember",
         "user"
@@ -197857,12 +198220,14 @@
       "method": "POST",
       "path": "/v1/ops/media-intelligence/runs/:runId/dismiss",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:4298",
-      "authorizationClass": "AUTHENTICATED",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:4351",
+      "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
+        "resolvePlatformAdmin -> services/api/src/services/platform-admin.service.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
         "requireAuth -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
       ],
       "gates": [
+        "ADMIN_GATED",
         "AUTHENTICATED"
       ],
       "productConsumers": [
@@ -197884,17 +198249,20 @@
       "result": "DISPOSED_PRODUCT_CONSUMED",
       "primarySecurityFamily": "OPERATIONAL_HEALTH_METRICS_DEBUG_SEED",
       "secondarySecurityFamilies": [],
-      "authenticationAuthority": "AUTHENTICATED",
-      "authorizationAuthority": "AUTHENTICATED",
+      "authenticationAuthority": "MULTI_GATE",
+      "authorizationAuthority": "MULTI_GATE",
       "dataScope": "PLATFORM_GLOBAL",
       "tenantType": "PLATFORM",
       "tenantBindingAuthority": "evaluateMemberAccess + teamMemberStatusGrantsAccess",
       "membershipStatusRequirement": "ACTIVE (enforced by the named authority)",
       "modelsRead": [
+        "mediaIntelligenceRun",
         "organizationSecurityPolicy",
         "ssoConnection",
+        "stepUpChallenge",
         "team",
-        "teamMember"
+        "teamMember",
+        "user"
       ],
       "modelsWritten": [],
       "tenantBindingResolved": true,
@@ -197913,7 +198281,7 @@
       "method": "POST",
       "path": "/v1/ops/media-intelligence/runs/:runId/retry",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:4238",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:4243",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformOpsActor -> services/api/src/routes/require-platform-ops-actor.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -197949,13 +198317,17 @@
       "tenantBindingAuthority": "evaluateMemberAccess + teamMemberStatusGrantsAccess",
       "membershipStatusRequirement": "ACTIVE (enforced by the named authority)",
       "modelsRead": [
+        "adminAuditLog",
         "organizationSecurityPolicy",
         "ssoConnection",
+        "stepUpChallenge",
         "team",
         "teamMember",
         "user"
       ],
-      "modelsWritten": [],
+      "modelsWritten": [
+        "adminAuditLog"
+      ],
       "tenantBindingResolved": true,
       "tenantBindingEvidence": [
         "services/api/src/services/identity/access-policy.service.ts: the canonical member access-policy evaluator — ACTIVE workspace membership, the permission matrix, AND the central `organization_not_active` deny for a workspace whose parent CUSTOMER organization is missing/SUSPENDED/ARCHIVED",
@@ -197972,7 +198344,7 @@
       "method": "POST",
       "path": "/v1/ops/reconcile",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1102",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1107",
       "authorizationClass": "CRON_SECRET",
       "authorizationEvidence": [
         "requireIntegrationCronSecret -> services/api/src/middleware/cron-secret.ts: reaches the constant-time cron/integration shared-secret comparison (checkCronSecret)"
@@ -197984,7 +198356,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "CRON_CONSUMER",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "services/api/src/routes/ops.routes.ts:1102 — requireIntegrationCronSecret -> services/api/src/middleware/cron-secret.ts: reaches the constant-time cron/integration shared-secret comparison (checkCronSecret)",
+      "dispositionEvidence": "services/api/src/routes/ops.routes.ts:1107 — requireIntegrationCronSecret -> services/api/src/middleware/cron-secret.ts: reaches the constant-time cron/integration shared-secret comparison (checkCronSecret)",
       "dispositionReason": "gated by the canonical constant-time cron/internal shared secret, so only a scheduler or operator holding it can call it",
       "replacement": null,
       "result": "DISPOSED_CRON_CONSUMER",
@@ -198034,7 +198406,7 @@
       "method": "POST",
       "path": "/v1/ops/saved-views",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3561",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3566",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -198206,7 +198578,7 @@
       "method": "POST",
       "path": "/v1/ops/upload-telemetry",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:4444",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:4579",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuth -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -198265,7 +198637,7 @@
       "method": "POST",
       "path": "/v1/ops/workflows/:id/assign",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2931",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2936",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -198363,7 +198735,7 @@
       "method": "POST",
       "path": "/v1/ops/workflows/:id/escalate",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3050",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3055",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -198457,7 +198829,7 @@
       "method": "POST",
       "path": "/v1/ops/workflows/:id/mitigation",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3093",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3098",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -198551,7 +198923,7 @@
       "method": "POST",
       "path": "/v1/ops/workflows/:id/reopen",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3224",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3229",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -198645,7 +199017,7 @@
       "method": "POST",
       "path": "/v1/ops/workflows/:id/resolve",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3137",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3142",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -198739,7 +199111,7 @@
       "method": "POST",
       "path": "/v1/ops/workflows/:id/schedule-retry",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3267",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3272",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -198833,7 +199205,7 @@
       "method": "POST",
       "path": "/v1/ops/workflows/:id/start",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3007",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3012",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -198927,7 +199299,7 @@
       "method": "POST",
       "path": "/v1/ops/workflows/:id/suppress",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3181",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3186",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -199021,7 +199393,7 @@
       "method": "POST",
       "path": "/v1/ops/workspace-reconcile",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1485",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1490",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsActor -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -201455,7 +201827,7 @@
       "method": "POST",
       "path": "/v1/packaging/entitlements/apply-product-line",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:299",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:317",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -201505,8 +201877,7 @@
       "tenantBindingEvidence": [
         "services/api/src/routes/product-and-lifecycle.routes.ts: platform-admin scope (multi-tenant by design)",
         "services/api/src/services/access-control/session-quarantine.service.ts: authenticatedSession.findFirst — no tenant or self predicate",
-        "services/api/src/services/identity-security/step-up-idp.ts: ssoConnection.findUnique — no tenant or self predicate",
-        "services/api/src/routes/product-and-lifecycle.routes.ts: team.findUnique — no tenant or self predicate"
+        "services/api/src/services/identity-security/step-up-idp.ts: ssoConnection.findUnique — no tenant or self predicate"
       ],
       "tenantIdSource": "NAMED_AUTHORITY",
       "organizationLifecycleRequirement": "NOT_APPLICABLE",
@@ -201521,7 +201892,7 @@
       "method": "POST",
       "path": "/v1/packaging/entitlements/grant",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:365",
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:383",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -201534,7 +201905,7 @@
       "productConsumers": [
         {
           "file": "apps/web/app/(app)/admin/customers/[id]/CustomerContractPanel.tsx",
-          "line": 201,
+          "line": 244,
           "caller": "grantException",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -201544,7 +201915,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/app/(app)/admin/customers/[id]/CustomerContractPanel.tsx:201 (grantException, WEB)",
+      "dispositionEvidence": "apps/web/app/(app)/admin/customers/[id]/CustomerContractPanel.tsx:244 (grantException, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -201580,8 +201951,7 @@
       "tenantBindingEvidence": [
         "services/api/src/routes/product-and-lifecycle.routes.ts: platform-admin scope (multi-tenant by design)",
         "services/api/src/services/access-control/session-quarantine.service.ts: authenticatedSession.findFirst — no tenant or self predicate",
-        "services/api/src/services/identity-security/step-up-idp.ts: ssoConnection.findUnique — no tenant or self predicate",
-        "services/api/src/routes/product-and-lifecycle.routes.ts: team.findUnique — no tenant or self predicate"
+        "services/api/src/services/identity-security/step-up-idp.ts: ssoConnection.findUnique — no tenant or self predicate"
       ],
       "tenantIdSource": "NAMED_AUTHORITY",
       "organizationLifecycleRequirement": "NOT_APPLICABLE",
@@ -201592,11 +201962,86 @@
       "tenantUnboundInsertSites": []
     },
     {
+      "routeId": "POST /v1/packaging/entitlements/revoke",
+      "method": "POST",
+      "path": "/v1/packaging/entitlements/revoke",
+      "productionRegistered": true,
+      "registrationEvidence": "services/api/src/routes/product-and-lifecycle.routes.ts:523",
+      "authorizationClass": "MULTI_GATE",
+      "authorizationEvidence": [
+        "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
+        "requirePlatformAdmin -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
+      ],
+      "gates": [
+        "ADMIN_GATED",
+        "AUTHENTICATED"
+      ],
+      "productConsumers": [
+        {
+          "file": "apps/web/app/(app)/admin/customers/[id]/CustomerContractPanel.tsx",
+          "line": 280,
+          "caller": "revokeException",
+          "class": "WEB",
+          "primitive": "apiFetch",
+          "viaResolution": false
+        }
+      ],
+      "nonProductConsumers": [],
+      "primaryDisposition": "PRODUCT_CONSUMED",
+      "dispositionSource": "DERIVED",
+      "dispositionEvidence": "apps/web/app/(app)/admin/customers/[id]/CustomerContractPanel.tsx:280 (revokeException, WEB)",
+      "dispositionReason": "reached from a product surface",
+      "replacement": null,
+      "result": "DISPOSED_PRODUCT_CONSUMED",
+      "primarySecurityFamily": "PLATFORM_ADMIN",
+      "secondarySecurityFamilies": [],
+      "authenticationAuthority": "MULTI_GATE",
+      "authorizationAuthority": "MULTI_GATE",
+      "dataScope": "MULTI_TENANT_PLATFORM_ADMIN",
+      "tenantType": "PLATFORM",
+      "tenantBindingAuthority": "requirePlatformAdmin",
+      "membershipStatusRequirement": "ACTIVE (enforced by the named authority)",
+      "modelsRead": [
+        "adminAuditLog",
+        "authenticatedSession",
+        "entitlementGrant",
+        "externalIdentityMapping",
+        "identityLinkConsent",
+        "mfaFactor",
+        "mfaWebauthnCredential",
+        "organizationMembership",
+        "organizationSecurityPolicy",
+        "riskSignal",
+        "ssoConnection",
+        "stepUpChallenge",
+        "team",
+        "teamMember",
+        "user"
+      ],
+      "modelsWritten": [
+        "adminAuditLog",
+        "entitlementGrant",
+        "securityEvent",
+        "stepUpChallenge"
+      ],
+      "tenantBindingResolved": true,
+      "tenantBindingEvidence": [
+        "services/api/src/routes/product-and-lifecycle.routes.ts: platform-admin scope (multi-tenant by design)",
+        "services/api/src/services/access-control/session-quarantine.service.ts: authenticatedSession.findFirst — no tenant or self predicate",
+        "services/api/src/services/identity-security/step-up-idp.ts: ssoConnection.findUnique — no tenant or self predicate"
+      ],
+      "tenantIdSource": "NAMED_AUTHORITY",
+      "organizationLifecycleRequirement": "NOT_APPLICABLE",
+      "crossTenantRefusalSemantics": "refuses with 403/404",
+      "tenantStampingInsertSites": [],
+      "tenantUnboundInsertSites": []
+    },
+    {
       "routeId": "POST /v1/platform/context/switch-workspace",
       "method": "POST",
       "path": "/v1/platform/context/switch-workspace",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/platform-context.routes.ts:180",
+      "registrationEvidence": "services/api/src/routes/platform-context.routes.ts:184",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "handler body -> services/api/src/services/platform-context/platform-context.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -201699,6 +202144,7 @@
         "organizationSecurityPolicy",
         "redactionProject",
         "ssoConnection",
+        "stepUpChallenge",
         "supportAccessGrant",
         "team",
         "teamInvite",
@@ -209553,6 +209999,7 @@
       "membershipStatusRequirement": "ACTIVE (enforced by the named authority)",
       "modelsRead": [
         "adminAuditLog",
+        "stepUpChallenge",
         "supportAccessGrant",
         "user"
       ],

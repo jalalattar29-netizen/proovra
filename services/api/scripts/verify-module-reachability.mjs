@@ -92,6 +92,8 @@ const ENTRYPOINTS = Object.freeze({
     "services/api/scripts/verify-migration-artifact.mjs",
     "services/api/scripts/verify-release-identity.mjs",
     "services/api/scripts/migration-rehearsal.mjs",
+    // OA-24 — the platform-administrator grant / revoke operator command.
+    "services/api/scripts/platform-admin-authority.ts",
     // PHASE 12 §3 CONTINUATION (LEGACY-003, 2026-08-07) — the OPERATOR
     // commands. Every one has a package script in services/api/package.json or
     // services/worker/package.json; four of them acquired one in this pass,
@@ -295,6 +297,16 @@ const CORE_DISPOSITIONS = Object.freeze({
     packageScript: "pnpm --filter @proovra/api verify:authorization",
     owner: "platform-security",
     input: "the API route sources, scanned by the verifier",
+  },
+  // OA-24 — the operator command for platform-administrator grant / revoke.
+  "services/api/src/services/platform-admin-authority.service.ts": {
+    disposition: "REGISTERED_CLI",
+    reason:
+      "The rules of the audited operator command that grants and revokes the platform-administrator database role (authorized actor, reason, never the last effective administrator, both authority sources accounted for, change and audit record in one transaction). Owner decision 2D makes this an operator command and NOT a web role editor, so no server route may import it: a runtime importer would be the defect.",
+    entrypoint: "services/api/scripts/platform-admin-authority.ts",
+    packageScript: "pnpm --filter proovra-api tsx scripts/platform-admin-authority.ts",
+    owner: "platform-security",
+    input: "list | grant | revoke, with --target, --actor, --reason, and --apply or --bootstrap (docs/admin/platform-administration.md)",
   },
 
   // -------------------------------------------------------------------------

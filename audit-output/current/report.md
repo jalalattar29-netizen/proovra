@@ -10,7 +10,7 @@ Every number below is produced by an analyzer executed at generation time and re
 
 | dimension            | status  | basis                                                                 |
 | -------------------- | ------- | --------------------------------------------------------------------- |
-| AuditEngineIntegrity | PASS    | instrument counters, conservation identities, single-authority checks |
+| AuditEngineIntegrity | FAIL    | instrument counters, conservation identities, single-authority checks |
 | ProductClosure       | OPEN    | release-blocking measured facts + undisposed routes                   |
 | ExternalClosure      | NOT RUN | requires a real environment; never asserted from source analysis      |
 
@@ -21,16 +21,16 @@ Every number below is produced by an analyzer executed at generation time and re
 | field         | value                                                            |
 | ------------- | ---------------------------------------------------------------- |
 | engineVersion | audit-engine@1.0.0                                               |
-| engineHash    | eb5005d913fc2c0002c1ac0b35aeca468b37b74c5dec8c1a34dde2ab5c6f2985 |
+| engineHash    | 8abccc4560add43d1eb76ff83c0313c8d17b662fa266d7a687ad601f68e0cea0 |
 | schemaVersion | architecture-facts@1                                             |
 
 ## Measured surface
 
 | counter                       | value |
 | ----------------------------- | ----- |
-| registeredRoutes              | 1280  |
+| registeredRoutes              | 1282  |
 | developmentOnlyRoutes         | 1     |
-| productConsumerRoutes         | 1063  |
+| productConsumerRoutes         | 1065  |
 | machineOnlyConsumerRoutes     | 7     |
 | noConsumerRoutes              | 210   |
 | dispositionedNonProductRoutes | 190   |
@@ -73,7 +73,7 @@ Each of these is a hole in the MEASURING DEVICE, not in the product. A non-zero 
 
 | counter                                    | value |
 | ------------------------------------------ | ----- |
-| AuditFilesInventoried                      | 550   |
+| AuditFilesInventoried                      | 554   |
 | AuditFilesUnclassified                     | 0     |
 | AuditArtifactProducersUnknown              | 0     |
 | AuditArtifactConsumersUnknown              | 0     |
@@ -122,7 +122,7 @@ Each of these is a hole in the MEASURING DEVICE, not in the product. A non-zero 
 | ProductionRuntimeFilesModifiedByPhase0     | 0     |
 | ProductBehaviorTestsRemoved                | 0     |
 | HistoricalMigrationsModifiedByPhase0       | 0     |
-| ProductBehaviorTestsInventoried            | 457   |
+| ProductBehaviorTestsInventoried            | 460   |
 
 ### Report roles
 
@@ -165,9 +165,9 @@ Referenced, never transcribed. Each is measured by its own producer; this report
 
 ### Engine
 
-_(none — the instrument is sound)_
+- REACHABILITY VERIFIER RED: 2 problems
 
 ### Product closure
 
-- UNWIRED EXECUTABLE WRITERS: 15 terminal writers have zero entrypoints (PRESERVED_PLANNED_WRITER + DEAD_UNREACHABLE)
+- UNWIRED EXECUTABLE WRITERS: 17 terminal writers have zero entrypoints (PRESERVED_PLANNED_WRITER + DEAD_UNREACHABLE)
 - ArchitectureBacklog: UndisposedRoutes = 26 — registered routes with no reviewed product disposition (NON-BLOCKING, no security or completeness credit)

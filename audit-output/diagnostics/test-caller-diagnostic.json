@@ -5,12 +5,12 @@
   "supersedes": "audit-output/phase12-final-remediation/route-consumers/route-consumers.json",
   "schemaVersion": "test-caller-diagnostic@1",
   "analyzerHash": "20982627ed761fe269f015163b836b3b9fe3fbf295d59b936be52fcf3494ab2c",
-  "capabilityRouteInventoryHash": "a2721202620aa831e1948726b6969af9464d751495dc71daeba1ec3aad658912",
+  "capabilityRouteInventoryHash": "c958bea6d49c533686505914b159cc0366772c00b40f32d8b00fe6eb4fa79c6c",
   "totals": {
-    "routes": 1280,
-    "routesWithAnyTestCaller": 59,
+    "routes": 1282,
+    "routesWithAnyTestCaller": 60,
     "testOnlyRoutes": 8,
-    "testCallSites": 157,
+    "testCallSites": 159,
     "testOnlyIsDisjointFromConsumedRoutes": true
   },
   "rows": [
@@ -559,9 +559,11 @@
     },
     {
       "routeId": "GET /v1/admin/overview",
-      "testCallerCount": 0,
+      "testCallerCount": 2,
       "testOnly": false,
-      "testCallerFiles": []
+      "testCallerFiles": [
+        "apps/web/__tests__/render/oa-r1-admin-step-up-and-verification.render.test.tsx"
+      ]
     },
     {
       "routeId": "GET /v1/admin/platform-health",
@@ -2781,6 +2783,12 @@
     },
     {
       "routeId": "GET /v1/packaging/entitlements",
+      "testCallerCount": 0,
+      "testOnly": false,
+      "testCallerFiles": []
+    },
+    {
+      "routeId": "GET /v1/packaging/entitlements/grants",
       "testCallerCount": 0,
       "testOnly": false,
       "testCallerFiles": []
@@ -6861,6 +6869,12 @@
       "testCallerFiles": []
     },
     {
+      "routeId": "POST /v1/packaging/entitlements/revoke",
+      "testCallerCount": 0,
+      "testOnly": false,
+      "testCallerFiles": []
+    },
+    {
       "routeId": "POST /v1/platform/context/switch-workspace",
       "testCallerCount": 0,
       "testOnly": false,
@@ -7827,5 +7841,5 @@
       "testCallerFiles": []
     }
   ],
-  "contentHash": "42cd85e71f725b844fbc05e7b13a1b8158b42b4e83f74b9135e77fe679f2bf9b"
+  "contentHash": "ad9ea2447525be2bf61fa9c5cc85d971efd7ad6956cb7a92c1d3105ee385a51d"
 }
