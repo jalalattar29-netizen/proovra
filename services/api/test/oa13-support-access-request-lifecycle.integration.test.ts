@@ -632,6 +632,47 @@ describe("OA-13 support access: request, customer approval, revoke, expiry", () 
     expect(await disclosed(staff, customer.w1, customer.record1, customer.title1)).toBe(false);
   });
 
+  it("a personal account: only the account holder answers, and it cannot be entered by the emergency start", async () => {
+    const p = h.fixtures.personal;
+    const holder: Person = { id: p.userId, email: "", token: p.token };
+    const personalOrg = (await prisma.team.findUniqueOrThrow({ where: { id: p.teamId }, select: { organizationId: true } })).organizationId;
+    expect((await prisma.organization.findUniqueOrThrow({ where: { id: personalOrg }, select: { kind: true } })).kind).toBe("SYSTEM");
+
+    // No customer in the loop is not available for one person's own workspace.
+    const before = await prisma.supportAccessGrant.count({ where: { organizationId: personalOrg } });
+    const emergency = await kit.call(
+      "POST",
+      "/v1/support-access/start",
+      staff,
+      { teamId: anchor, organizationId: personalOrg, reason: REASON, customerApprovalUnavailableReason: "Account holder not reachable" },
+      await ceremony(staff, anchor),
+    );
+    expect(emergency.statusCode, emergency.body).toBe(403);
+    expect(emergency.body).toContain("SUPPORT_ACCESS_ACCOUNT_HOLDER_APPROVAL_REQUIRED");
+    expect(await prisma.supportAccessGrant.count({ where: { organizationId: personalOrg } })).toBe(before);
+
+    const id = await requested({ organizationId: personalOrg });
+    const personalTerms = terms({ organizationId: personalOrg });
+    // An organization owner elsewhere, and another operator, are nobody here.
+    expect((await approve(id, customer.owner, personalTerms)).statusCode).toBe(404);
+    expect((await approve(id, colleague, personalTerms)).statusCode).toBe(404);
+    expect((await row(id)).status).toBe("PENDING");
+
+    const list = await kit.call("GET", "/v1/support-access/customer/requests", holder);
+    const item = (list.json().items as Array<Record<string, unknown>>).find((i) => i.id === id)!;
+    expect(item).toBeDefined();
+    expect(item.organizationKind).toBe("PERSONAL");
+
+    const ok = await approve(id, holder, personalTerms);
+    expect(ok.statusCode, ok.body).toBe(200);
+    const granted = await row(id);
+    expect(granted.status).toBe("ACTIVE");
+    expect(granted.approvedByUserId).toBe(p.userId);
+    expect(granted.approvalBasis).toBe("CUSTOMER_APPROVED");
+    expect((await customerRevoke(id, holder)).statusCode).toBe(200);
+    expect((await row(id)).status).toBe("REVOKED");
+  });
+
   it("a grant recorded before this lifecycle is never shown as a customer approval", async () => {
     const legacy = await prisma.supportAccessGrant.create({
       data: {
