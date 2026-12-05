@@ -6,8 +6,8 @@
  *
  *   FRESH    the harness database is built by `prisma migrate deploy` from
  *            nothing; the ten columns are there, nullable, with no default.
- *   UPGRADE  a database at the audited baseline (schema head
- *            20281202090000, rows written by the baseline code) is upgraded by
+ *   UPGRADE  a database with every earlier migration applied and this one not
+ *            (rows written by the baseline code) is upgraded by
  *            the wrapper: the columns arrive, the existing rows are untouched
  *            and stay NULL (recorded before the lifecycle), and what the
  *            baseline image reads still reads the same.
@@ -18,6 +18,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -27,7 +28,19 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { acquireIntegrationDatabase, type IntegrationDatabase } from "./integration-harness.js";
 
 const MIGRATION = "20281206050000_support_access_request_lifecycle";
-const BASELINE_HEAD = "20281202090000_review_insert_drift_repair";
+const API_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+/**
+ * The head a database is at just before this migration: the newest migration on
+ * disk that sorts below it. At the audited baseline that was
+ * 20281202090000_review_insert_drift_repair; once the other remediation
+ * migrations (20281206030000, 20281206031000) are merged it is the last of
+ * those. Derived, so the upgrade test keeps describing "everything but this
+ * migration applied" whatever is merged beside it.
+ */
+const PREVIOUS_HEAD = readdirSync(path.join(API_ROOT, "prisma", "migrations"))
+  .filter((name) => /^[0-9]{14}_/.test(name) && name < MIGRATION)
+  .sort()
+  .pop() as string;
 const COLUMNS = [
   "requested_at_utc",
   "requested_duration_seconds",
@@ -40,8 +53,6 @@ const COLUMNS = [
   "ended_by_user_id",
   "ended_by_side",
 ];
-const API_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-
 let db: IntegrationDatabase;
 const scratch: string[] = [];
 
@@ -72,7 +83,7 @@ async function baselineDatabase(): Promise<string> {
     const head = await c.query(
       `SELECT migration_name FROM _prisma_migrations WHERE finished_at IS NOT NULL AND migration_name ~ '^[0-9]{14}_' ORDER BY migration_name DESC LIMIT 1`,
     );
-    expect(head.rows[0].migration_name, "the scratch database is not at the audited baseline").toBe(BASELINE_HEAD);
+    expect(head.rows[0].migration_name, "the scratch database is not at the head that precedes this migration").toBe(PREVIOUS_HEAD);
   });
   return name;
 }
