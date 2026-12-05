@@ -45,6 +45,8 @@ import { humaniseResourceType } from "../../../../lib/audit/auditPresentation";
 import { toSafeUserError } from "../../../../lib/feedback/toSafeUserError";
 import { identifierLabel } from "@proovra/shared";
 import { billingProviderLabel, planLabel } from "../../../../lib/labels/adminPlatformLabels";
+import { ReviewQueueSection, type ReviewQueueMetric } from "./_sections/ReviewQueueSection";
+import { billingDetailQuery } from "../../../../lib/admin/billingDrillDown";
 
 type Subject = {
   userId: string | null;
@@ -106,7 +108,25 @@ type Detail = {
     /** The per-bucket row cap the server read under. */
     limit: number;
     failedPayments: PaymentRow[];
+    /** OA-18 — the window the failed-payment list was read under (null days = all time). */
+    failedPaymentsWindow?: { days: number | null; sinceUtc: string | null };
+    /** OA-18 — the exact size of each bucket, by the predicate its rows use. */
+    totals?: {
+      pendingCancellation: number;
+      pastDue: number;
+      renewalWindow: number;
+      failedPayments: number;
+    };
   };
+  /** OA-19 — the open billing review queue (computed since it existed; never rendered). */
+  reviewQueue?: ReviewQueueMetric;
+  /** OA-18 — the subscriptions in the one status the URL named. */
+  subscriptionList?: {
+    status: string;
+    total: number;
+    rows: AttentionRow[];
+    truncated: boolean;
+  } | null;
   storageAddons: {
     activeCount: number;
     mrrByCurrency: Array<{ currency: string; amountCents: number }>;
@@ -207,7 +227,11 @@ function SubjectCell({ s }: { s: Subject }) {
 export default function AdminBillingPage() {
   const { addToast } = useToast();
   const params = useSearchParams();
-  const focus = params.get("subscriptionStatus") ?? params.get("paymentStatus") ?? null;
+  // OA-18 — the URL's filter and window are sent to the API, so the list this
+  // page shows is the population the clicked tile counted.
+  const drill = billingDetailQuery(params);
+  const focus = drill.subscriptionStatus ?? params.get("paymentStatus") ?? null;
+  const detailQuery = drill.query;
 
   const [loading, setLoading] = useState(true);
   const [detail, setDetail] = useState<Detail | null>(null);
@@ -215,7 +239,7 @@ export default function AdminBillingPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const data = (await apiFetch("/v1/admin/billing/detail")) as Detail;
+      const data = (await apiFetch(`/v1/admin/billing/detail${detailQuery}`)) as Detail;
       setDetail(data ?? null);
     } catch (err) {
       addToast(
@@ -226,7 +250,7 @@ export default function AdminBillingPage() {
     } finally {
       setLoading(false);
     }
-  }, [addToast]);
+  }, [addToast, detailQuery]);
 
   useEffect(() => {
     void load();
@@ -469,21 +493,71 @@ export default function AdminBillingPage() {
           >
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
               {detail.subscriptions.byStatus.map((s) => (
-                <Badge
+                /* OA-18 — each count opens the list it counted. */
+                <Link
                   key={s.status}
-                  tone={STATUS_TONE[s.status] ?? "neutral"}
-                  subtle={focus !== s.status}
+                  href={`/admin/billing?subscriptionStatus=${encodeURIComponent(s.status)}`}
+                  aria-label={`${identifierLabel(s.status)}: ${s.count}. Show these subscriptions`}
+                  aria-current={focus === s.status ? "true" : undefined}
+                  data-subscription-status-link={s.status}
+                  style={{ textDecoration: "none" }}
                 >
-                  {identifierLabel(s.status)}: {s.count}
-                </Badge>
+                  <Badge tone={STATUS_TONE[s.status] ?? "neutral"} subtle={focus !== s.status}>
+                    {identifierLabel(s.status)}: {s.count}
+                  </Badge>
+                </Link>
               ))}
               {detail.subscriptions.pendingCancellation > 0 ? (
-                <Badge tone="pending">
-                  Pending cancellation: {detail.subscriptions.pendingCancellation}
-                </Badge>
+                <Link
+                  href="/admin/billing?pendingCancellation=true"
+                  aria-label={`Pending cancellation: ${detail.subscriptions.pendingCancellation}. Show these subscriptions`}
+                  style={{ textDecoration: "none" }}
+                >
+                  <Badge tone="pending">
+                    Pending cancellation: {detail.subscriptions.pendingCancellation}
+                  </Badge>
+                </Link>
               ) : null}
             </div>
+
+            {/*
+              OA-18 — THE LIST BEHIND THE COUNT. The Overview's subscription
+              tiles link here with a status and used to land on the badges
+              above: a number, highlighted, and no rows. The API now returns
+              the subscriptions in that status, with the same total the badge
+              shows.
+            */}
+            {detail.subscriptionList ? (
+              <Card style={{ marginTop: 12 }} data-testid="admin-billing-subscription-list">
+                <DataTable
+                  ariaLabel={`${identifierLabel(detail.subscriptionList.status)} subscriptions`}
+                  columns={attentionColumns}
+                  rows={detail.subscriptionList.rows}
+                  getRowId={(r) => r.id}
+                  emptyState={
+                    <EmptyState variant="inline"
+                      title={`No ${identifierLabel(detail.subscriptionList.status).toLowerCase()} subscriptions`}
+                      purpose="No subscription is currently in this provider status. This is a real zero."
+                    />
+                  }
+                />
+                <ResultCount
+                  shown={detail.subscriptionList.rows.length}
+                  total={detail.subscriptionList.total}
+                  noun={`${identifierLabel(detail.subscriptionList.status).toLowerCase()} subscription`}
+                  filtered
+                  data-testid="admin-billing-subscription-list-count"
+                  action={<Link href="/admin/billing">Clear status</Link>}
+                />
+              </Card>
+            ) : (
+              <p className="admin-stat-reason" style={{ marginTop: 8 }}>
+                Select a status to list its subscriptions.
+              </p>
+            )}
           </PageSection>
+
+          <ReviewQueueSection queue={detail.reviewQueue} />
 
           <PageSection
             id="pendingCancellation"
@@ -503,6 +577,14 @@ export default function AdminBillingPage() {
                   />
                 }
               />
+              {detail.attention.totals ? (
+                <ResultCount
+                  shown={detail.attention.pendingCancellation.length}
+                  total={detail.attention.totals.pendingCancellation}
+                  noun="pending cancellation"
+                  data-testid="admin-billing-pending-cancellation-count"
+                />
+              ) : null}
             </Card>
           </PageSection>
 
@@ -523,13 +605,29 @@ export default function AdminBillingPage() {
                   />
                 }
               />
+              {detail.attention.totals ? (
+                <ResultCount
+                  shown={detail.attention.pastDue.length}
+                  total={detail.attention.totals.pastDue}
+                  noun="past-due subscription"
+                  data-testid="admin-billing-past-due-count"
+                />
+              ) : null}
             </Card>
           </PageSection>
 
           <PageSection
             id="paymentStatus"
-            title="Failed payments"
-            description="Recent failed payments, with the account and workspace behind each one."
+            title={
+              detail.attention.failedPaymentsWindow?.days
+                ? `Failed payments — last ${detail.attention.failedPaymentsWindow.days} days`
+                : "Failed payments — all time"
+            }
+            description={
+              detail.attention.failedPaymentsWindow?.days
+                ? `Payments that failed in the last ${detail.attention.failedPaymentsWindow.days} days — the same window the Overview tile counts — newest first, with the account and workspace behind each one.`
+                : "Every failed payment on record, newest first, with the account and workspace behind each one."
+            }
           >
             <Card>
               <DataTable
@@ -540,10 +638,32 @@ export default function AdminBillingPage() {
                 emptyState={
                   <EmptyState variant="inline"
                     title="No failed payments"
-                    purpose="No payment has failed. This is a real zero."
+                    purpose={
+                      detail.attention.failedPaymentsWindow?.days
+                        ? "No payment failed in this window. This is a real zero."
+                        : "No payment has failed. This is a real zero."
+                    }
                   />
                 }
               />
+              {detail.attention.totals ? (
+                <ResultCount
+                  shown={detail.attention.failedPayments.length}
+                  total={detail.attention.totals.failedPayments}
+                  noun="failed payment"
+                  filtered={Boolean(detail.attention.failedPaymentsWindow?.days)}
+                  data-testid="admin-billing-failed-payments-count"
+                  action={
+                    detail.attention.failedPaymentsWindow?.days ? (
+                      <Link href="/admin/billing?paymentStatus=FAILED">Show all time</Link>
+                    ) : (
+                      <Link href="/admin/billing?paymentStatus=FAILED&paymentWindowDays=30">
+                        Last 30 days
+                      </Link>
+                    )
+                  }
+                />
+              ) : null}
             </Card>
           </PageSection>
 
@@ -569,7 +689,9 @@ export default function AdminBillingPage() {
                   uses to decide whether anything needs chasing. */}
               <ResultCount
                 shown={detail.attention.renewalWindow.length}
-                cap={detail.attention.limit}
+                {...(detail.attention.totals
+                  ? { total: detail.attention.totals.renewalWindow }
+                  : { cap: detail.attention.limit })}
                 noun="subscription needing attention"
                 pluralNoun="subscriptions needing attention"
                 data-testid="admin-billing-attention-count"

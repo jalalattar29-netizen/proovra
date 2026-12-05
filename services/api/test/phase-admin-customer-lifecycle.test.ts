@@ -235,8 +235,11 @@ function makeDetailClient() {
   ];
   return {
     organization: {
-      findUnique: vi.fn(async ({ where }: DelegateArgs) =>
-        where?.id === orgId
+      // OA-32 — the detail read is `findFirst` over the CUSTOMER predicate
+      // (a SYSTEM container is not a customer), so the mock answers only a
+      // query that names both the id and `kind: "CUSTOMER"`.
+      findFirst: vi.fn(async ({ where }: DelegateArgs) =>
+        where?.id === orgId && (where as { kind?: string })?.kind === "CUSTOMER"
           ? {
               id: orgId,
               name: "Acme",

@@ -19,6 +19,7 @@
 import { planLabel } from "../../../../lib/labels/adminPlatformLabels";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 
 import {
   PageShell,
@@ -187,6 +188,12 @@ export default function AdminOrganizationsPage() {
   const [enterpriseFilter, setEnterpriseFilter] = useState(
     params.get("enterprise") ?? "",
   );
+  // OA-18 — the Overview's "Onboarding" tile counts customers with pending
+  // enterprise seats and links here with `?onboarding=true`; the roster then
+  // lists exactly that population (it used to open `?health=BLOCKED`).
+  const [onboardingFilter, setOnboardingFilter] = useState(
+    params.get("onboarding") === "true" ? "true" : "",
+  );
 
   const load = useCallback(
     async (targetPage: number) => {
@@ -202,6 +209,7 @@ export default function AdminOrganizationsPage() {
         // Enterprise is a CONTRACT fact, resolved server-side against the
         // contract table — never a `billingPlan` string (ADM-003).
         if (enterpriseFilter) qs.set("enterprise", enterpriseFilter);
+        if (onboardingFilter === "true") qs.set("onboarding", "true");
 
         const data: ListResponse = await apiFetch(
           `/v1/admin/customers?${qs.toString()}`,
@@ -224,13 +232,13 @@ export default function AdminOrganizationsPage() {
         setLoading(false);
       }
     },
-    [addToast, search, planFilter, statusFilter, healthFilter, enterpriseFilter],
+    [addToast, search, planFilter, statusFilter, healthFilter, enterpriseFilter, onboardingFilter],
   );
 
   useEffect(() => {
     void load(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [planFilter, statusFilter, healthFilter, enterpriseFilter]);
+  }, [planFilter, statusFilter, healthFilter, enterpriseFilter, onboardingFilter]);
 
   const columns = useMemo<DataTableColumn<OrgListItem>[]>(
     () => [
@@ -405,6 +413,10 @@ export default function AdminOrganizationsPage() {
     setPlanFilter("");
     setStatusFilter("");
     setHealthFilter("");
+    // OA-32 — "Clear" left these two applied, so the roster stayed filtered
+    // under controls that all read "All".
+    setEnterpriseFilter("");
+    setOnboardingFilter("");
   };
 
   return (
@@ -413,11 +425,25 @@ export default function AdminOrganizationsPage() {
       header={
         <PageHeader
           eyebrow="Platform Control Center"
-          title="Customers"
-          subtitle="Read-only roster of every customer organization: plan, workspaces, seat usage, owner, domain verification, SSO/SCIM posture, and onboarding health. Aggregated from live records — nothing here is fabricated."
+          title="Enterprise customers"
+          subtitle="Read-only roster of every enterprise customer organization — the organizations provisioned for a customer by PROOVRA: plan, workspaces, seat usage, owner, domain verification, SSO/SCIM posture, and onboarding health. Aggregated from live records — nothing here is fabricated."
         />
       }
       >
+
+      {/*
+        OA-32 — WHO IS NOT ON THIS PAGE.
+        "Customers" here means customer ORGANIZATIONS. A paying self-serve Pro
+        or Team account is a customer of the business and is not one of these
+        rows: it is a workspace, listed under Workspaces. The page said neither,
+        so its total read as "everyone who pays".
+      */}
+      <p className="adm-help" data-testid="admin-customers-scope" style={{ margin: 0 }}>
+        This list is enterprise customer organizations only. Paying self-serve Pro and
+        Team workspaces are not organizations and are listed under{" "}
+        <Link href="/admin/workspaces?lifecycle=LIVE">Workspaces</Link>; their
+        subscriptions are under <Link href="/admin/billing">Billing</Link>.
+      </p>
 
       <FilterBar
         actions={
@@ -473,7 +499,20 @@ export default function AdminOrganizationsPage() {
             { value: "HEALTHY", label: "Healthy" },
             { value: "ATTENTION", label: "Attention" },
             { value: "BLOCKED", label: "Blocked" },
-            { value: "UNKNOWN", label: "Unknown" },
+            // OA-32 — no "Unknown" option: onboarding health has three
+            // outcomes and no customer is ever Unknown. The option returned
+            // the whole roster (the API had no arm for it); the API now
+            // returns none, and the control no longer offers a filter that
+            // can only be empty.
+          ]}
+        />
+        <FilterBar.Select
+          label="Onboarding"
+          value={onboardingFilter}
+          onChange={setOnboardingFilter}
+          options={[
+            { value: "", label: "Any onboarding state" },
+            { value: "true", label: "Pending enterprise seats" },
           ]}
         />
         <FilterBar.Select

@@ -50,6 +50,11 @@ const ListQuery = z.object({
     .union([z.literal("true"), z.literal("false")])
     .optional()
     .transform((v) => (v === undefined ? undefined : v === "true")),
+  // OA-18 — the Overview "Onboarding" tile's population (pending enterprise seats).
+  onboarding: z
+    .union([z.literal("true"), z.literal("false")])
+    .optional()
+    .transform((v) => (v === undefined ? undefined : v === "true")),
 });
 
 // TENANT_SCOPE_EXCEPTION: platform_admin_global -- every route in this plugin is
@@ -85,6 +90,7 @@ export async function adminOrganizationsRoutes(app: FastifyInstance) {
       status: q.status,
       health: q.health as OnboardingHealth | undefined,
       enterprise: q.enterprise,
+      onboarding: q.onboarding,
     });
     return reply.code(200).send(result);
   };
