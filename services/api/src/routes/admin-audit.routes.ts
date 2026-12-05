@@ -85,6 +85,47 @@ export const ADMIN_AUDIT_EXPORT_HEADERS = {
   nextCursor: "x-proovra-export-next-cursor",
 } as const;
 
+/**
+ * OA-15 — walk a keyset-ordered source one bounded page at a time, up to
+ * `maxRows`. Returns every row once, in the source's order, and says whether
+ * anything was left past the limit and the cursor that continues from the last
+ * row returned. Pure over `fetchPage`, so the limit behaviour is testable
+ * without fifty thousand rows.
+ */
+export async function collectAuditExportRows<Row extends { id: string }>(input: {
+  startCursor: string | null;
+  maxRows: number;
+  pageSize: number;
+  fetchPage: (cursorId: string | null, limit: number) => Promise<Row[]>;
+}): Promise<{ rows: Row[]; truncated: boolean; nextCursor: string | null }> {
+  const rows: Row[] = [];
+  let cursorId = input.startCursor;
+  let truncated = false;
+  for (;;) {
+    const page = await input.fetchPage(cursorId, input.pageSize);
+    if (page.length === 0) break;
+    const room = input.maxRows - rows.length;
+    if (page.length > room) {
+      rows.push(...page.slice(0, room));
+      truncated = true;
+      break;
+    }
+    rows.push(...page);
+    cursorId = page[page.length - 1]!.id;
+    if (page.length < input.pageSize) break;
+    if (rows.length >= input.maxRows) {
+      // Exactly at the limit: is there anything past it?
+      truncated = (await input.fetchPage(cursorId, 1)).length > 0;
+      break;
+    }
+  }
+  return {
+    rows,
+    truncated,
+    nextCursor: truncated && rows.length > 0 ? rows[rows.length - 1]!.id : null,
+  };
+}
+
 /** The accounts that hold platform authority now (database role + allow-list). */
 async function currentPlatformAdminUserIds(): Promise<string[]> {
   const rows = await prisma.user.findMany({
@@ -144,7 +185,7 @@ function readUserAgent(req: {
   return Array.isArray(value) ? value[0] : value;
 }
 
-function csvEscape(value: string | null | undefined): string {
+export function csvEscape(value: string | null | undefined): string {
   const safe = value ?? "";
   // PRO-LEAD-03 — THE spreadsheet-formula neutraliser every server CSV uses
   // (B3A-F-006): a tenant-placed `=HYPERLINK(...)` resourceId exports as text.
@@ -528,32 +569,13 @@ export async function adminAuditRoutes(app: FastifyInstance) {
       const query = parsedQuery.data;
       const filters = await auditFiltersFrom(query);
 
-      type ExportRow = Awaited<ReturnType<typeof listAdminAuditLogs>>["items"][number];
-      const rows: ExportRow[] = [];
-      let cursorId: string | null = query.cursor || null;
-      let truncated = false;
-      for (;;) {
-        const page: ExportRow[] = (
-          await listAdminAuditLogs({ limit: ADMIN_AUDIT_EXPORT_PAGE, cursorId, ...filters })
-        ).items;
-        if (page.length === 0) break;
-        const room = ADMIN_AUDIT_EXPORT_MAX_ROWS - rows.length;
-        if (page.length > room) {
-          rows.push(...page.slice(0, room));
-          truncated = true;
-          break;
-        }
-        rows.push(...page);
-        cursorId = page[page.length - 1]!.id;
-        if (page.length < ADMIN_AUDIT_EXPORT_PAGE) break;
-        if (rows.length >= ADMIN_AUDIT_EXPORT_MAX_ROWS) {
-          // Exactly at the limit: is there anything past it?
-          truncated =
-            (await listAdminAuditLogs({ limit: 1, cursorId, ...filters })).items.length > 0;
-          break;
-        }
-      }
-      const nextCursor = truncated && rows.length > 0 ? rows[rows.length - 1]!.id : null;
+      const { rows, truncated, nextCursor } = await collectAuditExportRows({
+        startCursor: query.cursor || null,
+        maxRows: ADMIN_AUDIT_EXPORT_MAX_ROWS,
+        pageSize: ADMIN_AUDIT_EXPORT_PAGE,
+        fetchPage: async (cursorId, limit) =>
+          (await listAdminAuditLogs({ limit, cursorId, ...filters })).items,
+      });
 
       // The record of the export is REQUIRED, not best-effort: audit data does
       // not leave without it. It names the filters and the count — never a row.
