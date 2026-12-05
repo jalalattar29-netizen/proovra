@@ -487,8 +487,9 @@ export default function OrganizationDetailScreen() {
               <ProovraText variant="label" color={theme.color.ink.secondary}>
                 Three governance steps that turn a single-owner org into a real collaborative tenant. Each one is wired to a real audited endpoint.
               </ProovraText>
+              {/* OA-41 — the console is a web surface; this app has no screen for it. */}
               <ProovraText variant="bodySm">
-                1. Invite the first member. Open Members in the organization admin console, pick a role, and share the invite token URL. Each invitation is recorded in the audit timeline.
+                1. Invite the first member. Members and invitations are managed in the organization admin console of the PROOVRA web app, which this app cannot open. Sign in on the web, open Members there, pick a role, and share the invitation link. Each invitation is recorded in the audit timeline.
               </ProovraText>
               <ProovraText variant="bodySm">
                 2. Set legal metadata. Fill name, legal name, and legal email in the Settings panel below so audit timeline events and exports carry your org’s identity. Each change is recorded in the audit timeline.
@@ -803,7 +804,7 @@ export default function OrganizationDetailScreen() {
             */}
             <ProovraText variant="label" color={theme.color.ink.muted}>
               Managing members, roles and pending invitations is done in the organization
-              admin console.
+              admin console of the PROOVRA web app. It is not available in this app.
             </ProovraText>
           </ProovraPageSection>
 

@@ -504,6 +504,22 @@ export function CommandPalette() {
                           </span>
                         </>
                       )}
+                      {/*
+                        OA-25 — the Platform admin row of an administrator whose
+                        session still owes its second factor. The row stays (the
+                        account is an administrator); it says what the console
+                        will ask for. Text inside the option, so it is part of
+                        the option's accessible name.
+                      */}
+                      {item.route.id === "platform.admin" &&
+                      envelope?.platform?.adminSessionVerification === "REQUIRED" ? (
+                        <>
+                          {" · "}
+                          <span data-command-palette-admin-verification="REQUIRED">
+                            {t("shellMenuVerificationRequired") || "Verification required"}
+                          </span>
+                        </>
+                      ) : null}
                     </div>
                   </div>
                   <kbd

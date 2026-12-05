@@ -117,7 +117,18 @@ const REVIEWED_MINIMUM = {
   "/admin/platform/queues | ResultCount | failed job": "EXACT_TOTAL",
   "/admin/platform/runbooks | inline | runbook": "EXACT_TOTAL",
   "/admin/platform/signers | ResultCount | attestation": "EXACT_TOTAL",
-  "/admin/provisioning | ResultCount | pending invitation": "EXACT_TOTAL",
+  // OA-33 — "/admin/provisioning | ResultCount | pending invitation" LEFT this
+  // list because the count no longer exists: the section that printed it read
+  // the organization's own invitation routes, which refuse a platform operator
+  // (not a member), so it never had a list to count. The section now states who
+  // manages invitations and makes no request.
+  //
+  // OA-18 / OA-19 — the /admin/billing counts that now carry the server's exact
+  // total (they used to be a bare row cap, or absent).
+  "/admin/billing | ResultCount | pending cancellation": "EXACT_TOTAL",
+  "/admin/billing | ResultCount | past-due subscription": "EXACT_TOTAL",
+  "/admin/billing | ResultCount | subscription needing attention": "EXACT_TOTAL",
+  "/admin/billing | ResultCount | open review item": "EXACT_TOTAL",
   // OA-13 — the same table and the same server total; it now lists requests
   // waiting for the customer beside grants, and the noun says so.
   "/admin/support-access | ResultCount | support request or grant": "EXACT_TOTAL",

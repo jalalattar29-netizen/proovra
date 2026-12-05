@@ -16,6 +16,10 @@
  *   Organization ...... Organization Settings — ONLY when the user has an
  *                       ACTIVE membership in ≥1 organization AND the
  *                       destination is actually reachable.
+ *   Platform .......... Platform admin — ONLY for an effective platform
+ *                       administrator (OA-25). Its own section, so platform
+ *                       administration never reads as one more row of tenant
+ *                       (organization / workspace) administration.
  *   Support ........... Help & Support — PUBLIC, opens in a new tab.
  *   Sign out .......... rendered by the component (a control, not a link).
  *
@@ -48,6 +52,7 @@ export type AccountMenuIconKey =
   | "notifications"
   | "billing"
   | "organization"
+  | "platformAdmin"
   | "help";
 
 /** A navigational item in the account menu. */
@@ -58,6 +63,13 @@ export type AccountMenuLink = {
   iconKey: AccountMenuIconKey;
   /** PUBLIC destination — opens in a new browser tab (target=_blank). */
   external?: boolean;
+  /**
+   * OA-25 — a short state shown beside the label and read as part of the
+   * item's accessible name ("Platform admin, verification required").
+   */
+  note?: string;
+  /** Machine-readable form of `note`, for the renderer and tests. */
+  state?: "VERIFICATION_REQUIRED";
 };
 
 /** One switchable space in the canonical context switcher. */
@@ -105,6 +117,12 @@ export type AccountMenuModel = {
   };
   /** Organization-management link(s) — member-gated, route-gated. */
   organization: AccountMenuLink[];
+  /**
+   * OA-25 — the Platform Control Center, for an effective platform
+   * administrator only. Empty for everybody else. Kept apart from
+   * `organization` so the renderer gives it its own labelled section.
+   */
+  platform: AccountMenuLink[];
   /** Support — public, external. */
   support: AccountMenuLink[];
 };
@@ -176,6 +194,17 @@ export type AccountMenuInput = {
    * behavior, unaffected).
    */
   personalSpaceAllowed?: boolean;
+  /**
+   * OA-25 — does this SESSION currently satisfy the platform console's
+   * second-factor requirement? Read from the envelope's optional
+   * `platform.adminSessionVerification`. It only changes how the Platform
+   * admin item READS: an administrator whose session still owes the second
+   * factor remains an administrator — the item stays, marked "verification
+   * required", and the console asks for the factor. Absent (an API that does
+   * not project it) reads as no statement either way. It never GRANTS the
+   * item: `isPlatformAdmin` and the route gate decide that.
+   */
+  platformAdminVerification?: "VERIFIED" | "REQUIRED" | null;
 };
 
 const ROUTE_BY_ID: ReadonlyMap<string, RouteDefinition> = new Map(
@@ -371,6 +400,33 @@ export function resolveAccountMenu(input: AccountMenuInput): AccountMenuModel {
   }
 
   // ---------------------------------------------------------------------------
+  // OA-25 — Platform admin. There was no entry to the Platform Control Center
+  // anywhere in the shell: an administrator typed `/admin` or searched for a
+  // sub-page by name. One item, in its OWN section, shown only when the server
+  // says this account is an effective platform administrator AND the route
+  // resolves for it (`platform.admin` is hidden from everybody else by the
+  // resolver's platform-admin branch).
+  //
+  // A session that has not verified its second factor does not make the
+  // account a non-administrator. The item stays and says what the console
+  // will ask for, rather than disappearing and leaving the administrator to
+  // wonder whether the grant was withdrawn.
+  // ---------------------------------------------------------------------------
+  const platform: AccountMenuLink[] = [];
+  if (input.isPlatformAdmin && routeLoads("platform.admin", input)) {
+    const needsVerification = input.platformAdminVerification === "REQUIRED";
+    platform.push({
+      id: "platform.admin",
+      label: "Platform admin",
+      href: "/admin",
+      iconKey: "platformAdmin",
+      ...(needsVerification
+        ? { note: "Verification required", state: "VERIFICATION_REQUIRED" as const }
+        : {}),
+    });
+  }
+
+  // ---------------------------------------------------------------------------
   // Support — PUBLIC help centre, opens in a new tab so the authenticated app
   // is never replaced.
   // ---------------------------------------------------------------------------
@@ -388,6 +444,7 @@ export function resolveAccountMenu(input: AccountMenuInput): AccountMenuModel {
     account,
     workspaces: { personal, owned, shared, organizations: organizationGroups, total },
     organization,
+    platform,
     support,
   };
 }

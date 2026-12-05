@@ -591,7 +591,12 @@ export default function AdminOrganizationDetailPage({
                 fontSize: 13.5,
               }}
             >
-              This organization does not exist or is not visible.
+              {/* OA-32 — the API answers 404 for an id that is not a CUSTOMER
+                  organization, including the internal container every
+                  self-serve workspace owns. Say where such an account lives. */}
+              No enterprise customer organization has this id. A self-serve account is
+              not a customer organization — look for it under{" "}
+              <Link href="/admin/workspaces">Workspaces</Link>.
             </div>
           </div>
         </Card>

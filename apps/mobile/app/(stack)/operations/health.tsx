@@ -71,7 +71,7 @@ function WorkspaceHealthBody() {
   const t = opsCopyFor(locale);
   const when = (iso: string | null | undefined) => formatOpsDateTime(iso, locale);
   const rowDir = useOpsRowDirection();
-  const { context, loading, envelope } = usePlatformContext();
+  const { context, loading, envelope, refresh } = usePlatformContext();
   // PageRouteGate "workspace.operations_health": WORKSPACE_HEALTH_VIEW or nothing is read.
   const permitted = canViewWorkspaceHealth(envelope);
   const workspaceId = permitted ? (context?.activeTeamId ?? null) : null;
@@ -122,6 +122,22 @@ function WorkspaceHealthBody() {
       current.current.seq += 1;
     };
   }, [workspaceId, tick, token]);
+
+  // OA-41 — NO ENVELOPE IS NOT A REFUSAL. A failed (or never answered) context
+  // read leaves no capabilities to consult, and `permitted` is false for that
+  // reason alone. Saying "Permission required" then blamed the person's role
+  // for a network failure and sent them to an admin who could change nothing.
+  if (!loading && (envelope === null || envelope === undefined)) {
+    return (
+      <ProovraScreen shell testID="workspace-health">
+        <ProovraPageHeader title={t.healthTitle} eyebrow={t.healthEyebrow} />
+        <View testID="workspace-health-context-unavailable" accessibilityRole="alert">
+          <ProovraEmpty title={t.healthContextUnavailableTitle} purpose={t.healthContextUnavailableBody} />
+        </View>
+        <ProovraButton label={t.retry} variant="secondary" fullWidth={false} onPress={refresh} />
+      </ProovraScreen>
+    );
+  }
 
   if (!loading && !permitted) {
     return (

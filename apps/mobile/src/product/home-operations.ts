@@ -176,6 +176,12 @@ export function buildWorkspaceHealth(inputs: HealthInputs): HealthMetric[] {
   const trustRead = read(inputs.trustSummary);
   const reportsRead = read(inputs.reports);
   const inboxRead = read(inputs.inbox);
+  // OA-41 — the command centre answers section by section: the request can
+  // succeed while `sections.pipelineDetail` is unavailable (`data: null`).
+  // That is an unread pipeline, not a pipeline of zeroes — "Need a report 0"
+  // in green was a claim nobody had checked.
+  const pipelineSection = obj(obj(obj(inputs.commandCenter).sections).pipelineDetail);
+  const pipelineRead = ccRead && !!pipelineSection.data && typeof pipelineSection.data === "object";
   const unknown = (key: string, label: string): HealthMetric => ({ key, label, value: "—", tone: "neutral", known: false });
 
   const reported = int(obj(p.evidence).reported) ?? 0;
@@ -202,10 +208,16 @@ export function buildWorkspaceHealth(inputs: HealthInputs): HealthMetric[] {
   // issues" tile counted whatever was visible to one person at that moment
   // and fell when they archived something.
   const integrityIssues = int(trust.needingAttention) ?? 0;
+  // OA-41 — the web's population (home-view-model.ts buildWorkspaceHealth +
+  // buildReportProduction): the two pipeline gaps, failed reports, AND failed
+  // or blocked verification packages. Native left the packages out, so the
+  // same workspace read a smaller number on the phone.
+  const packagesFailed = (int(obj(p.packages).failed) ?? 0) + (int(obj(p.packages).blocked) ?? 0);
   const operationalIssues =
     (int(trust.signedWithoutReport) ?? 0) +
     (int(trust.reportedWithoutPackage) ?? 0) +
-    reportsFailed;
+    reportsFailed +
+    packagesFailed;
 
   // Warn, not neutral, when finalised evidence exists and no report is ready —
   // the failure is then visible to someone who only scans tones.
@@ -224,13 +236,17 @@ export function buildWorkspaceHealth(inputs: HealthInputs): HealthMetric[] {
 
   const casesKnown = inputs.activeCases !== null && inputs.activeCases !== undefined;
   const reportsReadyKnown = int(obj(p.reports).ready) !== null || reportsRead;
-  const operationalKnown = trustRead && (int(obj(p.reports).failed) !== null || reportsRead);
+  // Failed packages are counted by the pipeline alone. Without it, a problem
+  // already found is still reported (it is a known problem, at least that
+  // large); a clean 0 is not, because the packages were never looked at.
+  const operationalKnown =
+    trustRead && (int(obj(p.reports).failed) !== null || reportsRead) && (pipelineRead || operationalIssues > 0);
 
   return [
-    ccRead
+    pipelineRead
       ? { key: "complete", label: "Records with a report", value: String(reported), tone: reported > 0 ? "ok" : "neutral", known: true }
       : unknown("complete", "Records with a report"),
-    ccRead
+    pipelineRead
       ? { key: "need_report", label: "Need a report", value: String(needReport), tone: needReport > 0 ? "warn" : "ok", known: true }
       : unknown("need_report", "Need a report"),
     {

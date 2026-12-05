@@ -159,6 +159,12 @@ export type AdminOrgListFilters = {
   status?: string;
   health?: OnboardingHealth;
   /**
+   * OA-18 — customers with pending enterprise seats: the population the
+   * Overview's "Onboarding" tile counts. `true` selects them; anything else
+   * does not filter.
+   */
+  onboarding?: boolean;
+  /**
    * Filter on the CONTRACT, not on a plan string. `true` selects customers
    * holding an ACTIVE `EnterpriseContract`; `false` selects everyone else,
    * including a customer whose contract lapsed while its workspace kept the
@@ -194,6 +200,26 @@ function derivePlan(plans: string[]): { plan: string | null } {
     if ((PLAN_RANK[p] ?? -1) > (PLAN_RANK[best] ?? -1)) best = p;
   }
   return { plan: best };
+}
+
+/**
+ * OA-32 — THE workspace predicate of the customer surface.
+ *
+ * A customer's estate is its LIVE workspaces of kind ORGANIZATION. The detail
+ * page already read exactly that; the roster read every live workspace hanging
+ * off the organization (an OWNED workspace included), so the same customer
+ * could show two workspaces in the list and one on its own page, and a
+ * "has a live workspace" health verdict in the list that the detail page
+ * contradicted. The roster's enrichment, its `plan` and `health` filters and
+ * the detail read now all use this one predicate.
+ */
+export function customerWorkspaceWhere(): Prisma.TeamWhereInput {
+  return { workspaceKind: "ORGANIZATION", ...liveWorkspaceWhere() };
+}
+
+/** OA-18 — the Overview's "Onboarding" tile predicate, as a roster filter. */
+export function onboardingCustomerWhere(): Prisma.OrganizationWhereInput {
+  return { pendingEnterpriseSeats: { gt: 0 } };
 }
 
 function deriveOnboarding(input: {
@@ -320,7 +346,7 @@ function buildCustomerWhere(
   if (filters.plan) {
     and.push({
       workspaces: {
-        some: { ...liveWorkspaceWhere(), billingPlan: filters.plan as never },
+        some: { ...customerWorkspaceWhere(), billingPlan: filters.plan as never },
       },
     });
   }
@@ -338,8 +364,10 @@ function buildCustomerWhere(
     });
   }
 
+  if (filters.onboarding === true) and.push(onboardingCustomerWhere());
+
   const hasLiveWorkspace: Prisma.OrganizationWhereInput = {
-    workspaces: { some: liveWorkspaceWhere() },
+    workspaces: { some: customerWorkspaceWhere() },
   };
   const hasOwner: Prisma.OrganizationWhereInput = {
     memberships: { some: { role: "ORG_OWNER" } },
@@ -354,6 +382,14 @@ function buildCustomerWhere(
     and.push(hasLiveWorkspace, hasOwner, { NOT: hasVerifiedDomain });
   } else if (filters.health === "HEALTHY") {
     and.push(hasLiveWorkspace, hasOwner, hasVerifiedDomain);
+  } else if (filters.health === "UNKNOWN") {
+    // OA-32 — `deriveOnboarding` has three outcomes and UNKNOWN is not one of
+    // them ("reserved for a future signal we cannot yet measure"). The arm was
+    // missing, so `health=UNKNOWN` filtered nothing and returned the WHOLE
+    // roster under a filter no row's badge matched. No customer is UNKNOWN, so
+    // the filter matches no customer. When a signal that can be unknown
+    // exists, this arm becomes its predicate.
+    and.push({ id: { in: [] } });
   }
 
   return and.length === 1 ? and[0]! : { AND: and };
@@ -379,7 +415,7 @@ async function enrichCustomerRows(
   // Live workspaces of every org on the page, with ACTIVE-only seat counts
   // (ADM-008 — the canonical seat rule, not `_count.members`).
   const workspaces = await client.team.findMany({
-    where: { organizationId: { in: orgIds }, ...liveWorkspaceWhere() },
+    where: { organizationId: { in: orgIds }, ...customerWorkspaceWhere() },
     select: {
       id: true,
       organizationId: true,
@@ -777,8 +813,13 @@ export async function getAdminOrganizationDetail(
   orgId: string,
   client: PrismaClient = defaultPrisma,
 ): Promise<AdminOrgDetail> {
-  const org = await client.organization.findUnique({
-    where: { id: orgId },
+  // OA-32 — the CUSTOMER predicate, the same one the roster and the Overview
+  // totals use. This read took any organization id, and every workspace owns
+  // an Organization row (a SYSTEM bootstrap container), so a self-service
+  // account's container opened as a "customer" page. A container is not a
+  // customer: it is not found here, exactly as it is absent from the roster.
+  const org = await client.organization.findFirst({
+    where: { id: orgId, ...customerOrganizationWhere() },
     select: {
       id: true,
       name: true,
@@ -804,11 +845,7 @@ export async function getAdminOrganizationDetail(
   //     contradicting the canonical ACTIVE-only seat rule that
   //     `workspace-usage.service.ts` and enterprise provisioning both apply.
   const workspaces = await client.team.findMany({
-    where: {
-      organizationId: org.id,
-      workspaceKind: "ORGANIZATION",
-      ...liveWorkspaceWhere(),
-    },
+    where: { organizationId: org.id, ...customerWorkspaceWhere() },
     select: {
       id: true,
       name: true,

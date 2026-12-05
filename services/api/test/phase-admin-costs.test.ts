@@ -120,7 +120,10 @@ describe("Phase admin-costs — empty tables handled honestly, not as errors", (
   });
 
   it("derives providerCount / budgetsAtRisk from array length (zero when empty)", () => {
-    expect(SERVICE).toMatch(/providerCount:\s*perProvider\.length/);
+    // OA-20 — providers, not local engines: an in-process engine is not a
+    // provider with usage.
+    expect(SERVICE).toMatch(/providerCount:\s*providerRows\.length/);
+    expect(SERVICE).toMatch(/const providerRows = perProvider\.filter\(\(p\) => p\.execution === "PROVIDER"\)/);
     expect(SERVICE).toMatch(/budgetsAtRisk/);
   });
 });
@@ -133,5 +136,77 @@ describe("Phase admin-costs — NO secrets / keys / tokens / env", () => {
       expect(src).not.toMatch(/accessToken|\.token\b/i);
       expect(src).not.toMatch(/process\.env/);
     }
+  });
+});
+
+// =============================================================================
+// OA-20 — two ledgers, local execution, unknown pricing
+// =============================================================================
+
+import { readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+
+function sourceFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name);
+    if (statSync(full).isDirectory()) out.push(...sourceFiles(full));
+    else if (name.endsWith(".ts")) out.push(full);
+  }
+  return out;
+}
+
+describe("OA-20 — the AI assistant ledger is included without double-counting", () => {
+  const SRC = fileURLToPath(new URL("../src", import.meta.url));
+
+  it("reads AiUsageEvent over the same window as the provider ledger", () => {
+    expect(SERVICE).toContain("prisma.aiUsageEvent.groupBy");
+    expect(SERVICE).toContain("prisma.aiUsageEvent.aggregate");
+    expect(SERVICE).toMatch(/where: \{ reservedAt: \{ gte: windowStart \} \}/);
+    expect(SERVICE).toMatch(/actualCostUsdMicros: \{ not: null \}/);
+  });
+
+  it("no source file writes one operation to BOTH ledgers", () => {
+    // The combined total is valid only while the ledgers stay disjoint: a
+    // module that both reserves the assistant budget and records provider
+    // usage could meter one call twice.
+    const both = sourceFiles(SRC).filter((file) => {
+      const text = readFileSync(file, "utf8");
+      const writesProviderLedger = /recordProviderUsage\(|providerUsageEvent\.create\(/.test(text);
+      const writesAssistantLedger = /tryReserveAiBudget\(|reserveAiBudget\(|aiUsageEvent\.create\(/.test(text);
+      const isLedgerItself = /ai-usage-ledger\.service\.ts$|provider-usage\.service\.ts$/.test(file);
+      return writesProviderLedger && writesAssistantLedger && !isLedgerItself;
+    });
+    expect(both).toEqual([]);
+  });
+
+  it("the local-execution list is exactly the adapters declared local", () => {
+    const adapters = readFileSync(
+      join(SRC, "services/intelligence/providers/openai-adapter.ts"),
+      "utf8",
+    );
+    // Every adapter object that says `local: true` names its provider through
+    // a constant; resolve those constants to their ids.
+    const constants = new Map(
+      [...adapters.matchAll(/const (PROVIDER_\w+): MediaIntelligenceProvider = "([A-Z_]+)";/g)].map(
+        (m) => [m[1], m[2]] as const,
+      ),
+    );
+    const localIds = [...adapters.matchAll(/provider: (PROVIDER_\w+),\s*(?:\/\/[^\n]*\n\s*)*local: true,/g)].map(
+      (m) => constants.get(m[1]),
+    );
+    expect(localIds.length).toBeGreaterThan(0);
+    const declared = [...SERVICE.matchAll(/^ {2}"(LOCAL_[A-Z_]+)",$/gm)].map((m) => m[1]);
+    expect([...declared].sort()).toEqual([...localIds].sort());
+    // No other provider adapter is local.
+    for (const file of readdirSync(join(SRC, "services/intelligence/providers"))) {
+      if (file === "openai-adapter.ts" || file === "provider-adapter.ts") continue;
+      expect(readFileSync(join(SRC, "services/intelligence/providers", file), "utf8")).not.toMatch(/^\s*local: true,/m);
+    }
+  });
+
+  it("states that no provider invoice is imported, and never calls a provider", () => {
+    expect(SERVICE).toMatch(/providerInvoices: \{\s*available: false,/);
+    expect(SERVICE).not.toMatch(/fetch\(|axios|stripe\.|openai\./i);
   });
 });

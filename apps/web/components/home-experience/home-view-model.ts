@@ -995,7 +995,11 @@ export type HomeViewModel = {
   /** Real prioritized actions for active users (replaces onboarding). */
   workspacePriorities: WorkspacePriority[];
   /** Overall workspace verdict derived from the health metric tones. */
-  workspaceHealthOverall: "healthy" | "needs_attention" | "action_required";
+  /**
+   * OA-41 — `unknown`: nothing is flagged, but the pipeline section was not
+   * read, so "Healthy" would be a claim nobody checked.
+   */
+  workspaceHealthOverall: "healthy" | "needs_attention" | "action_required" | "unknown";
   /** Phase HOME-EXEC — the one-glance executive state band. */
   executiveSummary: ExecutiveSummary;
 };
@@ -3072,9 +3076,22 @@ function buildWorkspaceHealth(args: {
   //     prior wording read as a forensic finding; PROOVRA does NOT
   //     determine integrity as fact, only surfaces records that
   //     warrant human review.
+  // OA-41 (the web half of the native finding) — AN UNREAD PIPELINE IS NOT A
+  // PIPELINE OF ZEROES. The command centre answers section by section, and
+  // `pipelineDetail.data` is null when that section was unavailable (or the
+  // whole read has not answered). These two rows then printed 0 — "Need a
+  // report 0" in GREEN — a claim nobody had checked. They now read "—" in the
+  // neutral tone, as Storage does without a figure, and the card's overall
+  // verdict becomes "unknown" instead of "healthy" when nothing else is
+  // flagged (normalizeHomeViewModel).
+  const pipelineRead = p != null;
   const metrics: WorkspaceHealthMetric[] = [
-    { key: "complete", label: "Records with a report", value: reported, tone: reported > 0 ? "ok" : "neutral" },
-    { key: "need_report", label: "Need a report", value: needReport, tone: needReport > 0 ? "warn" : "ok" },
+    pipelineRead
+      ? { key: "complete", label: "Records with a report", value: reported, tone: reported > 0 ? "ok" : "neutral" }
+      : { key: "complete", label: "Records with a report", value: "—", tone: "neutral" },
+    pipelineRead
+      ? { key: "need_report", label: "Need a report", value: needReport, tone: needReport > 0 ? "warn" : "ok" }
+      : { key: "need_report", label: "Need a report", value: "—", tone: "neutral" },
     { key: "active_cases", label: "Active cases", value: args.activeCasesCount, tone: "neutral" },
     { key: "submissions", label: "Submissions waiting", value: submissionsWaiting, tone: submissionsWaiting > 0 ? "warn" : "ok" },
     { key: "reports_ready", label: "Reports ready", value: args.reportsReady, tone: reportsReadyTone },
@@ -4194,7 +4211,12 @@ export function normalizeHomeViewModel(
       : workspaceHealth.some((m) => m.tone === "warn") ||
           workspacePriorities.some((p) => p.severity === "warning")
         ? "needs_attention"
-        : "healthy";
+        : // OA-41 — nothing flagged is "Healthy" only if the pipeline was
+          // actually read. Its two rows carry "—" when it was not
+          // (buildWorkspaceHealth); a known problem above still wins.
+          workspaceHealth.some((m) => m.key === "need_report" && m.value === "—")
+          ? "unknown"
+          : "healthy";
 
   // Phase HOME-EXEC — composed from the decision engine + trust floors.
   const executiveSummary = buildExecutiveSummary({

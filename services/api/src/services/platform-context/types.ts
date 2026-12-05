@@ -520,6 +520,16 @@ export type PlatformContextUser = {
 export type PlatformContextPlatform = {
   isPlatformAdmin: boolean;
   platformRole: string | null;
+  /**
+   * OA-25 — for a platform administrator, whether THIS session currently
+   * satisfies the platform console's second-factor rule: the very predicate
+   * `requirePlatformAdmin` applies (`platformSessionVerifiedMfa`), evaluated
+   * by the route on this request. `null` for everybody else and for a caller
+   * that did not state it. PRESENTATION ONLY: the shell uses it to label its
+   * Platform admin entry "verification required". It grants nothing — the
+   * `/v1/admin/*` gate decides on every request.
+   */
+  adminSessionVerification: "VERIFIED" | "REQUIRED" | null;
 };
 
 export type PlatformContextMembership = {

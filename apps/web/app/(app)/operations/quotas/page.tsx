@@ -229,12 +229,18 @@ function QuotasPageInner() {
   return (
     <DashboardShell
       eyebrow="Usage & Quotas"
-      title="Monitor platform usage and"
+      /*
+        OA-26 — this page reads `/v1/quotas` and `/v1/usage-stats`, which answer
+        for the signed-in account only. "Monitor platform usage" promised a
+        platform-wide view to whoever opened it; the title now says whose
+        usage it is.
+      */
+      title="Monitor your usage and"
       highlight="current limits."
       description={
         <>
-          Review analysis activity, illustrative cost estimates, quota consumption, and active
-          service usage from one dashboard.
+          Your own analysis activity, illustrative cost estimates and quota consumption for
+          this account. It does not show other people&apos;s usage or platform-wide totals.
         </>
       }
     >

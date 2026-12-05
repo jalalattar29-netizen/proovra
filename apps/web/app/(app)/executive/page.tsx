@@ -28,6 +28,7 @@ import {
 import { PageRouteGate } from "../../../components/navigation/PageRouteGate";
 import { apiFetch } from "../../../lib/api";
 import { formatUserDateTime } from "../../../lib/date";
+import { TREND_TONE_COLOR, trendTone, trendToneLabel } from "../../../lib/executive/trendTone";
 
 export default function ExecutiveDashboardPage() {
   return (
@@ -48,21 +49,43 @@ function ExecutiveDashboardShell() {
   );
   const [range, setRange] = useState<ExecutiveMetricsRange>("7d");
   const [busy, setBusy] = useState(false);
+  /**
+   * OA-28 — WHAT THE TRENDS READ ENDED AS.
+   *
+   * There was one state for three different things: `trends === null` meant
+   * "still loading", "the read failed" and "the server sent no trends", and
+   * all three rendered "Loading executive trends…". A failed read therefore
+   * said it was loading, forever, with nothing to press.
+   */
+  const [trendsState, setTrendsState] = useState<"loading" | "ready" | "failed" | "empty">(
+    "loading",
+  );
+  /** The snapshot is a separate read; its failure is said, not hidden. */
+  const [snapshotFailed, setSnapshotFailed] = useState(false);
 
   const refresh = useCallback(async () => {
     setBusy(true);
+    setTrendsState("loading");
     try {
+      let metricsFailed = false;
       const [trendRes, metricRes] = await Promise.all([
         apiFetch(`/v1/executive/trends?range=${range}`, { method: "GET" }),
-        apiFetch(`/v1/executive/metrics`, { method: "GET" }).catch(() => null),
+        apiFetch(`/v1/executive/metrics`, { method: "GET" }).catch(() => {
+          metricsFailed = true;
+          return null;
+        }),
       ]);
-      setTrends((trendRes?.trends ?? null) as ExecutiveTrendsProjection | null);
+      const nextTrends = (trendRes?.trends ?? null) as ExecutiveTrendsProjection | null;
+      setTrends(nextTrends);
+      setTrendsState(nextTrends ? "ready" : "empty");
       setSnapshot(
         (metricRes?.metrics ?? null) as ExecutiveMetricsProjection | null,
       );
+      setSnapshotFailed(metricsFailed);
     } catch {
       setTrends(null);
       setSnapshot(null);
+      setTrendsState("failed");
     } finally {
       setBusy(false);
     }
@@ -202,8 +225,61 @@ function ExecutiveDashboardShell() {
         </section>
       ) : null}
 
-      {!trends ? (
-        <p style={{ color: "#475569" }}>Loading executive trends…</p>
+      {snapshotFailed && trendsState !== "failed" ? (
+        <p role="status" data-executive-snapshot-failed style={{ color: "#475569", fontSize: 12 }}>
+          The current snapshot could not be loaded. The trends below are unaffected; press
+          Refresh to try the snapshot again.
+        </p>
+      ) : null}
+
+      {trendsState === "failed" ? (
+        /* OA-28 — a failure is said, with the action that recovers it. */
+        <div
+          role="alert"
+          data-executive-trends-state="failed"
+          style={{
+            padding: 14,
+            background: "#fff",
+            border: "1px solid rgba(185, 28, 28, 0.35)",
+            borderRadius: 10,
+          }}
+        >
+          <strong style={{ display: "block", fontSize: 14 }}>
+            Executive trends could not be loaded
+          </strong>
+          <p style={{ color: "#475569", fontSize: 13, margin: "6px 0 10px" }}>
+            The request failed. Nothing is shown because nothing was read — this is not an
+            empty dashboard. Check your connection and try again.
+          </p>
+          <button
+            type="button"
+            data-executive-trends-retry
+            disabled={busy}
+            onClick={() => void refresh()}
+            style={primaryButton}
+          >
+            {busy ? "Trying again…" : "Try again"}
+          </button>
+        </div>
+      ) : trendsState === "empty" ? (
+        <div role="status" data-executive-trends-state="empty" style={{ color: "#475569" }}>
+          <p style={{ margin: "0 0 8px" }}>
+            The server answered without trend data for this range.
+          </p>
+          <button
+            type="button"
+            data-executive-trends-retry
+            disabled={busy}
+            onClick={() => void refresh()}
+            style={primaryButton}
+          >
+            {busy ? "Trying again…" : "Try again"}
+          </button>
+        </div>
+      ) : !trends ? (
+        <p role="status" data-executive-trends-state="loading" style={{ color: "#475569" }}>
+          Loading executive trends…
+        </p>
       ) : (
         <>
           <p style={{ color: "#475569", fontSize: 11, margin: "0 0 10px" }}>
@@ -292,6 +368,7 @@ function ExecutiveDashboardShell() {
                 label="Estimated cost USD"
                 metric={trends.ai.estimatedCostUsd}
                 prefix="$"
+                budgetBreached={(trends.cost.budgetBreaches?.current ?? 0) > 0}
               />
               <TrendTile
                 label="Corrections"
@@ -321,6 +398,7 @@ function ExecutiveDashboardShell() {
                 label="Total cost USD"
                 metric={trends.cost.totalCostUsd}
                 prefix="$"
+                budgetBreached={(trends.cost.budgetBreaches?.current ?? 0) > 0}
               />
               <TrendTile
                 label="Blocked calls"
@@ -422,11 +500,14 @@ function TrendTile({
   metric,
   prefix,
   suffix,
+  budgetBreached,
 }: {
   label: string;
   metric: TrendMetric | null;
   prefix?: string;
   suffix?: string;
+  /** OA-28 — budget context for a cost tile: breaches in the current window. */
+  budgetBreached?: boolean;
 }) {
   // Honest null rendering: a metric with no real data source (or no
   // denominator) arrives as null. Show "Not measured" / "—", never a
@@ -463,11 +544,17 @@ function TrendTile({
     );
   }
   const arrow = directionArrow(metric.direction);
-  const color = directionColor(metric.direction);
+  // OA-28 — the colour follows what the movement MEANS for this metric, not
+  // which way the arrow points. A rising failure rate is not green; a rising
+  // cost is neutral unless a budget is breached.
+  const tone = trendTone({ label, direction: metric.direction, budgetBreached });
+  const color = TREND_TONE_COLOR[tone];
+  const toneLabel = trendToneLabel(tone, metric.direction);
   return (
     <div
       data-executive-trend-tile={label}
       data-trend-direction={metric.direction}
+      data-trend-tone={tone}
       style={{
         background: "#fff",
         border: "1px solid rgba(15, 23, 42, 0.08)",
@@ -484,7 +571,13 @@ function TrendTile({
         {suffix ?? ""}
       </strong>
       <div style={{ marginTop: 4, fontSize: 11, color }}>
-        <span data-executive-trend-arrow={metric.direction}>{arrow}</span>{" "}
+        <span data-executive-trend-arrow={metric.direction} aria-hidden="true">
+          {arrow}
+        </span>{" "}
+        {/* The meaning in words: the tone must not depend on colour alone. */}
+        <span data-executive-trend-tone-label={label} style={{ fontWeight: 600 }}>
+          {toneLabel}
+        </span>{" "}
         <span data-executive-trend-delta={label}>
           {metric.delta >= 0 ? "+" : ""}
           {formatValue(metric.delta)}
@@ -508,12 +601,6 @@ function directionArrow(d: TrendDirection): string {
   if (d === "UP") return "▲";
   if (d === "DOWN") return "▼";
   return "■";
-}
-
-function directionColor(d: TrendDirection): string {
-  if (d === "UP") return "#15803d";
-  if (d === "DOWN") return "#b91c1c";
-  return "#475569";
 }
 
 function formatValue(n: number): string {

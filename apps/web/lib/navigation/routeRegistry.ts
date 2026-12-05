@@ -1501,11 +1501,20 @@ export const ROUTE_REGISTRY: ReadonlyArray<RouteDefinition> = [
     // view, NOT a platform-admin tool.
     href: "/operations/quotas",
     label: "Quotas & usage",
-    description: "Account quotas, usage breakdown, and reset windows.",
+    description: "Your own analysis usage, limits and reset windows. Not a platform-wide view.",
     domain: "PERSONAL_WORKSPACE",
     requiredCapabilities: ["DASHBOARD_VIEW"],
     requiredActiveSpace: "PERSONAL_OR_ORG",
     fallbackBehavior: "DEGRADED",
+    // OA-26 — the plan gate the page already had, now stated where navigation
+    // can read it. `/operations/quotas` is PROFESSIONAL-tier in
+    // lib/surface/tiers.ts, which answers from this same server-projected
+    // boolean; naming it here keeps the palette / All Tools / Operations
+    // sub-navigation from offering a plan the page would then refuse. The two
+    // engines give one answer (navigation-contract-resolves.test.ts), and a
+    // direct visit is still met first by the page's outer SurfaceGate, so its
+    // "not on your plan" message is unchanged.
+    requiredPlanFeature: "professionalSurfacesIncluded",
 
     advancedByDefault: true,
     // Phase R7.5 — canonical location RESOLVED: the live quota console now
@@ -1514,8 +1523,14 @@ export const ROUTE_REGISTRY: ReadonlyArray<RouteDefinition> = [
     // surfaces (self-service, reached contextually); PROFESSIONAL-tier so
     // FREE users never see it regardless. Do not flip visibility until the
     // canonical URL is chosen, to avoid churn.
-    commandPaletteVisible: false,
-    allToolsVisible: false,
+    //
+    // OA-26 (2026-12-05) — the owner decided: KEEP the page and CONNECT it.
+    // It loaded by typed URL only — no palette row, no All Tools card, no
+    // inbound link — which broke this file's own rule 3. It is now in the
+    // palette and All Tools, linked from Billing and from the Operations
+    // sub-navigation. Still not a sidebar item.
+    commandPaletteVisible: true,
+    allToolsVisible: true,
     sidebarEligible: false,
   },
   // Phase 6 cleanup — `dashboard.insights` retired.
@@ -1533,19 +1548,24 @@ export const ROUTE_REGISTRY: ReadonlyArray<RouteDefinition> = [
     // URL 308-redirects). Gate stays PERSONAL_WORKSPACE — self-service view.
     href: "/operations/batch-analysis",
     label: "Batch analysis",
-    description: "Batch processing jobs and queue status.",
+    description: "Your own batch analysis jobs over records you uploaded, and their results.",
     domain: "PERSONAL_WORKSPACE",
     requiredCapabilities: ["DASHBOARD_VIEW"],
     requiredActiveSpace: "PERSONAL_OR_ORG",
     fallbackBehavior: "DEGRADED",
+    // OA-26 — the same plan gate as Quotas (the PROFESSIONAL tier rule's boolean).
+    requiredPlanFeature: "professionalSurfacesIncluded",
 
     advancedByDefault: true,
     // Phase R7.5 — canonical location RESOLVED: the live batch console now
     // lives at app/(app)/operations/batch-analysis/page.tsx (moved from
     // /dashboard/batch-analysis; the /dashboard URL 308-redirects). Kept out
     // of nav (self-service); PROFESSIONAL-tier so FREE users never see it.
-    commandPaletteVisible: false,
-    allToolsVisible: false,
+    //
+    // OA-26 (2026-12-05) — kept and connected, as for Quotas above: palette,
+    // All Tools and the Operations sub-navigation. Not a sidebar item.
+    commandPaletteVisible: true,
+    allToolsVisible: true,
     sidebarEligible: false,
   },
   {
@@ -1988,15 +2008,21 @@ export const ROUTE_REGISTRY: ReadonlyArray<RouteDefinition> = [
     id: "platform.admin",
     href: "/admin",
     label: "Platform admin",
-    description: "Platform-level administration (PLATFORM_ADMIN only).",
+    description:
+      "Platform Control Center — cross-customer administration for PROOVRA platform administrators. Separate from workspace and organization administration.",
     domain: "PLATFORM_ADMIN",
     requiredCapabilities: ["PLATFORM_ADMIN"],
     requiredActiveSpace: "PLATFORM_ADMIN",
     fallbackBehavior: "HIDDEN_IF_NO_CAPABILITY",
 
     advancedByDefault: true,
-    commandPaletteVisible: false,
-    allToolsVisible: false,
+    // OA-25 — the console's OVERVIEW had no entry anywhere: the palette found
+    // its sub-pages ("Customers", "People") but not the page that leads to
+    // them. It is now a palette row, an All Tools card and an account-menu
+    // item (lib/navigation/accountMenu), for platform administrators only —
+    // the resolver hides a PLATFORM_ADMIN route from everybody else.
+    commandPaletteVisible: true,
+    allToolsVisible: true,
     sidebarEligible: false,
   },
 

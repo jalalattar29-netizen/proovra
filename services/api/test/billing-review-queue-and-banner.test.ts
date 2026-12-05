@@ -67,6 +67,8 @@ describe("readOpenBillingReviewQueue", () => {
           { reason: "PARTIAL_REFUND", _count: { _all: 1 } },
           { reason: "AMOUNT_MISMATCH", _count: { _all: 2 } },
         ]),
+        // OA-19 — the queue also reports how many open items owe a refund decision.
+        count: vi.fn(async () => 1),
         findMany: vi.fn(async () => [
           {
             id: "r-1",
@@ -77,6 +79,7 @@ describe("readOpenBillingReviewQueue", () => {
             providerAction: "NONE",
             refundReviewRequired: false,
             createdAt,
+            user: { email: "payer@example.test" },
           },
         ]),
       },
@@ -94,10 +97,18 @@ describe("readOpenBillingReviewQueue", () => {
             id: "r-1",
             reason: "AMOUNT_MISMATCH",
             createdAtUtc: createdAt.toISOString(),
+            // OA-19 — who to open, for the operator's link.
+            userId: "u-1",
+            userEmail: "payer@example.test",
           },
         ],
         truncated: true,
+        refundReviewOpen: 1,
+        oldestOpenAtUtc: createdAt.toISOString(),
       },
+    });
+    expect(client.billingReviewItem.count).toHaveBeenCalledWith({
+      where: { status: "OPEN", refundReviewRequired: true },
     });
     // No provider resource id or detail JSON is ever projected.
     const findArgs = (client.billingReviewItem.findMany.mock.calls[0] as unknown[])[0] as {
@@ -117,6 +128,7 @@ describe("readOpenBillingReviewQueue", () => {
         groupBy: vi.fn(async () => {
           throw new Error("down");
         }),
+        count: vi.fn(async () => 0),
         findMany: vi.fn(async () => []),
       },
     };

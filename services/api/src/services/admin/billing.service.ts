@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 
 import { prisma as defaultPrisma } from "../../db.js";
 import { liveWorkspaceWhere } from "@proovra/shared-runtime";
@@ -224,6 +224,23 @@ export type AdminBillingDetail = {
     renewalWindow: AdminBillingAttentionRow[];
     failedPayments: AdminBillingPaymentRow[];
     /**
+     * OA-18 — the window `failedPayments` was read under. `days: null` is
+     * all-time. A drill-down from a "Failed payments (30d)" tile asks for 30,
+     * so the list is the population the tile counted.
+     */
+    failedPaymentsWindow: { days: number | null; sinceUtc: string | null };
+    /**
+     * OA-18 — the EXACT size of each bucket, counted with the same predicate
+     * as its rows. `rows.length < total` means the list is capped, and the
+     * page can say "50 of 312" instead of showing fifty as if that were all.
+     */
+    totals: {
+      pendingCancellation: number;
+      pastDue: number;
+      renewalWindow: number;
+      failedPayments: number;
+    };
+    /**
      * The per-bucket row cap.
      *
      * All four buckets read with the same `take`, and a full bucket is a
@@ -259,6 +276,18 @@ export type AdminBillingDetail = {
    * refers to, which no operator surface could read before.
    */
   reviewQueue: Metric<AdminBillingReviewQueue>;
+  /**
+   * OA-18 — the subscriptions in ONE provider status, when the caller asked
+   * for one (`subscriptionStatus`). The Overview's subscription tiles link
+   * here with a status; without this they landed on a badge and no list.
+   * `total` is the same count `subscriptions.byStatus` reports for it.
+   */
+  subscriptionList: {
+    status: string;
+    total: number;
+    rows: AdminBillingAttentionRow[];
+    truncated: boolean;
+  } | null;
   mrrCents: Metric<number>;
   arrCents: Metric<number>;
 };
@@ -302,10 +331,19 @@ export type AdminBillingReviewQueue = {
   /** Exact count of OPEN items. */
   open: number;
   byReason: Array<{ reason: string; count: number }>;
+  /**
+   * OA-19 — how many OPEN items still need a refund decision. Exact, like
+   * `open`: counted over the whole queue, not over the rows shown.
+   */
+  refundReviewOpen: number;
+  /** When the oldest OPEN item was raised; null when the queue is empty. */
+  oldestOpenAtUtc: string | null;
   /** Oldest first, capped at the attention limit. */
   rows: Array<{
     id: string;
     userId: string;
+    /** The payer's email, for the operator's link. Null if the account has none. */
+    userEmail: string | null;
     provider: string;
     product: string;
     reason: string;
@@ -325,11 +363,14 @@ export async function readOpenBillingReviewQueue(
   limit: number,
 ): Promise<Metric<AdminBillingReviewQueue>> {
   try {
-    const [groups, rows] = await Promise.all([
+    const [groups, refundReviewOpen, rows] = await Promise.all([
       client.billingReviewItem.groupBy({
         by: ["reason"],
         where: { status: "OPEN" },
         _count: { _all: true },
+      }),
+      client.billingReviewItem.count({
+        where: { status: "OPEN", refundReviewRequired: true },
       }),
       client.billingReviewItem.findMany({
         where: { status: "OPEN" },
@@ -344,6 +385,7 @@ export async function readOpenBillingReviewQueue(
           providerAction: true,
           refundReviewRequired: true,
           createdAt: true,
+          user: { select: { email: true } },
         },
       }),
     ]);
@@ -354,9 +396,13 @@ export async function readOpenBillingReviewQueue(
     return metricValue({
       open,
       byReason,
+      refundReviewOpen,
+      // Rows are read oldest first, so the first row IS the oldest open item.
+      oldestOpenAtUtc: rows[0]?.createdAt.toISOString() ?? null,
       rows: rows.map((r) => ({
         id: r.id,
         userId: r.userId,
+        userEmail: r.user?.email ?? null,
         provider: String(r.provider),
         product: r.product,
         reason: r.reason,
@@ -373,14 +419,53 @@ export async function readOpenBillingReviewQueue(
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** The provider subscription statuses a drill-down may name. */
+export const ADMIN_BILLING_SUBSCRIPTION_STATUSES = [
+  "ACTIVE",
+  "TRIALING",
+  "PAST_DUE",
+  "CANCELED",
+] as const;
+export type AdminBillingSubscriptionStatus =
+  (typeof ADMIN_BILLING_SUBSCRIPTION_STATUSES)[number];
+
 export async function buildAdminBillingDetail(
-  input: { renewalWindowDays?: number; attentionLimit?: number } = {},
+  input: {
+    renewalWindowDays?: number;
+    attentionLimit?: number;
+    /** OA-18 — list the subscriptions in this status (drill-down). */
+    subscriptionStatus?: AdminBillingSubscriptionStatus;
+    /** OA-18 — restrict failed payments to the last N days (drill-down). */
+    failedPaymentsWindowDays?: number;
+  } = {},
   client: PrismaClient = defaultPrisma,
 ): Promise<AdminBillingDetail> {
   const renewalWindowDays = Math.min(120, Math.max(1, input.renewalWindowDays ?? 14));
   const limit = Math.min(200, Math.max(1, input.attentionLimit ?? 50));
   const now = new Date();
   const renewalEnd = new Date(now.getTime() + renewalWindowDays * DAY_MS);
+
+  // OA-18 — ONE predicate per bucket, used for its rows AND its total.
+  const failedWindowDays =
+    typeof input.failedPaymentsWindowDays === "number"
+      ? Math.min(365, Math.max(1, Math.floor(input.failedPaymentsWindowDays)))
+      : null;
+  const failedSince =
+    failedWindowDays === null ? null : new Date(now.getTime() - failedWindowDays * DAY_MS);
+  const failedPaymentWhere: Prisma.PaymentWhereInput = {
+    status: "FAILED",
+    ...(failedSince ? { createdAt: { gte: failedSince } } : {}),
+  };
+  const pendingCancellationWhere: Prisma.SubscriptionWhereInput = {
+    status: "ACTIVE",
+    cancelAtPeriodEnd: true,
+  };
+  const pastDueWhere: Prisma.SubscriptionWhereInput = { status: "PAST_DUE" };
+  const renewalWhere: Prisma.SubscriptionWhereInput = {
+    status: { in: ["ACTIVE", "TRIALING", "PAST_DUE"] },
+    currentPeriodEnd: { gte: now, lte: renewalEnd },
+  };
+  const listedStatus = input.subscriptionStatus ?? null;
 
   const attentionSelect = {
     id: true,
@@ -415,32 +500,27 @@ export async function buildAdminBillingDetail(
     neverConfirmed,
   ] = await Promise.all([
     client.subscription.groupBy({ by: ["status"], _count: { _all: true } }),
-    client.subscription.count({
-      where: { status: "ACTIVE", cancelAtPeriodEnd: true },
-    }),
+    client.subscription.count({ where: pendingCancellationWhere }),
     client.subscription.findMany({
-      where: { status: "ACTIVE", cancelAtPeriodEnd: true },
+      where: pendingCancellationWhere,
       orderBy: { currentPeriodEnd: "asc" },
       take: limit,
       select: attentionSelect,
     }),
     client.subscription.findMany({
-      where: { status: "PAST_DUE" },
+      where: pastDueWhere,
       orderBy: { currentPeriodEnd: "asc" },
       take: limit,
       select: attentionSelect,
     }),
     client.subscription.findMany({
-      where: {
-        status: { in: ["ACTIVE", "TRIALING", "PAST_DUE"] },
-        currentPeriodEnd: { gte: now, lte: renewalEnd },
-      },
+      where: renewalWhere,
       orderBy: { currentPeriodEnd: "asc" },
       take: limit,
       select: attentionSelect,
     }),
     client.payment.findMany({
-      where: { status: "FAILED" },
+      where: failedPaymentWhere,
       orderBy: { createdAt: "desc" },
       take: limit,
       // providerPaymentId DELIBERATELY omitted — it is a provider handle.
@@ -526,11 +606,34 @@ export async function buildAdminBillingDetail(
     client.subscription.count({ where: { providerStateAtUtc: null } }),
   ]);
 
+  // OA-18 — exact bucket sizes and the one-status list, each from the same
+  // predicate as the rows above. A separate round so the positional tuple
+  // above keeps its shape.
+  const [pastDueTotal, renewalTotal, failedPaymentsTotal, listedTotal, listedRows] =
+    await Promise.all([
+      client.subscription.count({ where: pastDueWhere }),
+      client.subscription.count({ where: renewalWhere }),
+      client.payment.count({ where: failedPaymentWhere }),
+      listedStatus
+        ? client.subscription.count({ where: { status: listedStatus } })
+        : Promise.resolve(0),
+      listedStatus
+        ? client.subscription.findMany({
+            where: { status: listedStatus },
+            // Stable: period end, then id, so a capped list is the same list twice.
+            orderBy: [{ currentPeriodEnd: "asc" }, { id: "asc" }],
+            take: limit,
+            select: attentionSelect,
+          })
+        : Promise.resolve([] as typeof pastDueRows),
+    ]);
+
   const attentionMaps = await resolveSubjects(client, [
     ...pendingCancellationRows,
     ...pastDueRows,
     ...renewalRows,
     ...failedPaymentRows,
+    ...listedRows,
   ]);
 
   const toAttention = (
@@ -691,6 +794,16 @@ export async function buildAdminBillingDetail(
         status: String(p.status),
         createdAt: p.createdAt.toISOString(),
       })),
+      failedPaymentsWindow: {
+        days: failedWindowDays,
+        sinceUtc: failedSince ? failedSince.toISOString() : null,
+      },
+      totals: {
+        pendingCancellation: pendingCancellationCount,
+        pastDue: pastDueTotal,
+        renewalWindow: renewalTotal,
+        failedPayments: failedPaymentsTotal,
+      },
     },
     storageAddons: {
       activeCount: addons.length,
@@ -739,6 +852,14 @@ export async function buildAdminBillingDetail(
       },
     },
     reviewQueue: await readOpenBillingReviewQueue(client, limit),
+    subscriptionList: listedStatus
+      ? {
+          status: listedStatus,
+          total: listedTotal,
+          rows: listedRows.map(toAttention),
+          truncated: listedTotal > listedRows.length,
+        }
+      : null,
     // Unchanged and correct: `Subscription` carries no billed amount.
     mrrCents: metricNotMeasured(
       "Subscription rows carry no billed-amount column, so recurring monthly revenue is not derivable from the schema. Not estimated. Storage add-on MRR IS derivable and is reported separately.",

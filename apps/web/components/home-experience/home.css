@@ -554,6 +554,8 @@
 .self-serve-home .home-verdict[data-tone="ok"] { background: var(--home-ok-soft); color: var(--home-ok); }
 .self-serve-home .home-verdict[data-tone="warn"] { background: var(--home-warn-soft); color: var(--home-warn); }
 .self-serve-home .home-verdict[data-tone="bad"] { background: var(--home-bad-soft); color: var(--home-bad); }
+/* OA-41 — "Not known": the pipeline was not read. Neither green nor amber. */
+.self-serve-home .home-verdict[data-tone="neutral"] { background: var(--app-surface-muted, #f1f5f9); color: var(--app-ink-secondary, #475569); }
 
 /* ---------------------------------------------------------------------------
    9. ATTENTION LIST

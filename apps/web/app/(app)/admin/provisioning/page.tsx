@@ -181,9 +181,15 @@ function AdminProvisioningInner() {
             />
           </PageSection>
 
+          {/*
+            OA-33 — this section used to list, resend and revoke the
+            organization's invitations through the ORGANIZATION'S OWN routes,
+            which refuse a platform operator (not a member). It now says who
+            manages invitations and links to what the platform does support.
+          */}
           <PageSection
-            title="Invitations for this organization"
-            description="Durable delivery state for every pending invitation, with resend (which rotates the link) and revoke."
+            title="Invitations: who manages them"
+            description="Member invitations are the organization's own. The first owner's invitation is managed from the customer record."
           >
             <InvitationGovernanceSection
               organizationId={targetOrganizationId}

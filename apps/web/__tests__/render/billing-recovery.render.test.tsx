@@ -40,6 +40,12 @@ vi.mock("../../lib/platform-context", () => {
   return {
     useTenantGuard: () => ({ stamp, isStale }),
     useActiveCustomerOrganizationId: () => null,
+    // OA-26 — Billing now renders a gated "Usage" link (RelatedToolLinks),
+    // which reads the context to decide whether the quota page would load. No
+    // envelope here → it renders nothing, which is what this suite wants.
+    usePlatformContext: () => ({ envelope: null }),
+    useWorkspaceFragment: () => null,
+    usePersonalSpaceFragment: () => null,
   };
 });
 

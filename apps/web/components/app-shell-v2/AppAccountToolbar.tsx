@@ -62,6 +62,7 @@ const ACCOUNT_MENU_ICONS: Record<AccountMenuIconKey, LucideIcon> = {
   notifications: Bell,
   billing: CreditCard,
   organization: Building2,
+  platformAdmin: ShieldCheck,
   help: HelpCircle,
 };
 
@@ -81,6 +82,7 @@ const MENU_ITEM_KEY: Record<string, TranslationKey> = {
   "account.settings": "shellMenuSettings",
   "account.billing": "shellMenuBilling",
   "account.organizations": "shellMenuOrganizations",
+  "platform.admin": "shellMenuPlatformAdmin",
   "account.help": "shellMenuHelp",
 };
 
@@ -314,10 +316,14 @@ export function AppAccountToolbar({
         // switcher entry for a managed enterprise identity (client-hiding
         // signal only; the server independently denies the switch).
         personalSpaceAllowed: envelope?.personalSpaceAllowed,
+        // OA-25 — presentation only: marks the Platform admin item
+        // "verification required"; it never grants the item.
+        platformAdminVerification: envelope?.platform.adminSessionVerification ?? null,
       }),
     [
       envelope?.capabilities,
       envelope?.platform.isPlatformAdmin,
+      envelope?.platform.adminSessionVerification,
       envelope?.activeSpace,
       envelope?.personalSpace,
       envelope?.organizations,
@@ -841,6 +847,56 @@ export function AppAccountToolbar({
                         {menuItemLabel(t, item)}
                       </Link>
                     ))}
+                  </div>
+                ) : null}
+
+                {/*
+                  OA-25 — Platform administration. Its own LABELLED group, so
+                  the Platform Control Center is never read as one more row of
+                  organization (tenant) administration above it. Rendered only
+                  when the resolver returned the item — platform
+                  administrators, nobody else.
+                */}
+                {menu.platform.length > 0 ? (
+                  <div
+                    className="app-topbar-v2-account-menu-section"
+                    data-account-menu-section="platform"
+                    role="group"
+                    aria-label={t("shellMenuPlatformSection") || "Platform administration"}
+                  >
+                    {menu.platform.map((item) => {
+                      const label = menuItemLabel(t, item);
+                      const note = item.state === "VERIFICATION_REQUIRED"
+                        ? t("shellMenuVerificationRequired") || item.note || null
+                        : null;
+                      return (
+                        <Link
+                          key={item.id}
+                          href={item.href}
+                          role="menuitem"
+                          onClick={() => setAccountOpen(false)}
+                          data-account-menu-item={item.id}
+                          data-account-menu-item-state={item.state ?? "READY"}
+                          aria-label={note ? `${label}, ${note}` : undefined}
+                        >
+                          <AccountMenuIcon iconKey={item.iconKey} />
+                          {label}
+                          {note ? (
+                            <span
+                              aria-hidden="true"
+                              data-account-menu-item-note
+                              style={{
+                                marginInlineStart: "auto",
+                                fontSize: 11,
+                                color: "var(--app-ink-secondary, #667085)",
+                              }}
+                            >
+                              {note}
+                            </span>
+                          ) : null}
+                        </Link>
+                      );
+                    })}
                   </div>
                 ) : null}
 

@@ -262,13 +262,31 @@ describe("Phase R13 — Stage 7: workspace Operations consoles are ORGANIZATION_
 // =============================================================================
 
 const PAGE_MISSING_ROUTE_IDS = [
-  "dashboard.quotas",
+  // OA-26 (owner decision 2B, 2026-12-05) — `dashboard.quotas` and
+  // `dashboard.batch_analysis` LEFT this list. Their pages are not missing
+  // (app/(app)/operations/{quotas,batch-analysis}/page.tsx, since Phase R7.5),
+  // and hiding them everywhere left two working pages reachable by typed URL
+  // only. They are asserted as CONNECTED just below; their role and plan
+  // gates are asserted in phase-32-8-c-command-center.test.ts and
+  // apps/web/__tests__/oa-25-26-27-navigation.test.ts.
+  //
   // Phase 6 cleanup — dashboard.insights retired (page deleted +
   // registry entry removed). The id is no longer in REGISTRY so the
   // "hidden everywhere" check no longer applies.
-  "dashboard.batch_analysis",
   "workspace.evidence_requests",
 ];
+
+describe("OA-26 — Quotas and Batch analysis are connected, never sidebar items", () => {
+  for (const id of ["dashboard.quotas", "dashboard.batch_analysis"]) {
+    it(`${id} is palette- and All-Tools-visible and not sidebar-eligible`, () => {
+      const r = REGISTRY.find((x) => x.id === id);
+      expect(r, `${id} not found in registry`).toBeDefined();
+      expect(r?.sidebarEligible, `${id}.sidebarEligible`).toBe(false);
+      expect(r?.commandPaletteVisible, `${id}.commandPaletteVisible`).toBe(true);
+      expect(r?.allToolsVisible, `${id}.allToolsVisible`).toBe(true);
+    });
+  }
+});
 
 describe("Phase R13 — Stage 7: page-missing routes are hidden everywhere", () => {
   for (const id of PAGE_MISSING_ROUTE_IDS) {

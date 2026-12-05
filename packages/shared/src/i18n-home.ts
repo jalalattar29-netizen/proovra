@@ -127,6 +127,8 @@ const EN = {
   homeVerdictNeedsWork: "Needs work",
   homeVerdictHealthy: "Healthy",
   homeVerdictNeedsAttention: "Needs attention",
+  // OA-41 — the pipeline was not read: the card cannot say "Healthy".
+  homeVerdictUnknown: "Not known",
   homeChainTitle:
     "{records} records · {reports} with reports ({without} without) · {packages} with packages · {verifiable} verifiable",
   homeLegalHold: "Legal hold",
@@ -364,6 +366,8 @@ export const HOME_COPY: { readonly [L in Locale]: Readonly<Record<HomeCopyKey, s
     homeVerdictNeedsWork: "يحتاج إلى عمل",
     homeVerdictHealthy: "سليم",
     homeVerdictNeedsAttention: "يحتاج إلى انتباه",
+    // OA-41 — the pipeline was not read: the card cannot say "Healthy".
+    homeVerdictUnknown: "غير معروف",
     homeChainTitle:
       "السجلات: {records} · بتقارير: {reports} (بدون: {without}) · بحزم: {packages} · قابلة للتحقق: {verifiable}",
     homeLegalHold: "حجز قانوني",
@@ -586,6 +590,8 @@ export const HOME_COPY: { readonly [L in Locale]: Readonly<Record<HomeCopyKey, s
     homeVerdictNeedsWork: "Nacharbeit nötig",
     homeVerdictHealthy: "In Ordnung",
     homeVerdictNeedsAttention: "Aufmerksamkeit nötig",
+    // OA-41 — the pipeline was not read: the card cannot say "Healthy".
+    homeVerdictUnknown: "Nicht bekannt",
     homeChainTitle:
       "{records} Datensätze · {reports} mit Bericht ({without} ohne) · {packages} mit Paket · {verifiable} verifizierbar",
     homeLegalHold: "Rechtliche Sperre",
@@ -808,6 +814,8 @@ export const HOME_COPY: { readonly [L in Locale]: Readonly<Record<HomeCopyKey, s
     homeVerdictNeedsWork: "À compléter",
     homeVerdictHealthy: "Sain",
     homeVerdictNeedsAttention: "Attention requise",
+    // OA-41 — the pipeline was not read: the card cannot say "Healthy".
+    homeVerdictUnknown: "Non connu",
     homeChainTitle:
       "{records} enregistrements · {reports} avec rapport ({without} sans) · {packages} avec paquet · {verifiable} vérifiables",
     homeLegalHold: "Conservation légale",
@@ -1030,6 +1038,8 @@ export const HOME_COPY: { readonly [L in Locale]: Readonly<Record<HomeCopyKey, s
     homeVerdictNeedsWork: "Requiere trabajo",
     homeVerdictHealthy: "Correcto",
     homeVerdictNeedsAttention: "Requiere atención",
+    // OA-41 — the pipeline was not read: the card cannot say "Healthy".
+    homeVerdictUnknown: "No se conoce",
     homeChainTitle:
       "{records} registros · {reports} con informe ({without} sin él) · {packages} con paquete · {verifiable} verificables",
     homeLegalHold: "Retención legal",
@@ -1252,6 +1262,8 @@ export const HOME_COPY: { readonly [L in Locale]: Readonly<Record<HomeCopyKey, s
     homeVerdictNeedsWork: "Çalışma gerekli",
     homeVerdictHealthy: "Sağlıklı",
     homeVerdictNeedsAttention: "Dikkat gerekli",
+    // OA-41 — the pipeline was not read: the card cannot say "Healthy".
+    homeVerdictUnknown: "Bilinmiyor",
     homeChainTitle:
       "{records} kayıt · {reports} raporlu ({without} raporsuz) · {packages} paketli · {verifiable} doğrulanabilir",
     homeLegalHold: "Yasal saklama",
@@ -1474,6 +1486,8 @@ export const HOME_COPY: { readonly [L in Locale]: Readonly<Record<HomeCopyKey, s
     homeVerdictNeedsWork: "Требует доработки",
     homeVerdictHealthy: "В порядке",
     homeVerdictNeedsAttention: "Требует внимания",
+    // OA-41 — the pipeline was not read: the card cannot say "Healthy".
+    homeVerdictUnknown: "Неизвестно",
     homeChainTitle:
       "Записей: {records} · с отчётом: {reports} (без отчёта: {without}) · с пакетом: {packages} · проверяемых: {verifiable}",
     homeLegalHold: "Юридическое удержание",

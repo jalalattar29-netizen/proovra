@@ -371,6 +371,15 @@ export type PlatformContextUser = {
 export type PlatformContextPlatform = {
   isPlatformAdmin: boolean;
   platformRole: string | null;
+  /**
+   * OA-25 — for a platform administrator only: whether THIS session currently
+   * satisfies the platform console's second-factor rule (the same predicate
+   * the `/v1/admin/*` gate applies). `null`/absent for everybody else and on
+   * an API that predates the field. Presentation only — the shell uses it to
+   * say "verification required" on the Platform admin entry; authority stays
+   * with the server gate.
+   */
+  adminSessionVerification?: "VERIFIED" | "REQUIRED" | null;
 };
 
 export type PlatformContextMembership = {

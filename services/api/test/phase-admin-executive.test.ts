@@ -101,7 +101,14 @@ describe("Phase admin-executive — REAL customer / lead / usage counts", () => 
   it("flags at-risk customers with an auditable, labelled rule", () => {
     expect(SERVICE).toMatch(/PAST_DUE/);
     expect(SERVICE).toMatch(/outageDetectedAtUtc/);
-    expect(SERVICE).toMatch(/outageClearedAtUtc:\s*null/);
+    // OA-22 — the CURRENT outage state is `outageDetectedAtUtc` alone. This
+    // assertion used to pin `outageClearedAtUtc: null` as well, which is the
+    // defect: recovery stamps the cleared time and a later outage never
+    // resets it, so a connection that failed AGAIN was excluded for good.
+    expect(SERVICE).toMatch(
+      /prisma\.ssoConnection\.findMany\(\{\s*where: \{ outageDetectedAtUtc: \{ not: null \} \},/,
+    );
+    expect(SERVICE).not.toMatch(/outageClearedAtUtc:\s*null,/);
     // The rule string is surfaced to the operator.
     expect(SERVICE).toMatch(/AT_RISK_RULE/);
   });

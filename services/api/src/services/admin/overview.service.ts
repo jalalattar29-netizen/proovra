@@ -714,7 +714,11 @@ export async function buildPlatformOverview(
         enterpriseContracts,
         "/admin/customers?enterprise=true",
       ),
-      onboarding: figure(onboardingCustomers, "/admin/customers?health=BLOCKED"),
+      // OA-18 — the tile counts customers with PENDING ENTERPRISE SEATS. It
+      // used to open `?health=BLOCKED` (no live workspace or no owner), a
+      // different population. `onboarding=true` is the roster filter with the
+      // tile's own predicate.
+      onboarding: figure(onboardingCustomers, "/admin/customers?onboarding=true"),
       ssoOutageConnections,
       unverifiedDomains,
     },
@@ -769,7 +773,10 @@ export async function buildPlatformOverview(
       ),
       failedPaymentsLast30d: figure(
         failedPaymentsLast30d,
-        "/admin/billing?paymentStatus=FAILED",
+        // OA-18 — the tile counts the last 30 days; the list it opens is read
+        // under the same window (billing.service `failedPaymentsWindowDays`),
+        // not all-time.
+        "/admin/billing?paymentStatus=FAILED&paymentWindowDays=30",
       ),
       grossRevenueByCurrency,
       subscriptionsByStatus: subscriptionStatusRows,

@@ -5,7 +5,10 @@ import { createErrorResponse, ErrorCode } from "../errors.js";
 import { getAuthUserId } from "../auth.js";
 import { requirePlatformAdmin } from "../middleware/require-platform-admin.js";
 import { prisma } from "../db.js";
-import { buildAdminBillingDetail } from "../services/admin/billing.service.js";
+import {
+  ADMIN_BILLING_SUBSCRIPTION_STATUSES,
+  buildAdminBillingDetail,
+} from "../services/admin/billing.service.js";
 import { emitPlatformAudit } from "../services/audit/tenant-audit.service.js";
 import { ensureEntitlement } from "../services/billing.service.js";
 import {
@@ -83,6 +86,10 @@ const grantBodySchema = z.object({
 const detailQuerySchema = z.object({
   renewalWindowDays: z.coerce.number().int().min(1).max(120).optional().default(14),
   attentionLimit: z.coerce.number().int().min(1).max(200).optional().default(50),
+  // OA-18 — drill-down parameters. Each narrows a LIST to the population a
+  // tile counted; neither changes what any figure means.
+  subscriptionStatus: z.enum(ADMIN_BILLING_SUBSCRIPTION_STATUSES).optional(),
+  failedPaymentsWindowDays: z.coerce.number().int().min(1).max(365).optional(),
 });
 
 export async function adminBillingRoutes(app: FastifyInstance) {
@@ -105,6 +112,8 @@ export async function adminBillingRoutes(app: FastifyInstance) {
       const detail = await buildAdminBillingDetail({
         renewalWindowDays: parsed.data.renewalWindowDays,
         attentionLimit: parsed.data.attentionLimit,
+        subscriptionStatus: parsed.data.subscriptionStatus,
+        failedPaymentsWindowDays: parsed.data.failedPaymentsWindowDays,
       });
 
       return reply.code(200).send(detail);
