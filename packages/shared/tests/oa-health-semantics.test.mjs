@@ -235,14 +235,14 @@ test("OA-09: a rule with no reading is not evaluated — never ok", () => {
   assert.equal(summary.allEvaluatedAndQuiet, false);
 });
 
-test("OA-09: an evaluated rule carries value, source and time; an uninstrumented one stays unevaluated", () => {
+test("OA-09: an evaluated rule carries value, source and time; a reading that says 'not evaluated' stays unevaluated", () => {
   const at = "2026-12-05T12:00:00.000Z";
   const rules = evaluateAlertRules({
     critical_severity_incident_open: { evaluated: true, observedValue: 67, source: "incident table", observedAtUtc: at },
     high_severity_incident_open: { evaluated: true, observedValue: 0, source: "incident table", observedAtUtc: at },
     queue_backlog_high: { evaluated: false, source: "queue measurement", reason: "3 of 12 queues did not answer" },
-    // A caller cannot make an uninstrumented rule look evaluated.
-    audit_chain_drift: { evaluated: true, observedValue: 0, source: "made up", observedAtUtc: at },
+    // A measured rule whose durable record is too old says so, with what is needed.
+    audit_chain_drift: { evaluated: false, source: "audit-chain verification", reason: "the newest verification is older than 24 hours" },
   });
   const by = Object.fromEntries(rules.map((r) => [r.id, r]));
   assert.equal(by.critical_severity_incident_open.status, "firing");
@@ -252,6 +252,8 @@ test("OA-09: an evaluated rule carries value, source and time; an uninstrumented
   assert.equal(by.queue_backlog_high.status, "not_evaluated");
   assert.match(by.queue_backlog_high.notEvaluatedReason, /did not answer/);
   assert.equal(by.audit_chain_drift.status, "not_evaluated");
+  assert.equal(by.audit_chain_drift.firing, false);
+  assert.match(by.audit_chain_drift.notEvaluatedReason, /older than 24 hours/);
   const summary = summariseAlertRules(rules);
   assert.equal(summary.critical, 1);
   assert.equal(summary.firing, 1);

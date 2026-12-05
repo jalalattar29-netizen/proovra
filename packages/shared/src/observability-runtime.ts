@@ -537,26 +537,23 @@ export const ALERT_RULE_MEASUREMENTS: Record<string, AlertRuleMeasurement> = {
     source: "API process counter of destruction attempts blocked by a hold.",
   },
   immutable_storage_drift_open: {
-    kind: "not_instrumented",
-    source: "Immutable-storage reconciler.",
-    justification:
-      "The reconciler that would detect a disagreement between the database and S3 Object Lock is disabled: it runs without a storage probe, so no drift can be detected. The rule is valid and is kept; it cannot be evaluated until that comparison exists.",
+    kind: "measured",
+    source:
+      "Immutable-storage checks recorded by the worker reconciler: the newest conclusive verdict per record in the last 24 hours.",
   },
   stuck_destruction_executions: {
     kind: "measured",
     source: "Destruction executions recorded in a non-terminal state.",
   },
   ots_failure_rate: {
-    kind: "not_instrumented",
-    source: "Worker process counter of failed OpenTimestamps upgrades.",
-    justification:
-      "Failed upgrades are counted only inside the worker process, and no failure time is stored per record, so the API has no hourly reading. Records whose anchoring failed are counted on Evidence operations.",
+    kind: "measured",
+    source:
+      "Evidence records whose OpenTimestamps state is FAILED with the failure time the worker recorded inside the last hour.",
   },
   audit_chain_drift: {
-    kind: "not_instrumented",
-    source: "Admin audit chain verification.",
-    justification:
-      "No scheduled verifier records a drift count. The chain is verified on demand from Admin activity; that result is shown there and is not carried into this rule.",
+    kind: "measured",
+    source:
+      "The newest recorded admin audit-chain verification (admin.audit_log_verify), no older than 24 hours when it found the chain valid.",
   },
   governance_notification_delivery_failed: {
     kind: "measured",
@@ -575,10 +572,9 @@ export const ALERT_RULE_MEASUREMENTS: Record<string, AlertRuleMeasurement> = {
     source: "Review workflows past their due time and not finished, across all workspaces.",
   },
   stale_session_backlog: {
-    kind: "not_instrumented",
-    source: "Per-workspace session sweep.",
-    justification:
-      "The backlog is computed by one workspace's session sweep at a time and each sweep overwrites the same gauge, so the value is whichever workspace swept last, not a platform figure. No platform-wide reading exists.",
+    kind: "measured",
+    source:
+      "Session inventory: sessions neither revoked nor expired, with no heartbeat or activity for longer than the default stale threshold.",
   },
 };
 
