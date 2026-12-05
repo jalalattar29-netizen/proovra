@@ -380,6 +380,21 @@ export type PlatformContextPlatform = {
    * with the server gate.
    */
   adminSessionVerification?: "VERIFIED" | "REQUIRED" | null;
+  /**
+   * OA-24 — where effective platform authority comes from (database role,
+   * deployment allow-list, or both). Absent from an older API.
+   */
+  adminAuthoritySources?: Array<"database" | "environment">;
+  /**
+   * OA-34 / OA-23 — whether THIS session may use the platform admin context
+   * now. `isPlatformAdmin` says the account holds the authority; this says
+   * whether its second factor is verified recently enough. null for a
+   * non-administrator; absent from an older API (treated as "verified", which
+   * is what that API enforces).
+   */
+  adminVerification?: "verified" | "reverification_required" | "mfa_sign_in_required" | null;
+  /** ISO instant at which a verified admin context lapses. */
+  adminVerificationExpiresAt?: string | null;
 };
 
 export type PlatformContextMembership = {

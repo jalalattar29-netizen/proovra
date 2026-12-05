@@ -5,6 +5,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 
 import { PageShell, PageHeader, PageSection, FilterBar } from "../../../../components/ui";
+import {
+  adminAuditExportSummary,
+  downloadAdminAuditExport,
+  readAdminAuditExportHeaders,
+} from "../../../../lib/admin/audit-export";
 import { Card } from "../../../../components/ui/Card";
 import { Button } from "../../../../components/ui/Button";
 import { Badge } from "../../../../components/ui/Badge";
@@ -314,6 +319,14 @@ export default function AdminAuditPage() {
   const [severityFilter, setSeverityFilter] = useState("all");
   const [sourceFilter, setSourceFilter] = useState("");
   /**
+   * OA-42 — WHOSE EVENTS. The chain also records tenant-sourced and ordinary
+   * account events (a customer's own billing views, sign-ins), and they were
+   * interleaved here with what administrators did. "Admin activity" now opens
+   * on platform administrative events; every other source is one explicit
+   * choice away, and the choice is sent to the list AND the export.
+   */
+  const [scopeFilter, setScopeFilter] = useState<"platform_admin" | "all">("platform_admin");
+  /**
    * The cursors that led to the current page, oldest first. Page one is the
    * empty stack; Previous pops it. The server issues the cursors, the page
    * only remembers the route it took.
@@ -341,6 +354,7 @@ export default function AdminAuditPage() {
       if (categoryFilter.trim()) params.set("category", categoryFilter.trim());
       if (severityFilter !== "all") params.set("severity", severityFilter);
       if (sourceFilter.trim()) params.set("source", sourceFilter.trim());
+      params.set("scope", scopeFilter);
       const data = (await apiFetch(`/v1/admin/audit-log?${params.toString()}`)) as
         | Partial<AuditPage>
         | null;
@@ -355,7 +369,7 @@ export default function AdminAuditPage() {
     } finally {
       setLoading(false);
     }
-  }, [addToast, categoryFilter, severityFilter, sourceFilter]);
+  }, [addToast, categoryFilter, severityFilter, sourceFilter, scopeFilter]);
 
   const currentCursor = cursors.length > 0 ? cursors[cursors.length - 1] : null;
 
@@ -394,15 +408,34 @@ export default function AdminAuditPage() {
       if (categoryFilter.trim()) params.set("category", categoryFilter.trim());
       if (severityFilter !== "all") params.set("severity", severityFilter);
       if (sourceFilter.trim()) params.set("source", sourceFilter.trim());
-      const qs = params.toString();
-      const csv = await apiFetch(
-        `/v1/admin/audit-log/export${qs ? `?${qs}` : ""}`,
-        { method: "GET" },
-      );
+      params.set("scope", scopeFilter);
+      /*
+       * OA-15 — the export is the FILTERED LOG. The server returns it in
+       * bounded parts and says, in headers, how many rows each holds and
+       * whether more follow; this follows them to the end. It is read as TEXT:
+       * the response is text/csv, and reading it as JSON dropped the body, so
+       * the saved file was empty while the toast said "exported".
+       */
+      const result = await downloadAdminAuditExport(async (cursor) => {
+        const query = new URLSearchParams(params);
+        if (cursor) query.set("cursor", cursor);
+        let stated = { rows: null as number | null, truncated: false, nextCursor: null as string | null };
+        const text = await apiFetch(
+          `/v1/admin/audit-log/export?${query.toString()}`,
+          { method: "GET" },
+          {
+            rawText: true,
+            onResponseHeaders: (headers) => {
+              stated = readAdminAuditExportHeaders(headers);
+            },
+          },
+        );
+        return { body: typeof text === "string" ? text : "", ...stated };
+      });
       // A context switch mid-export must not hand the operator a file built
       // from the previous context.
       if (isStale(captured)) return;
-      const body = typeof csv === "string" ? csv : String(csv ?? "");
+      const body = result.csv;
       const stampText = new Date().toISOString().replace(/[:.]/g, "-");
       const blob = new Blob([body], { type: "text/csv;charset=utf-8" });
       const url = URL.createObjectURL(blob);
@@ -413,7 +446,10 @@ export default function AdminAuditPage() {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      addToast("Audit log exported.", "success");
+      // What the file holds, as the server stated it — including when rows
+      // were left out.
+      const summary = adminAuditExportSummary(result);
+      addToast(summary.message, summary.tone);
     } catch (err) {
       // A denial must produce NO file at all — the download only runs past a
       // successful response.
@@ -423,7 +459,7 @@ export default function AdminAuditPage() {
     } finally {
       setExporting(false);
     }
-  }, [addToast, categoryFilter, severityFilter, sourceFilter, stamp, isStale]);
+  }, [addToast, categoryFilter, severityFilter, sourceFilter, scopeFilter, stamp, isStale]);
 
   const verifyChain = useCallback(async () => {
     try {
@@ -999,7 +1035,11 @@ export default function AdminAuditPage() {
 
       <PageSection
         title="Recent Admin Actions"
-        description="One line per audit row, newest first, in pages of 25. Open a row's details for its identifiers and raw metadata."
+        description={
+          scopeFilter === "platform_admin"
+            ? "Platform administrative events — what administrators and platform operations did — newest first, in pages of 25. Choose All event sources to include customer and system events. The export follows the same choice."
+            : "Every event source, including customer accounts and system jobs, newest first, in pages of 25. The export follows the same choice."
+        }
       >
         <FilterBar
           style={{ marginBottom: 16 }}
@@ -1014,6 +1054,15 @@ export default function AdminAuditPage() {
             setSourceFilter("");
           }}
         >
+          <FilterBar.Select
+            label="Events"
+            value={scopeFilter}
+            onChange={(next) => setScopeFilter(next === "all" ? "all" : "platform_admin")}
+            options={[
+              { value: "platform_admin", label: "Platform administration" },
+              { value: "all", label: "All event sources" },
+            ]}
+          />
           <FilterBar.Search
             label="Category"
             placeholder="Filter by category"

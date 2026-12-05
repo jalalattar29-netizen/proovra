@@ -273,7 +273,7 @@ describe("the Enterprise contract and its lifecycle (live PostgreSQL)", () => {
       // Withdrawing never silently restores access: an operator resumes it.
       expect(await contract(t.orgId)).toMatchObject({ status: "SUSPENDED" });
 
-      const resumed = await operatorCall("POST", `/v1/admin/orgs/${t.orgId}/resume`, t.orgId);
+      const resumed = await operatorCall("POST", `/v1/admin/orgs/${t.orgId}/resume`, t.orgId, { reason: "contract lifecycle test", reasonCategory: "CONTRACT" });
       expect(resumed.statusCode, resumed.body).toBe(200);
       expect(resumed.json()).toMatchObject({ contractReinstatedTo: "ACTIVE" });
       expect(await contract(t.orgId)).toMatchObject({
@@ -288,7 +288,7 @@ describe("the Enterprise contract and its lifecycle (live PostgreSQL)", () => {
     it("PROV-009 — resume does not reach past a termination still scheduled", async () => {
       const t = await customer();
       expect((await terminate(t.orgId, future())).statusCode).toBe(202);
-      const resumed = await operatorCall("POST", `/v1/admin/orgs/${t.orgId}/resume`, t.orgId);
+      const resumed = await operatorCall("POST", `/v1/admin/orgs/${t.orgId}/resume`, t.orgId, { reason: "contract lifecycle test", reasonCategory: "CONTRACT" });
       expect(resumed.statusCode, resumed.body).toBe(409);
       expect(resumed.json()).toMatchObject({ error: { code: "TERMINATION_SCHEDULED" } });
       expect((await contract(t.orgId)).status).toBe("SUSPENDED");
@@ -296,7 +296,7 @@ describe("the Enterprise contract and its lifecycle (live PostgreSQL)", () => {
 
     it("control: resume of a healthy organization still answers ORG_NOT_SUSPENDED", async () => {
       const t = await customer();
-      const resumed = await operatorCall("POST", `/v1/admin/orgs/${t.orgId}/resume`, t.orgId);
+      const resumed = await operatorCall("POST", `/v1/admin/orgs/${t.orgId}/resume`, t.orgId, { reason: "contract lifecycle test", reasonCategory: "CONTRACT" });
       expect(resumed.statusCode, resumed.body).toBe(409);
       expect(resumed.json()).toMatchObject({ error: { code: "ORG_NOT_SUSPENDED" } });
     });
@@ -604,7 +604,7 @@ describe("the Enterprise contract and its lifecycle (live PostgreSQL)", () => {
       expect(before.statusCode, before.body).toBe(200);
       const sessionId = (before.json() as { session: { id: string } }).session.id;
 
-      expect((await operatorCall("POST", `/v1/admin/orgs/${t.orgId}/suspend`, t.orgId, { reason: "abuse" })).statusCode).toBe(200);
+      expect((await operatorCall("POST", `/v1/admin/orgs/${t.orgId}/suspend`, t.orgId, { reason: "contract lifecycle test", reasonCategory: "CONTRACT" })).statusCode).toBe(200);
 
       const refused = await open(token);
       expect(refused.statusCode, refused.body).toBe(410);
@@ -627,7 +627,7 @@ describe("the Enterprise contract and its lifecycle (live PostgreSQL)", () => {
       expect(await prisma.evidence.count({ where: { teamId: t.workspaceId } })).toBe(0);
       expect(sessions).toBe(1);
 
-      expect((await operatorCall("POST", `/v1/admin/orgs/${t.orgId}/resume`, t.orgId)).statusCode).toBe(200);
+      expect((await operatorCall("POST", `/v1/admin/orgs/${t.orgId}/resume`, t.orgId, { reason: "contract lifecycle test", reasonCategory: "CONTRACT" })).statusCode).toBe(200);
       expect((await open(token)).statusCode).toBe(200);
     });
 

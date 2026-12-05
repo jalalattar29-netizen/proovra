@@ -106,6 +106,11 @@ export type MembershipLifecycleContext = {
   roleLabel: string | null;
   actionUrl: string | null;
   effectiveOnLabel?: string | null;
+  /**
+   * OA-40 — the customer-safe reason CATEGORY sentence for an organization
+   * suspension or resume ("a billing matter"). Never the operator's note.
+   */
+  reasonLabel?: string | null;
 };
 
 /**
@@ -330,6 +335,8 @@ export function renderTransactionalTemplate(
     case "ACCOUNT_CLOSED":
     case "ACCOUNT_CLOSURE_BLOCKED":
     case "ORGANIZATION_TERMINATION_SCHEDULED":
+    case "ORGANIZATION_SUSPENDED":
+    case "ORGANIZATION_RESUMED":
       return renderMembershipLifecycle(eventType, expectCtx(ctx, "MembershipLifecycle"));
     case "SIGNING_KEY_COMPROMISE_NOTICE":
       return renderSigningKeyCompromiseNotice(expectCtx(ctx, "SigningKeyCompromiseNotice"));
@@ -774,7 +781,9 @@ type MembershipLifecycleEvent =
   | "WORKSPACE_CLOSED"
   | "ACCOUNT_CLOSED"
   | "ACCOUNT_CLOSURE_BLOCKED"
-  | "ORGANIZATION_TERMINATION_SCHEDULED";
+  | "ORGANIZATION_TERMINATION_SCHEDULED"
+  | "ORGANIZATION_SUSPENDED"
+  | "ORGANIZATION_RESUMED";
 
 function renderMembershipLifecycle(
   eventType: MembershipLifecycleEvent,
@@ -815,6 +824,19 @@ function renderMembershipLifecycle(
       line: `The contract of ${d.workspaceName} is being terminated${
         d.effectiveOnLabel ? `, and the organization closes on ${d.effectiveOnLabel}` : ""
       }. Export what you need before then, and contact your account manager with any questions. Records remain governed by retention and legal hold.`,
+    },
+    // OA-40 (owner decision 2E) — the organization's owners and administrators
+    // hear about a platform suspension and its end. A reason CATEGORY only:
+    // the operator's own note is never part of this message.
+    ORGANIZATION_SUSPENDED: {
+      title: "Your organization has been suspended",
+      line: `${brand} has suspended the organization ${d.workspaceName}${
+        d.reasonLabel ? ` because of ${d.reasonLabel}` : ""
+      }. While it is suspended its members cannot sign in to its workspaces, and its single sign-on, provisioning and API access are paused. Nothing has been deleted: records remain governed by retention and legal hold. Contact your account manager or ${brand} support to resolve this.`,
+    },
+    ORGANIZATION_RESUMED: {
+      title: "Your organization has been resumed",
+      line: `${brand} has resumed the organization ${d.workspaceName}. Members can sign in again; sessions that were ended need a new sign-in, and invitations that were open when it was suspended need to be sent again.`,
     },
     ACCOUNT_CLOSED: {
       title: `Your ${brand} account was closed`,

@@ -72,9 +72,14 @@ export function EvidenceCreditGrant({
   const reasonId = React.useId();
   const referenceId = React.useId();
 
+  // OA-01 — `busy` is state: two submits in the same tick both read it as
+  // false and both sent the request. The ref is the guard; the state is the
+  // label on the button.
+  const inFlight = React.useRef(false);
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (busy) return;
+    if (busy || inFlight.current) return;
 
     /*
      * Validated here so an ordinary mistake is answered next to the field
@@ -101,6 +106,7 @@ export function EvidenceCreditGrant({
       return;
     }
 
+    inFlight.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -126,17 +132,19 @@ export function EvidenceCreditGrant({
           .message,
       );
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }
 
   return (
-    /*
+    <>
+    {/*
      * `noValidate`: the browser's own constraint bubble is not our design
      * system. `min`/`max` stay on the input because they drive the numeric
      * stepper and assistive technology, but the SENTENCE a person reads comes
      * from the validator below and appears next to the field.
-     */
+     */}
     <form
       className="adm-credit-grant"
       onSubmit={submit}
@@ -268,7 +276,13 @@ export function EvidenceCreditGrant({
           {busy ? "Granting…" : "Grant credits"}
         </Button>
       </div>
-      <StepUpModal control={stepUp} />
     </form>
+    {/*
+     * OA-01: the step-up dialog carries its own <form>. Rendered inside the
+     * action form above it was a nested form, and pressing Confirm submitted
+     * the page instead of the code. It is a sibling, never a descendant.
+     */}
+    <StepUpModal control={stepUp} />
+    </>
   );
 }

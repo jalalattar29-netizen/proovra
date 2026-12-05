@@ -88,6 +88,10 @@ export async function platformContextRoutes(app: FastifyInstance) {
         userId,
         requestId: req.id,
         jwtRole,
+        session: {
+          mfaAtSec: typeof req.user?.mfaAt === "number" ? req.user.mfaAt : null,
+          sessionIdHash: req.user?.sessionIdHash ?? null,
+        },
         requestedSchemaVersion: readRequestedSchemaVersion(req),
         // OA-25 — the admin gate's own second-factor predicate, for the label only.
         adminSessionSecondFactorVerified: platformSessionVerifiedMfa(req),
@@ -535,6 +539,10 @@ export async function platformContextRoutes(app: FastifyInstance) {
         userId,
         requestId: req.id,
         jwtRole,
+        session: {
+          mfaAtSec: typeof req.user?.mfaAt === "number" ? req.user.mfaAt : null,
+          sessionIdHash: req.user?.sessionIdHash ?? null,
+        },
         requestedSchemaVersion: readRequestedSchemaVersion(req),
         // OA-25 — the admin gate's own second-factor predicate, for the label only.
         adminSessionSecondFactorVerified: platformSessionVerifiedMfa(req),

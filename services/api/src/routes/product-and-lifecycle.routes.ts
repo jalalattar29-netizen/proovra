@@ -41,6 +41,8 @@ import {
   consumeQuotaEntitlement,
   listEntitlements,
   upsertEntitlementGrant,
+  listEntitlementGrantRecords,
+  revokeEntitlementGrant,
 } from "../services/packaging/entitlement.service.js";
 import {
   createExchangePackage,
@@ -267,6 +269,13 @@ export async function productAndLifecycleRoutes(app: FastifyInstance) {
   const OperatorEntitlementTarget = z.object({
     teamId: z.string().uuid(),
     targetWorkspaceId: z.string().uuid(),
+    /**
+     * OA-17 — the customer (Organization) being administered. When stated, the
+     * target workspace must belong to it: an exception recorded from customer
+     * A's page can never land on a workspace of customer B. The console always
+     * states it; `null` says "a workspace outside any Organization".
+     */
+    organizationId: z.string().uuid().nullable().optional(),
   });
 
   const operatorTarget = async (
@@ -291,6 +300,15 @@ export async function productAndLifecycleRoutes(app: FastifyInstance) {
     });
     if (!workspace) {
       await reply.code(404).send({ error: { code: "WORKSPACE_NOT_FOUND" }, message: "Workspace not found." });
+      return null;
+    }
+    // OA-17 — the workspace must be the named customer's. Checked AFTER the
+    // step-up so a refusal here cannot be used to probe ownership unverified.
+    if (body.organizationId !== undefined && workspace.organizationId !== body.organizationId) {
+      await reply.code(409).send({
+        error: { code: "WORKSPACE_NOT_IN_CUSTOMER" },
+        message: "That workspace does not belong to the customer being administered. Nothing was changed.",
+      });
       return null;
     }
     return { workspaceId: workspace.id, organizationId: workspace.organizationId, operatorUserId };
@@ -391,6 +409,9 @@ export async function productAndLifecycleRoutes(app: FastifyInstance) {
         // left in place and inventoried for review (dry-run script), not
         // destroyed.
         expiresAtUtc: z.string().datetime(),
+        // OA-17 — why the exception is made; listed with it. Optional on the
+        // wire for older callers, required by the console.
+        reason: z.string().trim().min(3).max(400).optional(),
       }).parse(req.body);
       if (new Date(body.expiresAtUtc).getTime() <= Date.now()) {
         return reply.code(400).send({
@@ -401,6 +422,7 @@ export async function productAndLifecycleRoutes(app: FastifyInstance) {
       const target = await operatorTarget(req, reply, body);
       if (!target) return reply;
       const res = await upsertEntitlementGrant({
+        reason: body.reason ?? null,
         teamId: target.workspaceId,
         key: body.key,
         value: body.value,
@@ -420,9 +442,158 @@ export async function productAndLifecycleRoutes(app: FastifyInstance) {
         workspaceId: target.workspaceId,
         resourceType: "entitlement_grant",
         resourceId: res.grantId,
-        metadata: { key: body.key, kind: body.kind, value: body.value, source: body.source ?? "PLAN" },
+        metadata: {
+          key: body.key,
+          kind: body.kind,
+          value: body.value,
+          source: body.source ?? "PLAN",
+          expiresAtUtc: body.expiresAtUtc,
+          ...(body.reason ? { reason: body.reason } : {}),
+        },
       });
       return reply.code(201).send({ grantId: res.grantId });
+    },
+  );
+
+  /*
+   * OA-17 — WHAT A CUSTOMER HOLDS, AND TAKING IT BACK.
+   *
+   * An exception could be recorded and then neither seen nor withdrawn: no
+   * platform read listed stored grants and no route removed one. Both are the
+   * platform operator's, like the two writers above, and both are scoped to
+   * ONE named customer: the list returns the grants of that Organization's
+   * workspaces (or of one named workspace outside any Organization) and
+   * nothing else; the revoke names the workspace and the grant and is refused
+   * when they do not belong together or to the named customer.
+   */
+  app.get(
+    "/v1/packaging/entitlements/grants",
+    { preHandler: requirePlatformAdmin },
+    async (req, reply) => {
+      const q = z
+        .object({
+          organizationId: z.string().uuid().optional(),
+          workspaceId: z.string().uuid().optional(),
+        })
+        .refine((v) => (v.organizationId ? 1 : 0) + (v.workspaceId ? 1 : 0) === 1, {
+          message: "Name exactly one of organizationId or workspaceId.",
+        })
+        .parse(req.query ?? {});
+      const workspaces = await prisma.team.findMany({
+        where: q.organizationId ? { organizationId: q.organizationId } : { id: q.workspaceId },
+        select: { id: true, name: true, organizationId: true },
+        orderBy: { name: "asc" },
+        take: 500,
+      });
+      if (workspaces.length === 0) {
+        if (q.organizationId) {
+          const exists = await prisma.organization.findUnique({ where: { id: q.organizationId }, select: { id: true } });
+          if (exists) return reply.code(200).send({ grants: [] });
+        }
+        return reply.code(404).send({ error: { code: "CUSTOMER_NOT_FOUND" }, message: "Customer not found." });
+      }
+      const records = await listEntitlementGrantRecords({ workspaceIds: workspaces.map((w) => w.id) });
+      const actorIds = [...new Set(records.map((r) => r.grantedByUserId).filter((id): id is string => !!id))];
+      const actors = actorIds.length
+        ? await prisma.user.findMany({
+            where: { id: { in: actorIds } },
+            select: { id: true, email: true, displayName: true },
+          })
+        : [];
+      const actorById = new Map(actors.map((a) => [a.id, a]));
+      const nameById = new Map(workspaces.map((w) => [w.id, w.name]));
+      return reply.code(200).send({
+        grants: records.map((r) => ({
+          ...r,
+          workspaceName: nameById.get(r.workspaceId) ?? null,
+          grantedBy: r.grantedByUserId
+            ? {
+                userId: r.grantedByUserId,
+                display:
+                  actorById.get(r.grantedByUserId)?.displayName ??
+                  actorById.get(r.grantedByUserId)?.email ??
+                  null,
+              }
+            : null,
+        })),
+      });
+    },
+  );
+
+  app.post(
+    "/v1/packaging/entitlements/revoke",
+    { preHandler: requirePlatformAdmin },
+    async (req, reply) => {
+      const body = OperatorEntitlementTarget.extend({
+        grantId: z.string().uuid(),
+        reason: z.string().trim().min(3).max(400),
+      }).parse(req.body);
+      const operatorUserId = getAuthUserId(req);
+      const gate = await requireStepUpForSensitiveAction({
+        req,
+        reply,
+        teamId: body.teamId,
+        userId: operatorUserId,
+        purpose: "CAPABILITY_REVOKE",
+        resourceKind: "workspace",
+        resourceId: body.targetWorkspaceId,
+      });
+      if (gate.sent) return reply;
+      const workspace = await prisma.team.findUnique({
+        where: { id: body.targetWorkspaceId },
+        select: { id: true, organizationId: true },
+      });
+      if (!workspace) {
+        return reply.code(404).send({ error: { code: "WORKSPACE_NOT_FOUND" }, message: "Workspace not found." });
+      }
+      if (body.organizationId !== undefined && workspace.organizationId !== body.organizationId) {
+        return reply.code(409).send({
+          error: { code: "WORKSPACE_NOT_IN_CUSTOMER" },
+          message: "That workspace does not belong to the customer being administered. Nothing was changed.",
+        });
+      }
+      const res = await revokeEntitlementGrant({
+        grantId: body.grantId,
+        workspaceId: workspace.id,
+        revokedByUserId: operatorUserId,
+        // REQUIRED audit, inside the removal's transaction: if this throws,
+        // the grant is still there.
+        record: (tx, revoked) =>
+          emitTenantAudit(
+            {
+              action: "billing.entitlement_revoked",
+              outcome: "success",
+              sourceApp: "API",
+              actorUserId: operatorUserId,
+              actorAuthority: "PLATFORM_ADMIN",
+              organizationId: workspace.organizationId,
+              workspaceId: workspace.id,
+              resourceType: "entitlement_grant",
+              resourceId: revoked.id,
+              previousState: revoked.expired ? "EXPIRED" : "ACTIVE",
+              resultingState: "REVOKED",
+              correlationId: req.id,
+              metadata: {
+                key: revoked.key,
+                kind: revoked.kind,
+                value: revoked.value,
+                source: revoked.source,
+                grantedAtUtc: revoked.grantedAtUtc,
+                expiresAtUtc: revoked.expiresAtUtc,
+                grantedByUserId: revoked.grantedByUserId,
+                reason: body.reason,
+              },
+            },
+            tx,
+          ),
+      });
+      if (!res.ok) {
+        return reply.code(404).send({
+          error: { code: "ENTITLEMENT_GRANT_NOT_FOUND" },
+          message: "That exception is not held by this workspace. It may already have been revoked.",
+        });
+      }
+      return reply.code(200).send({ revoked: true, grantId: res.revoked.id, key: res.revoked.key });
     },
   );
 

@@ -39,8 +39,16 @@
  *     lifecycle; retention/legal governance owns evidence destruction.
  */
 
+import type { Prisma } from "@prisma/client";
+import {
+  ORG_SUSPENSION_REASON_LABELS,
+  type OrgSuspensionReasonCategory,
+} from "@proovra/shared";
+
 import { prisma } from "../../db.js";
-import { emitTenantAudit } from "../audit/tenant-audit.service.js";
+import { emitPlatformAudit, emitTenantAudit } from "../audit/tenant-audit.service.js";
+import { dispatchEnqueuedEmailNotifications } from "../notifications/index.js";
+import { enqueueMembershipLifecycleNoticeTx } from "../notifications/membership-lifecycle-notice.js";
 import { revokeSessionsForAuthorityLoss } from "../identity-security/session-revocation.service.js";
 // ARCH-004 — governance-membership transitions have ONE orchestrator. This
 // module composes it; it never writes `status` itself.
@@ -93,10 +101,125 @@ async function loadCustomerOrg(
   return org;
 }
 
+/**
+ * OA-40 (owner decision 2E) — WHAT THE CUSTOMER WAS TOLD, STATED TRUTHFULLY.
+ *
+ * The suspension (or resume) is committed BEFORE any notice is written, so a
+ * notification failure can never undo or block the administrative act. What
+ * happened to the notice is then reported as it is:
+ *   sent           every notice was handed to the mail provider;
+ *   queued         written to the outbox, not yet accepted (the sweeper
+ *                  retries it) — not a claim of delivery;
+ *   partial        some went, some did not;
+ *   failed         none could be written or sent;
+ *   skipped        notifications are switched off in this deployment;
+ *   no_recipients  the organization has no active owner or administrator
+ *                  with an address.
+ * "sent" is provider acceptance, never proof of delivery.
+ */
+export type OrgLifecycleCustomerNotification = {
+  state: "sent" | "queued" | "partial" | "failed" | "skipped" | "no_recipients";
+  recipients: number;
+  sent: number;
+  queued: number;
+  failed: number;
+};
+
+/** The organization's ACTIVE owners and administrators (who can act on it). */
+async function orgLifecycleNoticeRecipients(
+  tx: Pick<typeof prisma, "organizationMembership">,
+  organizationId: string,
+): Promise<string[]> {
+  const rows = await tx.organizationMembership.findMany({
+    where: { organizationId, status: "ACTIVE", role: { in: ["ORG_OWNER", "ORG_ADMIN"] } },
+    select: { userId: true },
+  });
+  return [...new Set(rows.map((r) => r.userId))];
+}
+
+async function notifyOrgLifecycle(input: {
+  eventType: "ORGANIZATION_SUSPENDED" | "ORGANIZATION_RESUMED";
+  organizationName: string;
+  recipientUserIds: ReadonlyArray<string>;
+  actorUserId: string;
+  reasonCategory: OrgSuspensionReasonCategory;
+}): Promise<OrgLifecycleCustomerNotification> {
+  const recipients = input.recipientUserIds.length;
+  if (recipients === 0) {
+    return { state: "no_recipients", recipients: 0, sent: 0, queued: 0, failed: 0 };
+  }
+  const deliveryIds: string[] = [];
+  let unwritten = 0;
+  let skipped = 0;
+  for (const recipientUserId of input.recipientUserIds) {
+    try {
+      const id = await prisma.$transaction((tx) =>
+        enqueueMembershipLifecycleNoticeTx(tx as Prisma.TransactionClient, {
+          eventType: input.eventType,
+          teamId: null,
+          recipientUserId,
+          actorUserId: input.actorUserId,
+          subjectName: input.organizationName,
+          // The CATEGORY sentence only. The operator's note never leaves the
+          // platform audit trail.
+          reasonLabel: ORG_SUSPENSION_REASON_LABELS[input.reasonCategory],
+        }),
+      );
+      if (id) deliveryIds.push(id);
+      else skipped += 1; // no address, or notifications switched off
+    } catch {
+      unwritten += 1;
+    }
+  }
+  if (deliveryIds.length > 0) {
+    await dispatchEnqueuedEmailNotifications(deliveryIds).catch(() => undefined);
+  }
+  let sent = 0;
+  let queued = 0;
+  let failed = unwritten;
+  if (deliveryIds.length > 0) {
+    const rows = await prisma.notificationDelivery
+      .findMany({ where: { id: { in: deliveryIds } }, select: { status: true } })
+      .catch(() => null);
+    if (rows === null) {
+      // The outbox holds them; what became of them could not be read.
+      queued = deliveryIds.length;
+    } else {
+      for (const row of rows) {
+        if (row.status === "SENT" || row.status === "DELIVERED") sent += 1;
+        else if (row.status === "RETRY_SCHEDULED" || row.status === "PENDING") queued += 1;
+        else if (row.status === "SKIPPED") skipped += 1;
+        else failed += 1;
+      }
+    }
+  }
+  const state: OrgLifecycleCustomerNotification["state"] =
+    sent > 0 && failed === 0 && queued === 0
+      ? "sent"
+      : sent === 0 && queued > 0 && failed === 0
+        ? "queued"
+        : sent === 0 && queued === 0 && failed === 0
+          ? skipped > 0
+            ? "skipped"
+            : "no_recipients"
+          : sent === 0 && queued === 0
+            ? "failed"
+            : "partial";
+  return { state, recipients, sent, queued, failed };
+}
+
 export async function suspendOrganization(input: {
   organizationId: string;
   actorUserId: string;
-  reason?: string | null;
+  /**
+   * OA-40 — REQUIRED. The operator's own account of why, recorded in the
+   * PLATFORM audit trail only. It may hold internal security detail and is
+   * never written to the customer's trail or to a customer notice.
+   */
+  reason: string;
+  /** OA-40 — REQUIRED. The customer-safe category; the customer's trail and notice carry this. */
+  reasonCategory: OrgSuspensionReasonCategory;
+  correlationId?: string | null;
 }): Promise<{
   organizationId: string;
   sessionsRevokedForUsers: number;
@@ -104,9 +227,14 @@ export async function suspendOrganization(input: {
   scimTokensSuspended: number;
   invitesExpired: number;
   apiCredentialsSuspended: number;
+  customerNotification: OrgLifecycleCustomerNotification;
 }> {
   const { organizationId, actorUserId } = input;
   const now = new Date();
+  const reason = (input.reason ?? "").trim();
+  if (reason.length < 10) {
+    throw lifecycleError(400, "REASON_REQUIRED", "A reason of at least 10 characters is required to suspend an organization");
+  }
 
   const result = await prisma.$transaction(async (tx) => {
     const org = await loadCustomerOrg(tx, organizationId);
@@ -124,6 +252,9 @@ export async function suspendOrganization(input: {
         "Organization is already suspended",
       );
     }
+
+    // OA-40 — who is told, read BEFORE the suspension pauses their memberships.
+    const noticeRecipientUserIds = await orgLifecycleNoticeRecipients(tx, organizationId);
 
     // 1. Master halt — authorize/checkOrgAccess/switcher all key off this.
     await tx.organization.update({
@@ -242,7 +373,10 @@ export async function suspendOrganization(input: {
       targetType: "organization",
       targetId: organizationId,
       metadata: {
-        reason: input.reason ?? null,
+        // OA-40 — the CUSTOMER'S trail records the category. The operator's
+        // free-text note used to be written here, where the organization's
+        // own administrators read it.
+        reasonCategory: input.reasonCategory,
         ssoConnectionsSuspended,
         scimTokensSuspended,
         invitesExpired,
@@ -253,7 +387,45 @@ export async function suspendOrganization(input: {
       },
     });
 
+    /*
+     * OA-40 — THE PLATFORM AUDIT RECORD IS PART OF THE SUSPENSION.
+     *
+     * It was written after commit and best-effort (`.catch(() => null)`), and
+     * carried no reason. It is now written INSIDE this transaction: actor,
+     * target, reason, category and outcome — if it cannot be written, the
+     * organization is not suspended. A platform-scoped row has no tenant
+     * columns, so no tenant-scoped audit query can return the note.
+     */
+    await emitPlatformAudit(
+      {
+        action: "admin.organization_suspended",
+        outcome: "success",
+        sourceApp: "API",
+        actorUserId,
+        actorAuthority: "PLATFORM_ADMIN",
+        resourceType: "organization",
+        resourceId: organizationId,
+        targetDisplay: org.name,
+        previousState: org.status,
+        requestedState: "SUSPENDED",
+        resultingState: "SUSPENDED",
+        reasonCode: input.reasonCategory,
+        correlationId: input.correlationId ?? null,
+        metadata: {
+          reason,
+          reasonCategory: input.reasonCategory,
+          ssoConnectionsSuspended,
+          scimTokensSuspended,
+          invitesExpired,
+          apiCredentialsSuspended,
+          governanceMembershipsSuspended,
+        },
+      },
+      tx as never,
+    );
+
     return {
+      noticeRecipientUserIds,
       memberUserIds: memberRows.map((m) => m.userId),
       ssoConnectionsSuspended,
       scimTokensSuspended,
@@ -307,6 +479,9 @@ export async function suspendOrganization(input: {
     resultingState: persisted?.status ?? null,
     reasonCode: "OPERATOR_SUSPENDED_ORGANIZATION",
     metadata: {
+      // The customer-visible mirror: category only (the required platform
+      // record, with the note, committed with the suspension above).
+      reasonCategory: input.reasonCategory,
       sessionsRevokedForUsers,
       ssoConnectionsSuspended: result.ssoConnectionsSuspended,
       scimTokensSuspended: result.scimTokensSuspended,
@@ -315,6 +490,32 @@ export async function suspendOrganization(input: {
     },
   }).catch(() => null);
 
+  // OA-40 — the customer is told AFTER the suspension is committed; whatever
+  // happens here, the suspension stands, and the outcome is reported as it is.
+  const customerNotification = await notifyOrgLifecycle({
+    eventType: "ORGANIZATION_SUSPENDED",
+    organizationName: result.organizationName,
+    recipientUserIds: result.noticeRecipientUserIds,
+    actorUserId,
+    reasonCategory: input.reasonCategory,
+  }).catch(
+    (): OrgLifecycleCustomerNotification => ({
+      state: "failed",
+      recipients: result.noticeRecipientUserIds.length,
+      sent: 0,
+      queued: 0,
+      failed: result.noticeRecipientUserIds.length,
+    }),
+  );
+  await recordOrgLifecycleNoticeOutcome({
+    action: "admin.organization_suspension_notice",
+    organizationId,
+    organizationName: result.organizationName,
+    actorUserId,
+    correlationId: input.correlationId ?? null,
+    customerNotification,
+  });
+
   return {
     organizationId,
     sessionsRevokedForUsers,
@@ -322,12 +523,47 @@ export async function suspendOrganization(input: {
     scimTokensSuspended: result.scimTokensSuspended,
     invitesExpired: result.invitesExpired,
     apiCredentialsSuspended: result.apiCredentialsSuspended,
+    customerNotification,
   };
+}
+
+/**
+ * OA-40 — the notice's outcome, on the platform trail. Best-effort BY DESIGN
+ * and said so: the administrative act and its required record are already
+ * committed, and the same outcome is returned to the operator in the response.
+ */
+async function recordOrgLifecycleNoticeOutcome(input: {
+  action: string;
+  organizationId: string;
+  organizationName: string;
+  actorUserId: string;
+  correlationId: string | null;
+  customerNotification: OrgLifecycleCustomerNotification;
+}): Promise<void> {
+  const failed =
+    input.customerNotification.state === "failed" || input.customerNotification.state === "partial";
+  await emitPlatformAudit({
+    action: input.action,
+    outcome: failed ? "error" : "success",
+    sourceApp: "API",
+    actorUserId: input.actorUserId,
+    actorAuthority: "PLATFORM_ADMIN",
+    resourceType: "organization",
+    resourceId: input.organizationId,
+    targetDisplay: input.organizationName,
+    correlationId: input.correlationId,
+    metadata: { ...input.customerNotification },
+  }).catch(() => null);
 }
 
 export async function resumeOrganization(input: {
   organizationId: string;
   actorUserId: string;
+  /** OA-40 — REQUIRED; platform audit trail only (see suspendOrganization). */
+  reason: string;
+  /** OA-40 — REQUIRED; the customer-safe category. */
+  reasonCategory: OrgSuspensionReasonCategory;
+  correlationId?: string | null;
 }): Promise<{
   organizationId: string;
   ssoConnectionsRestored: number;
@@ -337,8 +573,13 @@ export async function resumeOrganization(input: {
   governanceMembershipsRestored: number;
   /** PROV-009 — the status a withdrawn termination's contract returned to. */
   contractReinstatedTo: string | null;
+  customerNotification: OrgLifecycleCustomerNotification;
 }> {
   const { organizationId, actorUserId } = input;
+  const reason = (input.reason ?? "").trim();
+  if (reason.length < 10) {
+    throw lifecycleError(400, "REASON_REQUIRED", "A reason of at least 10 characters is required to resume an organization");
+  }
 
   const result = await prisma.$transaction(async (tx) => {
     const org = await loadCustomerOrg(tx, organizationId);
@@ -467,6 +708,8 @@ export async function resumeOrganization(input: {
       targetType: "organization",
       targetId: organizationId,
       metadata: {
+        // OA-40 — category only on the customer's trail.
+        reasonCategory: input.reasonCategory,
         ssoConnectionsRestored,
         scimTokensRestored,
         apiCredentialsRestored,
@@ -475,7 +718,39 @@ export async function resumeOrganization(input: {
       },
     });
 
+    // OA-40 — the required platform record commits with the resume.
+    await emitPlatformAudit(
+      {
+        action: "admin.organization_resumed",
+        outcome: "success",
+        sourceApp: "API",
+        actorUserId,
+        actorAuthority: "PLATFORM_ADMIN",
+        resourceType: "organization",
+        resourceId: organizationId,
+        targetDisplay: org.name,
+        previousState: org.status,
+        requestedState: "ACTIVE",
+        resultingState: "ACTIVE",
+        reasonCode: input.reasonCategory,
+        correlationId: input.correlationId ?? null,
+        metadata: {
+          reason,
+          reasonCategory: input.reasonCategory,
+          ssoConnectionsRestored,
+          scimTokensRestored,
+          apiCredentialsRestored,
+          governanceMembershipsRestored,
+          contractReinstatedTo: contract?.reinstatedTo ?? null,
+        },
+      },
+      tx as never,
+    );
+    // Who is told: the owners and administrators as restored by this resume.
+    const noticeRecipientUserIds = await orgLifecycleNoticeRecipients(tx, organizationId);
+
     return {
+      noticeRecipientUserIds,
       ssoConnectionsRestored,
       scimTokensRestored,
       apiCredentialsRestored,
@@ -493,6 +768,7 @@ export async function resumeOrganization(input: {
   const {
     previousStatus,
     organizationName,
+    noticeRecipientUserIds,
     ...counts
   } = result;
 
@@ -512,8 +788,32 @@ export async function resumeOrganization(input: {
     requestedState: "ACTIVE",
     resultingState: persisted?.status ?? null,
     reasonCode: "OPERATOR_RESUMED_ORGANIZATION",
-    metadata: { ...counts },
+    metadata: { reasonCategory: input.reasonCategory, ...counts },
   }).catch(() => null);
 
-  return { organizationId, ...counts };
+  const customerNotification = await notifyOrgLifecycle({
+    eventType: "ORGANIZATION_RESUMED",
+    organizationName,
+    recipientUserIds: noticeRecipientUserIds,
+    actorUserId,
+    reasonCategory: input.reasonCategory,
+  }).catch(
+    (): OrgLifecycleCustomerNotification => ({
+      state: "failed",
+      recipients: noticeRecipientUserIds.length,
+      sent: 0,
+      queued: 0,
+      failed: noticeRecipientUserIds.length,
+    }),
+  );
+  await recordOrgLifecycleNoticeOutcome({
+    action: "admin.organization_resume_notice",
+    organizationId,
+    organizationName,
+    actorUserId,
+    correlationId: input.correlationId ?? null,
+    customerNotification,
+  });
+
+  return { organizationId, ...counts, customerNotification };
 }

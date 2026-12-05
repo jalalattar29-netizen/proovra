@@ -152,3 +152,36 @@ export async function isPlatformAdmin(
   const decision = await resolvePlatformAdmin(userId, jwtRole, knownPlatformRole);
   return decision.allowed;
 }
+
+/**
+ * OA-24 — WHERE an account's platform authority comes from, for display to
+ * platform administrators and for the operator grant/revoke command.
+ *
+ * `resolvePlatformAdmin` answers "may this request act" and stops at the first
+ * authority that says yes. This answers "which authorities say yes": an account
+ * can hold the database role, be named in the deployment allow-list, or both,
+ * and removing one does not remove the other. The allow-list VALUE is
+ * configuration and is never returned or logged whole — only whether a given
+ * id is on it, and how many ids it holds.
+ */
+export type PlatformAuthoritySource = "database" | "environment";
+
+export function platformAuthoritySources(
+  userId: string,
+  platformRole: string | null | undefined,
+): PlatformAuthoritySource[] {
+  const sources: PlatformAuthoritySource[] = [];
+  if (platformRole === "admin") sources.push("database");
+  if (parsePlatformAdminEnvIds().includes(userId)) sources.push("environment");
+  return sources;
+}
+
+/** Is this id on the deployment allow-list (`PLATFORM_ADMIN_USER_IDS`)? */
+export function isEnvPlatformAdmin(userId: string): boolean {
+  return parsePlatformAdminEnvIds().includes(userId);
+}
+
+/** The ids on the deployment allow-list. For authority accounting only. */
+export function envPlatformAdminIds(): string[] {
+  return [...new Set(parsePlatformAdminEnvIds())];
+}

@@ -32,6 +32,13 @@ import { formatUserDateTime } from "../../../../../lib/date";
 import { useAdminEntityCrumb } from "../../../../../components/admin/AdminEntityCrumb";
 import { identifierLabel } from "@proovra/shared";
 import { CustomerContractPanel, type CustomerContract } from "./CustomerContractPanel";
+import { AppListbox } from "../../../../../components/app-primitives/AppListbox";
+import {
+  CUSTOMER_LIFECYCLE_REASON_CATEGORIES,
+  customerLifecycleReasonProblem,
+  customerNotificationSentence,
+  readCustomerNotification,
+} from "../../../../../lib/admin/customer-lifecycle";
 import {
   orgAuditEventLabel,
   orgRoleLabel,
@@ -363,6 +370,8 @@ export default function AdminOrganizationDetailPage({
   const teamId = useActiveWorkspaceId();
   const stepUp = useStepUpAction({ teamId });
   const [lifecycleReason, setLifecycleReason] = useState("");
+  // OA-40 — both legs need a reason AND a customer-safe category.
+  const [lifecycleCategory, setLifecycleCategory] = useState("");
 
   const runLifecycle = async (leg: "suspend" | "resume") => {
     if (lifecycleBusy !== null) return;
@@ -373,14 +382,19 @@ export default function AdminOrganizationDetailPage({
       );
       return;
     }
+    // OA-40 — a reason and a category are required for suspend AND resume;
+    // answered here, next to the fields, before any dialog opens.
+    const problem = customerLifecycleReasonProblem(lifecycleReason, lifecycleCategory);
+    if (problem) {
+      addToast(problem, "error");
+      return;
+    }
     const name = detail?.overview.name ?? "this organization";
     const ok = await confirm({
       title: leg === "suspend" ? `Suspend ${name}?` : `Resume ${name}?`,
       description:
         leg === "suspend"
-          ? `Every member of ${name} (${id.slice(0, 8)}…) loses access immediately and their sessions are revoked. Billing is not cancelled and nothing is deleted. The reason${
-              lifecycleReason.trim() ? ` "${lifecycleReason.trim()}"` : ""
-            } is written to the platform audit log. Step-up is required.`
+          ? `Every member of ${name} (${id.slice(0, 8)}…) loses access immediately and their sessions are revoked. Billing is not cancelled and nothing is deleted. Your reason is written to the platform audit trail only; the organization's owners and administrators are notified with the category you chose, never your note. Step-up is required.`
           : `${name} (${id.slice(0, 8)}…) returns to ACTIVE and its members can sign in again. Anything the suspension cascaded to is restored by the same authority that suspended it. Step-up is required.`,
       confirmLabel: leg === "suspend" ? "Suspend customer" : "Resume customer",
       tone: leg === "suspend" ? "danger" : "neutral",
@@ -391,15 +405,14 @@ export default function AdminOrganizationDetailPage({
 
     setLifecycleBusy(leg);
     try {
-      await stepUp.runStepUpAction(async (headers) =>
+      const response = await stepUp.runStepUpAction(async (headers) =>
         apiFetch(`/v1/admin/orgs/${encodeURIComponent(id)}/${leg}`, {
           method: "POST",
           headers: { "content-type": "application/json", ...(headers ?? {}) },
           body: JSON.stringify({
             teamId,
-            ...(leg === "suspend" && lifecycleReason.trim()
-              ? { reason: lifecycleReason.trim().slice(0, 400) }
-              : {}),
+            reason: lifecycleReason.trim().slice(0, 400),
+            reasonCategory: lifecycleCategory,
           }),
         }),
       );
@@ -407,9 +420,13 @@ export default function AdminOrganizationDetailPage({
       // server's row, never from a guess.
       await load();
       setLifecycleReason("");
+      setLifecycleCategory("");
+      // OA-40 — the change is committed; what became of the customer's notice
+      // is said as the server reported it, including when it was not sent.
+      const notice = customerNotificationSentence(readCustomerNotification(response));
       addToast(
-        leg === "suspend" ? "Organization suspended." : "Organization resumed.",
-        "success",
+        `${leg === "suspend" ? "Organization suspended." : "Organization resumed."} ${notice.text}`,
+        notice.failed ? "warning" : "success",
       );
     } catch (err) {
       if ((err as { code?: string })?.code === "STEP_UP_CANCEL") {
@@ -519,34 +536,45 @@ export default function AdminOrganizationDetailPage({
           subtitle="Read-only customer detail: overview, identity posture, evidence operations, governance, billing, and provisioning history. Aggregated from live records; unmeasured fields are shown honestly."
           primaryAction={
             detail ? (
-              detail.overview.status === "SUSPENDED" ||
-              (detail.enterpriseContract?.status === "SUSPENDED" && detail.lifecycleState !== "TERMINATING") ? (
-                <Button
-                  size="sm"
-                  onClick={() => void runLifecycle("resume")}
-                  disabled={lifecycleBusy !== null}
-                  aria-label={`Resume customer ${detail.overview.name}`}
-                  data-testid="customer-resume"
-                >
-                  {lifecycleBusy === "resume" ? "Resuming…" : "Resume customer"}
-                </Button>
-              ) : (
-                /* `adm-row` wraps: the reason field and the button share a
-                   row while they fit and stack when they do not, so
-                   "Suspend customer" is never pushed past a 375px edge. */
-                <span className="adm-row" data-testid="customer-suspend-row">
-                  <label style={{ fontSize: 12 }}>
-                    <span className="app-visually-hidden">Suspension reason</span>
-                    <input
-                      className="input"
-                      value={lifecycleReason}
-                      onChange={(e) => setLifecycleReason(e.target.value)}
-                      placeholder="Reason (audited)"
-                      maxLength={400}
-                      style={{ minWidth: 180 }}
-                      data-testid="customer-suspend-reason"
-                    />
-                  </label>
+              /* OA-40 - suspend AND resume take a reason and a category.
+                 `adm-row` wraps: the fields and the button share a row while
+                 they fit and stack when they do not, so the action is never
+                 pushed past a 375px edge. */
+              <span className="adm-row" data-testid="customer-suspend-row">
+                <AppListbox
+                  value={lifecycleCategory}
+                  options={[
+                    { value: "", label: "Reason category" },
+                    ...CUSTOMER_LIFECYCLE_REASON_CATEGORIES.map((c) => ({ value: c.value, label: c.label })),
+                  ]}
+                  onChange={(next) => setLifecycleCategory(next)}
+                  ariaLabel={"Reason category (shared with the customer)"}
+                  triggerProps={{ "data-testid": "customer-lifecycle-category" }}
+                />
+                <label style={{ fontSize: 12 }}>
+                  <span className="app-visually-hidden">Reason (platform audit trail only)</span>
+                  <input
+                    className="input"
+                    value={lifecycleReason}
+                    onChange={(e) => setLifecycleReason(e.target.value)}
+                    placeholder="Reason (audited, not shared)"
+                    maxLength={400}
+                    style={{ minWidth: 200 }}
+                    data-testid="customer-suspend-reason"
+                  />
+                </label>
+                {detail.overview.status === "SUSPENDED" ||
+                (detail.enterpriseContract?.status === "SUSPENDED" && detail.lifecycleState !== "TERMINATING") ? (
+                  <Button
+                    size="sm"
+                    onClick={() => void runLifecycle("resume")}
+                    disabled={lifecycleBusy !== null}
+                    aria-label={`Resume customer ${detail.overview.name}`}
+                    data-testid="customer-resume"
+                  >
+                    {lifecycleBusy === "resume" ? "Resuming…" : "Resume customer"}
+                  </Button>
+                ) : (
                   <Button
                     size="sm"
                     variant="destructive"
@@ -557,8 +585,8 @@ export default function AdminOrganizationDetailPage({
                   >
                     {lifecycleBusy === "suspend" ? "Suspending…" : "Suspend customer"}
                   </Button>
-                </span>
-              )
+                )}
+              </span>
             ) : null
           }
           secondaryActions={

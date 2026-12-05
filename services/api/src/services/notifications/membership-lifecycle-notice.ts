@@ -34,6 +34,8 @@ export type MembershipLifecycleNoticeEvent = Extract<
   | "WORKSPACE_OWNERSHIP_RECEIVED"
   | "WORKSPACE_CLOSED"
   | "ORGANIZATION_TERMINATION_SCHEDULED"
+  | "ORGANIZATION_SUSPENDED"
+  | "ORGANIZATION_RESUMED"
   | "ACCOUNT_CLOSED"
   | "ACCOUNT_CLOSURE_BLOCKED"
 >;
@@ -59,6 +61,8 @@ export async function enqueueMembershipLifecycleNoticeTx(
     /** Named when the change is the organization's rather than a workspace's. */
     subjectName?: string | null;
     effectiveOnLabel?: string | null;
+    /** OA-40 — the customer-safe reason category sentence; never a note. */
+    reasonLabel?: string | null;
   },
 ): Promise<string | null> {
   const user = await tx.user.findUnique({
@@ -72,7 +76,9 @@ export async function enqueueMembershipLifecycleNoticeTx(
   const actionUrl =
     input.eventType === "ACCOUNT_CLOSED" ||
     input.eventType === "WORKSPACE_CLOSED" ||
-    input.eventType === "ACCOUNT_CLOSURE_BLOCKED"
+    input.eventType === "ACCOUNT_CLOSURE_BLOCKED" ||
+    // A suspended organization has nothing to open; the notice says whom to contact.
+    input.eventType === "ORGANIZATION_SUSPENDED"
       ? null
       : absoluteInternalUrl(getEmailWebBaseUrl(), internalNavPath("/workspaces"));
   return enqueueEmailNotificationTx(tx, {
@@ -89,6 +95,7 @@ export async function enqueueMembershipLifecycleNoticeTx(
         roleLabel: roleLabel(input.newRole),
         actionUrl,
         effectiveOnLabel: input.effectiveOnLabel ?? null,
+        ...(input.reasonLabel ? { reasonLabel: input.reasonLabel } : {}),
       },
     },
   });

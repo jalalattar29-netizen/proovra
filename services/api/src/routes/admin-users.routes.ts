@@ -20,6 +20,8 @@ import {
   LifecycleWindowTooLargeError,
   listLifecycleRequests,
 } from "../services/admin/lifecycle-requests.service.js";
+import { auditRosterSearch } from "../services/admin/roster-search-audit.js";
+import { platformAuthoritySources } from "../services/platform-admin.service.js";
 
 /**
  * PLATFORM ADMIN — People directory (ADM-028, ADM-016, ADM-031).
@@ -101,6 +103,26 @@ export async function adminUsersRoutes(app: FastifyInstance) {
         organizationId: q.organizationId,
         teamId: q.teamId,
       });
+      // OA-30 — a search by a person's name, address or id is recorded (never
+      // the term itself); a lookup that cannot be recorded is not served.
+      if (
+        !(await auditRosterSearch(req, {
+          surface: "users",
+          search: q.search,
+          filters: { ...q, search: undefined },
+          resultCount: result.items.length,
+          totalCount: result.total,
+        }))
+      ) {
+        return reply.code(503).send(
+          createErrorResponse(
+            ErrorCode.INTERNAL_SERVER_ERROR,
+            req.id,
+            { reason: "AUDIT_RECORD_UNAVAILABLE" },
+            "The search was not served because its audit record could not be written. Try again.",
+          ),
+        );
+      }
       return reply.code(200).send(result);
     },
   );
@@ -150,7 +172,15 @@ export async function adminUsersRoutes(app: FastifyInstance) {
         metadata: { accountTier: detail.accountTier },
       }).catch(() => null);
 
-      return reply.code(200).send(detail);
+      // OA-24 — EFFECTIVE platform authority and where it comes from. The
+      // database role alone under-reports: an account listed in the deployment
+      // allow-list is an administrator with no role on its row, and the
+      // console showed it as an ordinary user. Additive; `platformRole` stays.
+      const authoritySources = platformAuthoritySources(userId, detail.platformRole ?? null);
+      return reply.code(200).send({
+        ...detail,
+        platformAuthority: { effective: authoritySources.length > 0, sources: authoritySources },
+      });
     },
   );
 

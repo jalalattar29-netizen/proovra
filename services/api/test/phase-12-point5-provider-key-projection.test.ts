@@ -130,6 +130,11 @@ const DISPOSITIONS: Record<string, "writer" | "projector" | "counter" | "schedul
   // leaves the function.
   "services/api/src/services/review-operations/review-notifications.service.ts": "scheduler",
   "services/api/src/services/organization/org-invite-delivery.service.ts": "projector",
+  // OA-40 (2026-12-05) — the suspension / resume notice: reads only the
+  // `status` of the delivery rows it has just enqueued and returns COUNTS
+  // (sent / queued / failed) to the operator; no row body, recipient or key
+  // leaves the function.
+  "services/api/src/services/organization/org-lifecycle.service.ts": "counter",
   "services/worker/src/mfa-recovery-digest.ts": "writer",
 };
 

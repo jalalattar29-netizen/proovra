@@ -777,6 +777,11 @@ allowedHeaders: [
       // reports page reads them to tell the user older rows were left out.
       "x-report-truncated",
       "x-report-row-cap",
+      // OA-15 — the admin audit export says how many rows it carries, whether
+      // it stopped at the per-request limit, and the cursor that continues it.
+      "x-proovra-export-rows",
+      "x-proovra-export-truncated",
+      "x-proovra-export-next-cursor",
     ],
   });
 

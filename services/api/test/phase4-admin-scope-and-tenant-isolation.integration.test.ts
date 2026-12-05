@@ -486,7 +486,7 @@ describe("PHASE 4 — Admin scope, tenant isolation and audience (live PostgreSQ
         platformAdmin.token,
         "POST",
         `/v1/admin/orgs/${personalOrgId}/suspend`,
-        { teamId: orgA.workspaceId, reason: "p4 probe" },
+        { teamId: orgA.workspaceId, reason: "p4 personal container probe", reasonCategory: "OTHER" },
       );
       // Step-up may intercept first; either way it must never succeed.
       expect(res.status, "a personal container was suspended").not.toBe(200);

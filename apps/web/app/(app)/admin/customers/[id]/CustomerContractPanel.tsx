@@ -7,7 +7,7 @@
  * panel decides nothing: it asks, then reloads what the server says.
  */
 import { AppListbox } from "../../../../../components/app-primitives/AppListbox";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ENTITLEMENT_KEYS, identifierLabel } from "@proovra/shared";
 
 import { Card } from "../../../../../components/ui/Card";
@@ -59,6 +59,22 @@ const gridStyle = {
   marginBottom: 12,
 } as const;
 
+/** OA-17 — one stored entitlement exception, as `GET /v1/packaging/entitlements/grants` returns it. */
+export type EntitlementException = {
+  id: string;
+  workspaceId: string;
+  workspaceName: string | null;
+  key: string;
+  kind: string;
+  value: boolean | number | null;
+  source: string;
+  grantedAtUtc: string;
+  expiresAtUtc: string | null;
+  expired: boolean;
+  reason: string | null;
+  grantedBy: { userId: string; display: string | null } | null;
+};
+
 export function CustomerContractPanel({
   organizationId,
   organizationName,
@@ -100,6 +116,31 @@ export function CustomerContractPanel({
   const [grantValue, setGrantValue] = useState("true");
   // PRO-R3-07 / DEC-12 — an exception states when it ends (the API requires it).
   const [grantExpiry, setGrantExpiry] = useState("");
+  // OA-17 — and why it was made: shown wherever the exception is listed.
+  const [grantReason, setGrantReason] = useState("");
+  const [revokeReason, setRevokeReason] = useState<Record<string, string>>({});
+  /**
+   * OA-17 — WHAT THIS CUSTOMER HOLDS. An exception could be recorded here and
+   * then neither seen nor withdrawn. The list is read from the server for THIS
+   * organization's workspaces only; `null` means it has not been read (or could
+   * not be), which is not the same as "none".
+   */
+  const [exceptions, setExceptions] = useState<EntitlementException[] | null>(null);
+  const [exceptionsFailed, setExceptionsFailed] = useState(false);
+  const loadExceptions = useCallback(async () => {
+    try {
+      const res = (await apiFetch(
+        `/v1/packaging/entitlements/grants?organizationId=${encodeURIComponent(organizationId)}`,
+      )) as { grants?: EntitlementException[] } | null;
+      setExceptions(Array.isArray(res?.grants) ? res.grants : []);
+      setExceptionsFailed(false);
+    } catch {
+      setExceptionsFailed(true);
+    }
+  }, [organizationId]);
+  useEffect(() => {
+    void loadExceptions();
+  }, [loadExceptions]);
 
   const run = async (label: string, action: (headers: Record<string, string>) => Promise<unknown>) => {
     if (busy || !teamId) return null;
@@ -109,6 +150,8 @@ export function CustomerContractPanel({
         action({ "content-type": "application/json", ...(headers ?? {}) }),
       );
       await onChanged();
+      // OA-17 — the list is re-read from the server after every change.
+      await loadExceptions();
       addToast(label, "success");
       return result;
     } catch (err) {
@@ -204,6 +247,10 @@ export function CustomerContractPanel({
         body: JSON.stringify({
           teamId,
           targetWorkspaceId: grantWorkspace,
+          // OA-17 — the customer being administered: the server refuses a
+          // workspace that is not this organization's.
+          organizationId,
+          reason: grantReason.trim(),
           key: grantKey,
           kind: isFeature ? "FEATURE" : grantKey.startsWith("QUOTA_") ? "QUOTA" : "LIMIT",
           value: isFeature ? grantValue === "true" : Number(grantValue),
@@ -212,6 +259,37 @@ export function CustomerContractPanel({
         }),
       }),
     );
+  };
+
+  /** OA-17 — withdraw one exception: confirmed, reasoned, step-up, audited. */
+  const revokeException = async (grant: EntitlementException) => {
+    const reason = (revokeReason[grant.id] ?? "").trim();
+    if (reason.length < 3) {
+      addToast("Say why this exception is being revoked. It is recorded in the audit trail.", "error");
+      return;
+    }
+    const ok = await confirm({
+      title: "Revoke this entitlement exception?",
+      description: `${identifierLabel(grant.key)} is withdrawn from ${grant.workspaceName ?? "the workspace"} of ${organizationName} at once; the workspace returns to what its contract grants. The reason is written to the audit trail. Step-up is required.`,
+      confirmLabel: "Revoke exception",
+      tone: "danger",
+      testId: "customer-exception-revoke",
+    });
+    if (!ok) return;
+    const done = await run("Entitlement exception revoked.", (headers) =>
+      apiFetch("/v1/packaging/entitlements/revoke", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          teamId,
+          targetWorkspaceId: grant.workspaceId,
+          organizationId,
+          grantId: grant.id,
+          reason,
+        }),
+      }),
+    );
+    if (done) setRevokeReason((prev) => ({ ...prev, [grant.id]: "" }));
   };
 
   const terminated = contract?.status === "TERMINATED";
@@ -357,7 +435,23 @@ export function CustomerContractPanel({
                   aria-label="Ends on (UTC)"
                   data-testid="customer-grant-expiry"
                 />
-                <Button size="sm" variant="secondary" onClick={() => void grantException()} disabled={busy || !teamId || !grantExpiry} data-testid="customer-grant-submit">
+                <input
+                  className="input"
+                  value={grantReason}
+                  maxLength={400}
+                  onChange={(e) => setGrantReason(e.target.value)}
+                  placeholder="Reason (audited)"
+                  aria-label="Reason for the exception"
+                  style={{ minWidth: 200 }}
+                  data-testid="customer-grant-reason"
+                />
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => void grantException()}
+                  disabled={busy || !teamId || !grantExpiry || grantReason.trim().length < 3}
+                  data-testid="customer-grant-submit"
+                >
                   Record exception
                 </Button>
               </div>
@@ -365,6 +459,74 @@ export function CustomerContractPanel({
           ) : null}
         </>
       )}
+      {/*
+        OA-17 - the exceptions this customer holds: workspace, entitlement,
+        value, who recorded it, why, and when it ends - with a revoke. Shown
+        whatever the contract's state, because an exception outlives nothing
+        silently: an expired one is listed as expired, not hidden.
+      */}
+      <div style={{ marginTop: 20 }} data-testid="customer-exceptions">
+        <strong style={{ fontSize: 14 }}>Entitlement exceptions held</strong>
+        {exceptionsFailed ? (
+          <p className="adm-help" role="alert" data-testid="customer-exceptions-failed">
+            The exceptions could not be read, so this is not a statement that there are none.{" "}
+            <button type="button" className="app-link" onClick={() => void loadExceptions()}>
+              Try again
+            </button>
+          </p>
+        ) : exceptions === null ? (
+          <p className="adm-help">Reading exceptions…</p>
+        ) : exceptions.length === 0 ? (
+          <p className="adm-help" data-testid="customer-exceptions-empty">
+            This customer holds no entitlement exceptions. Its workspaces have what the contract grants.
+          </p>
+        ) : (
+          <ul style={{ listStyle: "none", margin: "8px 0 0", padding: 0, display: "grid", gap: 10 }}>
+            {exceptions.map((grant) => (
+              <li
+                key={grant.id}
+                data-testid="customer-exception"
+                data-exception-id={grant.id}
+                style={{ border: "1px solid var(--border-default)", borderRadius: 10, padding: 12 }}
+              >
+                <div style={{ fontSize: 13, fontWeight: 600 }}>
+                  {identifierLabel(grant.key)}: {String(grant.value)}{" "}
+                  <span style={{ fontWeight: 400, color: "var(--ink-secondary)" }}>
+                    on {grant.workspaceName ?? grant.workspaceId}
+                  </span>{" "}
+                  {grant.expired ? <span data-testid="customer-exception-expired">(expired — no longer applied)</span> : null}
+                </div>
+                <div className="adm-help" style={{ margin: "4px 0 0" }}>
+                  Recorded by {grant.grantedBy?.display ?? "an unknown operator"} on{" "}
+                  {grant.grantedAtUtc.slice(0, 10)} · {grant.expiresAtUtc ? `ends ${grant.expiresAtUtc.slice(0, 10)} (UTC)` : "no end date"} ·
+                  reason: {grant.reason ?? "not recorded"}
+                </div>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: 8 }}>
+                  <input
+                    className="input"
+                    value={revokeReason[grant.id] ?? ""}
+                    maxLength={400}
+                    onChange={(e) => setRevokeReason((prev) => ({ ...prev, [grant.id]: e.target.value }))}
+                    placeholder="Reason for revoking (audited)"
+                    aria-label={`Reason for revoking ${identifierLabel(grant.key)}`}
+                    style={{ minWidth: 220 }}
+                    data-testid="customer-exception-revoke-reason"
+                  />
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    onClick={() => void revokeException(grant)}
+                    disabled={busy || !teamId}
+                    data-testid="customer-exception-revoke"
+                  >
+                    Revoke
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       <StepUpModal control={stepUp} />
     </Card>
   );

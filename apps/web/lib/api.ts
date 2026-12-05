@@ -6,6 +6,10 @@ import {
   observeRouteEpochHeader,
 } from "./contract-skew";
 import { LEGAL_REACCEPT_REQUIRED_EVENT, SESSION_EXPIRED_EVENT } from "./session-events";
+import {
+  isPlatformReverificationRequired,
+  requestPlatformReverification,
+} from "./admin/platform-reverification";
 
 const DEFAULT_API_BASE = "https://api.proovra.com";
 const RAW_API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? DEFAULT_API_BASE;
@@ -460,18 +464,40 @@ export async function apiFetch(
 
   if (!key) {
     if ((init.method ?? "GET").toUpperCase() !== "GET") writeGeneration += 1;
-    return runApiFetch(path, init, opts);
+    return runWithPlatformReverification(path, init, opts);
   }
 
   const existing = inFlightReads.get(key);
   if (existing) return cloneResult(await existing);
 
-  const pending = runApiFetch(path, init, opts);
+  const pending = runWithPlatformReverification(path, init, opts);
   inFlightReads.set(key, pending);
   try {
     return await pending;
   } finally {
     inFlightReads.delete(key);
+  }
+}
+
+/**
+ * OA-23 — a platform admin call refused because the 30-minute second-factor
+ * window lapsed waits for the admin shell's verification dialog and is sent
+ * again ONCE when it is answered. The refusal is issued by the gate before any
+ * handler runs, so the repeat cannot double a write. Everything else — and the
+ * same refusal when nobody can answer it — is thrown unchanged.
+ * (lib/admin/platform-reverification.ts)
+ */
+async function runWithPlatformReverification(
+  path: string,
+  init: RequestInit = {},
+  opts?: ApiFetchOpts,
+) {
+  try {
+    return await runApiFetch(path, init, opts);
+  } catch (err) {
+    if (!isPlatformReverificationRequired(err)) throw err;
+    if (!(await requestPlatformReverification())) throw err;
+    return runApiFetch(path, init, opts);
   }
 }
 

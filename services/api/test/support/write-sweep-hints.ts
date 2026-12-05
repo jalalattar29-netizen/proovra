@@ -824,7 +824,8 @@ export const WRITE_SWEEP_HINTS: Record<string, RouteHint> = {
   "POST /v1/admin/orgs/:p/resume": {
     make: { Target: { model: "Organization", data: { name: "target", status: "SUSPENDED", kind: "CUSTOMER" } } },
     path: ["$Target"],
-    body: { teamId: "$Team" },
+    // OA-40 — resume requires a reason and a customer-safe category, as suspend does.
+    body: { teamId: "$Team", reason: "sweep lifecycle reason", reasonCategory: "OTHER" },
   },
   "POST /v1/admin/orgs/:p/owner-invite/reissue": {
     make: {
@@ -1389,6 +1390,18 @@ export const WRITE_SWEEP_HINTS: Record<string, RouteHint> = {
   "POST /v1/packaging/entitlements/grant": {
     klass: "platform",
     body: { teamId: "$Team", targetWorkspaceId: "$Team", key: "FEATURE_WEBHOOKS", value: true, kind: "FEATURE", expiresAtUtc: "2099-01-01T00:00:00.000Z" },
+  },
+  // OA-17 — revoking a stored exception: a real grant on the side's own
+  // workspace, named by id.
+  "POST /v1/packaging/entitlements/revoke": {
+    klass: "platform",
+    make: {
+      Grant: {
+        model: "EntitlementGrant",
+        data: { key: "QUOTA_EXPORT_PACKAGES_PER_MONTH", kind: "QUOTA", valueNumber: BigInt(5), source: "CUSTOM", grantedAtUtc: new Date() },
+      },
+    },
+    body: { teamId: "$Team", targetWorkspaceId: "$Team", grantId: "$Grant", reason: "sweep reason" },
   },
   "POST /v1/search/semantic/backfill": { klass: "platform", unreachable: "Needs a live embedding provider." },
   "POST /v1/evidence/:p/custody/attestations/sign": { klass: "platform", unreachable: "Needs a custody event and a real signing key." },

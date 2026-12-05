@@ -334,7 +334,28 @@ export const STEP_UP_PURPOSES = [
   "TRUST_CONTENT_PUBLISH",
   "STATUS_INCIDENT_PUBLISH",
   "STATUS_MAINTENANCE_PUBLISH",
+  // OA-23 (owner decision 2D, 2026-12-05) — PLATFORM ADMINISTRATION
+  // RE-VERIFICATION. The privileged admin context needs a second factor
+  // verified within the previous 30 minutes. When that lapses the normal
+  // session stays; the operator answers a challenge of THIS purpose and the
+  // platform gate reads its approval (same user, same session). No route
+  // consumes it and it authorises no mutation: sensitive actions keep their
+  // own action-scoped step-up. VARCHAR(64) column, so no migration.
+  "PLATFORM_ADMIN_REVERIFY",
 ] as const;
+
+/** OA-23 — the purpose whose approval renews the platform admin context. */
+export const PLATFORM_ADMIN_REVERIFY_PURPOSE = "PLATFORM_ADMIN_REVERIFY" as const;
+/** OA-23 — how long a verified second factor keeps the platform admin context. */
+export const PLATFORM_ADMIN_MFA_WINDOW_SECONDS = 30 * 60;
+/**
+ * OA-23 — a step-up spent on a platform-administration mutation must have been
+ * approved within this many seconds (the general approval lifetime is longer).
+ */
+export const PLATFORM_ADMIN_STEP_UP_MAX_AGE_SECONDS = 5 * 60;
+/** OA-23 — `error.details.reason` of the refusals the platform gate sends. */
+export const PLATFORM_ADMIN_REVERIFICATION_REQUIRED = "PLATFORM_ADMIN_REVERIFICATION_REQUIRED" as const;
+export const PLATFORM_ADMIN_MFA_REQUIRED = "PLATFORM_ADMIN_MFA_REQUIRED" as const;
 export const StepUpPurposeSchema = z.enum(STEP_UP_PURPOSES);
 export type StepUpPurpose = z.infer<typeof StepUpPurposeSchema>;
 

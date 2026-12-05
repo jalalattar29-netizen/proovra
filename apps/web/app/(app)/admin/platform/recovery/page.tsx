@@ -228,10 +228,14 @@ function OperationsRecoveryContent() {
     setError(null);
     setSuccess(null);
     try {
-      const r = (await apiFetch("/v1/operations/recovery/validate-backup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ teamId }),
+      // OA-31 — backup validation records a report exactly as restore
+      // validation does, so it takes the same fresh step-up.
+      const r = (await stepUp.runStepUpAction(async (headers) => {
+        return (await apiFetch("/v1/operations/recovery/validate-backup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...(headers ?? {}) },
+          body: JSON.stringify({ teamId }),
+        })) as { report: RecoveryValidationReport };
       })) as { report: RecoveryValidationReport };
       setSelectedReport(r.report);
       setSuccess(
@@ -239,13 +243,18 @@ function OperationsRecoveryContent() {
       );
       load();
     } catch (err) {
-      setError(
-        toSafeUserError(err, { message: "Backup validation failed." }).message,
-      );
+      const code = (err as { code?: string })?.code;
+      if (code === "STEP_UP_CANCEL") {
+        setError("Step-up cancelled — backup validation did not run.");
+      } else {
+        setError(
+          toSafeUserError(err, { message: "Backup validation failed." }).message,
+        );
+      }
     } finally {
       setBusy(null);
     }
-  }, [teamId, load, busy, confirm]);
+  }, [teamId, stepUp, load, busy, confirm]);
 
   const runRestore = useCallback(async () => {
     if (!teamId || busy !== null) return;

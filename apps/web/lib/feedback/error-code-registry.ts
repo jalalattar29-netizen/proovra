@@ -294,6 +294,27 @@ export const ERROR_CODE_DISPOSITIONS: Readonly<
     disposition: "internal",
     why: "Answered only to a platform operator naming a workspace on the entitlement grant routes.",
   },
+  // OA-17 — the platform operator's entitlement-exception routes (grant, list,
+  // revoke). A customer never reaches them; the operator is shown the route's
+  // own sentence through the safe-error path.
+  WORKSPACE_NOT_IN_CUSTOMER: {
+    disposition: "internal",
+    why: "Answered only to a platform operator whose entitlement request named a workspace that does not belong to the customer being administered.",
+  },
+  ENTITLEMENT_GRANT_NOT_FOUND: {
+    disposition: "internal",
+    why: "Answered only to a platform operator revoking an entitlement exception that the named workspace does not hold (already revoked).",
+  },
+  CUSTOMER_NOT_FOUND: {
+    disposition: "internal",
+    why: "Answered only to a platform operator listing entitlement exceptions for an organization or workspace id that does not exist.",
+  },
+  // OA-15 / OA-30 / OA-39 — a platform-admin read or action that was not
+  // performed because its required audit record could not be written.
+  AUDIT_RECORD_UNAVAILABLE: {
+    disposition: "internal",
+    why: "Answered only to a platform operator (audit export, roster search, media-intelligence dismiss or retry) when the action's own audit record could not be written, so the action was not performed; the operator sees the route's sentence and retries.",
+  },
   WORKSPACE_CREATION_NOT_SELF_SERVICE: {
     disposition: "customer",
     where: "global",

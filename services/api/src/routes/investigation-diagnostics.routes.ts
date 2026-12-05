@@ -34,7 +34,7 @@
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { platformSessionVerifiedMfa } from "../middleware/require-platform-admin.js";
+import { platformSessionCurrentlyVerified } from "../middleware/require-platform-admin.js";
 
 import { getAuthUserId } from "../auth.js";
 import { prisma } from "../db.js";
@@ -62,7 +62,7 @@ export async function investigationDiagnosticsRoutes(app: FastifyInstance) {
       // receives them. Every other caller gets the workspace-scoped sections
       // and withheld queue rows (OPS-025).
       // AUD-0021 — platform facts only for a session that verified a second factor.
-      const platform = { allowed: (await resolvePlatformAdmin(actor.userId)).allowed && platformSessionVerifiedMfa(req) };
+      const platform = { allowed: (await resolvePlatformAdmin(actor.userId)).allowed && (await platformSessionCurrentlyVerified(req)) };
       const diagnostics = await buildInvestigationDiagnostics({
         teamId,
         prisma,
