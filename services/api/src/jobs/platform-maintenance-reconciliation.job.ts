@@ -44,6 +44,14 @@
  * the workspace output policy held, when that policy, re-read live, now allows
  * them (`sweepHeldOutputs`): a bounded page per tick under its own lease, the
  * same single-winner release every trigger uses, and the hold gauges.
+ *
+ * OA-13 (2026-12-06) — a step records support-access lapses when they happen:
+ * an unanswered request past its deadline, an active grant past its window
+ * (`sweepExpiredSupportAccess`). Enforcement never waits for it (every reader
+ * compares the expiry with the clock); this is what puts the expiry on the
+ * platform trail and the customer's trail without anyone opening a list. Each
+ * row is claimed by a guarded update, so this step, a second replica and a
+ * list read arriving together write one audit row between them.
  */
 
 import type { ReconcileStalledSummary } from "../services/reliability/upload-reconciliation.service.js";
@@ -72,6 +80,28 @@ export const SEALED_RECORD_RECOVERY_LEASE_KEY = "cron:sealed-record-recovery";
 export const KEY_COMPROMISE_NOTICE_LEASE_KEY = "cron:key-compromise-notices";
 /** OPS closure (2026-11-21) — the outage watchdog (outage-watchdog.service.ts). */
 export const OUTAGE_WATCHDOG_LEASE_KEY = "cron:ops-outage-watchdog";
+/** OA-13 — the support-access expiry recorder. */
+export const SUPPORT_ACCESS_EXPIRY_LEASE_KEY = "cron:support-access-expiry";
+/** Pages of 200 per tick: a backlog (first run after a release) drains over a few ticks. */
+export const SUPPORT_ACCESS_EXPIRY_MAX_PAGES = 5;
+export type SupportAccessExpirySummary = { recorded: number };
+/**
+ * The step itself: bounded pages of the one recorder, strict so a failed read
+ * or a failed audit append fails the step (and is captured) instead of reading
+ * as "nothing lapsed". Exported so the integration suite drives exactly what
+ * the scheduler runs.
+ */
+export async function recordSupportAccessExpiry(
+  sweep: (input: { strict: true }) => Promise<number>,
+): Promise<SupportAccessExpirySummary> {
+  let recorded = 0;
+  for (let page = 0; page < SUPPORT_ACCESS_EXPIRY_MAX_PAGES; page += 1) {
+    const n = await sweep({ strict: true });
+    recorded += n;
+    if (n === 0) break;
+  }
+  return { recorded };
+}
 type KeyCompromiseNoticeSweepSummary = { materials: number; noticesWritten: number; deferred: number; failed: number };
 
 export type PlatformMaintenanceStepOutcome<T> =
@@ -92,6 +122,8 @@ export type PlatformMaintenanceSweepResult = {
   keyCompromiseNotices?: PlatformMaintenanceStepOutcome<KeyCompromiseNoticeSweepSummary>;
   /** Absent when OPS_WATCHDOG_ENABLED=false or none is configured (a narrow test). */
   outageWatchdog?: PlatformMaintenanceStepOutcome<OutageWatchdogSummary>;
+  /** OA-13 — absent when no recorder is configured (a narrow test). */
+  supportAccessExpiry?: PlatformMaintenanceStepOutcome<SupportAccessExpirySummary>;
 };
 
 type SweepLogger = {
@@ -107,6 +139,7 @@ export type PlatformMaintenanceDeps = {
   recoverSealedRecords?: () => Promise<SealedRecordRecoverySummary>;
   continueKeyCompromiseNotices?: () => Promise<KeyCompromiseNoticeSweepSummary>;
   runOutageWatchdog?: (logger?: SweepLogger) => Promise<OutageWatchdogSummary>;
+  recordSupportAccessExpiry?: () => Promise<SupportAccessExpirySummary>;
   withLease: <T>(
     key: string,
     ttlMs: number,
@@ -135,6 +168,7 @@ async function defaultDeps(): Promise<PlatformMaintenanceDeps> {
     { continueKeyCompromiseNotices },
     { runOutageWatchdogNow },
     { isBackgroundShutdown },
+    { sweepExpiredSupportAccess },
   ] = await Promise.all([
     import("../routes/ops.routes.js"),
     import("../services/reliability/upload-reconciliation.service.js"),
@@ -145,6 +179,7 @@ async function defaultDeps(): Promise<PlatformMaintenanceDeps> {
     import("../services/operations/signing-key-compromise-owners.service.js"),
     import("../services/operations/outage-watchdog.runtime.js"),
     import("../runtime/background-work.js"),
+    import("../services/identity/support-access-request.service.js"),
   ]);
   return {
     runMasterReconcile,
@@ -155,6 +190,7 @@ async function defaultDeps(): Promise<PlatformMaintenanceDeps> {
     // OPS closure — on unless OPS_WATCHDOG_ENABLED=false: a detector that has to
     // be switched on is off in exactly the deployment that needed it.
     ...(process.env.OPS_WATCHDOG_ENABLED === "false" ? {} : { runOutageWatchdog: (logger?: SweepLogger) => runOutageWatchdogNow(logger) }),
+    recordSupportAccessExpiry: () => recordSupportAccessExpiry(sweepExpiredSupportAccess),
     withLease,
     captureException,
     shouldStop: isBackgroundShutdown,
@@ -264,6 +300,12 @@ export async function runPlatformMaintenanceSweep(
   const keyCompromiseNotices = continueNotices
     ? await runStep("key_compromise_notices", KEY_COMPROMISE_NOTICE_LEASE_KEY, continueNotices, deps, trigger)
     : undefined;
+  // OA-13 — support-access lapses are put on both trails when they happen.
+  // Before the watchdog, which stays last.
+  const recordExpiry = deps.recordSupportAccessExpiry;
+  const supportAccessExpiry = recordExpiry
+    ? await runStep("support_access_expiry", SUPPORT_ACCESS_EXPIRY_LEASE_KEY, recordExpiry, deps, trigger)
+    : undefined;
   // OPS closure (2026-11-21) — the outage watchdog: worker refusal, restart
   // loop, no live worker, stalled queues, stopped reconciliation, missing
   // backups, pushed through dispatchOpsAlert. Last, so a slow step above only
@@ -280,6 +322,7 @@ export async function runPlatformMaintenanceSweep(
     ...(sealedRecordRecovery ? { sealedRecordRecovery } : {}),
     ...(keyCompromiseNotices ? { keyCompromiseNotices } : {}),
     ...(outageWatchdog ? { outageWatchdog } : {}),
+    ...(supportAccessExpiry ? { supportAccessExpiry } : {}),
   };
 }
 

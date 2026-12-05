@@ -17,6 +17,15 @@
  *     still carries exactly those;
  *   - deny and revoke are refused for anyone else.
  *
+ * Approving discloses record titles and owners' email addresses to staff, so —
+ * like the organization's other security changes — the server asks the
+ * approver to confirm who they are (a step-up bound to that one request). It
+ * runs through the app's one step-up primitive (`runStepUpAction`), in the
+ * workspace the list names (`stepUpTeamId`). The dialog is rendered once, as
+ * a sibling of the card and inside no form, so confirming it submits nothing
+ * else. Deny and revoke only ever end or prevent access and ask for nothing
+ * more than the confirmation on screen.
+ *
  * Mounted on the organization's Security tab (`organizationId` given) and on
  * the account's own Security pane (no id: everything the caller answers for).
  */
@@ -30,6 +39,8 @@ import { StatusBadge } from "../ui/StatusBadge";
 import { apiFetch } from "../../lib/api";
 import { formatUserDateTime } from "../../lib/date";
 import { toSafeUserError } from "../../lib/feedback/toSafeUserError";
+import { useTeamId } from "../../lib/platform-context";
+import { StepUpModal, isStepUpCancelled, useStepUpAction } from "./StepUpModal";
 import {
   SUPPORT_GRANT_DOES_NOT_PERMIT,
   SUPPORT_GRANT_PERMITS,
@@ -56,6 +67,8 @@ export type CustomerSupportAccessItem = {
   endedAtUtc: string | null;
   endedBySide: string | null;
   supportStaffRef: string;
+  /** The workspace the approval's step-up is taken in; null when the approver has none. */
+  stepUpTeamId?: string | null;
 };
 
 type ListResponse = {
@@ -75,6 +88,9 @@ const REFUSAL_COPY: Record<string, string> = {
     "This request lapsed before it was answered. Nothing was approved; support can send a new one.",
   SUPPORT_GRANT_NOT_ACTIVE: "This access had already ended. Nothing was changed.",
   SUPPORT_APPROVER_IS_REQUESTER: "The person who asked for access cannot approve it.",
+  STEP_UP_WORKSPACE_REQUIRED:
+    "Approving needs an identity confirmation, which is made in a workspace. Join a workspace of this organization, then approve. You can deny the request without one.",
+  rate_limited: "Too many answers in a short time. Wait a minute, then try again. Nothing was changed.",
   forbidden: "Only an owner or administrator can decide support access.",
   not_found: "This request is no longer available to you.",
 };
@@ -115,6 +131,8 @@ export function SupportAccessRequestsPanel({ organizationId }: { organizationId?
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<{ id: string; action: "approve" | "deny" | "revoke" } | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const currentTeamId = useTeamId();
+  const stepUp = useStepUpAction({ teamId: currentTeamId });
 
   const load = useCallback(async () => {
     try {
@@ -140,21 +158,29 @@ export function SupportAccessRequestsPanel({ organizationId }: { organizationId?
       setBusyId(item.id);
       setOutcome(null);
       try {
-        await apiFetch(`/v1/support-access/customer/requests/${item.id}/${action}`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(
-            action === "approve"
-              ? {
-                  // Exactly what is on screen. The server approves this, or nothing.
-                  organizationId: item.organizationId,
-                  teamId: item.workspace?.id ?? null,
-                  accessLevel: item.accessLevel,
-                  durationSeconds: item.requestedDurationSeconds,
-                }
-              : {},
-          ),
-        });
+        const send = (headers?: Record<string, string>) =>
+          apiFetch(`/v1/support-access/customer/requests/${item.id}/${action}`, {
+            method: "POST",
+            headers: { "content-type": "application/json", ...(headers ?? {}) },
+            body: JSON.stringify(
+              action === "approve"
+                ? {
+                    // Exactly what is on screen. The server approves this, or nothing.
+                    organizationId: item.organizationId,
+                    teamId: item.workspace?.id ?? null,
+                    accessLevel: item.accessLevel,
+                    durationSeconds: item.requestedDurationSeconds,
+                  }
+                : {},
+            ),
+          });
+        if (action === "approve") {
+          // The server answers STEP_UP_REQUIRED; the primitive presents the
+          // challenge and retries this one request with the verified id.
+          await stepUp.runStepUpAction(send, { teamId: item.stepUpTeamId ?? null });
+        } else {
+          await send();
+        }
         setOutcome({
           kind: "done",
           message:
@@ -165,6 +191,9 @@ export function SupportAccessRequestsPanel({ organizationId }: { organizationId?
                 : "Revoked. The access has ended and nothing more is disclosed.",
         });
       } catch (err) {
+        // Closing the identity confirmation is the approver's own decision:
+        // nothing was approved and nothing failed.
+        if (isStepUpCancelled(err)) return;
         setOutcome({
           kind: "failed",
           message: refusalMessage(
@@ -182,7 +211,7 @@ export function SupportAccessRequestsPanel({ organizationId }: { organizationId?
         await load();
       }
     },
-    [load],
+    [load, stepUp],
   );
 
   if (items === null) return null;
@@ -305,7 +334,12 @@ export function SupportAccessRequestsPanel({ organizationId }: { organizationId?
                     </div>
                   ) : (
                     <div style={actionsStyle}>
-                      <Button size="sm" disabled={busyId !== null} onClick={() => setConfirming({ id: item.id, action: "approve" })} data-support-approve={item.id}>
+                      <Button
+                        size="sm"
+                        disabled={busyId !== null || item.stepUpTeamId === null}
+                        onClick={() => setConfirming({ id: item.id, action: "approve" })}
+                        data-support-approve={item.id}
+                      >
                         Approve
                       </Button>
                       <Button size="sm" variant="secondary" disabled={busyId !== null} onClick={() => setConfirming({ id: item.id, action: "deny" })} data-support-deny={item.id}>
@@ -313,6 +347,11 @@ export function SupportAccessRequestsPanel({ organizationId }: { organizationId?
                       </Button>
                     </div>
                   )}
+                  {item.stepUpTeamId === null ? (
+                    <p style={{ ...mutedStyle, margin: 0 }} data-support-approve-unavailable={item.id}>
+                      {REFUSAL_COPY.STEP_UP_WORKSPACE_REQUIRED}
+                    </p>
+                  ) : null}
                 </li>
               );
             })}
@@ -398,6 +437,9 @@ export function SupportAccessRequestsPanel({ organizationId }: { organizationId?
           </details>
         ) : null}
       </Card>
+      {/* A sibling of the card, inside no form (OA-01): confirming the
+          challenge retries the one approval and submits nothing else. */}
+      <StepUpModal control={stepUp} />
     </section>
   );
 }

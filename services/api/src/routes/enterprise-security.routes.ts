@@ -25,6 +25,8 @@ import {
   orgAccessDenial,
 } from "../services/organization/org-access.js";
 import { requireStepUpForSensitiveAction } from "../services/identity-security/step-up-middleware.js";
+import { enforceRateLimit } from "../services/rate-limit.js";
+import { assertLimiterAvailable } from "../http/limiter-unavailable.js";
 import { getMfaPolicy } from "../services/identity-security/mfa-policy.service.js";
 import {
   resolveOrgPolicyByOrgId,
@@ -53,6 +55,8 @@ import {
 } from "../services/identity/support-runtime.service.js";
 import {
   approveSupportAccessRequest,
+  preflightSupportApproval,
+  supportApprovalStepUpWorkspace,
   denySupportAccessRequest,
   effectiveSupportStatus,
   listSupportAccessForCustomer,
@@ -1023,6 +1027,30 @@ export async function enterpriseSecurityRoutes(app: FastifyInstance) {
     return reply.send(result);
   });
   const CustomerGrantParams = z.object({ grantId: z.string().uuid() });
+  /*
+   * OA-13 follow-up — ONE per-user budget across approve, deny and revoke.
+   *
+   * The organization security mutations beside these routes (security policy,
+   * verified domains, break-glass) carry no per-user limiter of their own; the
+   * repository's per-user limit for a sensitive account mutation is the one on
+   * password change (`enforceRateLimit`, bound "global", refusal 429
+   * `rate_limited`, `assertLimiterAvailable` when the store cannot decide).
+   * Same helper and same shape here. Ten a minute: an administrator answering
+   * several requests is not refused; a script walking grant ids is. Counted
+   * before the grant is read, so probing ids spends the budget too.
+   */
+  const supportDecisionLimited = async (req: FastifyRequest, reply: FastifyReply): Promise<boolean> => {
+    const rl = await enforceRateLimit({
+      key: `support-access:customer-decision:user:${getAuthUserId(req)}`,
+      bound: "global",
+      max: 10,
+      windowSec: 60,
+    });
+    if (rl.allowed) return false;
+    assertLimiterAvailable(rl);
+    await reply.code(429).send({ error: { code: "rate_limited" } });
+    return true;
+  };
   const SupportApprovalBody = z.object({
     // The terms the approver was shown. The approval is of these, or nothing.
     organizationId: z.string().uuid(),
@@ -1036,10 +1064,58 @@ export async function enterpriseSecurityRoutes(app: FastifyInstance) {
     if (!params.success || !body.success) {
       return reply.code(400).send({ error: { code: "INVALID_BODY", message: "State the request you are approving: its organization, workspace, access level and duration." } });
     }
+    if (await supportDecisionLimited(req, reply)) return;
+    const approverUserId = getAuthUserId(req);
     try {
+      // Who may approve, and whether this is still the request that was shown,
+      // BEFORE the step-up: a caller who could never approve is refused as such.
+      const { grant } = await preflightSupportApproval({
+        grantId: params.data.grantId,
+        approverUserId,
+        terms: body.data,
+      });
+      /*
+       * OA-13 follow-up — STEP-UP ON APPROVAL, BY THE REPOSITORY'S OWN RULE.
+       *
+       * The comparable customer-side security mutations re-prove the person
+       * with a fresh step-up: the organization security policy
+       * (ORG_SECURITY_POLICY_UPDATE, above), verified domains
+       * (ORG_DOMAIN_VERIFY / _REMOVE), member role changes (MEMBER_ROLE_CHANGE)
+       * and API keys. Approving support access discloses the customer's record
+       * titles and record owners' email addresses to PROOVRA staff, so it is
+       * held to the same rule, with the challenge bound to THIS request.
+       * Fails closed like the domain writes: no workspace to step up in, no
+       * approval.
+       *
+       * Deny and revoke are NOT gated: they are the containment direction
+       * (they only ever end or prevent access), as break-glass revoke is not.
+       */
+      const stepUpTeamId = await supportApprovalStepUpWorkspace(prisma, {
+        organizationId: grant.organizationId,
+        userId: approverUserId,
+      });
+      if (!stepUpTeamId) {
+        return reply.code(409).send({
+          error: {
+            code: "STEP_UP_WORKSPACE_REQUIRED",
+            message:
+              "Approving support access needs a step-up confirmation, which is made in a workspace. Join a workspace of this organization, then try again. You can deny the request without one.",
+          },
+        });
+      }
+      const gate = await requireStepUpForSensitiveAction({
+        req,
+        reply,
+        teamId: stepUpTeamId,
+        userId: approverUserId,
+        purpose: "ORG_SECURITY_POLICY_UPDATE",
+        resourceKind: "support_access_grant",
+        resourceId: grant.id,
+      });
+      if (gate.sent) return;
       const row = await approveSupportAccessRequest({
         grantId: params.data.grantId,
-        approverUserId: getAuthUserId(req),
+        approverUserId,
         terms: body.data,
       });
       return reply.send({ status: "ACTIVE", expiresAtUtc: row.expiresAtUtc.toISOString() });
@@ -1050,6 +1126,7 @@ export async function enterpriseSecurityRoutes(app: FastifyInstance) {
   app.post("/v1/support-access/customer/requests/:grantId/deny", { preHandler: requireAuth }, async (req: FastifyRequest, reply: FastifyReply) => {
     const params = CustomerGrantParams.safeParse(req.params ?? {});
     if (!params.success) return reply.code(400).send({ error: { code: "INVALID_BODY" } });
+    if (await supportDecisionLimited(req, reply)) return;
     try {
       await denySupportAccessRequest({ grantId: params.data.grantId, deniedByUserId: getAuthUserId(req) });
       return reply.send({ status: "DENIED" });
@@ -1060,6 +1137,7 @@ export async function enterpriseSecurityRoutes(app: FastifyInstance) {
   app.post("/v1/support-access/customer/requests/:grantId/revoke", { preHandler: requireAuth }, async (req: FastifyRequest, reply: FastifyReply) => {
     const params = CustomerGrantParams.safeParse(req.params ?? {});
     if (!params.success) return reply.code(400).send({ error: { code: "INVALID_BODY" } });
+    if (await supportDecisionLimited(req, reply)) return;
     try {
       await revokeSupportAccessAsCustomer({ grantId: params.data.grantId, revokedByUserId: getAuthUserId(req) });
       return reply.send({ status: "REVOKED" });

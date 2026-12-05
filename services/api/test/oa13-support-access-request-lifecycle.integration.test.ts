@@ -22,7 +22,13 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+import { clearAllRateLimitBuckets, withLease } from "../src/services/rate-limit.js";
+import {
+  recordSupportAccessExpiry,
+  runPlatformMaintenanceSweep,
+} from "../src/jobs/platform-maintenance-reconciliation.job.js";
 
 import type { IntegrationHarness } from "./integration-harness.js";
 import { registerSessionForToken } from "./point7/product-fixtures.js";
@@ -214,8 +220,33 @@ describe("OA-13 support access: request, customer approval, revoke, expiry", () 
     durationSeconds: 3600,
     ...over,
   });
-  const approve = (grantId: string, who: Person, body: Record<string, unknown> = terms()) =>
-    kit.call("POST", `/v1/support-access/customer/requests/${grantId}/approve`, who, body);
+  // The decision routes share one per-user budget; each test starts with it full.
+  beforeEach(async () => {
+    await clearAllRateLimitBuckets();
+  });
+
+  /** The approval as a caller sends it first: no step-up yet. */
+  const approve = (grantId: string, who: Person, body: Record<string, unknown> = terms(), headers?: Record<string, string>) =>
+    kit.call("POST", `/v1/support-access/customer/requests/${grantId}/approve`, who, body, headers);
+  /** A fresh step-up of `who`, taken in `teamId` and bound to this request. */
+  async function approvalStepUp(grantId: string, who: Person, teamId: string) {
+    await prisma.stepUpChallenge.updateMany({
+      where: { initiatedByUserId: who.id },
+      data: { createdAt: new Date(Date.now() - 86_400_000) },
+    });
+    return stepUp.approvedHeader({
+      token: who.token,
+      userId: who.id,
+      teamId,
+      purpose: "ORG_SECURITY_POLICY_UPDATE",
+      resourceKind: "support_access_grant",
+      resourceId: grantId,
+    });
+  }
+  /** The approval as the page completes it: refused for the step-up, confirmed, retried. */
+  async function approveConfirmed(grantId: string, who: Person, body: Record<string, unknown> = terms(), teamId: string = customer.w1) {
+    return approve(grantId, who, body, await approvalStepUp(grantId, who, teamId));
+  }
   const deny = (grantId: string, who: Person) =>
     kit.call("POST", `/v1/support-access/customer/requests/${grantId}/deny`, who, {});
   const customerRevoke = (grantId: string, who: Person) =>
@@ -413,8 +444,41 @@ describe("OA-13 support access: request, customer approval, revoke, expiry", () 
     expect(await disclosed(staff, customer.w1, customer.record1, customer.title1)).toBe(false);
 
     const before = Date.now();
-    const ok = await approve(id, customer.owner);
+    // An authorized approver with the right terms is asked to confirm who they
+    // are; until they do, nothing is approved and nothing is disclosed.
+    const unconfirmed = await approve(id, customer.owner);
+    expect(unconfirmed.statusCode, unconfirmed.body).toBe(401);
+    expect(unconfirmed.body).toContain("STEP_UP_REQUIRED");
+    expect((await row(id)).status).toBe("PENDING");
+    expect(await disclosed(staff, customer.w1, customer.record1, customer.title1)).toBe(false);
+    // A confirmation made for a different request does not carry over.
+    const otherRequest = await requested({ scopeTeamId: customer.w2 });
+    const borrowed = await approve(id, customer.owner, terms(), await approvalStepUp(otherRequest, customer.owner, customer.w1));
+    expect(borrowed.statusCode, borrowed.body).toBeGreaterThanOrEqual(401);
+    expect(borrowed.statusCode).toBeLessThan(500);
+    expect((await row(id)).status).toBe("PENDING");
+    await kit.call("POST", `/v1/support-access/requests/${otherRequest}/withdraw`, staff, {});
+    // Nor does a confirmation made for another purpose.
+    const otherPurpose = await approve(
+      id,
+      customer.owner,
+      terms(),
+      await stepUp.approvedHeader({ token: customer.owner.token, userId: customer.owner.id, teamId: customer.w1, purpose: "ORG_SECURITY_POLICY_UPDATE" }),
+    );
+    expect(otherPurpose.statusCode, otherPurpose.body).toBeGreaterThanOrEqual(401);
+    expect(otherPurpose.statusCode).toBeLessThan(500);
+    expect((await row(id)).status).toBe("PENDING");
+
+    const header = await approvalStepUp(id, customer.owner, customer.w1);
+    const ok = await approve(id, customer.owner, terms(), header);
     expect(ok.statusCode, ok.body).toBe(200);
+    // One confirmation approves once: replayed, it approves nothing further.
+    const replayId = await requested({ scopeTeamId: customer.w2 });
+    const replay = await approve(replayId, customer.owner, terms({ teamId: customer.w2 }), header);
+    expect(replay.statusCode, replay.body).toBeGreaterThanOrEqual(401);
+    expect(replay.statusCode).toBeLessThan(500);
+    expect((await row(replayId)).status).toBe("PENDING");
+    await kit.call("POST", `/v1/support-access/requests/${replayId}/withdraw`, staff, {});
     const granted = await row(id);
     expect(granted.status).toBe("ACTIVE");
     expect(granted.approvedByUserId).toBe(customer.owner.id);
@@ -489,7 +553,7 @@ describe("OA-13 support access: request, customer approval, revoke, expiry", () 
     // The organization-wide terms are not this request's.
     const wide = await approve(id, customer.owner, terms({ durationSeconds: 1800 }));
     expect(wide.statusCode, wide.body).toBe(409);
-    const ok = await approve(id, customer.owner, terms({ teamId: customer.w1, durationSeconds: 1800 }));
+    const ok = await approveConfirmed(id, customer.owner, terms({ teamId: customer.w1, durationSeconds: 1800 }));
     expect(ok.statusCode, ok.body).toBe(200);
     const granted = await row(id);
     expect(granted.teamId).toBe(customer.w1);
@@ -542,7 +606,7 @@ describe("OA-13 support access: request, customer approval, revoke, expiry", () 
 
   it("the clock ends a grant on the next request, and ends an unanswered request", async () => {
     const id = await requested();
-    expect((await approve(id, customer.owner)).statusCode).toBe(200);
+    expect((await approveConfirmed(id, customer.owner)).statusCode).toBe(200);
     expect(await disclosed(staff, customer.w1, customer.record1, customer.title1)).toBe(true);
 
     // The window closes. Nothing sweeps; the very next read refuses.
@@ -663,7 +727,8 @@ describe("OA-13 support access: request, customer approval, revoke, expiry", () 
     expect(item).toBeDefined();
     expect(item.organizationKind).toBe("PERSONAL");
 
-    const ok = await approve(id, holder, personalTerms);
+    expect((await approve(id, holder, personalTerms)).statusCode, "the account holder approved without confirming").toBe(401);
+    const ok = await approveConfirmed(id, holder, personalTerms, p.teamId);
     expect(ok.statusCode, ok.body).toBe(200);
     const granted = await row(id);
     expect(granted.status).toBe("ACTIVE");
@@ -671,6 +736,132 @@ describe("OA-13 support access: request, customer approval, revoke, expiry", () 
     expect(granted.approvalBasis).toBe("CUSTOMER_APPROVED");
     expect((await customerRevoke(id, holder)).statusCode).toBe(200);
     expect((await row(id)).status).toBe("REVOKED");
+  });
+
+  it("the scheduled sweep records each expiry once on both trails, with no list read; authorisation ended at the expiry instant", async () => {
+    const expiryRows = async (id: string) => ({
+      platform: (await platformActions(id)).filter((a) => a.endsWith("expired")),
+      customer: (await customerEvents(id)).filter((e) => e.endsWith("EXPIRED")),
+    });
+    /** One tick of the platform maintenance sweep, with the real expiry step and lease. */
+    const tick = () =>
+      runPlatformMaintenanceSweep(
+        { trigger: "scheduler" },
+        {
+          runMasterReconcile: async () => ({}) as never,
+          reconcileUploads: async () => ({}) as never,
+          recordSupportAccessExpiry: async () => {
+            const { sweepExpiredSupportAccess } = await import("../src/services/identity/support-access-request.service.js");
+            return recordSupportAccessExpiry(sweepExpiredSupportAccess);
+          },
+          withLease,
+        },
+      );
+
+    // An active grant, and an unanswered request.
+    const active = await requested();
+    expect((await approveConfirmed(active, customer.owner)).statusCode).toBe(200);
+    const pending = await requested({ scopeTeamId: customer.w2 });
+    expect(await disclosed(staff, customer.w1, customer.record1, customer.title1)).toBe(true);
+
+    // The grant's window closes, and the request passes its 72 hours.
+    const endedAt = new Date(Date.now() - 1000);
+    await prisma.supportAccessGrant.update({ where: { id: active }, data: { expiresAtUtc: endedAt } });
+    await prisma.supportAccessGrant.update({
+      where: { id: pending },
+      data: { expiresAtUtc: new Date(Date.now() - 60_000), requestExpiresAtUtc: new Date(Date.now() - 60_000), requestedAtUtc: new Date(Date.now() - 73 * 3_600_000) },
+    });
+
+    // Before any sweep: the stored status is unchanged, yet nothing is authorised.
+    expect((await row(active)).status).toBe("ACTIVE");
+    expect(await disclosed(staff, customer.w1, customer.record1, customer.title1)).toBe(false);
+    expect((await row(pending)).status).toBe("PENDING");
+    expect(await expiryRows(pending)).toEqual({ platform: [], customer: [] });
+    expect(await expiryRows(active)).toEqual({ platform: [], customer: [] });
+
+    // The scheduler's tick, and nobody reading a list.
+    const first = await tick();
+    expect(first.supportAccessExpiry).toMatchObject({ status: "completed" });
+    expect((first.supportAccessExpiry as { summary: { recorded: number } }).summary.recorded).toBeGreaterThanOrEqual(2);
+    expect((await row(active)).status).toBe("EXPIRED");
+    expect((await row(pending)).status).toBe("EXPIRED");
+    expect(await expiryRows(active)).toEqual({
+      platform: ["identity.support_access.expired"],
+      customer: ["ORG_SUPPORT_ACCESS_EXPIRED"],
+    });
+    expect(await expiryRows(pending)).toEqual({
+      platform: ["identity.support_access.request_expired"],
+      customer: ["ORG_SUPPORT_ACCESS_REQUEST_EXPIRED"],
+    });
+    // The lapsed request cannot be approved afterwards.
+    expect((await approve(pending, customer.owner, terms({ teamId: customer.w2 }))).statusCode).toBe(409);
+    const platformRow = await prisma.adminAuditLog.findFirstOrThrow({
+      where: { resourceId: active, action: "identity.support_access.expired" },
+      select: { organizationId: true, metadata: true },
+    });
+    expect(platformRow.organizationId).toBe(customer.orgId);
+    expect(platformRow.metadata).toMatchObject({ endedBy: "CLOCK", expiredAtUtc: endedAt.toISOString() });
+
+    // Idempotent: a second tick, and then the lists, add nothing.
+    const second = await tick();
+    expect(second.supportAccessExpiry).toMatchObject({ status: "completed", summary: { recorded: 0 } });
+    await kit.call("GET", "/v1/support-access/customer/requests", customer.owner);
+    await kit.call("GET", "/v1/support-access/grants", staff);
+    expect((await expiryRows(active)).platform).toHaveLength(1);
+    expect((await expiryRows(active)).customer).toHaveLength(1);
+    expect((await expiryRows(pending)).customer).toHaveLength(1);
+
+    // Concurrent: the sweep, two more recorders and both list reads meet one
+    // freshly lapsed grant. Exactly one row on each trail.
+    const raced = await requested();
+    expect((await approveConfirmed(raced, customer.owner)).statusCode).toBe(200);
+    await prisma.supportAccessGrant.update({ where: { id: raced }, data: { expiresAtUtc: new Date(Date.now() - 1000) } });
+    const { sweepExpiredSupportAccess } = await import("../src/services/identity/support-access-request.service.js");
+    await Promise.all([
+      tick(),
+      sweepExpiredSupportAccess({}, prisma),
+      sweepExpiredSupportAccess({ grantId: raced }, prisma),
+      kit.call("GET", "/v1/support-access/customer/requests", customer.owner),
+      kit.call("GET", "/v1/support-access/grants", staff),
+    ]);
+    expect((await row(raced)).status).toBe("EXPIRED");
+    expect(await expiryRows(raced)).toEqual({
+      platform: ["identity.support_access.expired"],
+      customer: ["ORG_SUPPORT_ACCESS_EXPIRED"],
+    });
+  });
+
+  it("approve, deny and revoke share one per-user budget; past it the caller is refused and nothing changes", async () => {
+    const id = await requested();
+    // Ten decisions a minute. These ten are refused on their merits (wrong terms) and still count.
+    for (let i = 0; i < 10; i += 1) {
+      const res = await approve(id, customer.owner, terms({ durationSeconds: 7200 }));
+      expect(res.statusCode, res.body).toBe(409);
+    }
+    for (const attempt of [
+      () => approve(id, customer.owner),
+      () => deny(id, customer.owner),
+      () => customerRevoke(id, customer.owner),
+    ]) {
+      const limited = await attempt();
+      expect(limited.statusCode, limited.body).toBe(429);
+      expect(limited.json()).toEqual({ error: { code: "rate_limited" } });
+    }
+    expect((await row(id)).status).toBe("PENDING");
+    // The budget is the caller's own: a colleague is not refused for it.
+    const colleagueDeny = await deny(id, customer.admin);
+    expect(colleagueDeny.statusCode, colleagueDeny.body).toBe(200);
+    expect((await row(id)).status).toBe("DENIED");
+    // Reading the list is not a decision and is not limited by it.
+    expect((await kit.call("GET", "/v1/support-access/customer/requests", customer.owner)).statusCode).toBe(200);
+  });
+
+  it("the customer list names the workspace the approver's step-up is taken in", async () => {
+    const id = await requested();
+    const list = await kit.call("GET", "/v1/support-access/customer/requests", customer.owner);
+    const item = (list.json().items as Array<Record<string, unknown>>).find((i) => i.id === id)!;
+    expect(item.stepUpTeamId).toBe(customer.w1);
+    await kit.call("POST", `/v1/support-access/requests/${id}/withdraw`, staff, {});
   });
 
   it("a grant recorded before this lifecycle is never shown as a customer approval", async () => {
@@ -699,7 +890,7 @@ describe("OA-13 support access: request, customer approval, revoke, expiry", () 
 
   it("the support-context token and record titles are in no trail, no notice and no process output", async () => {
     const id = await requested();
-    expect((await approve(id, customer.owner)).statusCode).toBe(200);
+    expect((await approveConfirmed(id, customer.owner)).statusCode).toBe(200);
     const enter = await kit.call("POST", "/v1/support-access/enter", staff, { teamId: anchor, grantId: id }, await ceremony(staff, anchor));
     expect(enter.statusCode, enter.body).toBe(200);
     const token = enter.json().supportContextToken as string;

@@ -16,6 +16,8 @@ import { randomUUID } from "node:crypto";
 import { PERMISSIONS } from "@proovra/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { clearAllRateLimitBuckets } from "../src/services/rate-limit.js";
+
 import type { IntegrationHarness } from "./integration-harness.js";
 import { registerSessionForToken } from "./point7/product-fixtures.js";
 import { coverageKit, type CoverageKit, type Person } from "./support/coverage-actors.js";
@@ -186,13 +188,22 @@ describe("support access boundaries", () => {
       accessLevel: "READ_ONLY",
       durationSeconds: 3600,
     };
+    // This suite approves a dozen grants as one owner within a minute; the
+    // decision routes' per-user budget (ten a minute) is proven in the OA-13
+    // lifecycle suite. Resetting the counters changes no limit or window.
+    await clearAllRateLimitBuckets();
     const own = await kit.call("POST", `/v1/support-access/customer/requests/${id}/approve`, staff, terms);
     expect(own.statusCode, "the requester approved their own request").toBe(403);
+    // The owner confirms who they are for THIS request (step-up bound to it).
+    const owner = { id: customer.ownerId, email: "", token: customer.ownerToken };
+    const unconfirmed = await kit.call("POST", `/v1/support-access/customer/requests/${id}/approve`, owner, terms);
+    expect(unconfirmed.statusCode, "approved without a step-up").toBe(401);
     const approved = await kit.call(
       "POST",
       `/v1/support-access/customer/requests/${id}/approve`,
-      { token: customer.ownerToken },
+      owner,
       terms,
+      await ceremony(owner, customer.w1, "ORG_SECURITY_POLICY_UPDATE", { kind: "support_access_grant", id }),
     );
     expect(approved.statusCode, approved.body).toBe(200);
     return id;

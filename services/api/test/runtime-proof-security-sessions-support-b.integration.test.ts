@@ -174,12 +174,18 @@ describe("K2 security (B) — sessions, break-glass, support access, portal (liv
   }
 
   /** The StepUpModal ceremony; returns the approved challenge id. */
-  async function approvedChallenge(token: string, userId: string, teamId: string, purpose: string) {
+  async function approvedChallenge(
+    token: string,
+    userId: string,
+    teamId: string,
+    purpose: string,
+    resource?: { kind: string; id: string },
+  ) {
     const started = await call({
       method: "POST",
       url: "/v1/identity-security/step-up/start",
       token,
-      payload: { teamId, purpose },
+      payload: { teamId, purpose, ...(resource ? { resourceKind: resource.kind, resourceId: resource.id } : {}) },
     });
     expect(started.statusCode, started.body).toBe(200);
     const challengeId = (json(started).challenge as { id: string }).id;
@@ -523,13 +529,32 @@ describe("K2 security (B) — sessions, break-glass, support access, portal (liv
 
       // SupportAccessRequestsPanel.tsx — the terms that are on screen.
       const terms = { organizationId: orgA, teamId: null, accessLevel: "READ_ONLY", durationSeconds: 3600 };
-      const approveAs = (token: string) =>
-        call({ method: "POST", url: `/v1/support-access/customer/requests/${supportGrantId}/approve`, token, payload: terms });
+      const approveAs = (token: string, challengeId?: string) =>
+        call({
+          method: "POST",
+          url: `/v1/support-access/customer/requests/${supportGrantId}/approve`,
+          token,
+          payload: terms,
+          ...(challengeId ? { headers: { "x-proovra-step-up-challenge-id": challengeId } } : {}),
+        });
       // The other tenant's owner and the requesting operator are refused.
       expect((await approveAs(teamB.ownerToken)).statusCode).toBe(404);
       expect((await approveAs(supportStaff.token)).statusCode).toBe(404);
       expect((await prisma.supportAccessGrant.findUniqueOrThrow({ where: { id: supportGrantId } })).status).toBe("PENDING");
-      const approved = await approveAs(teamA.ownerToken);
+      // The owner is asked to confirm who they are, for this request; the
+      // confirmation needs an enrolled second factor (step-up/start refuses
+      // STEP_UP_ENROLLMENT_REQUIRED without one).
+      await seedTotp(teamA.ownerUserId);
+      const unconfirmed = await approveAs(teamA.ownerToken);
+      expect(unconfirmed.statusCode, unconfirmed.body).toBe(401);
+      expect((await prisma.supportAccessGrant.findUniqueOrThrow({ where: { id: supportGrantId } })).status).toBe("PENDING");
+      const approved = await approveAs(
+        teamA.ownerToken,
+        await approvedChallenge(teamA.ownerToken, teamA.ownerUserId, teamA.teamId, "ORG_SECURITY_POLICY_UPDATE", {
+          kind: "support_access_grant",
+          id: supportGrantId,
+        }),
+      );
       expect(approved.statusCode, approved.body).toBe(200);
 
       const row = await prisma.supportAccessGrant.findUniqueOrThrow({ where: { id: supportGrantId } });

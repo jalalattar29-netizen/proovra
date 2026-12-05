@@ -14,6 +14,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   OPS_MASTER_RECONCILE_LEASE_KEY,
+  SUPPORT_ACCESS_EXPIRY_LEASE_KEY,
   OUTPUT_HOLD_RELEASE_LEASE_KEY,
   PLATFORM_MAINTENANCE_INTERVAL_MS,
   PLATFORM_MAINTENANCE_LEASE_TTL_MS,
@@ -319,5 +320,71 @@ describe("platform maintenance sweep — REPORT-004 held-output release step", (
     );
     expect(failed.masterReconcile.status).toBe("completed");
     expect(failed.outputHoldRelease?.status).toBe("failed");
+  });
+});
+
+describe("platform maintenance sweep — OA-13 support-access expiry recorder", () => {
+  const base = () => ({
+    runMasterReconcile: vi.fn(async () => MASTER_SUMMARY),
+    reconcileUploads: vi.fn(async () => UPLOAD_SUMMARY),
+  });
+
+  it("runs under its own lease on every tick and reports what it recorded", async () => {
+    const lease = memoryLease();
+    const recordSupportAccessExpiry = vi.fn(async () => ({ recorded: 2 }));
+    const log = logger();
+    const result = await runPlatformMaintenanceSweep(
+      { trigger: "scheduler" },
+      { ...base(), recordSupportAccessExpiry, withLease: lease.withLease, logger: log },
+    );
+    expect(recordSupportAccessExpiry).toHaveBeenCalledTimes(1);
+    expect(lease.calls.map((c) => c.key)).toContain(SUPPORT_ACCESS_EXPIRY_LEASE_KEY);
+    expect(lease.calls.find((c) => c.key === SUPPORT_ACCESS_EXPIRY_LEASE_KEY)?.ttlMs).toBe(PLATFORM_MAINTENANCE_LEASE_TTL_MS);
+    expect(result.supportAccessExpiry).toMatchObject({ status: "completed", summary: { recorded: 2 } });
+    expect(log.info).toHaveBeenCalledWith(
+      expect.objectContaining({ step: "support_access_expiry" }),
+      "platform_maintenance.step_completed",
+    );
+  });
+
+  it("a held lease skips it; a failure is reported and does not stop the sweep or the watchdog after it", async () => {
+    const lease = memoryLease();
+    lease.held.add(SUPPORT_ACCESS_EXPIRY_LEASE_KEY);
+    const never = vi.fn(async () => ({ recorded: 0 }));
+    const skipped = await runPlatformMaintenanceSweep({}, { ...base(), recordSupportAccessExpiry: never, withLease: lease.withLease });
+    expect(never).not.toHaveBeenCalled();
+    expect(skipped.supportAccessExpiry).toMatchObject({ status: "skipped_locked" });
+
+    const captureException = vi.fn();
+    const runOutageWatchdog = vi.fn(async () => ({}) as never);
+    const failed = await runPlatformMaintenanceSweep(
+      {},
+      {
+        ...base(),
+        recordSupportAccessExpiry: vi.fn(async () => {
+          throw new Error("audit append failed");
+        }),
+        runOutageWatchdog,
+        withLease: memoryLease().withLease,
+        captureException,
+        logger: logger(),
+      },
+    );
+    expect(failed.supportAccessExpiry).toMatchObject({ status: "failed" });
+    expect(captureException).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ step: "support_access_expiry" }));
+    expect(failed.masterReconcile.status).toBe("completed");
+    expect(runOutageWatchdog).toHaveBeenCalledTimes(1);
+  });
+
+  it("is absent when no recorder is configured, and is not started once shutdown has begun", async () => {
+    const none = await runPlatformMaintenanceSweep({}, { ...base(), withLease: memoryLease().withLease });
+    expect(none.supportAccessExpiry).toBeUndefined();
+    const recorder = vi.fn(async () => ({ recorded: 1 }));
+    const stopping = await runPlatformMaintenanceSweep(
+      {},
+      { ...base(), recordSupportAccessExpiry: recorder, withLease: memoryLease().withLease, shouldStop: () => true },
+    );
+    expect(recorder).not.toHaveBeenCalled();
+    expect(stopping.supportAccessExpiry).toMatchObject({ status: "skipped_shutdown" });
   });
 });

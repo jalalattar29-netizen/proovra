@@ -433,10 +433,41 @@ async function loadForCustomer(
   return grant;
 }
 
-export async function approveSupportAccessRequest(
+/**
+ * THE WORKSPACE AN APPROVER'S STEP-UP IS TAKEN IN.
+ *
+ * A step-up challenge is made in a workspace. For the customer's side that is
+ * a workspace of the organization the request names in which the approver is
+ * an ACTIVE member (the oldest, so the page and the route agree) — the same
+ * rule the verified-domain writes use. Null means there is none, and the
+ * approval is refused rather than performed without the confirmation.
+ */
+export async function supportApprovalStepUpWorkspace(
+  client: PrismaClient,
+  input: { organizationId: string; userId: string },
+): Promise<string | null> {
+  const team = await client.team.findFirst({
+    where: {
+      organizationId: input.organizationId,
+      members: { some: { userId: input.userId, status: "ACTIVE" } },
+    },
+    select: { id: true },
+    orderBy: { createdAt: "asc" },
+  });
+  return team?.id ?? null;
+}
+
+/**
+ * Everything that decides whether THIS caller may approve THIS request with
+ * THESE terms, with no write. The route runs it before asking for the step-up,
+ * so a caller who could never approve is refused as before and is not asked
+ * for a second factor; `approveSupportAccessRequest` runs the same checks
+ * again and the transition is guarded on them.
+ */
+export async function preflightSupportApproval(
   input: { grantId: string; approverUserId: string; terms: SupportApprovalTerms; nowMs?: number },
   client: PrismaClient = defaultPrisma,
-): Promise<GrantRecord> {
+): Promise<{ grant: GrantRecord; durationSeconds: number }> {
   const grant = await loadForCustomer(client, { grantId: input.grantId, userId: input.approverUserId });
   // The party asking for access never answers for the customer, whatever
   // membership they hold there.
@@ -466,6 +497,15 @@ export async function approveSupportAccessRequest(
       "The request is not the one shown. Reload and read it again before approving.",
     );
   }
+  return { grant, durationSeconds: duration };
+}
+
+export async function approveSupportAccessRequest(
+  input: { grantId: string; approverUserId: string; terms: SupportApprovalTerms; nowMs?: number },
+  client: PrismaClient = defaultPrisma,
+): Promise<GrantRecord> {
+  const { grant, durationSeconds: duration } = await preflightSupportApproval(input, client);
+  const nowMs = input.nowMs ?? Date.now();
   const now = new Date(nowMs);
   const expiresAtUtc = new Date(nowMs + duration * 1000);
   // Guarded on the terms as well as the status: the approval is of exactly
@@ -571,11 +611,20 @@ export async function revokeSupportAccessAsCustomer(
  * Record the lapses the clock has already made: an unanswered request past its
  * deadline, an active grant past its window. Enforcement never waits for this
  * (every reader compares `expiresAtUtc` with now); it exists so the stored
- * status and both trails say what happened. Called from the list reads and from
- * a late approval. Idempotent: each row is claimed by a guarded update.
+ * status and both trails say what happened. Called every few minutes by the
+ * platform maintenance sweep (jobs/platform-maintenance-reconciliation.job.ts),
+ * and still from the list reads and a late approval as a backstop. Idempotent:
+ * each row is claimed by a guarded update, so concurrent callers write once.
  */
 export async function sweepExpiredSupportAccess(
-  input: { organizationIds?: readonly string[]; supportUserId?: string; grantId?: string; nowMs?: number } = {},
+  input: {
+    organizationIds?: readonly string[];
+    supportUserId?: string;
+    grantId?: string;
+    nowMs?: number;
+    /** The scheduled step: a failed read or a failed audit write is thrown, after every row was attempted. */
+    strict?: boolean;
+  } = {},
   client: PrismaClient = defaultPrisma,
 ): Promise<number> {
   const now = new Date(input.nowMs ?? Date.now());
@@ -592,39 +641,69 @@ export async function sweepExpiredSupportAccess(
       orderBy: { expiresAtUtc: "asc" },
       take: 200,
     });
-  } catch {
+  } catch (err) {
+    // A list read must not fail because the recorder could not run; the
+    // scheduled step (strict) reports it instead of calling it "nothing lapsed".
+    if (input.strict) throw err;
     return 0;
   }
   let recorded = 0;
+  let firstFailure: unknown = null;
   for (const grant of lapsed) {
-    // Recording a lapse must never fail the read that triggered it.
+    const wasRequest = grant.status === "PENDING";
+    const metadata = { endedBy: "CLOCK", expiredAtUtc: grant.expiresAtUtc.toISOString() };
+    // The claim and the customer's trail commit together: whoever wins the
+    // guarded update (this sweep, another replica, a list read) writes the one
+    // row, and a lost race writes nothing. Never a status without its row.
     let claimed = false;
     try {
-      claimed = await applySupportGrantTransition(client, grant.id, {
-        kind: "EXPIRE",
-        from: grant.status === "PENDING" ? "PENDING" : "ACTIVE",
-        now,
+      claimed = await client.$transaction(async (tx) => {
+        const won = await applySupportGrantTransition(tx as unknown as PrismaClient, grant.id, {
+          kind: "EXPIRE",
+          from: wasRequest ? "PENDING" : "ACTIVE",
+          now,
+        });
+        if (!won) return false;
+        await emitOrgAuditEvent(tx, {
+          organizationId: grant.organizationId,
+          actorUserId: null,
+          eventType: wasRequest ? "ORG_SUPPORT_ACCESS_REQUEST_EXPIRED" : "ORG_SUPPORT_ACCESS_EXPIRED",
+          targetType: "support_access_grant",
+          targetId: grant.id,
+          metadata,
+        });
+        return true;
       });
-    } catch {
+    } catch (err) {
+      firstFailure ??= err;
       claimed = false;
     }
     if (!claimed) continue;
     recorded += 1;
-    const wasRequest = grant.status === "PENDING";
-    await platformAudit(client, {
-      action: wasRequest ? "identity.support_access.request_expired" : "identity.support_access.expired",
-      // The grant's holder is the subject; nobody acted, the clock did.
-      actorUserId: grant.supportUserId,
-      grant,
-      metadata: { endedBy: "CLOCK", expiredAtUtc: grant.expiresAtUtc.toISOString() },
-    });
-    await customerAudit(client, {
-      eventType: wasRequest ? "ORG_SUPPORT_ACCESS_REQUEST_EXPIRED" : "ORG_SUPPORT_ACCESS_EXPIRED",
-      actorUserId: null,
-      grant,
-      metadata: { endedBy: "CLOCK", expiredAtUtc: grant.expiresAtUtc.toISOString() },
-    });
+    // The platform trail is hash-chained and appends on its own connection, so
+    // it follows the commit. A failure here is reported by the scheduled step.
+    try {
+      await emitTenantAudit(
+        {
+          action: wasRequest ? "identity.support_access.request_expired" : "identity.support_access.expired",
+          outcome: "success",
+          sourceApp: "API",
+          // The grant's holder is the subject; nobody acted, the clock did.
+          actorUserId: grant.supportUserId,
+          supportActorUserId: grant.supportUserId,
+          organizationId: grant.organizationId,
+          workspaceId: grant.teamId,
+          resourceType: "support_access_grant",
+          resourceId: grant.id,
+          metadata: { grantId: grant.id, ...metadata },
+        },
+        client,
+      );
+    } catch (err) {
+      firstFailure ??= err;
+    }
   }
+  if (input.strict && firstFailure) throw firstFailure;
   return recorded;
 }
 
@@ -657,6 +736,12 @@ export type CustomerSupportAccessItem = {
   endedBySide: string | null;
   /** A short reference to the staff member; never their account details. */
   supportStaffRef: string;
+  /**
+   * The workspace the caller's approval step-up is taken in, so the page binds
+   * its challenge to the one the route will check. Null: no such workspace, and
+   * an approval is refused (deny and revoke need none).
+   */
+  stepUpTeamId: string | null;
 };
 
 /**
@@ -709,6 +794,13 @@ export async function listSupportAccessForCustomer(
       ? client.user.findMany({ where: { id: { in: approverIds } }, select: { id: true, displayName: true, email: true } })
       : Promise.resolve([]),
   ]);
+  const stepUpTeamByOrg = new Map<string, string | null>();
+  for (const organizationId of answerable) {
+    stepUpTeamByOrg.set(
+      organizationId,
+      await supportApprovalStepUpWorkspace(client, { organizationId, userId: input.userId }),
+    );
+  }
   const orgById = new Map(orgs.map((o) => [o.id, o]));
   const teamById = new Map(teams.map((t) => [t.id, t]));
   const approverById = new Map(approvers.map((u) => [u.id, u.displayName ?? u.email ?? null]));
@@ -742,6 +834,7 @@ export async function listSupportAccessForCustomer(
       endedAtUtc: r.revokedAtUtc?.toISOString() ?? r.deniedAtUtc?.toISOString() ?? null,
       endedBySide: r.endedBySide,
       supportStaffRef: r.supportUserId.slice(-6),
+      stepUpTeamId: stepUpTeamByOrg.get(r.organizationId) ?? null,
     };
   });
   return {

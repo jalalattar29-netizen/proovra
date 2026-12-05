@@ -615,6 +615,15 @@ describe("identity administration defects (live PostgreSQL 16)", () => {
       url: `/v1/support-access/customer/requests/${grantId}/approve`,
       token: teamA.ownerToken,
       payload: { organizationId: orgA, teamId: null, accessLevel: "READ_ONLY", durationSeconds: 3600 },
+      // The approval is confirmed by a step-up bound to this request.
+      challengeId: await approvedChallenge({
+        token: teamA.ownerToken,
+        userId: teamA.ownerUserId,
+        teamId: teamA.teamId,
+        purpose: "ORG_SECURITY_POLICY_UPDATE",
+        resourceKind: "support_access_grant",
+        resourceId: grantId,
+      }),
     });
     expect(approved.statusCode, approved.body).toBe(200);
 
