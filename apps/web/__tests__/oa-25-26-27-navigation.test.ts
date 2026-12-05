@@ -177,22 +177,22 @@ test("OA-25 — every locale names the entry, its section and the state", () => 
   }
 });
 
-test("OA-25 — the API projects the admin gate's own second-factor predicate, for administrators only", () => {
+test("OA-25 — the API derives the label from the admin gate's own verification state, for administrators only", () => {
   const root = resolve(APP_ROOT, "..", "..");
   const routes = readFileSync(resolve(root, "services/api/src/routes/platform-context.routes.ts"), "utf8");
-  assert.equal(
-    (routes.match(/adminSessionSecondFactorVerified: platformSessionVerifiedMfa\(req\)/g) ?? []).length,
-    2,
-    "both the context read and the switch answer state it",
-  );
-  assert.match(routes, /import \{ platformSessionVerifiedMfa \} from "\.\.\/middleware\/require-platform-admin\.js"/);
+  // One authority: the routes hand the builder the session facts the admin
+  // gate itself judges (second-factor instant, session id) — on both the
+  // context read and the switch answer — and no second predicate.
+  assert.equal((routes.match(/session: \{\s*mfaAtSec:/g) ?? []).length, 2, "both the context read and the switch answer state it");
+  assert.doesNotMatch(routes, /adminSessionSecondFactorVerified/);
   const service = readFileSync(
     resolve(root, "services/api/src/services/platform-context/platform-context.service.ts"),
     "utf8",
   );
+  assert.doesNotMatch(service, /adminSessionSecondFactorVerified/);
   assert.match(
     service,
-    /adminSessionVerification:\s*isPlatformAdmin && typeof input\.adminSessionSecondFactorVerified === "boolean"\s*\? input\.adminSessionSecondFactorVerified\s*\? "VERIFIED"\s*: "REQUIRED"\s*: null/,
+    /adminSessionVerification:\s*adminVerification == null \? null : adminVerification === "verified" \? "VERIFIED" : "REQUIRED"/,
   );
 });
 

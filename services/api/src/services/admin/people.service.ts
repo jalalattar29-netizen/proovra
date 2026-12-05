@@ -1,6 +1,7 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 
 import { prisma as defaultPrisma } from "../../db.js";
+import { envPlatformAdminIds, platformAuthoritySources } from "../platform-admin.service.js";
 import { liveWorkspaceWhere } from "@proovra/shared-runtime";
 import { resolveCommercialContext } from "../billing/commercial-context.service.js";
 import { accountIdsWithPassword } from "../identity/account-sign-in-methods.js";
@@ -104,10 +105,10 @@ export type AdminPersonRow = {
   platformRole: string | null;
   /**
    * EFFECTIVE platform-administrator authority and where it comes from
-   * (database role, environment/bootstrap list). Resolved by the platform
-   * authority service on the person DETAIL view; the roster does not resolve
-   * it per row and sends null — `platformRole` above is the stored database
-   * role only and is not the whole answer.
+   * (database role, environment/bootstrap list). Resolved for every roster
+   * row and on the detail view (OA-24); `platformRole` above is the stored
+   * database role only and is not the whole answer. null only from an API
+   * older than the field.
    */
   platformAuthority: { effective: boolean; sources: string[] } | null;
   /** Active `Entitlement.plan` — the ACCOUNT tier projection, not a verdict. */
@@ -260,7 +261,17 @@ function buildPeopleWhere(f: AdminPeopleFilters): Prisma.UserWhereInput {
   if (f.registrationChannel) and.push({ registrationChannel: f.registrationChannel });
 
   if (f.ids) and.push({ id: { in: f.ids } });
-  if (f.platformRole) and.push({ platformRole: f.platformRole });
+  // OA-24 — "Platform admin" means EFFECTIVE authority: the database role or
+  // the deployment allow-list. Filtering on the column alone left an
+  // administrator granted by configuration out of the list of administrators.
+  if (f.platformRole) {
+    const envIds = envPlatformAdminIds().filter((id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id));
+    and.push(
+      envIds.length > 0
+        ? { OR: [{ platformRole: f.platformRole }, { id: { in: envIds } }] }
+        : { platformRole: f.platformRole },
+    );
+  }
   if (f.provider) and.push({ provider: f.provider as never });
 
   if (f.search?.trim()) {
@@ -566,8 +577,13 @@ export async function listAdminPeople(
           ? u.registrationChannel
           : "unknown",
         platformRole: u.platformRole ?? null,
-        // Resolved on the detail view by the platform authority service.
-        platformAuthority: null,
+        // OA-24 — effective authority and its source(s), resolved for every
+        // row from the role already selected and the in-memory allow-list:
+        // no query per row. A closed account holds a role it cannot use.
+        platformAuthority: (() => {
+          const sources = platformAuthoritySources(u.id, u.platformRole ?? null);
+          return { effective: sources.length > 0 && !closed, sources };
+        })(),
         accountTier: tierByUser.get(u.id) ?? null,
         subscriptions: subs.map((s) => ({
           id: s.id,

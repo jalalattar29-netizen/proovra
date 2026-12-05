@@ -416,6 +416,9 @@ describe("OA-34 / OA-23 — verification required, with a way to verify", () => 
     const panel = q('[data-platform-admin-verification="mfa_sign_in_required"]')!;
     expect(panel.textContent).toMatch(/Verification required/);
     expect(panel.textContent).toMatch(/still signed in/);
+    expect(q("[data-platform-admin-verification-sign-in]")!.textContent).toMatch(/sign in again with your second factor/);
+    // Nothing to answer in place: no dialog is opened for this state.
+    expect(q("[data-step-up-modal]")).toBeNull();
     expect(q<HTMLAnchorElement>("[data-platform-admin-verification-enrol]")!.getAttribute("href")).toBe("/settings#security");
     expect(calls).toHaveLength(0);
   });
@@ -430,10 +433,9 @@ describe("OA-34 / OA-23 — verification required, with a way to verify", () => 
     await settle();
     expect(q("[data-console]")).toBeNull();
     expect(q('[data-platform-admin-verification="reverification_required"]')!.textContent).toMatch(/Verification required/);
-    await act(async () => {
-      fireEvent.click(q("[data-platform-admin-verify]")!);
-    });
-    await settle();
+    // OA-25 — arriving (from the account menu's entry, a bookmark) opens the
+    // verification dialog at once: nothing has to be clicked first.
+    expect(q("[data-step-up-modal]")).not.toBeNull();
     expect(sent(START)).toHaveLength(1);
     expect(sent(START)[0]!.body).toMatchObject({ teamId: WS, purpose: "PLATFORM_ADMIN_REVERIFY" });
     await answerCode();
@@ -451,16 +453,22 @@ describe("OA-34 / OA-23 — verification required, with a way to verify", () => 
     );
     await settle();
     await act(async () => {
-      fireEvent.click(q("[data-platform-admin-verify]")!);
-    });
-    await settle();
-    await act(async () => {
       fireEvent.click(q("[data-step-up-cancel]")!);
     });
     await settle();
     expect(q("[data-console]")).toBeNull();
     expect(q("[data-platform-admin-verification-notice]")!.textContent).toMatch(/still signed in/);
     expect(q<HTMLButtonElement>("[data-platform-admin-verify]")!.disabled).toBe(false);
+    // The dialog opened by itself ONCE; it does not reopen on its own, and the
+    // button asks again.
+    expect(sent(START)).toHaveLength(1);
+    expect(q("[data-step-up-modal]")).toBeNull();
+    await act(async () => {
+      fireEvent.click(q("[data-platform-admin-verify]")!);
+    });
+    await settle();
+    expect(sent(START)).toHaveLength(2);
+    expect(q("[data-step-up-modal]")).not.toBeNull();
   });
 
   it("a lapse while the console is open keeps the page and the draft, verifies in place and repeats the refused request once", async () => {

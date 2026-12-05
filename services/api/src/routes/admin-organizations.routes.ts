@@ -24,6 +24,7 @@
  */
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { auditRosterSearch, ROSTER_SEARCH_AUDIT_UNAVAILABLE } from "../services/admin/roster-search-audit.js";
 import { z } from "zod";
 
 import { requirePlatformAdmin } from "../middleware/require-platform-admin.js";
@@ -92,6 +93,22 @@ export async function adminOrganizationsRoutes(app: FastifyInstance) {
       enterprise: q.enterprise,
       onboarding: q.onboarding,
     });
+    // OA-30 — a customer search (organization names, owner addresses) is
+    // recorded without its term; one that cannot be recorded is not served.
+    if (
+      !(await auditRosterSearch(req, {
+        surface: "customers",
+        search: q.search,
+        filters: { ...q, search: undefined },
+        resultCount: Array.isArray((result as { items?: unknown[] }).items)
+          ? (result as { items: unknown[] }).items.length
+          : 0,
+        totalCount:
+          typeof (result as { total?: unknown }).total === "number" ? (result as { total: number }).total : null,
+      }))
+    ) {
+      return reply.code(503).send(ROSTER_SEARCH_AUDIT_UNAVAILABLE);
+    }
     return reply.code(200).send(result);
   };
 

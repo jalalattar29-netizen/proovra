@@ -49,6 +49,36 @@ describe("record conditions with no workspace row (live PostgreSQL 16)", () => {
     return { statusCode: res.statusCode, body: res.body, json: () => JSON.parse(res.body) };
   }
 
+  /**
+   * OA-31 — queuing a recovery takes a fresh step-up bound to the incident. A
+   * platform operator as production has one (role, verified session,
+   * authenticator, a workspace to stand in), one per act: the replay guard
+   * spends an authenticator code once.
+   */
+  let operators = 0;
+  async function remediateAsOperator(
+    incidentId: string,
+    payload: Record<string, unknown>,
+    opts: { stepUp: boolean } = { stepUp: true },
+  ) {
+    const { seedOperator, approvedStepUp } = await import("./helpers/operator-step-up.js");
+    operators += 1;
+    const operator = await seedOperator(harness, deps, prisma as never, `unscoped-op-${operators}`);
+    const challenge = opts.stepUp
+      ? await approvedStepUp(harness, operator, "QUEUE_JOB_REPLAY", "operational_incident", incidentId)
+      : null;
+    const res = await harness.app.inject({
+      method: "POST",
+      url: `/v1/admin/incidents/${incidentId}/remediate`,
+      headers: {
+        authorization: `Bearer ${operator.token}`,
+        ...(challenge ? { "x-proovra-step-up-challenge-id": challenge } : {}),
+      },
+      payload: { teamId: operator.stepUpTeamId, ...payload },
+    });
+    return { statusCode: res.statusCode, body: res.body, json: () => JSON.parse(res.body), operator, challenge };
+  }
+
   async function paidSubscription(userId: string) {
     await prisma.subscription.create({
       data: {
@@ -188,12 +218,33 @@ describe("record conditions with no workspace row (live PostgreSQL 16)", () => {
 
     // REMEDIATE — the canonical component recovery, for EXACTLY package v1,
     // scoped to the record's personal workspace. The condition row keeps no team.
-    const noReason = await as(admin, "POST", `/v1/admin/incidents/${row.id}/remediate`, {});
+    const noReason = await remediateAsOperator(row.id, {}, { stepUp: false });
     expect(noReason.statusCode).toBe(400);
-    const remediated = await as(admin, "POST", `/v1/admin/incidents/${row.id}/remediate`, {
-      reason: "Object Lock checksum fix deployed",
+    // OA-31 — a valid request with NO step-up is refused and queues nothing.
+    const noStepUp = await remediateAsOperator(row.id, { reason: "Object Lock checksum fix deployed" }, { stepUp: false });
+    expect(noStepUp.statusCode, noStepUp.body).toBe(401);
+    expect(noStepUp.json().error).toMatchObject({
+      code: "STEP_UP_REQUIRED",
+      details: { purpose: "QUEUE_JOB_REPLAY", resourceKind: "operational_incident", resourceId: row.id },
     });
+    expect(await prisma.reportGenerationRequest.count({ where: { evidenceId: eid } })).toBe(0);
+    expect(await prisma.adminAuditLog.count({ where: { action: "admin.incident_remediate", resourceId: row.id } })).toBe(0);
+    const remediated = await remediateAsOperator(row.id, { reason: "Object Lock checksum fix deployed" });
     expect(remediated.statusCode, remediated.body).toBe(200);
+    // The approval is spent: the same challenge cannot queue a second recovery.
+    const replay = await harness.app.inject({
+      method: "POST",
+      url: `/v1/admin/incidents/${row.id}/remediate`,
+      headers: {
+        authorization: `Bearer ${remediated.operator.token}`,
+        "x-proovra-step-up-challenge-id": remediated.challenge as string,
+      },
+      payload: { teamId: remediated.operator.stepUpTeamId, reason: "replayed approval" },
+    });
+    expect(replay.statusCode, replay.body).toBe(401);
+    expect(
+      await prisma.adminAuditLog.count({ where: { action: "admin.incident_remediate", resourceId: row.id } }),
+    ).toBe(1);
     expect(remediated.json()).toMatchObject({ result: expect.stringMatching(/QUEUED|QUEUE_UNAVAILABLE|ALREADY_IN_PROGRESS/) });
     const request = await prisma.reportGenerationRequest.findFirstOrThrow({
       where: { evidenceId: eid },
@@ -202,7 +253,7 @@ describe("record conditions with no workspace row (live PostgreSQL 16)", () => {
     expect(request).toMatchObject({ artifactType: "VERIFICATION_PACKAGE", reportVersion: 1, teamId: personalTeamId });
     expect((await prisma.operationalIncident.findUniqueOrThrow({ where: { id: row.id } })).teamId).toBeNull();
     // A second click collapses onto the same durable request.
-    await as(admin, "POST", `/v1/admin/incidents/${row.id}/remediate`, { reason: "again" });
+    expect((await remediateAsOperator(row.id, { reason: "again" })).statusCode).toBe(200);
     expect(await prisma.reportGenerationRequest.count({ where: { evidenceId: eid } })).toBe(1);
 
     // A WRONG-VERSION repair does not close it…
@@ -256,7 +307,19 @@ describe("record conditions with no workspace row (live PostgreSQL 16)", () => {
 
     const detail = await as(admin, "GET", `/v1/admin/incidents/${row.id}`);
     expect(detail.json()).toMatchObject({ recordWorkspaceId: workspaceId, sourceActivity: "ACTIVE" });
-    const remediated = await as(admin, "POST", `/v1/admin/incidents/${row.id}/remediate`, { reason: "operator recovery" });
+    // A step-up minted for ANOTHER incident does not queue this one.
+    const { seedOperator, approvedStepUp } = await import("./helpers/operator-step-up.js");
+    const other = await seedOperator(harness, deps, prisma as never, "unscoped-op-other");
+    const otherChallenge = await approvedStepUp(harness, other, "QUEUE_JOB_REPLAY", "operational_incident", randomUUID());
+    const wrongTarget = await harness.app.inject({
+      method: "POST",
+      url: `/v1/admin/incidents/${row.id}/remediate`,
+      headers: { authorization: `Bearer ${other.token}`, "x-proovra-step-up-challenge-id": otherChallenge },
+      payload: { teamId: other.stepUpTeamId, reason: "operator recovery" },
+    });
+    expect(wrongTarget.statusCode, wrongTarget.body).toBe(401);
+    expect(await prisma.reportGenerationRequest.count({ where: { evidenceId: eid } })).toBe(0);
+    const remediated = await remediateAsOperator(row.id, { reason: "operator recovery" });
     expect(remediated.statusCode, remediated.body).toBe(200);
     const request = await prisma.reportGenerationRequest.findFirstOrThrow({ where: { evidenceId: eid } });
     expect(request).toMatchObject({ artifactType: "VERIFICATION_PACKAGE", reportVersion: 1, teamId: workspaceId });

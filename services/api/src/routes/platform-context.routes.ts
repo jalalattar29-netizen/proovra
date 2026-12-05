@@ -21,7 +21,6 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { prisma } from "../db.js";
 import { requireAuth } from "../middleware/auth.js";
-import { platformSessionVerifiedMfa } from "../middleware/require-platform-admin.js";
 import { getAuthUserId } from "../auth.js";
 import { isDomainError } from "../errors.js";
 import { buildPlatformContext } from "../services/platform-context/platform-context.service.js";
@@ -93,8 +92,6 @@ export async function platformContextRoutes(app: FastifyInstance) {
           sessionIdHash: req.user?.sessionIdHash ?? null,
         },
         requestedSchemaVersion: readRequestedSchemaVersion(req),
-        // OA-25 — the admin gate's own second-factor predicate, for the label only.
-        adminSessionSecondFactorVerified: platformSessionVerifiedMfa(req),
         requestedWorkspaceId: named && NAMED_WORKSPACE_SHAPE.test(named) ? named : null,
       });
 
@@ -544,8 +541,6 @@ export async function platformContextRoutes(app: FastifyInstance) {
           sessionIdHash: req.user?.sessionIdHash ?? null,
         },
         requestedSchemaVersion: readRequestedSchemaVersion(req),
-        // OA-25 — the admin gate's own second-factor predicate, for the label only.
-        adminSessionSecondFactorVerified: platformSessionVerifiedMfa(req),
       });
 
       if (!result.ok) {

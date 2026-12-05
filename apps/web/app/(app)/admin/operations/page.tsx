@@ -44,7 +44,8 @@ import { Button, buttonSurfaceStyle } from "../../../../components/ui/Button";
 import { Card } from "../../../../components/ui/Card";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { useConfirmAction } from "../../../../components/ui/ConfirmActionModal";
-import { usePlatformContext } from "../../../../lib/platform-context";
+import { useActiveWorkspaceId, usePlatformContext } from "../../../../lib/platform-context";
+import { StepUpModal, useStepUpAction } from "../../../../components/identity-security/StepUpModal";
 import { PlatformSecurityEvents } from "./_sections/PlatformSecurityEvents";
 import { apiFetch } from "../../../../lib/api";
 import { formatRelativeTime, formatUserDateTime } from "../../../../lib/date";
@@ -249,6 +250,9 @@ const TILE_BUTTON: React.CSSProperties = {
 
 export default function AdminOperationsPage() {
   const { addToast } = useToast();
+  // OA-31 — the operator's own workspace scopes the step-up challenge.
+  const stepUpTeamId = useActiveWorkspaceId();
+  const stepUp = useStepUpAction({ teamId: stepUpTeamId });
   const params = useSearchParams();
   const { confirm } = useConfirmAction();
   // ADM-011 — "Assign to me" needs the operator's own id. It comes from the
@@ -652,6 +656,7 @@ export default function AdminOperationsPage() {
   );
 
   return (
+    <>
     <PageShell
       width="full"
       header={
@@ -900,17 +905,34 @@ export default function AdminOperationsPage() {
                   const row = recoverFor;
                   setBusyId(row.id);
                   try {
-                    const res = (await apiFetch(
-                      `/v1/admin/incidents/${encodeURIComponent(row.id)}/remediate`,
-                      {
-                        method: "POST",
-                        body: JSON.stringify({ reason: recoverReason.trim(), supersede: recoverSupersede }),
-                      },
+                    if (!stepUpTeamId) {
+                      addToast("Your workspace context is still loading. Try again in a moment.", "error");
+                      return;
+                    }
+                    // OA-31 — queuing a recovery takes a fresh step-up; the
+                    // dialog opens in place and the same request goes again.
+                    const res = (await stepUp.runStepUpAction(async (headers) =>
+                      apiFetch(
+                        `/v1/admin/incidents/${encodeURIComponent(row.id)}/remediate`,
+                        {
+                          method: "POST",
+                          headers: { "content-type": "application/json", ...(headers ?? {}) },
+                          body: JSON.stringify({
+                            reason: recoverReason.trim(),
+                            supersede: recoverSupersede,
+                            teamId: stepUpTeamId,
+                          }),
+                        },
+                      ),
                     )) as { message?: string };
                     addToast(res.message ?? "Recovery requested.", "success");
                     setRecoverFor(null);
                     await load();
                   } catch (err) {
+                    if ((err as { code?: string })?.code === "STEP_UP_CANCEL") {
+                      addToast("Step-up cancelled — no recovery was requested.", "error");
+                      return;
+                    }
                     addToast(
                       toSafeUserError(err, { message: "The recovery could not be requested." }).message,
                       "error",
@@ -1027,5 +1049,8 @@ export default function AdminOperationsPage() {
         <PlatformSecurityEvents />
       </div>
     </PageShell>
+    {/* A sibling of the page, never inside a form (OA-01). */}
+    <StepUpModal control={stepUp} />
+    </>
   );
 }

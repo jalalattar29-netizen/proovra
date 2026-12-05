@@ -40,6 +40,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { platformAuthorityOf, platformAuthoritySourceLabel } from "./[id]/platformAuthority";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import {
@@ -603,12 +604,25 @@ export default function AdminPeoplePage() {
     {
       key: "platformRole",
       header: "Platform role",
-      render: (r) =>
-        r.platformRole ? (
-          <Badge tone="governance">Admin</Badge>
+      render: (r) => {
+        // OA-24 — EFFECTIVE authority and where it comes from. The database
+        // role alone missed an administrator granted by deployment
+        // configuration; an API older than the field is read through the role.
+        const authority = platformAuthorityOf({
+          platformRole: r.platformRole,
+          platformAuthority: r.platformAuthority as never,
+        });
+        return authority.effective ? (
+          <span data-people-platform-authority={authority.sources.join("+")}>
+            <Badge tone="governance">Admin</Badge>{" "}
+            <span style={{ fontSize: 11.5, color: "var(--ink-secondary)" }}>
+              {platformAuthoritySourceLabel(authority.sources)}
+            </span>
+          </span>
         ) : (
           <span style={{ color: "var(--ink-muted)" }}>—</span>
-        ),
+        );
+      },
     },
     {
       key: "mfa",

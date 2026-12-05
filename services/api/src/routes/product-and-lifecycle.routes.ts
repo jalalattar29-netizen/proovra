@@ -409,9 +409,17 @@ export async function productAndLifecycleRoutes(app: FastifyInstance) {
         // left in place and inventoried for review (dry-run script), not
         // destroyed.
         expiresAtUtc: z.string().datetime(),
-        // OA-17 — why the exception is made; listed with it. Optional on the
-        // wire for older callers, required by the console.
-        reason: z.string().trim().min(3).max(400).optional(),
+        // OA-17 — why the exception is made; listed with it. REQUIRED.
+        reason: z.string().trim().min(3).max(400),
+        /*
+         * OA-17 — REQUIRED on a grant (the key must be present): the customer
+         * whose workspace this is, or `null` for a workspace outside any
+         * Organization. It was optional, so a direct API call could omit it
+         * and skip the customer check the console's requests got. Now every
+         * grant states whose workspace it believes it is writing to, and the
+         * server compares that with the workspace's stored Organization.
+         */
+        organizationId: z.string().uuid().nullable(),
       }).parse(req.body);
       if (new Date(body.expiresAtUtc).getTime() <= Date.now()) {
         return reply.code(400).send({
@@ -421,35 +429,50 @@ export async function productAndLifecycleRoutes(app: FastifyInstance) {
       }
       const target = await operatorTarget(req, reply, body);
       if (!target) return reply;
-      const res = await upsertEntitlementGrant({
-        reason: body.reason ?? null,
-        teamId: target.workspaceId,
-        key: body.key,
-        value: body.value,
-        kind: body.kind,
-        source: body.source,
-        productLine: body.productLine ?? null,
-        grantedByUserId: target.operatorUserId,
-        expiresAtUtc: new Date(body.expiresAtUtc),
-      });
-      await emitTenantAudit({
-        action: "billing.entitlement_granted",
-        outcome: "success",
-        sourceApp: "API",
-        actorUserId: target.operatorUserId,
-        actorAuthority: "PLATFORM_ADMIN",
-        organizationId: target.organizationId,
-        workspaceId: target.workspaceId,
-        resourceType: "entitlement_grant",
-        resourceId: res.grantId,
-        metadata: {
+      /*
+       * OA-17 — THE GRANT AND ITS AUDIT RECORD COMMIT TOGETHER, as the revoke
+       * does. The record used to be written after the upsert had committed: a
+       * failed audit write answered 500 with the exception already in force.
+       * If the record cannot be written now, there is no grant.
+       */
+      const res = await prisma.$transaction(async (txRaw) => {
+        const tx = txRaw as unknown as typeof prisma;
+        const granted = await upsertEntitlementGrant({
+          prisma: tx,
+          reason: body.reason,
+          teamId: target.workspaceId,
           key: body.key,
-          kind: body.kind,
           value: body.value,
-          source: body.source ?? "PLAN",
-          expiresAtUtc: body.expiresAtUtc,
-          ...(body.reason ? { reason: body.reason } : {}),
-        },
+          kind: body.kind,
+          source: body.source,
+          productLine: body.productLine ?? null,
+          grantedByUserId: target.operatorUserId,
+          expiresAtUtc: new Date(body.expiresAtUtc),
+        });
+        await emitTenantAudit(
+          {
+            action: "billing.entitlement_granted",
+            outcome: "success",
+            sourceApp: "API",
+            actorUserId: target.operatorUserId,
+            actorAuthority: "PLATFORM_ADMIN",
+            organizationId: target.organizationId,
+            workspaceId: target.workspaceId,
+            resourceType: "entitlement_grant",
+            resourceId: granted.grantId,
+            correlationId: req.id,
+            metadata: {
+              key: body.key,
+              kind: body.kind,
+              value: body.value,
+              source: body.source ?? "PLAN",
+              expiresAtUtc: body.expiresAtUtc,
+              reason: body.reason,
+            },
+          },
+          tx,
+        );
+        return granted;
       });
       return reply.code(201).send({ grantId: res.grantId });
     },

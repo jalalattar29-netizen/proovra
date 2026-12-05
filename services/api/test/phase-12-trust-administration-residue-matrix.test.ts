@@ -193,11 +193,13 @@ vi.mock("../src/services/audit/tenant-audit.service.js", () => ({
 vi.mock("../src/db.js", () => ({
   prisma: {
     user: { findUnique: async () => ({ currentWorkspaceId: H.currentWorkspaceId }) },
-    team: { findUnique: async () => ({ id: TEAM, organizationId: "org-1" }) },
+    team: { findUnique: async () => ({ id: TEAM, organizationId: "00000000-0000-4000-8000-0000000000aa" }) },
     evidence: { findUnique: async () => ({ id: EVIDENCE, teamId: TEAM }) },
     case: { findUnique: async () => ({ id: CASE, teamId: TEAM }) },
     evidenceLegalHold: { findFirst: async () => null },
     evidenceExchangePackageDelivery: { findFirst: async () => null },
+    // OA-17 — the grant and its audit row share one transaction.
+    $transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn({}),
   },
 }));
 
@@ -837,7 +839,8 @@ describe("Trust residue — lifecycle verification-package preview", () => {
 // 5. Packaging entitlement grant
 // ===========================================================================
 
-const OPERATOR_TARGET = { teamId: TEAM, targetWorkspaceId: TEAM };
+// OA-17 — a grant states its reason and the workspace's Organization.
+const OPERATOR_TARGET = { teamId: TEAM, targetWorkspaceId: TEAM, organizationId: "00000000-0000-4000-8000-0000000000aa", reason: "residue matrix grant" };
 
 describe("Trust residue — packaging entitlement grant", () => {
   it("grants ONE entitlement through the canonical upsert", async () => {

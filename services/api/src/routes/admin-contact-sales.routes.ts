@@ -21,6 +21,7 @@
 //   dimension for this table.
 
 import type { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
+import { auditRosterSearch, ROSTER_SEARCH_AUDIT_UNAVAILABLE } from "../services/admin/roster-search-audit.js";
 import { z } from "zod";
 import {
   COMMERCIAL_TRANSITION_REFUSALS,
@@ -153,6 +154,27 @@ export async function adminContactSalesRoutes(app: FastifyInstance) {
         prisma.contactSalesRequest.count({ where: attention }),
         prisma.contactSalesRequest.count(),
       ]);
+
+      // OA-30 — a lead search by name, address or organization is recorded
+      // (required, awaited) without its term.
+      if (
+        !(await auditRosterSearch(req, {
+          surface: "contact_sales",
+          search: query.data.search,
+          filters: {
+            status: query.data.status,
+            priority: query.data.priority,
+            isSpam: typeof query.data.isSpam === "boolean" ? query.data.isSpam : undefined,
+            notification: query.data.notification,
+            page,
+            limit: pageSize,
+          },
+          resultCount: rows.length,
+          totalCount: total,
+        }))
+      ) {
+        return reply.code(503).send(ROSTER_SEARCH_AUDIT_UNAVAILABLE);
+      }
 
       const summaryByStatus = {
         NEW: 0,

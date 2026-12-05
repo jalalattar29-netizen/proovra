@@ -1,6 +1,7 @@
 import { remediationAuditOutcome } from "../services/operations/remediation-registry.js";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
+import { requireStepUpForSensitiveAction } from "../services/identity-security/step-up-middleware.js";
 
 import { prisma } from "../db.js";
 import { createErrorResponse, ErrorCode } from "../errors.js";
@@ -769,6 +770,12 @@ export async function adminSecurityRoutes(app: FastifyInstance) {
     reason: z.string().trim().min(3).max(300),
     /** Retry after an exhausted/deterministic failure — never automatic. */
     supersede: z.boolean().optional(),
+    /**
+     * OA-31 — the workspace the operator's step-up challenge is minted in
+     * (their own; step-up challenges are workspace-bound, as on every other
+     * platform mutation). It is NOT the incident's workspace and selects nothing.
+     */
+    teamId: z.string().uuid(),
   });
 
   app.post(
@@ -780,7 +787,7 @@ export async function adminSecurityRoutes(app: FastifyInstance) {
       if (!idParse.success || !body.success) {
         return reply
           .code(400)
-          .send(createErrorResponse(ErrorCode.VALIDATION_ERROR, req.id, { reason: "a reason (3–300 characters) is required" }, "Invalid remediation request"));
+          .send(createErrorResponse(ErrorCode.VALIDATION_ERROR, req.id, { reason: "a reason (3–300 characters) and the operator's workspace (teamId) are required" }, "Invalid remediation request"));
       }
       const actorUserId = req.user!.sub;
       const row = await prisma.operationalIncident.findUnique({ where: { id: idParse.data } });
@@ -792,6 +799,24 @@ export async function adminSecurityRoutes(app: FastifyInstance) {
       if (!(await resolveIncidentSourceWorkspace(row, prisma))) {
         return reply.code(409).send({ error: { code: "RECORD_WORKSPACE_UNRESOLVED", message: "The record has no workspace to recover it in." } });
       }
+      /*
+       * OA-31 — QUEUING A RECOVERY IS CONSEQUENTIAL: it puts regeneration work
+       * for a customer's record on the queue. It took no step-up while replaying
+       * the very job it creates did. A fresh, single-use approval bound to THIS
+       * incident (at most five minutes old in the platform context), asked
+       * after the refusals above so an approval is never spent on a request
+       * that could not have run.
+       */
+      const stepUp = await requireStepUpForSensitiveAction({
+        req,
+        reply,
+        teamId: body.data.teamId,
+        userId: actorUserId,
+        purpose: "QUEUE_JOB_REPLAY",
+        resourceKind: "operational_incident",
+        resourceId: row.id,
+      });
+      if (stepUp.sent) return;
       const { executePlatformRecordRecovery } = await import("../services/operations/remediation-executor.js");
       const result = await executePlatformRecordRecovery({
         target,

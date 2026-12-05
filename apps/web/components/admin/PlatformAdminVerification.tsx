@@ -135,6 +135,18 @@ export function PlatformAdminVerificationGate({ children }: { children: React.Re
   const needsSignIn = verification === "mfa_sign_in_required";
   const needsReverify = verification === "reverification_required";
 
+  // OA-25 — arriving here (the account menu's "Platform admin · Verification
+  // required" entry, a bookmark, a link) with a lapsed window opens the
+  // verification dialog straight away, once: the entry leads to the question,
+  // not to a page that waits to be asked. Closing it leaves the panel and its
+  // button.
+  const autoOpened = React.useRef(false);
+  React.useEffect(() => {
+    if (!needsReverify || consoleShown || autoOpened.current) return;
+    autoOpened.current = true;
+    void verifyNow();
+  }, [needsReverify, consoleShown, verifyNow]);
+
   let body: React.ReactNode;
   if (needsSignIn) {
     body = (
@@ -152,9 +164,9 @@ export function PlatformAdminVerificationGate({ children }: { children: React.Re
             Your account holds platform administration, but this session was not verified with a second factor, so
             the console is not shown. Nothing is wrong with your account and you are still signed in.
           </p>
-          <p style={{ margin: "0 0 12px" }}>
-            Sign out and sign in again, completing the second-factor check. If you have not set up a second factor
-            yet, set one up first.
+          <p style={{ margin: "0 0 12px" }} data-platform-admin-verification-sign-in>
+            Sign out and sign in again with your second factor, completing the second-factor check. If you have not
+            set up a second factor yet, set one up first.
           </p>
           <a className="app-link" href="/settings#security" data-platform-admin-verification-enrol>
             Open two-factor settings

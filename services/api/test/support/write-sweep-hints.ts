@@ -820,7 +820,7 @@ export const WRITE_SWEEP_HINTS: Record<string, RouteHint> = {
   },
   "POST /v1/admin/billing/internal-plan-grants/revoke": { body: { teamId: "$Team", userId: "$User", reason: "sweep reason" } },
   "POST /v1/admin/incidents/:p/resolve": { rows: INCIDENT_BY_DECISION, body: { note: "sweep note" } },
-  "POST /v1/admin/incidents/:p/remediate": { rows: REPORT_INCIDENT, body: { reason: "sweep reason" } },
+  "POST /v1/admin/incidents/:p/remediate": { rows: REPORT_INCIDENT, body: { reason: "sweep reason", teamId: "$Team" } },
   "POST /v1/admin/orgs/:p/resume": {
     make: { Target: { model: "Organization", data: { name: "target", status: "SUSPENDED", kind: "CUSTOMER" } } },
     path: ["$Target"],
@@ -1389,7 +1389,21 @@ export const WRITE_SWEEP_HINTS: Record<string, RouteHint> = {
   },
   "POST /v1/packaging/entitlements/grant": {
     klass: "platform",
-    body: { teamId: "$Team", targetWorkspaceId: "$Team", key: "FEATURE_WEBHOOKS", value: true, kind: "FEATURE", expiresAtUtc: "2099-01-01T00:00:00.000Z" },
+    // OA-17 — a grant states its reason and the workspace's Organization.
+    setup: async (set: RowSet) => {
+      const team = await set.prisma.team.findUnique({ where: { id: await set.id("Team") }, select: { organizationId: true } });
+      set.put("TeamOrganization", team?.organizationId as string);
+    },
+    body: {
+      teamId: "$Team",
+      targetWorkspaceId: "$Team",
+      organizationId: "$TeamOrganization",
+      reason: "sweep reason",
+      key: "FEATURE_WEBHOOKS",
+      value: true,
+      kind: "FEATURE",
+      expiresAtUtc: "2099-01-01T00:00:00.000Z",
+    },
   },
   // OA-17 — revoking a stored exception: a real grant on the side's own
   // workspace, named by id.

@@ -156,7 +156,15 @@ describe("BILLING-001 — the entitlement authority (live PostgreSQL)", () => {
   it("an operator can still state an exception: step-up required, audited, and it reaches the gate", async () => {
     const operator = await stepUp.seedOperator(h, deps(), prisma);
     const personal = await fixtures.seedPersonalTenant(deps(), "FREE");
-    const payload = { ...grantBody(personal.personalTeamId), teamId: operator.stepUpTeamId, source: "CUSTOM" };
+    // OA-17 — a grant states its reason and whose workspace it believes it is
+    // writing to (here the personal container's Organization).
+    const payload = {
+      ...grantBody(personal.personalTeamId),
+      teamId: operator.stepUpTeamId,
+      source: "CUSTOM",
+      reason: "operator exception for the entitlement authority proof",
+      organizationId: personal.personalOrganizationId,
+    };
 
     const noStepUp = await h.app.inject({
       method: "POST",

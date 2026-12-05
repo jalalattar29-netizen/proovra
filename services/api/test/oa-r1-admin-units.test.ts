@@ -32,7 +32,10 @@ import {
   envPlatformAdminIds,
   platformAuthoritySources,
 } from "../src/services/platform-admin.service.js";
-import { PLATFORM_OPERATION_STEP_UP_CLASSIFICATION } from "../src/services/operations/step-up-classification.js";
+import {
+  PLATFORM_OPERATION_STEP_UP_CLASSIFICATION,
+  stepUpClassificationViolations,
+} from "../src/services/operations/step-up-classification.js";
 import { renderTransactionalTemplate } from "../src/services/notifications/templates.js";
 
 const src = (rel: string) =>
@@ -228,16 +231,39 @@ describe("OA-30 — a roster search described without its term", () => {
 });
 
 describe("OA-31 — the step-up classification", () => {
-  it("every CONSEQUENTIAL operation is gated, or its gap is written down as OPEN", () => {
+  it("every CONSEQUENTIAL operation is gated: nothing is OPEN, and an ungated one needs a recorded justification", () => {
+    expect(stepUpClassificationViolations()).toEqual([]);
     for (const entry of PLATFORM_OPERATION_STEP_UP_CLASSIFICATION) {
-      if (entry.class !== "CONSEQUENTIAL") {
-        expect(entry.stepUp, entry.route).toBe("none");
-        continue;
-      }
-      if (entry.stepUp === "none") {
-        expect(entry.note ?? "", entry.route).toMatch(/^OPEN — /);
-      }
+      expect(entry.note ?? "", entry.route).not.toMatch(/OPEN/);
+      if (entry.class === "CONSEQUENTIAL") expect(entry.stepUp, entry.route).not.toBe("none");
     }
+    // The rule itself: an ungated consequential entry is a violation unless it
+    // carries a substantive justification; a bare or token one does not pass.
+    const bad = { route: "POST /x", class: "CONSEQUENTIAL" as const, stepUp: "none" as const, sideEffects: "queues work" };
+    expect(stepUpClassificationViolations([bad])).toEqual(["POST /x: CONSEQUENTIAL with no step-up and no recorded justification"]);
+    expect(stepUpClassificationViolations([{ ...bad, ungatedJustification: "ok" }])).toHaveLength(1);
+    expect(
+      stepUpClassificationViolations([
+        { ...bad, ungatedJustification: "Owner decision 2099-01-01: accepted because the action is idempotent and audited." },
+      ]),
+    ).toEqual([]);
+    expect(
+      stepUpClassificationViolations([{ route: "GET /y", class: "READ_ONLY", stepUp: "required", sideEffects: "reads" }]),
+    ).toHaveLength(1);
+  });
+
+  it("the incident recovery and the single custody signature take the gate before they act", () => {
+    const byRoute = new Map(PLATFORM_OPERATION_STEP_UP_CLASSIFICATION.map((e) => [e.route, e]));
+    expect(byRoute.get("POST /v1/admin/incidents/:id/remediate")!.stepUp).toBe("required");
+    expect(byRoute.get("POST /v1/evidence/:evidenceId/custody/attestations/sign")!.stepUp).toBe("required");
+    const incidents = src("routes/admin-security.routes.ts");
+    const remediate = incidents.slice(incidents.indexOf('"/v1/admin/incidents/:id/remediate"'));
+    expect(remediate.indexOf("requireStepUpForSensitiveAction(")).toBeGreaterThan(-1);
+    expect(remediate.indexOf("requireStepUpForSensitiveAction(")).toBeLessThan(remediate.indexOf("executePlatformRecordRecovery({"));
+    const signers = src("routes/operations-signers.routes.ts");
+    const sign = signers.slice(signers.indexOf('"/v1/evidence/:evidenceId/custody/attestations/sign"'));
+    expect(sign.indexOf("requireStepUpForSensitiveAction(")).toBeGreaterThan(-1);
+    expect(sign.indexOf("requireStepUpForSensitiveAction(")).toBeLessThan(sign.indexOf("signCustodyEvent({"));
   });
 
   it("the two validation siblings are classified alike and both handlers take the gate", () => {
