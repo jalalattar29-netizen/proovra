@@ -50,6 +50,7 @@ import {
 
 import { projectNotificationDelivery } from "../src/services/notifications/index.js";
 import { projectOrgInviteDelivery } from "../src/services/organization/org-invite-delivery.service.js";
+import { listLeadNotificationProblems } from "../src/services/admin/lead-notifications.service.js";
 import { enclosingSource } from "../../../scripts/source-contract/index.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -105,6 +106,12 @@ const READERS = (() => {
 const DISPOSITIONS: Record<string, "writer" | "projector" | "counter" | "scheduler"> = {
   "services/api/src/routes/evidence-requests.routes.ts": "projector",
   "services/api/src/routes/ops.routes.ts": "counter",
+  // OA-14 (owner administration remediation, 2026-12-06) — the platform
+  // admin's lead notification failure view: reads failed demo follow-up
+  // delivery rows and returns the recipient, state, error code and time.
+  // It reads `metadata` only for the lead id; the scan below proves neither
+  // the metadata nor the stored key leaves it.
+  "services/api/src/services/admin/lead-notifications.service.ts": "projector",
   "services/api/src/services/demo-follow-up.service.ts": "writer",
   // B8-F-302 (free-audit 0ea0) — the verification-email outbox: writes and
   // re-dispatches its own INTERNAL rows (recipient + user id only, no token,
@@ -150,6 +157,7 @@ describe("POINT 5 — every reader of the delivery authority is classified", () 
     // with a key-bearing row in the scan that follows.
     expect(projectors).toEqual([
       "services/api/src/routes/evidence-requests.routes.ts",
+      "services/api/src/services/admin/lead-notifications.service.ts",
       "services/api/src/services/notifications/index.ts",
       "services/api/src/services/organization/org-invite-delivery.service.ts",
     ]);
@@ -207,6 +215,41 @@ describe("POINT 5 — exposed provider idempotency keys = 0", () => {
   it("the fixture really carries a well-formed key (the scan has a subject)", () => {
     expect(KEY).toMatch(EMAIL_IDEMPOTENCY_KEY_PATTERN);
     expect(JSON.stringify(deliveryRow())).toContain(KEY);
+  });
+
+  it("OA-14: the lead notification failure view returns neither the key nor the metadata", async () => {
+    // The real function over a client that answers with the fixture row as a
+    // failed demo follow-up — its metadata holds the lead id AND the stored key.
+    const row = {
+      ...deliveryRow(),
+      eventType: "demo_request_follow_up",
+      status: "FAILED",
+      errorCode: "invalid_recipient",
+      metadata: {
+        ...(deliveryRow().metadata as Record<string, unknown>),
+        demoRequestId: "99999999-8888-4777-8666-555555555555",
+        step: 1,
+      },
+    };
+    expect(JSON.stringify(row)).toContain(KEY);
+    const client = {
+      demoRequest: { findMany: async () => [], count: async () => 0 },
+      contactSalesRequest: { findMany: async () => [], count: async () => 0 },
+      notificationDelivery: { findMany: async () => [row], count: async () => 1 },
+    };
+    const result = await listLeadNotificationProblems({ page: 1, pageSize: 10 }, client as never);
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0]).toMatchObject({
+      source: "DEMO_FOLLOW_UP",
+      leadId: "99999999-8888-4777-8666-555555555555",
+      state: "failed",
+      errorCode: "invalid_recipient",
+    });
+    const json = JSON.stringify(result);
+    expect(json).not.toContain(KEY);
+    expect(json).not.toContain(STORED_IDEMPOTENCY_KEY_FIELD);
+    expect(json).not.toContain("contentFingerprint");
+    expect(Object.keys(result.items[0]!)).not.toContain("metadata");
   });
 
   it("the canonical notification projection returns neither the key nor the metadata", () => {

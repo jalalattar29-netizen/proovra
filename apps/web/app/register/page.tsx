@@ -29,6 +29,7 @@ import {
 import { evaluatePassword } from "../../lib/passwordRules";
 import { REQUIRED_LEGAL_VERSIONS } from "@proovra/shared/legal";
 import { DEFAULT_RETURN_PATH, safeReturnPath } from "../../lib/navigation/safe-return-path";
+import { withClientChannel } from "../../lib/registration-channel";
 
 type GoogleCredentialResponse = { credential?: string };
 
@@ -523,7 +524,9 @@ function RegisterPageContent() {
     try {
       setReturnUrl(currentReturnUrl);
 
-      const payload = extraBody ?? (idToken ? { idToken } : code ? { code } : {});
+      // OA-02 — every body that can create an account says where it is being
+      // created (web, or the extension's connect flow). Attribution only.
+      const payload = withClientChannel(extraBody ?? (idToken ? { idToken } : code ? { code } : {}));
       const data = await apiFetch(
         path,
         { method: "POST", body: JSON.stringify(payload) },

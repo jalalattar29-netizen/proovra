@@ -38,6 +38,13 @@ import { useConfirmAction } from "../../../../components/ui/ConfirmActionModal";
 // puts the operator back on the queue they filtered.
 import { detailHrefWithReturn } from "../../../../lib/navigation/adminReturnState";
 import { useSearchParams } from "next/navigation";
+import { useUrlFilterSync } from "../../../../lib/use-url-filter-sync";
+import {
+  autoReplyOf,
+  ownerNotificationOf,
+  webhookOf,
+} from "../../../../lib/admin/lead-notification-state";
+import { LeadNotificationProblems } from "../../../../components/admin/LeadNotificationProblems";
 import {
   classifyStatusRefusal,
   commercialStatusActions,
@@ -76,6 +83,15 @@ type ListItem = {
   priority: Priority;
   isSpam: boolean;
   emailSentAt: string | null;
+  webhookSentAt?: string | null;
+  // OA-14 — what actually happened to each notification of this lead.
+  notificationEmailStatus?: string | null;
+  notificationEmailErrorCode?: string | null;
+  notificationEmailAttemptedAt?: string | null;
+  autoReplyStatus?: string | null;
+  autoReplyErrorCode?: string | null;
+  webhookStatus?: string | null;
+  webhookErrorCode?: string | null;
   reviewedAt: string | null;
   reviewedByUserId: string | null;
   createdAt: string;
@@ -167,8 +183,49 @@ export default function AdminContactSalesPage() {
   const [items, setItems] = useState<ListItem[]>([]);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [total, setTotal] = useState<number | null>(null);
-  const [statusFilter, setStatusFilter] = useState<Status | "">("");
-  const [search, setSearch] = useState("");
+  /*
+   * OA-16 — THE FILTERS, THE SEARCH AND THE PAGE ARE PART OF THE ADDRESS, AND
+   * THE LIST HAS PAGES.
+   *
+   * The page knew the true total ("Showing 50 of 214") and had no way to reach
+   * row 51. Its filters lived in `useState` alone, so a reload, a shared link
+   * and Back from an inquiry returned to an unfiltered list. Both are seeded
+   * from the URL here and written back below; changing a filter starts again
+   * from page one.
+   */
+  const initialStatus = listParams.get("status");
+  const [statusFilter, setStatusFilterRaw] = useState<Status | "">(
+    initialStatus && initialStatus in STATUS_LABEL ? (initialStatus as Status) : "",
+  );
+  const [search, setSearchRaw] = useState(listParams.get("search") ?? "");
+  // OA-14 — leads whose owner notification or webhook needs a look.
+  const [notificationFilter, setNotificationFilterRaw] = useState(
+    listParams.get("notification") === "attention" ? "attention" : "",
+  );
+  const [page, setPage] = useState(() => {
+    const n = Number(listParams.get("page"));
+    return Number.isInteger(n) && n >= 1 ? n : 1;
+  });
+  const [totalPages, setTotalPages] = useState(0);
+  const [totals, setTotals] = useState<{ all: number; spamFlagged: number; notificationAttention: number } | null>(null);
+  const setStatusFilter = (v: Status | "") => {
+    setStatusFilterRaw(v);
+    setPage(1);
+  };
+  const setSearch = (v: string) => {
+    setSearchRaw(v);
+    setPage(1);
+  };
+  const setNotificationFilter = (v: string) => {
+    setNotificationFilterRaw(v);
+    setPage(1);
+  };
+  useUrlFilterSync("/admin/contact-sales", {
+    status: statusFilter,
+    search: search.trim(),
+    notification: notificationFilter,
+    page: page > 1 ? page : "",
+  });
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [details, setDetails] = useState<Details | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -190,14 +247,15 @@ export default function AdminContactSalesPage() {
   const PAGE_LIMIT = 50;
 
   /** Whether anything is currently narrowing the list. */
-  const isFiltered = statusFilter !== "" || search.trim() !== "";
+  const isFiltered = statusFilter !== "" || search.trim() !== "" || notificationFilter !== "";
 
   const queryString = useMemo(() => {
-    const p = new URLSearchParams({ limit: String(PAGE_LIMIT) });
+    const p = new URLSearchParams({ limit: String(PAGE_LIMIT), page: String(page) });
     if (statusFilter) p.set("status", statusFilter);
     if (search.trim()) p.set("search", search.trim());
+    if (notificationFilter) p.set("notification", notificationFilter);
     return p.toString();
-  }, [statusFilter, search]);
+  }, [statusFilter, search, notificationFilter, page]);
 
   async function load() {
     setLoading(true);
@@ -206,7 +264,13 @@ export default function AdminContactSalesPage() {
         `/v1/admin/contact-sales?${queryString}`
       )) as {
         ok: boolean;
-        data: { items: ListItem[]; total: number; summary: Summary };
+        data: {
+          items: ListItem[];
+          total: number;
+          summary: Summary;
+          totalPages?: number;
+          totals?: { all: number; spamFlagged: number; notificationAttention: number };
+        };
       };
       if (!res.ok) {
         // An explicit refusal is a failure, not an empty pipeline.
@@ -217,6 +281,8 @@ export default function AdminContactSalesPage() {
       // length of what came back — so "Showing 50 of 214" is a fact rather
       // than an inference from a full page.
       setTotal(res.data.total ?? null);
+      setTotalPages(res.data.totalPages ?? 0);
+      setTotals(res.data.totals ?? null);
       setSummary(res.data.summary);
       setFailure(null);
     } catch (err) {
@@ -225,6 +291,11 @@ export default function AdminContactSalesPage() {
         ADMIN_FAILURE_COPY["/admin/contact-sales"],
         toSafeUserError,
       );
+      // Nothing from before a failed read is left on screen as the answer.
+      setItems([]);
+      setTotal(null);
+      setTotalPages(0);
+      setTotals(null);
       setFailure(classified);
       addToast(classified.message, "error");
     } finally {
@@ -325,7 +396,7 @@ export default function AdminContactSalesPage() {
         <PageHeader
           eyebrow="Platform admin"
           title="Contact Sales"
-          subtitle="Submissions from the public /contact-sales form. Records persist even when the notification email is unavailable, so operators can replay any missed delivery from the table below."
+          subtitle="Submissions from the public /contact-sales form. An inquiry is saved even when the owner notification fails; the Owner notified column and the Notification problems list show which ones nobody was told about."
         />
       }
       >
@@ -390,6 +461,40 @@ export default function AdminContactSalesPage() {
                     </button>
                   );
                 })}
+            {/* OA-14 — inquiries that were saved but whose team notification
+                or webhook failed or got no answer. A server count over every
+                inquiry; the chip filters the list to them. */}
+            {totals ? (
+              <button
+                type="button"
+                data-testid="contact-sales-notification-problems"
+                aria-pressed={notificationFilter === "attention"}
+                onClick={() => setNotificationFilter(notificationFilter === "attention" ? "" : "attention")}
+                style={{
+                  appearance: "none",
+                  cursor: "pointer",
+                  background: notificationFilter === "attention" ? "var(--accent-050)" : "var(--surface-card)",
+                  border:
+                    notificationFilter === "attention"
+                      ? "1px solid var(--accent-500)"
+                      : "1px solid var(--border-default)",
+                  borderRadius: 999,
+                  minHeight: 44,
+                  padding: "5px 12px",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 8,
+                  fontSize: 12,
+                  fontWeight: 600,
+                  color: "var(--ink-secondary)",
+                }}
+              >
+                <span>Notification problems</span>
+                <span style={{ color: "var(--ink-primary)", fontWeight: 700 }}>
+                  {totals.notificationAttention}
+                </span>
+              </button>
+            ) : null}
           </div>
         ) : null}
 
@@ -428,6 +533,7 @@ export default function AdminContactSalesPage() {
             onClick={() => {
               setStatusFilter("");
               setSearch("");
+              setNotificationFilter("");
             }}
           >
             Reset
@@ -513,16 +619,20 @@ export default function AdminContactSalesPage() {
             },
             {
               key: "emailSentAt",
-              header: "Email",
+              header: "Owner notified",
               nowrap: true,
-              /* "Sent" or "—". A dash rather than "Not sent", because the
-                 column header already says what the value is about and an
-                 unsent enquiry is the ordinary case, not a finding. */
-              render: (it) => (
-                <span style={{ fontSize: 12, color: "var(--ink-muted)" }}>
-                  {it.emailSentAt ? "Sent" : "—"}
-                </span>
-              ),
+              /* OA-14 — this column read "Sent" from a timestamp that was
+                 written whatever the email provider answered. It now shows the
+                 answer: accepted by the provider (which is not delivery),
+                 failed, unknown, or deliberately not sent. */
+              render: (it) => {
+                const n = ownerNotificationOf(it);
+                return (
+                  <Badge tone={n.tone} subtle={!n.needsAttention} dot={n.needsAttention} title={n.detail}>
+                    {n.label}
+                  </Badge>
+                );
+              },
             },
           ]}
           emptyState={
@@ -608,6 +718,43 @@ export default function AdminContactSalesPage() {
           failed={failure !== null}
           data-testid="admin-contact-sales-count"
         />
+        {/* OA-16 — the pages behind the count. Not shown for a failed read. */}
+        {!failure && !loading && totalPages > 1 ? (
+          <div
+            data-testid="admin-contact-sales-pager"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "flex-end",
+              gap: 8,
+              padding: "0 16px 16px",
+              fontSize: 13,
+              color: "var(--ink-secondary)",
+            }}
+          >
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setPage(page - 1)}
+              disabled={page <= 1}
+              disabledReason={page <= 1 ? "This is the first page." : undefined}
+            >
+              Previous
+            </Button>
+            <span style={{ minWidth: 90, textAlign: "center" }}>
+              Page {page} of {totalPages}
+            </span>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setPage(page + 1)}
+              disabled={page >= totalPages}
+              disabledReason={page >= totalPages ? "This is the last page." : undefined}
+            >
+              Next
+            </Button>
+          </div>
+        ) : null}
       </Card>
 
       {selectedId ? (
@@ -739,14 +886,26 @@ export default function AdminContactSalesPage() {
                   label="Submitted"
                   value={formatTimestamp(details.createdAt)}
                 />
-                <Field
-                  label="Email sent"
-                  value={
-                    details.emailSentAt
-                      ? formatTimestamp(details.emailSentAt)
-                      : "Not sent"
-                  }
-                />
+                {/* OA-14 — the provider's answer for each message, not a
+                    timestamp that was written whatever it answered. */}
+                {(
+                  [
+                    ["Owner notification", ownerNotificationOf(details), details.emailSentAt],
+                    ["Auto reply", autoReplyOf(details), null],
+                    ["Webhook", webhookOf(details), details.webhookSentAt],
+                  ] as const
+                ).map(([name, view, at]) => (
+                  <div key={name} data-testid="contact-sales-notification-line">
+                    <FieldLabel>{name}</FieldLabel>
+                    <div style={{ marginTop: 4 }}>
+                      <Badge tone={view.tone} dot>
+                        {view.label}
+                      </Badge>
+                      {view.label.startsWith("Accepted") && at ? <> at {formatTimestamp(at)}</> : null}
+                    </div>
+                    <div style={{ marginTop: 2, color: "var(--ink-muted)" }}>{view.detail}</div>
+                  </div>
+                ))}
                 <Field
                   label="Reviewed"
                   value={formatTimestamp(details.reviewedAt)}
@@ -802,6 +961,8 @@ export default function AdminContactSalesPage() {
           ) : null}
         </Card>
       ) : null}
+
+      <LeadNotificationProblems />
     </PageShell>
   );
 }

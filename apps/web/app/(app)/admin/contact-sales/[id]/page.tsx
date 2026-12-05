@@ -29,6 +29,11 @@ import { Button, buttonSurfaceStyle } from "../../../../../components/ui/Button"
 import { PageRouteGate } from "../../../../../components/navigation/PageRouteGate";
 import { apiFetch, isApiResponseError } from "../../../../../lib/api";
 import { formatUserDateTime } from "../../../../../lib/date";
+import {
+  autoReplyOf,
+  ownerNotificationOf,
+  webhookOf,
+} from "../../../../../lib/admin/lead-notification-state";
 import { useConfirmAction } from "../../../../../components/ui/ConfirmActionModal";
 import {
   classifyStatusRefusal,
@@ -79,6 +84,14 @@ type Details = {
   isSpam: boolean;
   emailSentAt: string | null;
   webhookSentAt: string | null;
+  // OA-14 — what actually happened to each notification of this lead.
+  notificationEmailStatus?: string | null;
+  notificationEmailErrorCode?: string | null;
+  notificationEmailAttemptedAt?: string | null;
+  autoReplyStatus?: string | null;
+  autoReplyErrorCode?: string | null;
+  webhookStatus?: string | null;
+  webhookErrorCode?: string | null;
   reviewedAt: string | null;
   reviewedByUserId: string | null;
   notes: string | null;
@@ -598,22 +611,24 @@ export default function AdminContactSalesDetailPage({
                   label="Updated"
                   value={formatTimestamp(state.details.updatedAt)}
                 />
-                <Field
-                  label="Email sent"
-                  value={
-                    state.details.emailSentAt
-                      ? formatTimestamp(state.details.emailSentAt)
-                      : "Not sent"
-                  }
-                />
-                <Field
-                  label="Webhook sent"
-                  value={
-                    state.details.webhookSentAt
-                      ? formatTimestamp(state.details.webhookSentAt)
-                      : "Not sent"
-                  }
-                />
+                {/* OA-14 — the provider's answer for each message. These read
+                    "Email sent <time>" from a timestamp that was written
+                    whatever the provider answered. Accepted by the provider is
+                    the furthest any channel can report; none knows delivery. */}
+                {(() => {
+                  const team = ownerNotificationOf(state.details);
+                  const reply = autoReplyOf(state.details);
+                  const hook = webhookOf(state.details);
+                  const line = (v: typeof team, at: string | null) =>
+                    `${v.label}${v.label.startsWith("Accepted") && at ? ` at ${formatTimestamp(at)}` : ""}. ${v.detail}`;
+                  return (
+                    <>
+                      <Field label="Owner notification" value={line(team, state.details.emailSentAt)} />
+                      <Field label="Auto reply" value={line(reply, null)} />
+                      <Field label="Webhook" value={line(hook, state.details.webhookSentAt)} />
+                    </>
+                  );
+                })()}
                 <Field
                   label="Reviewed"
                   value={formatTimestamp(state.details.reviewedAt)}

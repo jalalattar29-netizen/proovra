@@ -85,6 +85,7 @@ import {
   SOCIAL_NONCE_TTL_SECONDS,
 } from "../services/auth/social-sign-in-nonce.service.js";
 import { trustedClientIpKey } from "../middleware/client-ip.js";
+import { parseRegistrationChannel } from "../services/identity/registration-channel.js";
 import { enforceRateLimit } from "../services/rate-limit.js";
 import { isLimiterUnavailable, replyLimiterUnavailable } from "../http/limiter-unavailable.js";
 import { cancelOutstandingStepUpChallenges } from "../services/identity-security/step-up.service.js";
@@ -321,7 +322,11 @@ export async function identityLinksRoutes(app: FastifyInstance) {
         .header("Retry-After", String(Math.max(1, Math.ceil((rl.resetAtMs - Date.now()) / 1000))))
         .send({ error: { code: "RATE_LIMITED", message: "Too many requests. Try again shortly." } });
     }
-    const parsed = z.object({ provider: z.enum(["google", "apple"]) }).safeParse(req.body ?? {});
+    // OA-02 — `clientChannel` is optional attribution; a malformed value is
+    // read as "unknown" and never refuses the request.
+    const parsed = z
+      .object({ provider: z.enum(["google", "apple"]), clientChannel: z.unknown().optional() })
+      .safeParse(req.body ?? {});
     if (!parsed.success) {
       return reply
         .code(400)
@@ -331,6 +336,9 @@ export async function identityLinksRoutes(app: FastifyInstance) {
       req,
       reply,
       parsed.data.provider === "google" ? "GOOGLE" : "APPLE",
+      undefined,
+      undefined,
+      parseRegistrationChannel(parsed.data.clientChannel),
     );
     return reply.code(200).send({ nonce: issued.nonce, expiresInSeconds: SOCIAL_NONCE_TTL_SECONDS });
   });

@@ -86,6 +86,7 @@ import {
 // PHASE 3 (2026-07-21) — canonical membership orchestrator.
 import { provisionMembership } from "../identity/membership-provisioning.service.js";
 import { withSeatClaimRetry } from "../billing/workspace-seats.service.js";
+import { parseRegistrationChannel, type RegistrationChannel } from "../identity/registration-channel.js";
 
 // -----------------------------------------------------------------------------
 // Error
@@ -1111,6 +1112,11 @@ export async function handleOidcCallback(
     state: string;
     code: string;
     redirectUri: string;
+    /**
+     * OA-02 — where this attempt was started, from the attempt's own state.
+     * Written only on an account this callback CREATES (JIT); attribution only.
+     */
+    registrationChannel?: RegistrationChannel;
   },
   client: PrismaClient = defaultPrisma,
 ): Promise<OidcCallbackResult> {
@@ -1522,6 +1528,7 @@ export async function handleOidcCallback(
                   // Organization (two Organizations may push the same subject
                   // without colliding).
                   providerUserId: `sso-${conn.organizationId}:${jitSubject}`,
+                  registrationChannel: parseRegistrationChannel(input.registrationChannel),
                 },
                 select: { id: true },
               })

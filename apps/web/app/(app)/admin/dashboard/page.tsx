@@ -25,11 +25,40 @@ import { ResultCount } from "../../../../components/ui/ResultCount";
 import { useToast } from "../../../../components/ui";
 import { formatUserDateTime } from "../../../../lib/date";
 
+/**
+ * OA-03 / OA-43 — the windowed activity figures, their definition and how far
+ * back the records behind them go. Absent from an API older than this page.
+ */
+type AccountActivity = {
+  window: { startUtc: string; endUtc: string };
+  activeRegisteredAccounts: number;
+  signedInAccounts: number;
+  actedAccounts: number;
+  newRegistrations: number;
+  newRegistrationsByChannel: Record<string, number>;
+  definition: string;
+  exclusions: string[];
+  coverage: {
+    signInRecordsStartAtUtc: string | null;
+    activityEventsStartAtUtc: string | null;
+    registrationChannelStartAtUtc: string | null;
+    windowFullyCovered: boolean;
+    limitations?: string[];
+  };
+};
+
 type AdminSummary = {
+  /** OA-05 — accounts: registered and not closed. */
   totalUsers: number;
   registeredUsers: number;
+  unverifiedUsers?: number;
   guestUsers: number;
+  closedUsers?: number;
+  /** OA-03 — active registered accounts IN THE SELECTED WINDOW. */
   activeUsers: number;
+  activity?: AccountActivity;
+  scope?: { window: { key: string; startUtc: string; endUtc: string }; windowed: string[]; allTime: string[] };
+  windowed?: { evidenceCreated: number; reportsGenerated: number };
   usersWithEvidence: number;
   totalEvidence: number;
   reportsGenerated: number;
@@ -241,6 +270,58 @@ function MetricTile({
   );
 }
 
+const CHANNEL_LABEL: Record<string, string> = {
+  web: "web",
+  native: "mobile app",
+  extension: "browser extension",
+  unknown: "channel not recorded",
+};
+
+/**
+ * OA-03 — what "active" means, what is left out, and how far back the records
+ * go. Shown under the windowed tiles, always: a count nobody can interpret is
+ * how "18 active" came to be read as "18 people used the product this week".
+ */
+function ActivityDefinition({ activity }: { activity: AccountActivity | null }) {
+  if (!activity) {
+    return (
+      <p className="adm-help" data-testid="admin-activity-definition" style={{ marginTop: 12 }}>
+        This API version does not report activity for a selected period, so the windowed figures above read “Not
+        measured” rather than repeating an all-time number.
+      </p>
+    );
+  }
+  const c = activity.coverage;
+  return (
+    <div data-testid="admin-activity-definition" style={{ marginTop: 12, display: "grid", gap: 6 }}>
+      <p className="adm-help" style={{ margin: 0 }}>
+        <strong>Active accounts:</strong> {activity.definition}
+      </p>
+      <p className="adm-help" style={{ margin: 0 }}>
+        <strong>Not counted:</strong> {activity.exclusions.join("; ")}.
+      </p>
+      <p className="adm-help" style={{ margin: 0 }} data-testid="admin-activity-coverage" data-window-covered={c.windowFullyCovered ? "true" : "false"}>
+        <strong>How far back the records go:</strong> sign-ins from{" "}
+        {c.signInRecordsStartAtUtc ? formatUserDateTime(c.signInRecordsStartAtUtc) : "no sign-in recorded yet"}; signed-in
+        activity from {c.activityEventsStartAtUtc ? formatUserDateTime(c.activityEventsStartAtUtc) : "no activity recorded yet"}
+        ; registration channel from{" "}
+        {c.registrationChannelStartAtUtc
+          ? formatUserDateTime(c.registrationChannelStartAtUtc)
+          : "not recorded for any account yet (older accounts are “channel not recorded”)"}
+        .{" "}
+        {c.windowFullyCovered
+          ? "The selected period is fully inside these records."
+          : "The selected period starts before these records do, so the figures above cover only the part of the period that has records. Nothing is estimated for the time before."}
+      </p>
+      {(c.limitations ?? []).map((l) => (
+        <p key={l} className="adm-help" style={{ margin: 0 }}>
+          {l}
+        </p>
+      ))}
+    </div>
+  );
+}
+
 // A small labelled distribution row (subscription mix, evidence mix, …).
 function StatRow({ label, value, tone }: { label: string; value: number; tone: BadgeTone }) {
   return (
@@ -374,19 +455,83 @@ export default function AdminDashboardPage() {
    * The tiles now use the canonical ink, and a tone is passed only where the
    * value itself is the condition. `AdmKpi` refuses one on a measured zero.
    */
+  /**
+   * OA-03 / OA-43 — THE FIGURES THAT FOLLOW THE SELECTED WINDOW.
+   *
+   * "Active users", "Evidence created" and "Reports generated" sat in one grid
+   * captioned "global platform totals" on a page whose header says its figures
+   * are for the selected window, and none of them moved when the window did.
+   * They are two different kinds of number, so they are two sections: this one
+   * changes with the 24 hours / 7 days / 30 days selector, the next one never
+   * does, and each says which it is.
+   */
+  const windowedMetrics = useMemo(() => {
+    if (!bundle) return [];
+    const s = bundle.summary;
+    const a = s.activity ?? null;
+    const channels = a
+      ? (["web", "native", "extension", "unknown"] as const)
+          .map((c) => ({ c, n: a.newRegistrationsByChannel?.[c] ?? 0 }))
+          .filter((x) => x.n > 0)
+          .map((x) => `${formatCount(x.n)} ${CHANNEL_LABEL[x.c]}`)
+          .join(" · ")
+      : "";
+    return [
+      {
+        label: "Active accounts",
+        // An API that does not window this figure has nothing truthful to
+        // put here; the all-time reading is not shown under a window heading.
+        value: a ? formatCount(a.activeRegisteredAccounts) : null,
+        sub: a
+          ? `${formatCount(a.signedInAccounts)} signed in · ${formatCount(a.actedAccounts)} did something while signed in`
+          : undefined,
+        href: "/admin/users",
+      },
+      {
+        label: "New registrations",
+        value: a ? formatCount(a.newRegistrations) : null,
+        sub: a ? (a.newRegistrations === 0 ? "No account was created in this period" : channels || "Channel not recorded") : undefined,
+        href: "/admin/users",
+      },
+      {
+        label: "Evidence created",
+        value: s.windowed ? formatCount(s.windowed.evidenceCreated) : null,
+        sub: "Live evidence items created in this period",
+      },
+      {
+        label: "Reports generated",
+        value: s.windowed ? formatCount(s.windowed.reportsGenerated) : null,
+        sub: "Verification reports produced in this period",
+      },
+    ];
+  }, [bundle]);
+
   const metrics = useMemo(() => {
     if (!bundle) return [];
     const s = bundle.summary;
     return [
       {
-        label: "Total Users",
+        // OA-05 — accounts: registered and not closed. The same population
+        // People lists by default and Overview calls "Accounts".
+        label: "Accounts",
         value: formatCount(s.totalUsers),
-        sub: `${formatCount(s.registeredUsers) ?? "not measured"} registered · ${formatCount(s.guestUsers) ?? "not measured"} guests`,
+        sub:
+          s.unverifiedUsers === undefined
+            ? "Registered accounts"
+            : `Registered, not closed · ${formatCount(s.unverifiedUsers)} not verified`,
+        href: "/admin/users",
       },
       {
-        label: "Active Users",
-        value: formatCount(s.activeUsers),
-        sub: "Registered users seen in analytics events",
+        label: "Guest identities",
+        value: formatCount(s.guestUsers),
+        sub: "Historical guest sign-ins. Not accounts.",
+        href: "/admin/users?population=guest",
+      },
+      {
+        label: "Closed accounts",
+        value: s.closedUsers === undefined ? null : formatCount(s.closedUsers),
+        sub: "Access ended. Kept for attribution.",
+        href: "/admin/users?population=closed",
       },
       {
         label: "Live Workspaces",
@@ -402,14 +547,14 @@ export default function AdminDashboardPage() {
         href: "/admin/users?tier=TEAM",
       },
       {
-        label: "Evidence Created",
+        label: "Evidence, all time",
         value: formatCount(s.totalEvidence),
         sub: `${formatCount(s.usersWithEvidence) ?? "not measured"} owners with evidence`,
       },
       {
-        label: "Reports Generated",
+        label: "Reports, all time",
         value: formatCount(s.reportsGenerated),
-        sub: "Verification reports produced",
+        sub: "Every verification report ever produced",
       },
       // ADM-012 — gross revenue is reported per currency on the Overview and
       // in Billing. A single tile cannot honestly show several currencies, so
@@ -534,7 +679,7 @@ export default function AdminDashboardPage() {
       <PageHeader
         eyebrow="Platform admin"
         title="Platform Analytics"
-        subtitle="Product activity, geography, funnel and platform events for the selected window — every number is read live from the analytics bundle."
+        subtitle="Product activity, geography, funnel and platform events. Figures under “In the selected period” follow the 24 hours / 7 days / 30 days selector; figures under “All time” never do. Every number is read live from the analytics bundle."
         primaryAction={rangeAction}
       />
 
@@ -588,9 +733,38 @@ export default function AdminDashboardPage() {
               Top-line metrics — REAL values from bundle.summary; absent
               signals render an honest "Not measured".
           ------------------------------------------------------------------ */}
+          {/* -----------------------------------------------------------------
+              OA-03 / OA-43 — figures that FOLLOW the selected window.
+          ------------------------------------------------------------------ */}
           <PageSection
-            title="Top-line metrics"
-            description="Global platform totals. Values not present in the analytics bundle are shown as “Not measured”, never estimated."
+            title={`In the selected period — last ${DATE_RANGES.find((r) => r.key === dateRange)?.label ?? dateRange}`}
+            description="These figures change with the period selector above."
+          >
+            <div
+              data-testid="admin-windowed-metric-grid"
+              data-window={dateRange}
+              style={{
+                display: "grid",
+                gap: 16,
+                gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
+              }}
+            >
+              {windowedMetrics.map((m) => (
+                <MetricTile
+                  key={m.label}
+                  label={m.label}
+                  value={m.value}
+                  sub={m.sub}
+                  href={"href" in m ? (m as { href?: string }).href : undefined}
+                />
+              ))}
+            </div>
+            <ActivityDefinition activity={bundle.summary.activity ?? null} />
+          </PageSection>
+
+          <PageSection
+            title="All time"
+            description="Platform totals since the beginning. They do not change with the period selector. Values not present in the analytics bundle are shown as “Not measured”, never estimated."
           >
             <div
               data-testid="admin-metric-grid"
@@ -628,7 +802,9 @@ export default function AdminDashboardPage() {
                 framed
                 data-testid="admin-geography-empty"
                 title="No geographic traffic recorded"
-                purpose="No country-tagged analytics events were captured for the selected period."
+                // The period selector narrows this table, so its empty state
+                // says the SELECTION is empty, not that no traffic exists.
+                purpose="No country-tagged analytics events match the selected period. Choose a longer period above to look further back."
               />
             ) : (
               <DataTable

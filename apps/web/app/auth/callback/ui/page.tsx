@@ -6,6 +6,7 @@ import { useAuth } from "../../../providers";
 import { useToast } from "../../../../components/ui";
 import { authLogger } from "../../../../lib/auth-logger";
 import { safeReturnPath } from "../../../../lib/navigation/safe-return-path";
+import { withClientChannel } from "../../../../lib/registration-channel";
 import {
   clearPendingOAuthLegalAcceptance,
   readPendingOAuthLegalAcceptance,
@@ -203,12 +204,16 @@ export default function AppleCallbackPage() {
         ? `${apiBase}/v1/auth/google`
         : `${apiBase}/v1/auth/apple`;
 
-    const body =
+    // OA-02 — a first Google/Apple sign-in creates an account. The channel the
+    // attempt started with travels on its nonce; this is the fallback for an
+    // attempt whose nonce carried none. Attribution only.
+    const body = withClientChannel(
       idToken
         ? { idToken }
         : code
           ? { code }
-          : {};
+          : {},
+    );
 
     authLogger.log("CALLBACK", "request_start", {
       endpoint,

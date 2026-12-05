@@ -56,6 +56,7 @@ import {
   MFA_PENDING_TTL_SECONDS,
   mintedSessionClaims,
 } from "../services/jwt.js";
+import { noteInteractiveSignIn } from "../services/identity/sign-in-activity.js";
 import {
   completeSamlIdpStepUp,
   isStepUpIdpState,
@@ -855,6 +856,9 @@ export async function samlAuthRoutes(app: FastifyInstance): Promise<void> {
             attributeMapping,
             // R8.2.1 — SCIM-managed JIT gate
             scimManaged: conn.samlScimManaged,
+            // OA-02 — from the attempt's own state: the app's hand-off row
+            // (native) or this browser's bound sign-in (web). Attribution only.
+            registrationChannel: native ? "native" : "web",
           },
           prisma,
         );
@@ -1090,6 +1094,8 @@ export async function samlAuthRoutes(app: FastifyInstance): Promise<void> {
           return samlFail(completion.reason, attempt.redirectAfter);
         }
 
+        // OA-04 — a SAML sign-in is a sign-in: the funnel's logins stage counts it.
+        noteInteractiveSignIn(result.userId, req, { method: "saml", client: "web" });
         bump("saml_login_succeeded_total");
         safeEmitSecurityEvent({
           teamId: conn.teamId,

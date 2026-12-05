@@ -6,6 +6,12 @@ import {
 } from "@proovra/shared-runtime";
 import { buildPlatformAlerts } from "./alerts.service.js";
 import {
+  closedAccountWhere,
+  guestIdentityWhere,
+  registeredAccountWhere,
+  unverifiedAccountWhere,
+} from "./people-population.js";
+import {
   buildPlatformHealthSnapshot,
   type PlatformHealthSnapshot,
 } from "../operations/platform-health-snapshot.service.js";
@@ -161,8 +167,16 @@ export type PlatformOverview = {
     closed: OverviewFigure;
   };
   people: {
+    /** Every identity row: accounts + guest identities + closed accounts. */
     total: OverviewFigure;
+    /** Non-closed registered accounts — "accounts". */
     registered: OverviewFigure;
+    /** Historical guest identities (not accounts). */
+    guests: OverviewFigure;
+    /** Closed accounts (kept for attribution). */
+    closed: OverviewFigure;
+    /** Registered accounts that never verified their address. */
+    unverified: OverviewFigure;
     /** Account commercial distribution — USERS, never workspaces (ADM-009). */
     accountsByTier: Array<{ tier: string; count: number; drillDown: string }>;
   };
@@ -246,6 +260,9 @@ export async function buildPlatformOverview(
     workspacesClosed,
     usersTotal,
     usersRegistered,
+    usersGuest,
+    usersClosed,
+    usersUnverified,
     entitlementTiers,
     openIncidents,
     recentHighSecurityEvents,
@@ -330,9 +347,22 @@ export async function buildPlatformOverview(
     ),
 
     // ---- People -----------------------------------------------------------
+    // OA-05 — the ONE population definition (people-population.ts), shared
+    // with People and Traffic. "Registered" is non-closed registered accounts;
+    // guest identities and closed accounts are counted beside it, and "Users"
+    // is every identity row — never presented as a number of people.
     m("Users", () => prisma.user.count()),
     m("Registered users", () =>
-      prisma.user.count({ where: { provider: { not: "GUEST" } } }),
+      prisma.user.count({ where: registeredAccountWhere() }),
+    ),
+    m("Guest identities", () =>
+      prisma.user.count({ where: guestIdentityWhere() }),
+    ),
+    m("Closed accounts", () =>
+      prisma.user.count({ where: closedAccountWhere() }),
+    ),
+    m("Unverified accounts", () =>
+      prisma.user.count({ where: unverifiedAccountWhere() }),
     ),
     // ADM-005 / ADM-009 — the console used to hold FOUR incompatible plan
     // authorities and none of them asked `resolveCommercialContext`. Every
@@ -346,7 +376,10 @@ export async function buildPlatformOverview(
     m("Account tiers", () =>
       prisma.entitlement.groupBy({
         by: ["plan"],
-        where: { active: true },
+        // OA-05 — registered, non-closed accounts only: the population each
+        // tier's drill-down (`/admin/users?tier=…`) lists. Guest identities
+        // and closed accounts hold entitlement rows too and inflated FREE.
+        where: { active: true, user: registeredAccountWhere() },
         _count: { _all: true },
       }),
     ),
@@ -736,8 +769,13 @@ export async function buildPlatformOverview(
       closed: figure(workspacesClosed, "/admin/workspaces?lifecycle=CLOSED"),
     },
     people: {
-      total: figure(usersTotal, "/admin/users"),
-      registered: figure(usersRegistered, "/admin/users?provider=EMAIL"),
+      // Each drill-down opens the population the figure counted. "registered"
+      // used to open `?provider=EMAIL`, which is a different, smaller list.
+      total: figure(usersTotal, "/admin/users?population=all"),
+      registered: figure(usersRegistered, "/admin/users"),
+      guests: figure(usersGuest, "/admin/users?population=guest"),
+      closed: figure(usersClosed, "/admin/users?population=closed"),
+      unverified: figure(usersUnverified, "/admin/users?verification=unverified"),
       accountsByTier,
     },
     evidenceOps: evidenceOpsValue,

@@ -149,6 +149,15 @@ const CLOSURE_IDS = CLOSURE_OBJECTS.map(([id]) => id);
  * exercises the real probe strings, so a probe that looks for the wrong object
  * fails here instead of passing against a fixture keyed to its own name.
  */
+/**
+ * 20281206030000 / 20281206031000 — owner administration R3: the registration
+ * channel (users, social_sign_in_nonces) and the kept outcome of each lead
+ * notification (demo_requests, contact_sales_requests). Matched on the real
+ * probe SQL, table AND column.
+ */
+const OWNER_ADMIN_R3_COLUMNS =
+  /table_name = 'users'\s+AND column_name = 'registration_channel'|table_name = 'social_sign_in_nonces'\s+AND column_name = 'client_channel'|table_name = '(?:demo_requests|contact_sales_requests)'\s+AND column_name = '(?:notification_email_status|notification_email_error_code|notification_email_attempted_at|auto_reply_status|auto_reply_error_code|webhook_status|webhook_error_code)'/;
+
 /** Every column the commercial remediation migrations add. */
 const COMMERCIAL_REMEDIATION_COLUMNS =
   /'credential_proven_at_utc'|'pending_enterprise_workspace_name'|'external_contract_ref'|'status_before_termination'|'primary_interest'|'organization_type'/;
@@ -208,8 +217,11 @@ function databaseWith(present: {
   closure?: ReadonlyArray<string>;
   // 20281202090000 — the review insert drift repair (both of its requirements).
   reviewInsertDriftRepair?: boolean;
+  // 2028120603* — owner administration R3: registration channel + lead notification outcome.
+  ownerAdminR3?: boolean;
 }) {
   return async (sql: string): Promise<boolean> => {
+    if (OWNER_ADMIN_R3_COLUMNS.test(sql)) return present.ownerAdminR3 === true;
     if (sql.includes("'saved_search_views'") && sql.includes("NOT EXISTS")) return present.reviewInsertDriftRepair === true;
     if (sql.includes("'metadata_redaction_default'")) return present.reviewInsertDriftRepair === true;
     const closure = CLOSURE_OBJECTS.find(([, , shape]) => shape.test(sql));
@@ -446,6 +458,7 @@ const FULLY_MIGRATED = {
   identityLinkConsents: true,
   closure: CLOSURE_IDS,
   reviewInsertDriftRepair: true,
+  ownerAdminR3: true,
 };
 
 describe("runtime schema requirements", () => {
@@ -1079,5 +1092,34 @@ describe("runtime schema requirements — review insert drift repair (2028120209
       "workspace_governance_policies.metadata_redaction_default.nullable",
     ]);
     expect(describeRuntimeSchemaFailure(result)).toContain("20281202090000_review_insert_drift_repair");
+  });
+});
+
+/**
+ * 2026-12-06 — owner administration remediation (OA-02, OA-14). An image whose
+ * account-creation paths write `registration_channel` and whose lead create
+ * paths write the notification outcome is refused until both migrations ran.
+ */
+describe("runtime schema requirements — owner administration R3 (2028120603*)", () => {
+  it("a database without the two migrations is refused, naming every column and both migrations", async () => {
+    const { checkRuntimeSchemaRequirements, describeRuntimeSchemaFailure } = await load();
+    const result = await checkRuntimeSchemaRequirements(databaseWith({ ...FULLY_MIGRATED, ownerAdminR3: false }));
+    expect(result.ok).toBe(false);
+    expect(result.indeterminate).toEqual([]);
+    const missing = result.missing.map((m) => m.id).sort();
+    expect(missing).toContain("users.registration_channel");
+    expect(missing).toContain("social_sign_in_nonces.client_channel");
+    expect(missing).toContain("demo_requests.notification_email_status");
+    expect(missing).toContain("contact_sales_requests.webhook_error_code");
+    expect(missing).toHaveLength(16);
+    const text = describeRuntimeSchemaFailure(result);
+    expect(text).toContain("20281206030000_user_registration_channel");
+    expect(text).toContain("20281206031000_lead_notification_outcome");
+  });
+
+  it("the fully migrated database passes", async () => {
+    const { checkRuntimeSchemaRequirements } = await load();
+    const result = await checkRuntimeSchemaRequirements(databaseWith(FULLY_MIGRATED));
+    expect(result.ok).toBe(true);
   });
 });

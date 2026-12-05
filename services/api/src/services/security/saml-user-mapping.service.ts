@@ -48,6 +48,7 @@ import { isAccountClosed } from "../identity/account-closed.js";
 // PHASE 3 (2026-07-21) — canonical membership orchestrator.
 import { provisionMembership } from "../identity/membership-provisioning.service.js";
 import { withSeatClaimRetry } from "../billing/workspace-seats.service.js";
+import { parseRegistrationChannel, type RegistrationChannel } from "../identity/registration-channel.js";
 
 // ---------------------------------------------------------------------------
 // Error class
@@ -118,6 +119,11 @@ export type HandleSamlAssertionInput = {
    * Sourced from `SsoConnection.samlScimManaged`.
    */
   scimManaged?: boolean;
+  /**
+   * OA-02 — where this attempt was started, from the attempt's own state.
+   * Written only on an account this assertion CREATES (JIT); attribution only.
+   */
+  registrationChannel?: RegistrationChannel;
 };
 
 export type HandleSamlAssertionResult = {
@@ -686,6 +692,8 @@ export async function handleSamlAssertion(
                   // Organization (two Organizations may push the same subject
                   // without colliding).
                   providerUserId: `saml-${organizationId}:${externalSubjectId}`,
+                  // OA-02 — attribution of a JIT-created account, written once.
+                  registrationChannel: parseRegistrationChannel(input.registrationChannel),
                 },
                 select: { id: true },
               })

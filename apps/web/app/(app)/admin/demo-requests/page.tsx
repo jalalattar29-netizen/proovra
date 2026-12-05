@@ -25,6 +25,18 @@ import { describeClient } from "../../../../lib/ui/describeClient";
 // PHASE 6 §7 — carry the list state onto the detail URL so the return link
 // puts the operator back on the queue they filtered.
 import { detailHrefWithReturn } from "../../../../lib/navigation/adminReturnState";
+import { useUrlFilterSync } from "../../../../lib/use-url-filter-sync";
+import {
+  autoReplyOf,
+  ownerNotificationOf,
+  webhookOf,
+} from "../../../../lib/admin/lead-notification-state";
+import { LeadNotificationProblems } from "../../../../components/admin/LeadNotificationProblems";
+import { AdmReadFailure } from "../../../../components/admin/AdminSurfaces";
+import {
+  classifyAdminReadFailure,
+  type AdminReadFailure,
+} from "../../../../lib/admin/read-state";
 import {
   classifyStatusRefusal,
   commercialStatusActions,
@@ -99,6 +111,16 @@ type DemoRequestListItem = {
 
   emailSentAt: string | null;
   autoReplySentAt: string | null;
+  webhookSentAt?: string | null;
+
+  // OA-14 — what actually happened to each notification of this lead.
+  notificationEmailStatus?: string | null;
+  notificationEmailErrorCode?: string | null;
+  notificationEmailAttemptedAt?: string | null;
+  autoReplyStatus?: string | null;
+  autoReplyErrorCode?: string | null;
+  webhookStatus?: string | null;
+  webhookErrorCode?: string | null;
 
   reviewedAt: string | null;
   reviewedByUserId: string | null;
@@ -157,6 +179,15 @@ type DemoRequestDetails = {
   emailSentAt: string | null;
   autoReplySentAt: string | null;
   webhookSentAt: string | null;
+
+  // OA-14 — what actually happened to each notification of this lead.
+  notificationEmailStatus?: string | null;
+  notificationEmailErrorCode?: string | null;
+  notificationEmailAttemptedAt?: string | null;
+  autoReplyStatus?: string | null;
+  autoReplyErrorCode?: string | null;
+  webhookStatus?: string | null;
+  webhookErrorCode?: string | null;
 
   reviewedAt: string | null;
   reviewedByUserId: string | null;
@@ -300,6 +331,39 @@ function JsonBlock({ value }: { value: unknown }) {
   );
 }
 
+/** OA-16 — one page of the list. The server holds the rest. */
+const PAGE_SIZE = 50;
+
+/**
+ * OA-14 — the three notification channels of a lead, each with the state the
+ * provider answered with and the time it was accepted, if it was.
+ */
+function LeadNotificationLines({
+  lead,
+}: {
+  lead: Parameters<typeof ownerNotificationOf>[0];
+}) {
+  const rows = [
+    { name: "Owner notification", view: ownerNotificationOf(lead), at: lead.emailSentAt },
+    { name: "Auto reply", view: autoReplyOf(lead), at: lead.autoReplySentAt },
+    { name: "Webhook", view: webhookOf(lead), at: lead.webhookSentAt },
+  ];
+  return (
+    <div data-testid="lead-notification-lines" style={{ display: "grid", gap: 6, marginBottom: 8 }}>
+      {rows.map((r) => (
+        <div key={r.name}>
+          <strong>{r.name}:</strong>{" "}
+          <Badge tone={r.view.tone} dot>
+            {r.view.label}
+          </Badge>
+          {r.view.label.startsWith("Accepted") && r.at ? <> at {formatTimestamp(r.at)}</> : null}
+          <div style={{ fontSize: 12.5, color: "var(--ink-muted)" }}>{r.view.detail}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function AdminDemoRequestsPage() {
   const { addToast } = useToast();
   const { confirm } = useConfirmAction();
@@ -330,12 +394,69 @@ export default function AdminDemoRequestsPage() {
   );
   const [details, setDetails] = useState<DemoRequestDetails | null>(null);
 
-  const [statusFilter, setStatusFilter] = useState("");
-  const [priorityFilter, setPriorityFilter] = useState("");
-  const [spamFilter, setSpamFilter] = useState("");
-  const [leadTrackFilter, setLeadTrackFilter] = useState("");
-  const [followUpStatusFilter, setFollowUpStatusFilter] = useState("");
-  const [search, setSearch] = useState("");
+  /*
+   * OA-16 — THE FILTERS, THE SEARCH AND THE PAGE ARE PART OF THE ADDRESS.
+   *
+   * They lived in `useState` alone, so a reload, a shared link and Back from a
+   * lead's page all returned to an unfiltered first page. They are seeded from
+   * the URL here and written back by `useUrlFilterSync` below. Changing a
+   * filter starts again from page one (`setFilter`).
+   */
+  const [statusFilter, setStatusFilterRaw] = useState(params.get("status") ?? "");
+  const [priorityFilter, setPriorityFilterRaw] = useState(params.get("priority") ?? "");
+  const [spamFilter, setSpamFilterRaw] = useState(params.get("isSpam") ?? "");
+  const [leadTrackFilter, setLeadTrackFilterRaw] = useState(params.get("leadTrack") ?? "");
+  const [followUpStatusFilter, setFollowUpStatusFilterRaw] = useState(
+    params.get("followUpStatus") ?? "",
+  );
+  // OA-14 — leads whose owner notification or webhook needs a look.
+  const [notificationFilter, setNotificationFilterRaw] = useState(
+    params.get("notification") === "attention" ? "attention" : "",
+  );
+  const [search, setSearch] = useState(params.get("search") ?? "");
+  /** The search text the list was last loaded with — what the URL carries. */
+  const [appliedSearch, setAppliedSearch] = useState(params.get("search") ?? "");
+  const [page, setPage] = useState(() => {
+    const n = Number(params.get("page"));
+    return Number.isInteger(n) && n >= 1 ? n : 1;
+  });
+  const setFilter = (setter: (v: string) => void) => (value: string) => {
+    setter(value);
+    setPage(1);
+  };
+  const setStatusFilter = setFilter(setStatusFilterRaw);
+  const setPriorityFilter = setFilter(setPriorityFilterRaw);
+  const setSpamFilter = setFilter(setSpamFilterRaw);
+  const setLeadTrackFilter = setFilter(setLeadTrackFilterRaw);
+  const setFollowUpStatusFilter = setFilter(setFollowUpStatusFilterRaw);
+  const setNotificationFilter = setFilter(setNotificationFilterRaw);
+
+  /** OA-16 — the pager's numbers and the tile counts, from the server. */
+  const [total, setTotal] = useState<number | null>(null);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totals, setTotals] = useState<{
+    all: number;
+    activeFollowUp: number;
+    enterpriseTrack: number;
+    spamFlagged: number;
+    notificationAttention: number;
+  } | null>(null);
+  /**
+   * A failed load has its own state: it used to leave the previous rows — or
+   * an empty list saying "No demo requests found" — on screen with a toast.
+   */
+  const [failure, setFailure] = useState<AdminReadFailure | null>(null);
+
+  useUrlFilterSync("/admin/demo-requests", {
+    status: statusFilter,
+    priority: priorityFilter,
+    isSpam: spamFilter,
+    leadTrack: leadTrackFilter,
+    followUpStatus: followUpStatusFilter,
+    notification: notificationFilter,
+    search: appliedSearch.trim(),
+    page: page > 1 ? page : "",
+  });
 
   const [editStatus, setEditStatus] = useState("");
   const [editPriority, setEditPriority] = useState("");
@@ -359,7 +480,9 @@ export default function AdminDemoRequestsPage() {
       setLoading(true);
 
       const params = new URLSearchParams();
-      params.set("limit", "50");
+      params.set("limit", String(PAGE_SIZE));
+      params.set("page", String(page));
+      if (notificationFilter) params.set("notification", notificationFilter);
       if (statusFilter) params.set("status", statusFilter);
       if (priorityFilter) params.set("priority", priorityFilter);
       if (spamFilter) params.set("isSpam", spamFilter);
@@ -369,10 +492,17 @@ export default function AdminDemoRequestsPage() {
       }
       const q = (searchOverride ?? searchRef.current).trim();
       if (q) params.set("search", q);
+      setAppliedSearch(q);
 
       const data = await apiFetch(`/v1/admin/demo-requests?${params.toString()}`);
 
+      setFailure(null);
       setItems(Array.isArray(data?.items) ? data.items : []);
+      // OA-16 — counts come from the server. An API that does not send them
+      // leaves them unknown; they are never recomputed from the loaded page.
+      setTotal(typeof data?.total === "number" ? data.total : null);
+      setTotalPages(typeof data?.totalPages === "number" ? data.totalPages : 0);
+      setTotals(data?.totals ?? null);
       setSummary(
         data?.summary ?? {
           NEW: 0,
@@ -384,13 +514,22 @@ export default function AdminDemoRequestsPage() {
         }
       );
     } catch (err) {
-      const message =
-        toSafeUserError(err, { message: "Failed to load demo requests" }).message;
-      addToast(message, "error");
+      const classified = classifyAdminReadFailure(
+        err,
+        "The demo requests could not be read. This is a not-connected state, and it is not a statement about your filters or about how many requests exist.",
+        toSafeUserError,
+      );
+      addToast(classified.message, "error");
+      // Nothing from a failed read is shown as though it were the answer.
+      setItems([]);
+      setTotal(null);
+      setTotalPages(0);
+      setTotals(null);
+      setFailure(classified);
     } finally {
       setLoading(false);
     }
-  }, [statusFilter, priorityFilter, spamFilter, leadTrackFilter, followUpStatusFilter, addToast]);
+  }, [statusFilter, priorityFilter, spamFilter, leadTrackFilter, followUpStatusFilter, notificationFilter, page, addToast]);
 
   async function loadDetails(id: string) {
     try {
@@ -621,6 +760,12 @@ export default function AdminDemoRequestsPage() {
     void loadList();
   }, [loadList]);
 
+  /** An explicit search starts from the first page of its results. */
+  const runSearch = () => {
+    if (page !== 1) setPage(1); // the page change reloads with the new text
+    else void loadList();
+  };
+
   // A seeded selection must actually OPEN. Runs once for the id the URL
   // arrived with; later selections load through the click handler.
   const seededIdRef = useRef<string | null>(null);
@@ -632,36 +777,58 @@ export default function AdminDemoRequestsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params]);
 
-  const activeFollowUps = items.filter((x) => x.followUpStatus === "ACTIVE").length;
-  const spamCount = items.filter((x) => x.isSpam).length;
-  const enterpriseCount = items.filter((x) => x.leadTrack === "ENTERPRISE").length;
-
+  /*
+   * OA-16 — THE TILES ARE PLATFORM TOTALS FROM THE SERVER.
+   *
+   * "Active follow-up", "Enterprise track" and "Spam flagged" were counted
+   * over the rows on screen — at most fifty, and fewer under any filter — and
+   * presented as the platform's numbers. They are now the server's counts
+   * over every demo request; when the API does not send them the tile says so
+   * instead of counting the page.
+   */
   const summaryTiles: {
     label: string;
-    value: number;
+    value: number | null;
     note: string;
-  }[] = [
-    {
-      label: "New",
-      value: summary.NEW,
-      note: "Fresh inbound requests",
-    },
-    {
-      label: "Active Follow-up",
-      value: activeFollowUps,
-      note: "Requests still in automated follow-up",
-    },
-    {
-      label: "Enterprise Track",
-      value: enterpriseCount,
-      note: "High-touch enterprise pipeline",
-    },
-    {
-      label: "Spam Flagged",
-      value: spamCount,
-      note: "Requests currently marked as spam",
-    },
-  ];
+    tone?: "risk";
+  }[] = failure
+    ? []
+    : [
+        {
+          label: "All requests",
+          value: totals ? totals.all : null,
+          note: "Every demo request received",
+        },
+        {
+          label: "New",
+          value: summary.NEW,
+          note: "Fresh inbound requests",
+        },
+        {
+          label: "Active Follow-up",
+          value: totals ? totals.activeFollowUp : null,
+          note: "Requests still in automated follow-up",
+        },
+        {
+          label: "Enterprise Track",
+          value: totals ? totals.enterpriseTrack : null,
+          note: "High-touch enterprise pipeline",
+        },
+        {
+          label: "Spam Flagged",
+          value: totals ? totals.spamFlagged : null,
+          note: "Requests currently marked as spam",
+        },
+        {
+          label: "Notification problems",
+          value: totals ? totals.notificationAttention : null,
+          note: "Saved, but the owner notification or webhook failed or got no answer",
+          tone: totals && totals.notificationAttention > 0 ? "risk" : undefined,
+        },
+      ];
+
+  const rangeStart = total && total > 0 ? (page - 1) * PAGE_SIZE + 1 : 0;
+  const rangeEnd = total ? Math.min(page * PAGE_SIZE, total) : 0;
 
   return (
     <PageShell
@@ -725,7 +892,7 @@ export default function AdminDemoRequestsPage() {
                   color: "var(--ink-primary)",
                 }}
               >
-                {new Intl.NumberFormat().format(tile.value)}
+                {tile.value === null ? "Not reported" : new Intl.NumberFormat().format(tile.value)}
               </span>
               {/* THE BADGE SAID THE EYEBROW AGAIN.
                   Each card printed its label twice, eight pixels apart —
@@ -775,6 +942,7 @@ export default function AdminDemoRequestsPage() {
                 spamFilter ||
                 leadTrackFilter ||
                 followUpStatusFilter ||
+                notificationFilter ||
                 search.trim(),
             )}
             resetLabel="Clear filters"
@@ -784,13 +952,14 @@ export default function AdminDemoRequestsPage() {
               setSpamFilter("");
               setLeadTrackFilter("");
               setFollowUpStatusFilter("");
+              setNotificationFilter("");
               setSearch("");
               // Pass the cleared value explicitly: setSearch is asynchronous, so
               // reading it back here would still send the OLD query.
               void loadList("");
             }}
             actions={
-              <Button variant="primary" size="sm" onClick={() => void loadList()}>
+              <Button variant="primary" size="sm" onClick={() => runSearch()}>
                 Search
               </Button>
             }
@@ -801,7 +970,7 @@ export default function AdminDemoRequestsPage() {
               onChange={setSearch}
               placeholder="Search name, email, org, path, use case..."
               onKeyDown={(e) => {
-                if (e.key === "Enter") void loadList();
+                if (e.key === "Enter") runSearch();
               }}
             />
             <FilterBar.Select
@@ -863,6 +1032,15 @@ export default function AdminDemoRequestsPage() {
                 { value: "false", label: "Non-spam only" },
               ]}
             />
+            <FilterBar.Select
+              label="Notification"
+              value={notificationFilter}
+              onChange={setNotificationFilter}
+              options={[
+                { value: "", label: "Any notification state" },
+                { value: "attention", label: "Notification problems" },
+              ]}
+            />
           </FilterBar>
 
           {loading ? (
@@ -870,6 +1048,10 @@ export default function AdminDemoRequestsPage() {
               <Skeleton width="100%" height="110px" />
               <Skeleton width="100%" height="110px" />
               <Skeleton width="100%" height="110px" />
+            </div>
+          ) : failure ? (
+            <div style={{ marginTop: 18 }}>
+              <AdmReadFailure failure={failure} onRetry={() => void loadList()} />
             </div>
           ) : items.length === 0 ? (
             <div style={{ marginTop: 18 }}>
@@ -1004,6 +1186,19 @@ export default function AdminDemoRequestsPage() {
                             {titleCaseToken(item.routingTarget)}
                           </Badge>
                         ) : null}
+                        {/* OA-14 — the team notification's real state, shown
+                            only when it needs a look: a refused, unanswered or
+                            unfinished notification used to read "Email sent". */}
+                        {(() => {
+                          const n = ownerNotificationOf(item);
+                          const w = webhookOf(item);
+                          const worst = n.needsAttention ? n : w.needsAttention ? w : null;
+                          return worst ? (
+                            <Badge tone="risk" dot title={worst.detail}>
+                              {n.needsAttention ? "Owner not notified" : "Webhook failed"} · {worst.label}
+                            </Badge>
+                          ) : null;
+                        })()}
                       </div>
 
                       <div
@@ -1049,6 +1244,55 @@ export default function AdminDemoRequestsPage() {
               ))}
             </div>
           )}
+
+          {/* OA-16 — the count and the pager. Both are facts about a response,
+              so neither is shown for a failed or unfinished read. */}
+          {!loading && !failure && total !== null ? (
+            <div
+              data-testid="demo-requests-footer"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 12,
+                flexWrap: "wrap",
+                fontSize: 13,
+                color: "var(--ink-secondary)",
+                marginTop: 16,
+              }}
+            >
+              <span data-testid="demo-requests-result-count">
+                {total === 0
+                  ? "No demo requests match"
+                  : `Showing ${rangeStart}–${rangeEnd} of ${total.toLocaleString("en-US")} demo request${total === 1 ? "" : "s"} · newest first`}
+              </span>
+              {totalPages > 1 ? (
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setPage(page - 1)}
+                    disabled={page <= 1}
+                    disabledReason={page <= 1 ? "This is the first page." : undefined}
+                  >
+                    Previous
+                  </Button>
+                  <span style={{ minWidth: 90, textAlign: "center" }}>
+                    Page {page} of {totalPages}
+                  </span>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setPage(page + 1)}
+                    disabled={page >= totalPages}
+                    disabledReason={page >= totalPages ? "This is the last page." : undefined}
+                  >
+                    Next
+                  </Button>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
         </PageSection>
 
         <PageSection
@@ -1124,12 +1368,11 @@ export default function AdminDemoRequestsPage() {
               </MetaBlock>
 
               <MetaBlock label="Delivery & Spam">
-                Email sent: {formatTimestamp(details.emailSentAt)}
-                <br />
-                Auto reply: {formatTimestamp(details.autoReplySentAt)}
-                <br />
-                Webhook sent: {formatTimestamp(details.webhookSentAt)}
-                <br />
+                {/* OA-14 — the state the provider actually answered with. A
+                    "sent" time used to be printed here whatever that answer
+                    was. "Accepted by provider" is the furthest any channel can
+                    report; none of them knows about delivery. */}
+                <LeadNotificationLines lead={details} />
                 Spam flag: {details.isSpam ? "Yes" : "No"} ({details.spamScore})
                 <JsonBlock value={details.spamReasons} />
               </MetaBlock>
@@ -1327,6 +1570,8 @@ export default function AdminDemoRequestsPage() {
           )}
         </PageSection>
       </div>
+
+      <LeadNotificationProblems />
 
       <style jsx global>{`
         @media (max-width: 1180px) {

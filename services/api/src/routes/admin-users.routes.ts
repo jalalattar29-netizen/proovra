@@ -1,7 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
-import { prisma } from "../db.js";
 import { createErrorResponse, ErrorCode } from "../errors.js";
 import { requirePlatformAdmin } from "../middleware/require-platform-admin.js";
 import { emitPlatformAudit } from "../services/audit/tenant-audit.service.js";
@@ -13,6 +12,14 @@ import {
   listAdminPeople,
   PersonNotFoundError,
 } from "../services/admin/people.service.js";
+import { PEOPLE_POPULATIONS } from "../services/admin/people-population.js";
+import { REGISTRATION_CHANNELS } from "../services/identity/registration-channel.js";
+import {
+  LIFECYCLE_REQUEST_KINDS,
+  LIFECYCLE_REQUEST_VIEWS,
+  LifecycleWindowTooLargeError,
+  listLifecycleRequests,
+} from "../services/admin/lifecycle-requests.service.js";
 
 /**
  * PLATFORM ADMIN — People directory (ADM-028, ADM-016, ADM-031).
@@ -37,6 +44,13 @@ const ListQuery = z.object({
   page: z.coerce.number().int().min(1).optional().default(1),
   pageSize: z.coerce.number().int().min(1).max(100).optional().default(25),
   search: z.string().trim().max(200).optional(),
+  // OA-05 — which population to list. Default: non-closed registered accounts.
+  population: z.enum(PEOPLE_POPULATIONS).optional(),
+  verification: z.enum(["verified", "unverified"]).optional(),
+  management: z.enum(["managed", "self"]).optional(),
+  mfa: z.enum(["enrolled", "none"]).optional(),
+  // OA-02 — where the account was created (client-reported attribution).
+  registrationChannel: z.enum(REGISTRATION_CHANNELS).optional(),
   platformRole: z.enum(["admin"]).optional(),
   provider: z.enum(["GOOGLE", "APPLE", "GUEST", "EMAIL"]).optional(),
   tier: z.enum(["FREE", "PAYG", "PRO", "TEAM", "ENTERPRISE"]).optional(),
@@ -74,6 +88,11 @@ export async function adminUsersRoutes(app: FastifyInstance) {
         page: q.page,
         pageSize: q.pageSize,
         search: q.search,
+        population: q.population,
+        verification: q.verification,
+        management: q.management,
+        mfa: q.mfa,
+        registrationChannel: q.registrationChannel,
         platformRole: q.platformRole,
         provider: q.provider,
         tier: q.tier,
@@ -149,10 +168,18 @@ export async function adminUsersRoutes(app: FastifyInstance) {
   // an admin button that wrote a status directly would be exactly the "direct DB
   // state hacking from UI" this remediation forbids.
   // ---------------------------------------------------------------------------
+  // OA-06 — the default view is the OUTSTANDING requests, OLDEST FIRST, with
+  // totals and pages. It used to return the newest `limit` rows of each kind
+  // and nothing else, so the request that had waited longest was the first one
+  // a cap hid.
   const LifecycleQuery = z.object({
-    kind: z.enum(["CLOSURE", "DATA_EXPORT", "ALL"]).optional().default("ALL"),
+    kind: z.enum(LIFECYCLE_REQUEST_KINDS).optional().default("ALL"),
+    view: z.enum(LIFECYCLE_REQUEST_VIEWS).optional().default("outstanding"),
     status: z.string().trim().max(32).optional(),
-    limit: z.coerce.number().int().min(1).max(200).optional().default(50),
+    page: z.coerce.number().int().min(1).optional().default(1),
+    pageSize: z.coerce.number().int().min(1).max(200).optional(),
+    /** The older name for `pageSize`; still accepted. */
+    limit: z.coerce.number().int().min(1).max(200).optional(),
   });
 
   app.get(
@@ -170,82 +197,58 @@ export async function adminUsersRoutes(app: FastifyInstance) {
           ),
         );
       }
-      const { kind, status, limit } = parsed.data;
+      const { kind, view, status, page } = parsed.data;
+      const pageSize = parsed.data.pageSize ?? parsed.data.limit ?? 50;
 
-      const wantClosure = kind === "ALL" || kind === "CLOSURE";
-      const wantExport = kind === "ALL" || kind === "DATA_EXPORT";
-
-      const [closures, exports] = await Promise.all([
-        wantClosure
-          ? prisma.accountClosureRequest.findMany({
-              where: { ...(status ? { status } : {}) },
-              orderBy: { requestedAtUtc: "desc" },
-              take: limit,
-              select: {
-                id: true,
-                userId: true,
-                status: true,
-                reason: true,
-                requestedAtUtc: true,
-                coolingOffEndsAtUtc: true,
-                completedAtUtc: true,
-                cancelledAtUtc: true,
-                failureCode: true,
-                blockersJson: true,
-                user: { select: { email: true } },
-              },
-            })
-          : Promise.resolve([]),
-        wantExport
-          ? prisma.accountDataExportRequest.findMany({
-              where: { ...(status ? { status } : {}) },
-              orderBy: { requestedAtUtc: "desc" },
-              take: limit,
-              // packageJson / packageSha256 DELIBERATELY omitted — the export
-              // package is the user's own data and a queue view has no business
-              // carrying it.
-              select: {
-                id: true,
-                userId: true,
-                status: true,
-                requestedAtUtc: true,
-                startedAtUtc: true,
-                completedAtUtc: true,
-                expiresAtUtc: true,
-                failureCode: true,
-                downloadCount: true,
-                user: { select: { email: true } },
-              },
-            })
-          : Promise.resolve([]),
-      ]);
+      let result;
+      try {
+        result = await listLifecycleRequests({ kind, view, status, page, pageSize });
+      } catch (err) {
+        if (err instanceof LifecycleWindowTooLargeError) {
+          return reply.code(400).send(
+            createErrorResponse(
+              ErrorCode.VALIDATION_ERROR,
+              req.id,
+              { reason: "page_out_of_range" },
+              "That page is past the supported range. Narrow the view by request type or status.",
+            ),
+          );
+        }
+        throw err;
+      }
 
       return reply.code(200).send({
-        closure: closures.map((c) => ({
-          id: c.id,
-          userId: c.userId,
-          userEmail: c.user?.email ?? null,
-          status: c.status,
-          reason: c.reason ?? null,
-          requestedAtUtc: c.requestedAtUtc.toISOString(),
-          coolingOffEndsAtUtc: c.coolingOffEndsAtUtc?.toISOString() ?? null,
-          completedAtUtc: c.completedAtUtc?.toISOString() ?? null,
-          cancelledAtUtc: c.cancelledAtUtc?.toISOString() ?? null,
-          failureCode: c.failureCode ?? null,
-          blockers: c.blockersJson ?? null,
-        })),
-        dataExport: exports.map((e) => ({
-          id: e.id,
-          userId: e.userId,
-          userEmail: e.user?.email ?? null,
-          status: e.status,
-          requestedAtUtc: e.requestedAtUtc.toISOString(),
-          startedAtUtc: e.startedAtUtc?.toISOString() ?? null,
-          completedAtUtc: e.completedAtUtc?.toISOString() ?? null,
-          expiresAtUtc: e.expiresAtUtc?.toISOString() ?? null,
-          failureCode: e.failureCode ?? null,
-          downloadCount: e.downloadCount,
-        })),
+        ...result,
+        // The shape older console builds read: the same page, split by kind.
+        closure: result.items
+          .filter((r) => r.kind === "CLOSURE")
+          .map((c) => ({
+            id: c.id,
+            userId: c.userId,
+            userEmail: c.userEmail,
+            status: c.status,
+            reason: c.reason,
+            requestedAtUtc: c.requestedAtUtc,
+            coolingOffEndsAtUtc: c.coolingOffEndsAtUtc,
+            completedAtUtc: c.completedAtUtc,
+            cancelledAtUtc: c.cancelledAtUtc,
+            failureCode: c.failureCode,
+            blockers: c.blockers,
+          })),
+        dataExport: result.items
+          .filter((r) => r.kind === "DATA_EXPORT")
+          .map((e) => ({
+            id: e.id,
+            userId: e.userId,
+            userEmail: e.userEmail,
+            status: e.status,
+            requestedAtUtc: e.requestedAtUtc,
+            startedAtUtc: e.startedAtUtc,
+            completedAtUtc: e.completedAtUtc,
+            expiresAtUtc: e.expiresAtUtc,
+            failureCode: e.failureCode,
+            downloadCount: e.downloadCount ?? 0,
+          })),
       });
     },
   );

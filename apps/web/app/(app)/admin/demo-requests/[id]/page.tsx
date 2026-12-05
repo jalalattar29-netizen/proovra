@@ -29,6 +29,11 @@ import { Button, buttonSurfaceStyle } from "../../../../../components/ui/Button"
 import { PageRouteGate } from "../../../../../components/navigation/PageRouteGate";
 import { apiFetch, isApiResponseError } from "../../../../../lib/api";
 import { formatUserDateTime } from "../../../../../lib/date";
+import {
+  autoReplyOf,
+  ownerNotificationOf,
+  webhookOf,
+} from "../../../../../lib/admin/lead-notification-state";
 import { describeClient } from "../../../../../lib/ui/describeClient";
 import { useAdminEntityCrumb } from "../../../../../components/admin/AdminEntityCrumb";
 
@@ -109,6 +114,14 @@ type Details = {
   emailSentAt: string | null;
   autoReplySentAt: string | null;
   webhookSentAt: string | null;
+  // OA-14 — what actually happened to each notification of this lead.
+  notificationEmailStatus?: string | null;
+  notificationEmailErrorCode?: string | null;
+  notificationEmailAttemptedAt?: string | null;
+  autoReplyStatus?: string | null;
+  autoReplyErrorCode?: string | null;
+  webhookStatus?: string | null;
+  webhookErrorCode?: string | null;
 
   reviewedAt: string | null;
   reviewedByUserId: string | null;
@@ -451,9 +464,24 @@ export default function AdminDemoRequestDetailPage({
               </Box>
 
               <Box title="Delivery & Spam">
-                <Row label="Email sent" value={formatTimestamp(state.details.emailSentAt)} />
-                <Row label="Auto reply sent" value={formatTimestamp(state.details.autoReplySentAt)} />
-                <Row label="Webhook sent" value={formatTimestamp(state.details.webhookSentAt)} />
+                {/* OA-14 — the provider's answer for each message. These read
+                    "Email sent <time>" from a timestamp that was written
+                    whatever the provider answered. Accepted by the provider is
+                    the furthest any channel can report; none knows delivery. */}
+                {(() => {
+                  const team = ownerNotificationOf(state.details);
+                  const reply = autoReplyOf(state.details);
+                  const hook = webhookOf(state.details);
+                  const line = (v: typeof team, at: string | null) =>
+                    `${v.label}${v.label.startsWith("Accepted") && at ? ` at ${formatTimestamp(at)}` : ""}. ${v.detail}`;
+                  return (
+                    <>
+                      <Row label="Owner notification" value={line(team, state.details.emailSentAt)} />
+                      <Row label="Auto reply" value={line(reply, state.details.autoReplySentAt)} />
+                      <Row label="Webhook" value={line(hook, state.details.webhookSentAt)} />
+                    </>
+                  );
+                })()}
                 <Row label="Spam flagged" value={state.details.isSpam ? `Yes (${state.details.spamScore})` : `No (${state.details.spamScore})`} />
                 <Pre title="Spam reasons" value={prettyJson(state.details.spamReasons)} />
               </Box>

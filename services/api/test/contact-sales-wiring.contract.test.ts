@@ -139,8 +139,14 @@ describe("Contact Sales — service.ts persistence-first guarantee", () => {
 
   it("only stamps emailSentAt after a successful send (not before)", () => {
     expect(svc).toMatch(/emailSentAt = new Date\(\);/);
-    // The assignment must be inside the success branch, not before.
-    expect(svc).toMatch(
+    // OA-14 (2026-12-06) — "after the send call" was not "after a successful
+    // send": the transport RETURNS a refusal, it does not throw one, so the
+    // stamp straight after the await marked a rejected notification as sent.
+    // The stamp is now conditional on the provider's answer, and the answer
+    // is read from the send's return value.
+    expect(svc).toMatch(/leadOutcomeFromEmail\(await emailService\.sendContactSalesNotification\(/);
+    expect(svc).toMatch(/if \(ownerEmail\.status === "PROVIDER_ACCEPTED"\) emailSentAt = new Date\(\);/);
+    expect(svc).not.toMatch(
       /await emailService\.sendContactSalesNotification\([\s\S]+?\);\s*emailSentAt = new Date\(\);/
     );
   });

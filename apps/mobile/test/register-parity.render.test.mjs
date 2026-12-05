@@ -185,3 +185,20 @@ test("B-13: a sent email with a 60 s cooldown is held too; a failed one (0) is n
   await settle();
   assert.ok(r.byLabel("Resend available in 60s")[0]?.props.accessibilityState?.disabled);
 });
+
+// OA-02 — the registration states where the account is being created. The API
+// records it once, for the owner's reporting; it is never an authorization
+// input, and an older API ignores the field.
+test("OA-02: the registration request reports the native channel", async () => {
+  const r = await render();
+  await r.type("Email address", "new@example.com");
+  await r.type("Password", PW);
+  await r.type("Confirm password", PW);
+  await r.press(CONSENT);
+  await submit(r);
+  await settle();
+  const sent = posts.find((p) => p.path === "/v1/auth/email/register");
+  assert.ok(sent, "the registration was not sent");
+  assert.equal(sent.body.clientChannel, "native");
+  assert.equal(sent.body.email, "new@example.com");
+});

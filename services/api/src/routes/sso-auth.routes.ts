@@ -109,6 +109,7 @@ import { trustedClientIpKey } from "../middleware/client-ip.js";
 import { enforceRateLimit } from "../services/rate-limit.js";
 import { isLimiterUnavailable, replyLimiterUnavailable } from "../http/limiter-unavailable.js";
 import { mintedSessionClaims } from "../services/jwt.js";
+import { noteInteractiveSignIn } from "../services/identity/sign-in-activity.js";
 import {
   completeOidcIdpStepUp,
   isStepUpIdpState,
@@ -684,6 +685,8 @@ export async function ssoAuthRoutes(app: FastifyInstance) {
     if (!completion.allowed) {
       return reply.code(403).send({ error: { code: "SSO_SIGN_IN_REFUSED", reason: completion.reason, message: "Your organization did not allow this sign-in." } });
     }
+    // OA-04 — an SSO sign-in is a sign-in: the funnel's logins stage counts it.
+    noteInteractiveSignIn(id.userId, req, { method: id.authMethod === "SAML" ? "saml" : "oidc", client: "native" });
     if (id.authMethod === "SAML") {
       // The security event the SAML ACS writes for a browser sign-in.
       safeEmitSecurityEvent(
@@ -903,6 +906,9 @@ export async function ssoAuthRoutes(app: FastifyInstance) {
             state: q.state,
             code: q.code,
             redirectUri: getRedirectUri(req),
+            // OA-02 — the attempt's own state says who started it: the app's
+            // hand-off row (native) or this browser's bound sign-in (web).
+            registrationChannel: native ? "native" : "web",
           },
           prisma,
         );
@@ -1178,6 +1184,8 @@ export async function ssoAuthRoutes(app: FastifyInstance) {
 
         setSessionCookie(req, reply, token);
         clearSsoBrowserBinding(reply);
+        // OA-04 — an SSO sign-in is a sign-in: the funnel's logins stage counts it.
+        noteInteractiveSignIn(result.user.id, req, { method: "oidc", client: "web" });
 
         // PHASE 11 — canonical safe-destination validation before redirect
         // (or workspace home). IDENT-003 — on the web host: this route is not.

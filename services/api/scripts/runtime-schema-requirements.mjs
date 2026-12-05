@@ -993,6 +993,38 @@ export const RUNTIME_SCHEMA_REQUIREMENTS = Object.freeze([
       "the first review policy save creates a row with no redaction override (NULL = the default policy); NOT NULL refuses it with P2011 (Sentry 165134509)",
     suppliedBy: "20281202090000_review_insert_drift_repair",
   },
+  // Owner administration remediation (2026-12-06) — registration channel
+  // (OA-02) and the kept outcome of each lead notification (OA-14). Additive.
+  newColumn(
+    "users",
+    "registration_channel",
+    "every account-creation path writes where the account was created; People and Traffic read it",
+    "20281206030000_user_registration_channel",
+  ),
+  newColumn(
+    "social_sign_in_nonces",
+    "client_channel",
+    "a Google / Apple attempt carries its registration channel on the nonce row it already keeps",
+    "20281206030000_user_registration_channel",
+  ),
+  ...["demo_requests", "contact_sales_requests"].flatMap((table) =>
+    [
+      "notification_email_status",
+      "notification_email_error_code",
+      "notification_email_attempted_at",
+      "auto_reply_status",
+      "auto_reply_error_code",
+      "webhook_status",
+      "webhook_error_code",
+    ].map((column) =>
+      newColumn(
+        table,
+        column,
+        "a lead's create path records what the provider answered for each notification; the lead inboxes read it",
+        "20281206031000_lead_notification_outcome",
+      ),
+    ),
+  ),
 ]);
 
 /**

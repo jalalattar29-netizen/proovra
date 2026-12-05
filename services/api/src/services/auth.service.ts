@@ -4,6 +4,7 @@ import { prisma } from "../db.js";
 import * as prismaPkg from "@prisma/client";
 import { log, error } from "../utils/logger.js";
 import { ensurePersonalWorkspace } from "./platform-context/workspace-bootstrap.service.js";
+import { parseRegistrationChannel, type RegistrationChannel } from "./identity/registration-channel.js";
 import {
   ExistingAccountSignInRequiredError,
   findSelfServeAccountHoldingAddress,
@@ -49,6 +50,11 @@ type AuthProfile = {
   avatarUrl?: string | null;
   /** PRO-034 — set by the verifiers; the routes consume the attempt with it. */
   binding?: { nonce: string | null; iat: number; exp: number };
+  /**
+   * OA-02 — the registration channel the client reported. Written ONLY when
+   * this call inserts the account; an existing account is never re-attributed.
+   */
+  registrationChannel?: RegistrationChannel;
 };
 
 function must(name: string): string {
@@ -557,6 +563,8 @@ async function createAccountForFirstSignIn(
           // Custom uploads (future) overwrite this on the profile page.
           avatarUrl: profile.avatarUrl ?? null,
           ...(ctx.providerVouchesForEmail ? { emailVerifiedAt: ctx.now } : {}),
+          // OA-02 — attribution, written once, here, with the row.
+          registrationChannel: parseRegistrationChannel(profile.registrationChannel),
         },
       });
       if (ctx.isOAuthProvider) {
@@ -594,6 +602,17 @@ async function createAccountForFirstSignIn(
 }
 
 export async function upsertUserWithEmailLink(profile: AuthProfile) {
+  return (await upsertUserWithEmailLinkOutcome(profile)).user;
+}
+
+/**
+ * OA-02 — the same sign-in, also saying whether THIS call inserted the
+ * account. `created` is true only for a brand-new `User` row: a repeat
+ * sign-in, a sign-in through a linked method and the in-place retirement of a
+ * historical guest row are all `false`, so a caller counting registrations
+ * counts each account once.
+ */
+export async function upsertUserWithEmailLinkOutcome(profile: AuthProfile) {
   debugAvatar("upsertUser.in", {
     provider: profile.provider,
     providerUserId: profile.providerUserId,
@@ -820,5 +839,5 @@ export async function upsertUserWithEmailLink(profile: AuthProfile) {
     });
   }
 
-  return user;
+  return { user, created: createdNow };
 }

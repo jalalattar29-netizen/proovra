@@ -1205,6 +1205,12 @@ model User {
   /// or was only ever typed at registration, which proves nobody's mailbox.
   /// PROV-001: first ownership of a customer organization requires it.
   credentialProvenAtUtc           DateTime?                      @map("credential_proven_at_utc") @db.Timestamptz(6)
+  /// OA-02 (2026-12-06) — where the account was CREATED: web | native |
+  /// extension | unknown. Client-reported attribution written once at account
+  /// creation; never an authorization input, never rewritten by a later
+  /// sign-in. Rows created before this column (and by older clients) are
+  /// "unknown"; nothing is inferred from a user-agent.
+  registrationChannel           String                         @default("unknown") @map("registration_channel") @db.VarChar(16)
   organizationVerificationState OrganizationVerificationState? @map("organization_verification_state")
   currentWorkspaceId            String?                        @map("current_workspace_id") @db.Uuid
 
@@ -3366,7 +3372,18 @@ model DemoRequest {
   emailSentAt             DateTime?          @map("email_sent_at") @db.Timestamptz(6)
   autoReplySentAt         DateTime?          @map("auto_reply_sent_at") @db.Timestamptz(6)
   webhookSentAt           DateTime?          @map("webhook_sent_at") @db.Timestamptz(6)
-  followUpStatus          DemoFollowUpStatus @default(ACTIVE) @map("follow_up_status")
+  /// OA-14 (2026-12-06) — what actually happened to each notification of this
+  /// lead: QUEUED | PROVIDER_ACCEPTED (not proof of delivery) | FAILED |
+  /// UNKNOWN | SUPPRESSED. NULL = recorded before outcomes were kept.
+  /// `*SentAt` above is stamped only on PROVIDER_ACCEPTED.
+  notificationEmailStatus      String?   @map("notification_email_status") @db.VarChar(24)
+  notificationEmailErrorCode   String?   @map("notification_email_error_code") @db.VarChar(80)
+  notificationEmailAttemptedAt DateTime? @map("notification_email_attempted_at") @db.Timestamptz(6)
+  autoReplyStatus              String?   @map("auto_reply_status") @db.VarChar(24)
+  autoReplyErrorCode           String?   @map("auto_reply_error_code") @db.VarChar(80)
+  webhookStatus                String?   @map("webhook_status") @db.VarChar(24)
+  webhookErrorCode             String?   @map("webhook_error_code") @db.VarChar(80)
+  followUpStatus         DemoFollowUpStatus @default(ACTIVE) @map("follow_up_status")
   followUpStep            Int                @default(0) @map("follow_up_step")
   nextFollowUpAt          DateTime?          @map("next_follow_up_at") @db.Timestamptz(6)
   lastFollowUpSentAt      DateTime?          @map("last_follow_up_sent_at") @db.Timestamptz(6)
@@ -3487,6 +3504,14 @@ model ContactSalesRequest {
 
   emailSentAt   DateTime? @map("email_sent_at") @db.Timestamptz(6)
   webhookSentAt DateTime? @map("webhook_sent_at") @db.Timestamptz(6)
+  /// OA-14 (2026-12-06) — see DemoRequest: the outcome of each notification.
+  notificationEmailStatus      String?   @map("notification_email_status") @db.VarChar(24)
+  notificationEmailErrorCode   String?   @map("notification_email_error_code") @db.VarChar(80)
+  notificationEmailAttemptedAt DateTime? @map("notification_email_attempted_at") @db.Timestamptz(6)
+  autoReplyStatus              String?   @map("auto_reply_status") @db.VarChar(24)
+  autoReplyErrorCode           String?   @map("auto_reply_error_code") @db.VarChar(80)
+  webhookStatus                String?   @map("webhook_status") @db.VarChar(24)
+  webhookErrorCode             String?   @map("webhook_error_code") @db.VarChar(80)
 
   reviewedAt       DateTime? @map("reviewed_at") @db.Timestamptz(6)
   reviewedByUserId String?   @map("reviewed_by_user_id") @db.Uuid
@@ -3864,6 +3889,9 @@ model SocialSignInNonce {
   purpose       String    @db.VarChar(16)
   /// sha256 of the browser-binding cookie set with a web nonce; null otherwise.
   bindingHash   String?   @map("binding_hash") @db.VarChar(64)
+  /// OA-02 — the registration channel the client reported when it asked for
+  /// this nonce (web | native | extension); attribution only. Null = not stated.
+  clientChannel String?   @map("client_channel") @db.VarChar(16)
   createdAtUtc  DateTime  @default(now()) @map("created_at_utc") @db.Timestamptz(6)
   expiresAtUtc  DateTime  @map("expires_at_utc") @db.Timestamptz(6)
   consumedAtUtc DateTime? @map("consumed_at_utc") @db.Timestamptz(6)

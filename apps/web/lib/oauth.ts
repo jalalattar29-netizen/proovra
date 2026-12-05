@@ -27,9 +27,13 @@ export function buildGoogleAuthUrl(params: { state: string; origin?: string }): 
  */
 export async function fetchSocialSignInNonce(provider: "google" | "apple"): Promise<string> {
   const { apiFetch } = await import("./api");
+  // OA-02 — the attempt carries the registration channel on its own nonce row,
+  // so it survives the provider round trip (including the redirect callback).
+  // Attribution only; used by the API solely if this attempt creates an account.
+  const { withClientChannel } = await import("./registration-channel");
   const data = (await apiFetch(
     "/v1/auth/oauth/nonce",
-    { method: "POST", body: JSON.stringify({ provider }) },
+    { method: "POST", body: JSON.stringify(withClientChannel({ provider })) },
     { auth: false },
   )) as { nonce?: unknown };
   if (typeof data?.nonce !== "string" || data.nonce.length === 0) {

@@ -4177,6 +4177,22 @@
       "rollbackDisposition": "ROLL_FORWARD — nothing is removed; relaxing NOT NULL and adding keys cannot break an older build. Take a backup first (safe-migrate requires MIGRATE_BACKUP_ID).",
       "ownerAction": "Apply with safe-migrate from the release image after the release gate refuses (docs/review/team-review-r697-2026-12-02/PRODUCTION-REPAIR.md). This is the fix for a LIVE production write failure."
     },
+    "20281206030000_user_registration_channel": {
+      "classification": "EXPAND",
+      "releaseWave": "SAFE_TO_APPLY_NOW",
+      "safeBeforeCodeDeployment": true,
+      "requiresBackfill": false,
+      "readinessCommand": "psql \"$P6_TARGET\" -Atc \"SELECT (SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='users' AND column_name='registration_channel') = 1 AND (SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='social_sign_in_nonces' AND column_name='client_channel') = 1;\"",
+      "evidence": "Owner administration remediation (OA-02, 2026-12-06). users.registration_channel VARCHAR(16) NOT NULL DEFAULT 'unknown' (constant default: metadata-only on PostgreSQL 11+) and nullable social_sign_in_nonces.client_channel VARCHAR(16). No index, no backfill: every existing account stays 'unknown' and nothing is inferred from a user-agent. The account-creation paths write the column once; nothing authorizes with it. An older API/worker image never names either column (its inserts take the default). Order: migration, then worker (its schema head names the later 20281206031000) and API. Rollback: revert the code and leave the columns. Proven on a fresh database and as an upgrade from the baseline head through safe-migrate: services/api/test/owner-admin-r3-migrations.integration.test.ts."
+    },
+    "20281206031000_lead_notification_outcome": {
+      "classification": "EXPAND",
+      "releaseWave": "SAFE_TO_APPLY_NOW",
+      "safeBeforeCodeDeployment": true,
+      "requiresBackfill": false,
+      "readinessCommand": "psql \"$P6_TARGET\" -Atc \"SELECT (SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='demo_requests' AND column_name IN ('notification_email_status','notification_email_error_code','notification_email_attempted_at','auto_reply_status','auto_reply_error_code','webhook_status','webhook_error_code')) = 7 AND (SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='contact_sales_requests' AND column_name IN ('notification_email_status','notification_email_error_code','notification_email_attempted_at','auto_reply_status','auto_reply_error_code','webhook_status','webhook_error_code')) = 7;\"",
+      "evidence": "Owner administration remediation (OA-14, 2026-12-06). Seven nullable columns on each of demo_requests and contact_sales_requests recording what the provider answered for the owner email, the automatic reply and the webhook (QUEUED / PROVIDER_ACCEPTED / FAILED / UNKNOWN / SUPPRESSED, an error code, the attempt time). No default, no index, no backfill: an existing lead keeps NULL, read as 'recorded before outcomes were kept' — its old sent-timestamp is not rewritten. An older image never reads or writes them. Order: migration, then worker (its schema head names this migration) and API. Rollback: leave the columns. Proven on a fresh database and as an upgrade from the baseline head through safe-migrate: services/api/test/owner-admin-r3-migrations.integration.test.ts."
+    },
     "20281206050000_support_access_request_lifecycle": {
       "classification": "EXPAND",
       "releaseWave": "SAFE_TO_APPLY_NOW",
