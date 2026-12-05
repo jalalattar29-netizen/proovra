@@ -37,7 +37,22 @@ export type LifecycleRequestView = (typeof LIFECYCLE_REQUEST_VIEWS)[number];
  * a closure or export that failed has not been fulfilled, and a person is
  * still waiting for it.
  */
-export const OUTSTANDING_CLOSURE_STATUSES = ["REQUESTED", "SCHEDULED", "BLOCKED", "PROCESSING", "FAILED"] as const;
+/*
+ * COOLING_OFF is the status EVERY ordinary closure request holds for its
+ * seven-day cancellation window (account-closure.routes.ts: `billingPending ?
+ * "SCHEDULED" : "COOLING_OFF"`). It was missing here, so a real request made
+ * from Settings was classified as finished and never appeared in the
+ * outstanding queue — found by driving the closure flow in a browser
+ * (2026-12-05); the fixtures before that only used the other statuses.
+ */
+export const OUTSTANDING_CLOSURE_STATUSES = [
+  "REQUESTED",
+  "COOLING_OFF",
+  "SCHEDULED",
+  "BLOCKED",
+  "PROCESSING",
+  "FAILED",
+] as const;
 export const OUTSTANDING_EXPORT_STATUSES = ["REQUESTED", "PROCESSING", "FAILED"] as const;
 
 /** The merged read is a top-K merge; this bounds K (page × pageSize). */

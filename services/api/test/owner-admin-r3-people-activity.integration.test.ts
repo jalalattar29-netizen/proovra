@@ -878,5 +878,21 @@ describe("OWNER ADMIN R3 — people, registration channel, sign-in and activity 
 
     // The read changed nothing.
     expect((await prisma.accountClosureRequest.findUniqueOrThrow({ where: { id: oldest.id } })).status).toBe("BLOCKED");
+
+    // Every status a closure request can WAIT in is outstanding — including
+    // COOLING_OFF, the one an ordinary request from Settings holds for its
+    // seven-day window, and every status the closure service calls active.
+    const { ACTIVE_CLOSURE_STATUSES } = await import("../src/services/identity/account-closure.service.js");
+    const { OUTSTANDING_CLOSURE_STATUSES } = await import("../src/services/admin/lifecycle-requests.service.js");
+    for (const s of ACTIVE_CLOSURE_STATUSES) expect(OUTSTANDING_CLOSURE_STATUSES as readonly string[], s).toContain(s);
+    const cooling = await prisma.accountClosureRequest.create({
+      data: { userId: owners[1]!, status: "COOLING_OFF", requestedAtUtc: hoursAgo(1), coolingOffEndsAtUtc: new Date(Date.now() + 6 * 24 * 3600 * 1000) },
+    });
+    const withCooling = (await adminGet("/v1/admin/lifecycle-requests?pageSize=200&status=COOLING_OFF")).json() as Page;
+    expect(withCooling.view).toBe("outstanding");
+    expect(withCooling.items.map((r) => r.id)).toContain(cooling.id);
+    expect(withCooling.items.find((r) => r.id === cooling.id)?.outstanding).toBe(true);
+    const totalsNow = (await adminGet("/v1/admin/lifecycle-requests?pageSize=1")).json() as Page;
+    expect(totalsNow.totals.outstanding.total).toBe(first.totals.outstanding.total + 1);
   });
 });

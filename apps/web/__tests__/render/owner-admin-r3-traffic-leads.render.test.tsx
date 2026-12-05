@@ -519,12 +519,18 @@ describe("OA-16 / OA-14 — contact sales: pages past the first, and the notific
   it("row 51 is reachable: the pager walks the pages and the address carries the page", async () => {
     await mount(<AdminContactSalesPage />, "/v1/admin/contact-sales");
     await waitFor(() => expect(screen.getByTestId("admin-contact-sales-pager").textContent).toMatch(/Page 1 of 3/));
+    // The count names the range on screen, as the demo inbox does — not
+    // "Showing 4 of 121", which reads the same on every page.
+    expect(screen.getByTestId("admin-contact-sales-count").textContent).toMatch(/Showing 1–4 of 121 inquiries/);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Next" }));
     });
     await waitFor(() => expect(callsTo("/v1/admin/contact-sales").at(-1)!.query.get("page")).toBe("2"));
     await waitFor(() => expect(screen.getByText("Refused 2")).toBeTruthy());
     await waitFor(() => expect(replaced.at(-1)).toMatch(/[?&]page=2/));
+    await waitFor(() =>
+      expect(screen.getByTestId("admin-contact-sales-count").textContent).toMatch(/Showing 51–54 of 121 inquiries/),
+    );
   });
 
   it("a status in the address is applied on load", async () => {

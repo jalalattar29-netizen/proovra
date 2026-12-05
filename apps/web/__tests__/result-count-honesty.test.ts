@@ -247,3 +247,25 @@ test("a stale total from before a filter change is still reported honestly", () 
     "Showing 3 of 900 grants",
   );
 });
+
+// OA-16 — a PAGED list names the range on screen. "Showing 50 of 120" is true
+// on every page of a paged list and says nothing about which rows are shown.
+test("a paged list names its range", () => {
+  assert.equal(s({ shown: 50, total: 120, rangeStart: 1, noun: "inquiry", pluralNoun: "inquiries" }), "Showing 1–50 of 120 inquiries");
+  assert.equal(s({ shown: 50, total: 120, rangeStart: 51, noun: "inquiry", pluralNoun: "inquiries" }), "Showing 51–100 of 120 inquiries");
+  assert.equal(s({ shown: 20, total: 120, rangeStart: 101, noun: "inquiry", pluralNoun: "inquiries" }), "Showing 101–120 of 120 inquiries");
+});
+
+test("a range is not invented: a whole list, an empty page and a list without a total keep their wording", () => {
+  // Everything is on screen: the total alone is the fact.
+  assert.equal(s({ shown: 7, total: 7, rangeStart: 1, noun: "inquiry", pluralNoun: "inquiries" }), "7 inquiries");
+  // A page past the end shows nothing; there is no range to name.
+  assert.equal(s({ shown: 0, total: 120, rangeStart: 151, noun: "inquiry", pluralNoun: "inquiries" }), "Showing 0 of 120 inquiries");
+  // No server total: the bound wording is unchanged by a range start.
+  assert.equal(
+    s({ shown: 3, cap: 50, rangeStart: 1, noun: "grant" }),
+    s({ shown: 3, cap: 50, noun: "grant" }),
+  );
+  // A failed or loading read never names a range.
+  assert.equal(s({ shown: 0, total: 120, rangeStart: 51, noun: "inquiry", failed: true }), "Count unavailable");
+});
