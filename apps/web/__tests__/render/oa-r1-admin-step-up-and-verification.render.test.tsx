@@ -416,6 +416,9 @@ describe("OA-34 / OA-23 — verification required, with a way to verify", () => 
     const panel = q('[data-platform-admin-verification="mfa_sign_in_required"]')!;
     expect(panel.textContent).toMatch(/Verification required/);
     expect(panel.textContent).toMatch(/still signed in/);
+    expect(q("[data-platform-admin-verification-sign-in]")!.textContent).toMatch(/sign in again with your second factor/);
+    // Nothing to answer in place: no dialog is opened for this state.
+    expect(q("[data-step-up-modal]")).toBeNull();
     expect(q<HTMLAnchorElement>("[data-platform-admin-verification-enrol]")!.getAttribute("href")).toBe("/settings#security");
     expect(calls).toHaveLength(0);
   });
@@ -430,10 +433,9 @@ describe("OA-34 / OA-23 — verification required, with a way to verify", () => 
     await settle();
     expect(q("[data-console]")).toBeNull();
     expect(q('[data-platform-admin-verification="reverification_required"]')!.textContent).toMatch(/Verification required/);
-    await act(async () => {
-      fireEvent.click(q("[data-platform-admin-verify]")!);
-    });
-    await settle();
+    // OA-25 — arriving (from the account menu's entry, a bookmark) opens the
+    // verification dialog at once: nothing has to be clicked first.
+    expect(q("[data-step-up-modal]")).not.toBeNull();
     expect(sent(START)).toHaveLength(1);
     expect(sent(START)[0]!.body).toMatchObject({ teamId: WS, purpose: "PLATFORM_ADMIN_REVERIFY" });
     await answerCode();
@@ -451,16 +453,22 @@ describe("OA-34 / OA-23 — verification required, with a way to verify", () => 
     );
     await settle();
     await act(async () => {
-      fireEvent.click(q("[data-platform-admin-verify]")!);
-    });
-    await settle();
-    await act(async () => {
       fireEvent.click(q("[data-step-up-cancel]")!);
     });
     await settle();
     expect(q("[data-console]")).toBeNull();
     expect(q("[data-platform-admin-verification-notice]")!.textContent).toMatch(/still signed in/);
     expect(q<HTMLButtonElement>("[data-platform-admin-verify]")!.disabled).toBe(false);
+    // The dialog opened by itself ONCE; it does not reopen on its own, and the
+    // button asks again.
+    expect(sent(START)).toHaveLength(1);
+    expect(q("[data-step-up-modal]")).toBeNull();
+    await act(async () => {
+      fireEvent.click(q("[data-platform-admin-verify]")!);
+    });
+    await settle();
+    expect(sent(START)).toHaveLength(2);
+    expect(q("[data-step-up-modal]")).not.toBeNull();
   });
 
   it("a lapse while the console is open keeps the page and the draft, verifies in place and repeats the refused request once", async () => {
@@ -520,5 +528,117 @@ describe("OA-34 / OA-23 — verification required, with a way to verify", () => 
     expect(caught!.statusCode).toBe(403);
     expect(caught!.details?.reason).toBe("PLATFORM_ADMIN_REVERIFICATION_REQUIRED");
     expect(sent("/v1/admin/overview")).toHaveLength(1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// OA-31 — queuing a recovery from a platform incident takes a fresh step-up.
+// The real Operations page, the real dialog, the real apiFetch.
+// ---------------------------------------------------------------------------
+import { ToastProvider } from "../../components/ui";
+import { ConfirmActionProvider } from "../../components/ui/ConfirmActionModal";
+import AdminOperationsPage from "../../app/(app)/admin/operations/page";
+
+describe("OA-31 — Operations: Request recovery completes through the step-up dialog", () => {
+  const INCIDENT = "1c000000-0000-4000-8000-000000000001";
+  const REMEDIATE = `/v1/admin/incidents/${INCIDENT}/remediate`;
+  const incident = {
+    id: INCIDENT,
+    teamId: WS,
+    scope: "WORKSPACE",
+    category: "PACKAGE",
+    severity: "CRITICAL",
+    status: "OPEN",
+    title: "Verification package failed",
+    safeSummary: "The verification package could not be published.",
+    occurrenceCount: 1,
+    firstSeenAtUtc: "2026-12-05T09:00:00.000Z",
+    lastSeenAtUtc: "2026-12-05T11:00:00.000Z",
+    acknowledgedAtUtc: null,
+    resolvedAtUtc: null,
+    assignedOperatorUserId: null,
+    runbookSlug: null,
+    target: { component: "VERIFICATION_PACKAGE", evidenceId: "e0000000-0000-4000-8000-000000000009", reportVersion: 1 },
+    affected: null,
+  };
+
+  beforeEach(() => {
+    defaults["/v1/admin/incidents"] = () => ({
+      status: 200,
+      body: {
+        items: [incident],
+        severityBreakdown: { CRITICAL: 1, HIGH: 0, WARNING: 0, INFO: 0 },
+        statusBreakdown: { OPEN: 1 },
+        unresolvedCount: 1,
+        totalIncidents: 1,
+      },
+    });
+    defaults[`/v1/admin/incidents/${INCIDENT}`] = () => ({
+      status: 200,
+      body: { sourceActivity: "ACTIVE", recordWorkspaceId: WS },
+    });
+    defaults[REMEDIATE] = () => ({ status: 200, body: { result: "QUEUED", message: "Recovery queued." } });
+    scripted[REMEDIATE] = [stepUpRequired("QUEUE_JOB_REPLAY", "operational_incident", INCIDENT)];
+  });
+
+  async function openRecoveryAndSubmit() {
+    mount(
+      <ToastProvider>
+        <ConfirmActionProvider>
+          <AdminOperationsPage />
+        </ConfirmActionProvider>
+      </ToastProvider>,
+    );
+    await settle();
+    await act(async () => {
+      fireEvent.click(q(`[data-incident-recover="${INCIDENT}"]`)!);
+    });
+    await settle();
+    type("#incident-recover-reason", "Storage checksum fix deployed");
+    await act(async () => {
+      const buttons = Array.from(document.querySelectorAll("button"));
+      fireEvent.click(buttons.find((b) => b.textContent?.trim() === "Request recovery")!);
+    });
+    await settle();
+  }
+
+  it("sends the operator's workspace, opens the dialog outside any form, and repeats once with the approved challenge", async () => {
+    await openRecoveryAndSubmit();
+    expect(sent(REMEDIATE)).toHaveLength(1);
+    expect(sent(REMEDIATE)[0]!.body).toEqual({ reason: "Storage checksum fix deployed", supersede: false, teamId: WS });
+    const codeForm = q<HTMLFormElement>('[data-step-up-form="code"]');
+    expect(codeForm).not.toBeNull();
+    expect(codeForm!.parentElement!.closest("form")).toBeNull();
+    expect(sent(START)[0]!.body).toMatchObject({
+      teamId: WS,
+      purpose: "QUEUE_JOB_REPLAY",
+      resourceKind: "operational_incident",
+      resourceId: INCIDENT,
+    });
+    // The typed reason is still on the page behind the dialog.
+    expect(q<HTMLTextAreaElement>("#incident-recover-reason")!.value).toBe("Storage checksum fix deployed");
+
+    await answerCode();
+    const requests = sent(REMEDIATE);
+    expect(requests).toHaveLength(2);
+    expect(requests[1]!.headers["x-proovra-step-up-challenge-id"]).toBe(CHALLENGE);
+    expect(requests[1]!.body).toEqual({ reason: "Storage checksum fix deployed", supersede: false, teamId: WS });
+    expect(pageLoads).toBe(0);
+    expect(document.body.textContent).toContain("Recovery queued.");
+    expect(q("[data-step-up-modal]")).toBeNull();
+  });
+
+  it("cancelling the dialog requests no recovery and says so", async () => {
+    await openRecoveryAndSubmit();
+    await act(async () => {
+      fireEvent.click(q("[data-step-up-cancel]")!);
+    });
+    await settle();
+    expect(sent(REMEDIATE)).toHaveLength(1);
+    expect(sent(CHECK)).toHaveLength(0);
+    expect(document.body.textContent).toContain("Step-up cancelled — no recovery was requested.");
+    expect(document.body.textContent).not.toContain("Recovery queued.");
+    // The reason is kept for another attempt.
+    expect(q<HTMLTextAreaElement>("#incident-recover-reason")!.value).toBe("Storage checksum fix deployed");
   });
 });

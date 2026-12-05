@@ -199,12 +199,6 @@ export type BuildPlatformContextInput = {
    * values default to the legacy emission for safety.
    */
   requestedSchemaVersion?: 2 | 3;
-  /**
-   * OA-25 — `platformSessionVerifiedMfa(req)` for the calling session, when
-   * the caller is a route that has one. Projected (for platform administrators
-   * only) as `platform.adminSessionVerification`; omitted → `null`.
-   */
-  adminSessionSecondFactorVerified?: boolean | null;
 };
 
 export type BuildPlatformContextResult =
@@ -2028,6 +2022,11 @@ export async function buildPlatformContext(
     platform: {
       isPlatformAdmin,
       platformRole: userRow.platformRole ?? null,
+      // OA-25 — the two-state label the account menu and palette read. It is
+      // DERIVED from `adminVerification` (OA-23/34: the admin gate's own rule,
+      // 30-minute window included), never from a second predicate: "verified"
+      // is VERIFIED, either "…required" state is REQUIRED, a non-administrator
+      // is null.
       adminSessionVerification:
         adminVerification == null ? null : adminVerification === "verified" ? "VERIFIED" : "REQUIRED",
       adminAuthoritySources,

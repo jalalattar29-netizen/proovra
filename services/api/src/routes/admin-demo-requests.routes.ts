@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { cronSecretMatches, readCronSecretFromEnvs } from "../middleware/cron-secret.js";
+import { auditRosterSearch, ROSTER_SEARCH_AUDIT_UNAVAILABLE } from "../services/admin/roster-search-audit.js";
 import { z } from "zod";
 import {
   COMMERCIAL_TRANSITION_REFUSALS,
@@ -333,7 +334,10 @@ export async function adminDemoRequestsRoutes(app: FastifyInstance) {
           routingTarget: routingTarget ?? null,
           followUpStatus: followUpStatus ?? null,
           isSpam: typeof isSpam === "boolean" ? isSpam : null,
-          search: search ?? null,
+          // OA-30 — whether a term was used; the term itself is NOT copied
+          // into the audit trail (it is a person's name or address). Its class
+          // and keyed hash are on the admin.roster_search row below.
+          searchApplied: Boolean(search),
           page,
           notification: notification ?? null,
           resultCount: items.length,
@@ -341,6 +345,32 @@ export async function adminDemoRequestsRoutes(app: FastifyInstance) {
           userAgent: readUserAgent(req),
         },
       }).catch(() => null);
+
+      // OA-30 — a lead search by name, address or organization is recorded
+      // (required, awaited) without its term.
+      if (
+        !(await auditRosterSearch(req, {
+          surface: "demo_requests",
+          search,
+          filters: {
+            status,
+            priority,
+            leadQuality,
+            leadTrack,
+            recommendedAction,
+            routingTarget,
+            followUpStatus,
+            isSpam: typeof isSpam === "boolean" ? isSpam : undefined,
+            notification,
+            page,
+            limit,
+          },
+          resultCount: items.length,
+          totalCount: total,
+        }))
+      ) {
+        return reply.code(503).send(ROSTER_SEARCH_AUDIT_UNAVAILABLE);
+      }
 
       const statusSummary = {
         NEW: 0,

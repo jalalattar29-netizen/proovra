@@ -39,6 +39,30 @@ export function classifyRosterSearchTerm(term: string): RosterSearchTermClass {
   return "name_like";
 }
 
+/**
+ * Every admin roster that takes a free-text term over names, addresses or
+ * organizations. (Lifecycle requests take no free-text term; the admin audit
+ * log's own search runs over action / category / resource identifiers and is
+ * recorded by its list-view row; global search has its own audit row.)
+ */
+export type RosterSearchSurface = "users" | "workspaces" | "customers" | "demo_requests" | "contact_sales";
+const ROSTER_RESOURCE_TYPE: Record<RosterSearchSurface, string> = {
+  users: "user_roster",
+  workspaces: "workspace_roster",
+  customers: "customer_roster",
+  demo_requests: "demo_request_roster",
+  contact_sales: "contact_sales_roster",
+};
+
+/** The 503 a roster sends when its search could not be recorded. */
+export const ROSTER_SEARCH_AUDIT_UNAVAILABLE = Object.freeze({
+  error: {
+    code: "INTERNAL_SERVER_ERROR",
+    message: "The search was not served because its audit record could not be written. Try again.",
+    details: { reason: "AUDIT_RECORD_UNAVAILABLE" },
+  },
+});
+
 const HASH_SECRET_ENV = "IDENTITY_SECURITY_HASH_SECRET";
 
 /** The keyed hash of the normalised term, or null when no secret is configured. */
@@ -64,7 +88,7 @@ export function rosterSearchTermHash(term: string): string | null {
 export async function auditRosterSearch(
   req: FastifyRequest,
   input: {
-    surface: "users" | "workspaces";
+    surface: RosterSearchSurface;
     search: string | null | undefined;
     /** Structured filters only (enums, ids, flags, paging). Never the term. */
     filters: Record<string, string | number | boolean | null | undefined>;
@@ -85,7 +109,7 @@ export async function auditRosterSearch(
       sourceApp: "API",
       actorUserId: req.user?.sub ?? null,
       actorAuthority: "PLATFORM_ADMIN",
-      resourceType: input.surface === "users" ? "user_roster" : "workspace_roster",
+      resourceType: ROSTER_RESOURCE_TYPE[input.surface],
       resourceId: null,
       correlationId: req.id,
       metadata: {

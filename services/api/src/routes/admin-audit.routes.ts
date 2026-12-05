@@ -79,6 +79,19 @@ const ExportQuerySchema = ListQuerySchema.omit({ limit: true });
 /** Rows one export request returns at most; the response says when it stopped here. */
 export const ADMIN_AUDIT_EXPORT_MAX_ROWS = 50_000;
 const ADMIN_AUDIT_EXPORT_PAGE = 100;
+let exportLimits = { maxRows: ADMIN_AUDIT_EXPORT_MAX_ROWS, pageSize: ADMIN_AUDIT_EXPORT_PAGE };
+/**
+ * Test seam: run the REAL export route with a small row limit and page size,
+ * so truncation and continuation are exercised against a database without
+ * fifty thousand rows. Call with no argument to restore the production values.
+ * Refused outside NODE_ENV=test.
+ */
+export function __setAdminAuditExportLimitsForTests(limits?: { maxRows: number; pageSize: number }): void {
+  if (process.env.NODE_ENV !== "test") throw new Error("__setAdminAuditExportLimitsForTests is test-only");
+  exportLimits = limits
+    ? { maxRows: Math.max(1, limits.maxRows), pageSize: Math.min(100, Math.max(1, limits.pageSize)) }
+    : { maxRows: ADMIN_AUDIT_EXPORT_MAX_ROWS, pageSize: ADMIN_AUDIT_EXPORT_PAGE };
+}
 export const ADMIN_AUDIT_EXPORT_HEADERS = {
   rows: "x-proovra-export-rows",
   truncated: "x-proovra-export-truncated",
@@ -571,8 +584,8 @@ export async function adminAuditRoutes(app: FastifyInstance) {
 
       const { rows, truncated, nextCursor } = await collectAuditExportRows({
         startCursor: query.cursor || null,
-        maxRows: ADMIN_AUDIT_EXPORT_MAX_ROWS,
-        pageSize: ADMIN_AUDIT_EXPORT_PAGE,
+        maxRows: exportLimits.maxRows,
+        pageSize: exportLimits.pageSize,
         fetchPage: async (cursorId, limit) =>
           (await listAdminAuditLogs({ limit, cursorId, ...filters })).items,
       });
@@ -588,7 +601,7 @@ export async function adminAuditRoutes(app: FastifyInstance) {
             continuedFromCursor: query.cursor || null,
             resultCount: rows.length,
             truncated,
-            rowLimit: ADMIN_AUDIT_EXPORT_MAX_ROWS,
+            rowLimit: exportLimits.maxRows,
           },
         });
       } catch (err) {

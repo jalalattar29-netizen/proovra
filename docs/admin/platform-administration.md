@@ -60,8 +60,10 @@ side effects of each route as established from its service:
   the validation report the readiness overview presents; neither restores
   anything. Queue retry, replay and cancel derive the need from the real job.
 
-Two consequential routes are recorded there as OPEN (not yet gated): signing a
-single custody event, and queuing a record recovery from an incident.
+Every consequential route is gated: signing a single custody event and queuing
+a record recovery from an incident take a step-up bound to the event or the
+incident. A test refuses a consequential entry with no step-up unless it
+carries an explicit recorded justification (none does).
 
 ## Granting and revoking: the operator command
 

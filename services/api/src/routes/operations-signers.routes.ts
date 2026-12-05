@@ -527,6 +527,19 @@ export async function operationsSignersRoutes(app: FastifyInstance) {
           .code(404)
           .send({ error: { code: "not_found" } });
       }
+      // OA-31 — signing ONE custody event uses the active signing key exactly
+      // as the bulk backfill does, so it takes the same fresh step-up, bound
+      // to the event being signed.
+      const stepUp = await requireStepUpForSensitiveAction({
+        req,
+        reply,
+        teamId: body.teamId,
+        userId: ctx.userId,
+        purpose: "CUSTODY_ATTESTATION_BACKFILL",
+        resourceKind: "custody_event",
+        resourceId: body.custodyEventId,
+      });
+      if (stepUp.sent) return;
       const result = await signCustodyEvent({
         teamId: body.teamId,
         custodyEventId: body.custodyEventId,

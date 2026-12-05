@@ -31,8 +31,14 @@ export type PlatformOperationClassification = {
   stepUp: "required" | "by_job_kind" | "none";
   /** What the handler actually does, established from its service. */
   sideEffects: string;
-  /** Where a decision NOT to step-up (or to defer it) is recorded. */
+  /** Context a reader needs (why a RECORDS operation is not gated, and so on). */
   note?: string;
+  /**
+   * REQUIRED when a CONSEQUENTIAL operation takes no step-up: the recorded
+   * decision that makes that acceptable. None exists today, and a test refuses
+   * a CONSEQUENTIAL / "none" entry without one.
+   */
+  ungatedJustification?: string;
 };
 
 export const PLATFORM_OPERATION_STEP_UP_CLASSIFICATION: ReadonlyArray<PlatformOperationClassification> =
@@ -110,9 +116,8 @@ export const PLATFORM_OPERATION_STEP_UP_CLASSIFICATION: ReadonlyArray<PlatformOp
     {
       route: "POST /v1/evidence/:evidenceId/custody/attestations/sign",
       class: "CONSEQUENTIAL",
-      stepUp: "none",
+      stepUp: "required",
       sideEffects: "Signs ONE custody event with the active signer (additive attestation row).",
-      note: "OPEN — uses key material, so by this rule it should take a step-up like the bulk backfill. Not changed in the OA-31 pass: no console control calls it, and the signer console is outside this pass's files. Recorded so the gap is visible rather than implied closed.",
     },
     {
       route: "POST /v1/admin/incidents/:id/acknowledge",
@@ -136,11 +141,32 @@ export const PLATFORM_OPERATION_STEP_UP_CLASSIFICATION: ReadonlyArray<PlatformOp
     {
       route: "POST /v1/admin/incidents/:id/remediate",
       class: "CONSEQUENTIAL",
-      stepUp: "none",
+      stepUp: "required",
       sideEffects: "Queues regeneration of a record's report or package in the customer's workspace.",
-      note: "OPEN — queues work, so by this rule it should take a step-up. The incident routes were being changed by the health/incident workstream in the same remediation; the gate is to be added there rather than in two places at once.",
     },
   ]);
+
+/**
+ * The entries that break the rule: a CONSEQUENTIAL operation with no step-up
+ * and no substantive recorded justification, or a non-consequential one that
+ * claims a step-up it does not need to. Empty for the table above; a test
+ * holds it there.
+ */
+export function stepUpClassificationViolations(
+  table: ReadonlyArray<PlatformOperationClassification> = PLATFORM_OPERATION_STEP_UP_CLASSIFICATION,
+): string[] {
+  const violations: string[] = [];
+  for (const entry of table) {
+    if (entry.class === "CONSEQUENTIAL") {
+      if (entry.stepUp === "none" && (entry.ungatedJustification ?? "").trim().length < 40) {
+        violations.push(`${entry.route}: CONSEQUENTIAL with no step-up and no recorded justification`);
+      }
+    } else if (entry.stepUp !== "none") {
+      violations.push(`${entry.route}: ${entry.class} is recorded as step-up gated`);
+    }
+  }
+  return violations;
+}
 
 export function platformOperationClassification(
   route: string,
