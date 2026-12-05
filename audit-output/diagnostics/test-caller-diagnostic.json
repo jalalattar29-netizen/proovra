@@ -8,9 +8,9 @@
   "capabilityRouteInventoryHash": "831233daef214c4d3fef668dc17d8559910b9812921db11efe4ff7511d0e8d6c",
   "totals": {
     "routes": 1290,
-    "routesWithAnyTestCaller": 60,
-    "testOnlyRoutes": 8,
-    "testCallSites": 160,
+    "routesWithAnyTestCaller": 73,
+    "testOnlyRoutes": 11,
+    "testCallSites": 191,
     "testOnlyIsDisjointFromConsumedRoutes": true
   },
   "rows": [
@@ -324,9 +324,11 @@
     },
     {
       "routeId": "GET /metrics",
-      "testCallerCount": 0,
-      "testOnly": false,
-      "testCallerFiles": []
+      "testCallerCount": 1,
+      "testOnly": true,
+      "testCallerFiles": [
+        "e2e/acceptance/zz-oa-rem/r2/a-health.audit.ts"
+      ]
     },
     {
       "routeId": "GET /public/verification-packages/:packageId",
@@ -373,9 +375,12 @@
     },
     {
       "routeId": "GET /v1/admin/alerts",
-      "testCallerCount": 0,
+      "testCallerCount": 2,
       "testOnly": false,
-      "testCallerFiles": []
+      "testCallerFiles": [
+        "e2e/acceptance/zz-oa-rem/r2/c-alerts-observability.audit.ts",
+        "e2e/acceptance/zz-oa-rem/r2/p-followup.pending.ts"
+      ]
     },
     {
       "routeId": "GET /v1/admin/analytics/dashboard",
@@ -391,9 +396,11 @@
     },
     {
       "routeId": "GET /v1/admin/audit-log/export",
-      "testCallerCount": 0,
+      "testCallerCount": 1,
       "testOnly": false,
-      "testCallerFiles": []
+      "testCallerFiles": [
+        "e2e/acceptance/zz-oa-rem/r1/b-authority-audit.audit.ts"
+      ]
     },
     {
       "routeId": "GET /v1/admin/audit-log/verify",
@@ -457,15 +464,20 @@
     },
     {
       "routeId": "GET /v1/admin/evidence-health",
-      "testCallerCount": 0,
+      "testCallerCount": 2,
       "testOnly": false,
-      "testCallerFiles": []
+      "testCallerFiles": [
+        "e2e/acceptance/zz-oa-rem/r2/b-incidents.audit.ts",
+        "e2e/acceptance/zz-oa-rem/r2/z-paused-redis.outage.ts"
+      ]
     },
     {
       "routeId": "GET /v1/admin/evidence-health/records",
-      "testCallerCount": 0,
+      "testCallerCount": 1,
       "testOnly": false,
-      "testCallerFiles": []
+      "testCallerFiles": [
+        "e2e/acceptance/zz-oa-rem/r2/b-incidents.audit.ts"
+      ]
     },
     {
       "routeId": "GET /v1/admin/executive",
@@ -529,9 +541,12 @@
     },
     {
       "routeId": "GET /v1/admin/incidents",
-      "testCallerCount": 0,
+      "testCallerCount": 4,
       "testOnly": false,
-      "testCallerFiles": []
+      "testCallerFiles": [
+        "e2e/acceptance/zz-oa-rem/r2/b-incidents.audit.ts",
+        "e2e/acceptance/zz-oa-rem/r2/c-alerts-observability.audit.ts"
+      ]
     },
     {
       "routeId": "GET /v1/admin/incidents/:id",
@@ -573,21 +588,33 @@
     },
     {
       "routeId": "GET /v1/admin/platform-health",
-      "testCallerCount": 0,
+      "testCallerCount": 6,
       "testOnly": false,
-      "testCallerFiles": []
+      "testCallerFiles": [
+        "e2e/acceptance/zz-oa-rem/r2/a-health.audit.ts",
+        "e2e/acceptance/zz-oa-rem/r2/b-incidents.audit.ts",
+        "e2e/acceptance/zz-oa-rem/r2/z-paused-redis.outage.ts"
+      ]
     },
     {
       "routeId": "GET /v1/admin/platform/alerts",
-      "testCallerCount": 0,
+      "testCallerCount": 5,
       "testOnly": false,
-      "testCallerFiles": []
+      "testCallerFiles": [
+        "e2e/acceptance/zz-oa-rem/r2/c-alerts-observability.audit.ts",
+        "e2e/acceptance/zz-oa-rem/r2/e-rule-ribbon.audit.ts",
+        "e2e/acceptance/zz-oa-rem/r2/p-followup.pending.ts"
+      ]
     },
     {
       "routeId": "GET /v1/admin/platform/health-snapshot",
-      "testCallerCount": 0,
+      "testCallerCount": 3,
       "testOnly": false,
-      "testCallerFiles": []
+      "testCallerFiles": [
+        "e2e/acceptance/zz-oa-rem/r2/a-health.audit.ts",
+        "e2e/acceptance/zz-oa-rem/r2/b-incidents.audit.ts",
+        "e2e/acceptance/zz-oa-rem/r2/c-alerts-observability.audit.ts"
+      ]
     },
     {
       "routeId": "GET /v1/admin/platform/metrics",
@@ -597,9 +624,11 @@
     },
     {
       "routeId": "GET /v1/admin/platform/monitoring",
-      "testCallerCount": 0,
+      "testCallerCount": 1,
       "testOnly": false,
-      "testCallerFiles": []
+      "testCallerFiles": [
+        "e2e/acceptance/zz-oa-rem/r2/a-health.audit.ts"
+      ]
     },
     {
       "routeId": "GET /v1/admin/platform/readiness",
@@ -621,9 +650,11 @@
     },
     {
       "routeId": "GET /v1/admin/runtime/queues",
-      "testCallerCount": 0,
-      "testOnly": false,
-      "testCallerFiles": []
+      "testCallerCount": 1,
+      "testOnly": true,
+      "testCallerFiles": [
+        "e2e/acceptance/zz-oa-rem/r2/a-health.audit.ts"
+      ]
     },
     {
       "routeId": "GET /v1/admin/runtime/readiness",
@@ -2511,9 +2542,11 @@
     },
     {
       "routeId": "GET /v1/operations/recovery/reports",
-      "testCallerCount": 0,
-      "testOnly": false,
-      "testCallerFiles": []
+      "testCallerCount": 1,
+      "testOnly": true,
+      "testCallerFiles": [
+        "e2e/acceptance/zz-oa-rem/r1/f-backup.audit.ts"
+      ]
     },
     {
       "routeId": "GET /v1/operations/recovery/reports/:id",
@@ -3365,9 +3398,11 @@
     },
     {
       "routeId": "GET /v1/support-access/customer/requests",
-      "testCallerCount": 0,
+      "testCallerCount": 1,
       "testOnly": false,
-      "testCallerFiles": []
+      "testCallerFiles": [
+        "e2e/acceptance/zz-oa-rem/r5/c-expiry-limits.audit.ts"
+      ]
     },
     {
       "routeId": "GET /v1/support-access/grants",
@@ -3985,10 +4020,11 @@
     },
     {
       "routeId": "POST /v1/_test/rate-limit/reset",
-      "testCallerCount": 3,
+      "testCallerCount": 4,
       "testOnly": true,
       "testCallerFiles": [
         "e2e/acceptance/zz-audit/common.ts",
+        "e2e/acceptance/zz-oa-rem/r1/r1-common.ts",
         "e2e/helpers/api-client.ts",
         "e2e/point7/_harness.ts"
       ]
@@ -7890,5 +7926,5 @@
       "testCallerFiles": []
     }
   ],
-  "contentHash": "8fc46e2258ed9ed1a756874d97a7eec762346be6d8fff051ac50b528be520a31"
+  "contentHash": "59bad59cbbf8fa82e909bd612f111433e64c31f7ab6b562016d090bf1df6cd9d"
 }
