@@ -3072,9 +3072,21 @@ function buildWorkspaceHealth(args: {
   //     prior wording read as a forensic finding; PROOVRA does NOT
   //     determine integrity as fact, only surfaces records that
   //     warrant human review.
+  // OA-41 (the web half of the native finding) — AN UNREAD PIPELINE IS NOT A
+  // PIPELINE OF ZEROES. The command centre answers section by section, and
+  // `pipelineDetail.data` is null when that section was unavailable (or the
+  // whole read has not answered). These two rows then printed 0 — "Need a
+  // report 0" in GREEN — a claim nobody had checked. They now read "—" in the
+  // neutral tone, as Storage does without a figure. The card's overall
+  // verdict is unchanged by this: it has no "unknown" state (see the matrix).
+  const pipelineRead = p != null;
   const metrics: WorkspaceHealthMetric[] = [
-    { key: "complete", label: "Records with a report", value: reported, tone: reported > 0 ? "ok" : "neutral" },
-    { key: "need_report", label: "Need a report", value: needReport, tone: needReport > 0 ? "warn" : "ok" },
+    pipelineRead
+      ? { key: "complete", label: "Records with a report", value: reported, tone: reported > 0 ? "ok" : "neutral" }
+      : { key: "complete", label: "Records with a report", value: "—", tone: "neutral" },
+    pipelineRead
+      ? { key: "need_report", label: "Need a report", value: needReport, tone: needReport > 0 ? "warn" : "ok" }
+      : { key: "need_report", label: "Need a report", value: "—", tone: "neutral" },
     { key: "active_cases", label: "Active cases", value: args.activeCasesCount, tone: "neutral" },
     { key: "submissions", label: "Submissions waiting", value: submissionsWaiting, tone: submissionsWaiting > 0 ? "warn" : "ok" },
     { key: "reports_ready", label: "Reports ready", value: args.reportsReady, tone: reportsReadyTone },

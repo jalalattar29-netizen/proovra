@@ -54,3 +54,65 @@ test("the Home cases KPI and health row say 'cases', the product word", () => {
   const labels = [...vm.kpis.map((k) => k.label), ...vm.workspaceHealth.map((m) => m.label)];
   assert.ok(!labels.some((l) => /matters/i.test(l)), labels.join(" | "));
 });
+
+// OA-41 (web half) — an unread pipeline is not a pipeline of zeroes.
+test("OA-41: with the pipeline section unread, the two pipeline rows read '—' in the neutral tone, never a green 0", () => {
+  const row = (vm: ReturnType<typeof normalizeHomeViewModel>, key: string) =>
+    vm.workspaceHealth.find((m) => m.key === key)!;
+
+  // Nothing read at all.
+  const none = normalizeHomeViewModel(inputs());
+  assert.deepEqual(
+    [row(none, "need_report").value, row(none, "need_report").tone],
+    ["—", "neutral"],
+  );
+  assert.deepEqual([row(none, "complete").value, row(none, "complete").tone], ["—", "neutral"]);
+
+  // The command centre answered, but its pipeline section was unavailable.
+  const sectionDown = normalizeHomeViewModel(
+    inputs({ commandCenter: { sections: { pipelineDetail: { data: null } } } as never }),
+  );
+  assert.deepEqual(
+    [row(sectionDown, "need_report").value, row(sectionDown, "need_report").tone],
+    ["—", "neutral"],
+  );
+
+  // Control: a pipeline that WAS read and holds nothing is a real, green zero…
+  const readEmpty = normalizeHomeViewModel(
+    inputs({
+      commandCenter: {
+        sections: {
+          pipelineDetail: {
+            data: {
+              evidence: { reported: 0, signed: 0 },
+              reports: { missingFromSigned: 0, ready: 0, failed: 0 },
+              packages: { failed: 0, blocked: 0 },
+            },
+          },
+        },
+      } as never,
+    }),
+  );
+  assert.deepEqual(
+    [row(readEmpty, "need_report").value, row(readEmpty, "need_report").tone],
+    [0, "ok"],
+  );
+  // …and one that needs reports still warns.
+  const needs = normalizeHomeViewModel(
+    inputs({
+      commandCenter: {
+        sections: {
+          pipelineDetail: {
+            data: {
+              evidence: { reported: 2, signed: 5 },
+              reports: { missingFromSigned: 3, ready: 2, failed: 0 },
+              packages: { failed: 0, blocked: 0 },
+            },
+          },
+        },
+      } as never,
+    }),
+  );
+  assert.deepEqual([row(needs, "need_report").value, row(needs, "need_report").tone], [3, "warn"]);
+  assert.deepEqual([row(needs, "complete").value, row(needs, "complete").tone], [2, "ok"]);
+});
