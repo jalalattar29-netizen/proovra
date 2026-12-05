@@ -196,7 +196,7 @@ describe("OA-20 — the AI assistant ledger is included without double-counting"
       (m) => constants.get(m[1]),
     );
     expect(localIds.length).toBeGreaterThan(0);
-    const declared = [...SERVICE.matchAll(/^  "(LOCAL_[A-Z_]+)",$/gm)].map((m) => m[1]);
+    const declared = [...SERVICE.matchAll(/^ {2}"(LOCAL_[A-Z_]+)",$/gm)].map((m) => m[1]);
     expect([...declared].sort()).toEqual([...localIds].sort());
     // No other provider adapter is local.
     for (const file of readdirSync(join(SRC, "services/intelligence/providers"))) {
