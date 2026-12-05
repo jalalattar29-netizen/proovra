@@ -68,6 +68,15 @@ export type StepUpRequiredDetails = {
    * sentence; absent on routes that name none.
    */
   reason?: string | null;
+  /**
+   * OA-13 — what the person is confirming, in the caller's words. A purpose is
+   * shared by several actions (ORG_SECURITY_POLICY_UPDATE gates the security
+   * policy, support-access requests, their approval and break-glass), so its
+   * one label named the wrong action for all but one of them: a customer
+   * approving support access was asked to confirm "Change the organization
+   * security policy". Presentation only; the server's binding is unchanged.
+   */
+  actionTitle?: string | null;
 };
 
 export type StepUpAction<T> = (headers?: Record<string, string>) => Promise<T>;
@@ -430,7 +439,7 @@ export function useStepUpAction({
      * case of workspace B while A is active, and a challenge minted for A is
      * refused for B. Defaults to the hook's workspace.
      */
-    async <T,>(action: StepUpAction<T>, options?: { teamId?: string | null }): Promise<T> => {
+    async <T,>(action: StepUpAction<T>, options?: { teamId?: string | null; title?: string }): Promise<T> => {
       try {
         return await action();
       } catch (err) {
@@ -470,7 +479,7 @@ export function useStepUpAction({
             err.details && typeof err.details.teamId === "string" ? err.details.teamId : null;
           setState({
             kind: "starting",
-            details: extractDetails(err.details),
+            details: { ...extractDetails(err.details), actionTitle: options?.title ?? null },
             teamId: options?.teamId ?? refusalTeamId ?? teamId,
           });
         });
@@ -1170,7 +1179,7 @@ export function StepUpModal({
   const purposeLabel = primaryReauth
     ? "Confirm it's you"
     : state.kind === "starting" || state.kind === "verifying"
-      ? PURPOSE_LABEL[state.details.purpose] ?? "Complete sensitive action"
+      ? state.details.actionTitle ?? PURPOSE_LABEL[state.details.purpose] ?? "Complete sensitive action"
       : state.kind === "reauth_required"
         ? "Sign in again to continue"
         : state.kind === "enrollment_required"

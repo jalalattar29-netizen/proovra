@@ -30,7 +30,7 @@
  * the account's own Security pane (no id: everything the caller answers for).
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ProovraAlert } from "../feedback/ProovraAlert";
 import { Button } from "../ui/Button";
@@ -124,6 +124,24 @@ function basisSentence(item: CustomerSupportAccessItem): string {
   return "Started by PROOVRA support before customer approval was introduced.";
 }
 
+/**
+ * The inline confirmation replaces the button that opened it, so the browser
+ * would drop focus to the page body (found with the keyboard on the full
+ * stack). The group takes focus when it appears: a screen reader announces the
+ * question, and Tab goes to its two buttons.
+ */
+function ConfirmGroup({ label, kind, children }: { label: string; kind: "approve" | "deny" | "revoke"; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    ref.current?.focus();
+  }, []);
+  return (
+    <div ref={ref} tabIndex={-1} role="group" aria-label={label} style={confirmStyle} data-support-confirm={kind}>
+      {children}
+    </div>
+  );
+}
+
 export function SupportAccessRequestsPanel({ organizationId }: { organizationId?: string }) {
   const [items, setItems] = useState<CustomerSupportAccessItem[] | null>(null);
   const [answerable, setAnswerable] = useState(0);
@@ -131,6 +149,20 @@ export function SupportAccessRequestsPanel({ organizationId }: { organizationId?
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<{ id: string; action: "approve" | "deny" | "revoke" } | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  /**
+   * Where focus goes once a confirmation closes: back to the button that
+   * opened it (cancelled), or to the outcome message (answered). Applied after
+   * the list has been re-read, when the row is where it will stay.
+   */
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const [focusRequest, setFocusRequest] = useState<{ selector: string; n: number } | null>(null);
+  const requestFocus = useCallback((selector: string) => setFocusRequest((f) => ({ selector, n: (f?.n ?? 0) + 1 })), []);
+  useEffect(() => {
+    if (!focusRequest) return;
+    const root = sectionRef.current;
+    const el = root?.querySelector<HTMLElement>(focusRequest.selector) ?? root?.querySelector<HTMLElement>("[data-support-access-heading]");
+    el?.focus();
+  }, [focusRequest]);
   const currentTeamId = useTeamId();
   const stepUp = useStepUpAction({ teamId: currentTeamId });
 
@@ -157,6 +189,7 @@ export function SupportAccessRequestsPanel({ organizationId }: { organizationId?
     async (item: CustomerSupportAccessItem, action: "approve" | "deny" | "revoke") => {
       setBusyId(item.id);
       setOutcome(null);
+      let focusAfter = "[data-support-access-outcome]";
       try {
         const send = (headers?: Record<string, string>) =>
           apiFetch(`/v1/support-access/customer/requests/${item.id}/${action}`, {
@@ -177,7 +210,10 @@ export function SupportAccessRequestsPanel({ organizationId }: { organizationId?
         if (action === "approve") {
           // The server answers STEP_UP_REQUIRED; the primitive presents the
           // challenge and retries this one request with the verified id.
-          await stepUp.runStepUpAction(send, { teamId: item.stepUpTeamId ?? null });
+          await stepUp.runStepUpAction(send, {
+            teamId: item.stepUpTeamId ?? null,
+            title: "Approve PROOVRA support access",
+          });
         } else {
           await send();
         }
@@ -193,7 +229,10 @@ export function SupportAccessRequestsPanel({ organizationId }: { organizationId?
       } catch (err) {
         // Closing the identity confirmation is the approver's own decision:
         // nothing was approved and nothing failed.
-        if (isStepUpCancelled(err)) return;
+        if (isStepUpCancelled(err)) {
+          focusAfter = `[data-support-${action}="${item.id}"]`;
+          return;
+        }
         setOutcome({
           kind: "failed",
           message: refusalMessage(
@@ -209,9 +248,10 @@ export function SupportAccessRequestsPanel({ organizationId }: { organizationId?
         setConfirming(null);
         setBusyId(null);
         await load();
+        requestFocus(focusAfter);
       }
     },
-    [load, stepUp],
+    [load, stepUp, requestFocus],
   );
 
   if (items === null) return null;
@@ -236,9 +276,11 @@ export function SupportAccessRequestsPanel({ organizationId }: { organizationId?
   const history = items.filter((i) => i.status !== "PENDING" && i.status !== "ACTIVE");
 
   return (
-    <section data-support-access-customer="approver" aria-label="PROOVRA support access" style={sectionStyle}>
+    <section ref={sectionRef} data-support-access-customer="approver" aria-label="PROOVRA support access" style={sectionStyle}>
       <Card>
-        <h3 style={headingStyle}>PROOVRA support access</h3>
+        <h3 style={headingStyle} tabIndex={-1} data-support-access-heading>
+          PROOVRA support access
+        </h3>
         <p style={{ marginTop: 0 }}>
           PROOVRA support cannot see the names of your records unless you allow it. When they need to, they
           send a request here. You decide, and you can end access you approved at any time.
@@ -270,7 +312,7 @@ export function SupportAccessRequestsPanel({ organizationId }: { organizationId?
           </div>
         ) : null}
         {outcome ? (
-          <div style={{ marginTop: 12 }} role="status" data-support-access-outcome={outcome.kind}>
+          <div style={{ marginTop: 12 }} role="status" tabIndex={-1} data-support-access-outcome={outcome.kind}>
             <ProovraAlert severity={outcome.kind === "done" ? "success" : "error"} title={outcome.kind === "done" ? "Done" : "Not changed"}>
               {outcome.message}
             </ProovraAlert>
@@ -306,7 +348,7 @@ export function SupportAccessRequestsPanel({ organizationId }: { organizationId?
                     </div>
                   </div>
                   {isConfirming && confirming?.action === "approve" ? (
-                    <div role="group" aria-label="Confirm approval" style={confirmStyle} data-support-confirm="approve">
+                    <ConfirmGroup label="Confirm approval" kind="approve">
                       <p style={{ margin: 0 }}>
                         Approve support access to {scopeLabel(item)} for {duration}? It starts now, ends by itself
                         after {duration}, and you can revoke it sooner.
@@ -315,23 +357,23 @@ export function SupportAccessRequestsPanel({ organizationId }: { organizationId?
                         <Button size="sm" disabled={busyId !== null} onClick={() => void act(item, "approve")} data-support-approve-confirm={item.id}>
                           Approve for {duration}
                         </Button>
-                        <Button size="sm" variant="secondary" disabled={busyId !== null} onClick={() => setConfirming(null)}>
+                        <Button size="sm" variant="secondary" disabled={busyId !== null} onClick={() => { const back = confirming; setConfirming(null); if (back) requestFocus(`[data-support-${back.action}="${back.id}"]`); }}>
                           Cancel
                         </Button>
                       </div>
-                    </div>
+                    </ConfirmGroup>
                   ) : isConfirming && confirming?.action === "deny" ? (
-                    <div role="group" aria-label="Confirm denial" style={confirmStyle} data-support-confirm="deny">
+                    <ConfirmGroup label="Confirm denial" kind="deny">
                       <p style={{ margin: 0 }}>Deny this request? Nothing is disclosed. Support can send a new request later.</p>
                       <div style={actionsStyle}>
                         <Button size="sm" variant="destructive" disabled={busyId !== null} onClick={() => void act(item, "deny")} data-support-deny-confirm={item.id}>
                           Deny request
                         </Button>
-                        <Button size="sm" variant="secondary" disabled={busyId !== null} onClick={() => setConfirming(null)}>
+                        <Button size="sm" variant="secondary" disabled={busyId !== null} onClick={() => { const back = confirming; setConfirming(null); if (back) requestFocus(`[data-support-${back.action}="${back.id}"]`); }}>
                           Cancel
                         </Button>
                       </div>
-                    </div>
+                    </ConfirmGroup>
                   ) : (
                     <div style={actionsStyle}>
                       <Button
@@ -387,17 +429,17 @@ export function SupportAccessRequestsPanel({ organizationId }: { organizationId?
                     </div>
                   </div>
                   {isConfirming ? (
-                    <div role="group" aria-label="Confirm revocation" style={confirmStyle} data-support-confirm="revoke">
+                    <ConfirmGroup label="Confirm revocation" kind="revoke">
                       <p style={{ margin: 0 }}>End this access now? Support stops seeing record names on their next request.</p>
                       <div style={actionsStyle}>
                         <Button size="sm" variant="destructive" disabled={busyId !== null} onClick={() => void act(item, "revoke")} data-support-revoke-confirm={item.id}>
                           Revoke access
                         </Button>
-                        <Button size="sm" variant="secondary" disabled={busyId !== null} onClick={() => setConfirming(null)}>
+                        <Button size="sm" variant="secondary" disabled={busyId !== null} onClick={() => { const back = confirming; setConfirming(null); if (back) requestFocus(`[data-support-${back.action}="${back.id}"]`); }}>
                           Cancel
                         </Button>
                       </div>
-                    </div>
+                    </ConfirmGroup>
                   ) : (
                     <div style={actionsStyle}>
                       <Button size="sm" variant="destructive" disabled={busyId !== null} onClick={() => setConfirming({ id: item.id, action: "revoke" })} data-support-revoke={item.id}>
@@ -448,7 +490,7 @@ const sectionStyle: React.CSSProperties = { display: "grid", gap: 12, marginBott
 const headingStyle: React.CSSProperties = { margin: "0 0 8px 0", fontSize: 16 };
 const subheadingStyle: React.CSSProperties = { margin: "16px 0 8px 0", fontSize: 14 };
 const mutedStyle: React.CSSProperties = { fontSize: 12, color: "var(--ink-muted)" };
-const listStyle: React.CSSProperties = { margin: "0 0 0 18px", padding: 0 };
+const listStyle: React.CSSProperties = { margin: "0 0 0 18px", padding: 0, listStyleType: "disc" };
 const rowsStyle: React.CSSProperties = { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 12 };
 const rowStyle: React.CSSProperties = {
   display: "grid",

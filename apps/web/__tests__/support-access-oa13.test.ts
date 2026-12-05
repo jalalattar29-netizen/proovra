@@ -131,7 +131,7 @@ test("OA-13 — approval is confirmed by a step-up whose dialog is inside no for
   const panel = code(readFileSync(join(WEB, "components/identity-security/SupportAccessRequestsPanel.tsx"), "utf8"));
   assert.doesNotMatch(panel, /<form\b/, "the panel must not wrap its controls or the step-up dialog in a form (OA-01)");
   assert.equal(panel.split("<StepUpModal ").length - 1, 1, "exactly one step-up dialog");
-  assert.match(panel, /if \(action === "approve"\) \{[\s\S]{0,400}stepUp\.runStepUpAction\(send, \{ teamId: item\.stepUpTeamId \?\? null \}\)/);
+  assert.match(panel, /if \(action === "approve"\) \{[\s\S]{0,400}stepUp\.runStepUpAction\(send, \{\s*teamId: item\.stepUpTeamId \?\? null,\s*title: "Approve PROOVRA support access",\s*\}\)/);
   assert.match(panel, /\} else \{\s*await send\(\);/, "deny and revoke are sent directly");
 
   const routes = code(readFileSync(join(REPO, "services/api/src/routes/enterprise-security.routes.ts"), "utf8"));

@@ -118,8 +118,28 @@ type SurfaceFailure = { kind: "denied" | "error"; message: string };
  * admin must not learn the support surface exists), so 403 and 404 collapse to
  * the same operator-facing state.
  */
+/**
+ * OA-13 — refusals that say why. They arrive as 403/409 with their own code,
+ * and were shown as "This surface requires platform-staff access": an operator
+ * who tried the emergency start on a personal account was told they were not
+ * staff. Only a refusal WITHOUT one of these codes is the staff gate.
+ */
+const SUPPORT_REFUSAL_COPY: Record<string, string> = {
+  SUPPORT_ACCESS_ACCOUNT_HOLDER_APPROVAL_REQUIRED:
+    "A personal account cannot be entered by the emergency start: only its holder can allow support access. Send them a request instead.",
+  SUPPORT_REQUEST_ALREADY_PENDING:
+    "A request for this customer and scope is already waiting for the customer. Withdraw it to ask for different terms.",
+  SUPPORT_REQUEST_NOT_PENDING: "This request has already been answered or has lapsed. Nothing was changed.",
+  SUPPORT_ACCESS_SCOPE_INVALID:
+    "That organization does not exist, or the workspace does not belong to it. Check both ids.",
+  SUPPORT_ACCESS_DURATION_INVALID: "Choose a duration between 15 minutes and 8 hours.",
+  SUPPORT_REASON_REQUIRED: "The recorded reason needs at least 8 characters.",
+};
+
 function classifyFailure(err: unknown, fallback: string): SurfaceFailure {
-  const e = err as { statusCode?: number };
+  const e = err as { statusCode?: number; code?: string };
+  const refusal = e?.code ? SUPPORT_REFUSAL_COPY[e.code] : undefined;
+  if (refusal) return { kind: "error", message: refusal };
   if (e?.statusCode === 403 || e?.statusCode === 404) {
     return {
       kind: "denied",
@@ -430,18 +450,20 @@ function Shell() {
     try {
       // The route answers a structured 401 STEP_UP_REQUIRED; the canonical
       // path presents the challenge and retries the original request once.
-      const res: { notification?: SupportNotice } = await stepUp.runStepUpAction(async (headers) =>
-        apiFetch("/v1/support-access/requests", {
-          method: "POST",
-          headers: { "content-type": "application/json", ...(headers ?? {}) },
-          body: JSON.stringify({
-            teamId,
-            organizationId: mintOrgId.trim(),
-            scopeTeamId: requestWorkspaceId.trim() || null,
-            reason: mintReason.trim(),
-            durationMinutes: Number(requestDurationMinutes),
+      const res: { notification?: SupportNotice } = await stepUp.runStepUpAction(
+        async (headers) =>
+          apiFetch("/v1/support-access/requests", {
+            method: "POST",
+            headers: { "content-type": "application/json", ...(headers ?? {}) },
+            body: JSON.stringify({
+              teamId,
+              organizationId: mintOrgId.trim(),
+              scopeTeamId: requestWorkspaceId.trim() || null,
+              reason: mintReason.trim(),
+              durationMinutes: Number(requestDurationMinutes),
+            }),
           }),
-        }),
+        { title: "Send a support access request to the customer" },
       );
       setNotice(`Request sent. It is waiting for the customer.${noticeSentence(res?.notification)}`);
       setMintOrgId("");
@@ -485,18 +507,20 @@ function Shell() {
     setMutationFailure(null);
     setNotice(null);
     try {
-      const res: { notification?: SupportNotice } = await stepUp.runStepUpAction(async (headers) =>
-        apiFetch("/v1/support-access/start", {
-          method: "POST",
-          headers: { "content-type": "application/json", ...(headers ?? {}) },
-          body: JSON.stringify({
-            teamId,
-            organizationId: mintOrgId.trim(),
-            scopeTeamId: requestWorkspaceId.trim() || null,
-            reason: mintReason.trim(),
-            customerApprovalUnavailableReason: mintApprovalException.trim(),
+      const res: { notification?: SupportNotice } = await stepUp.runStepUpAction(
+        async (headers) =>
+          apiFetch("/v1/support-access/start", {
+            method: "POST",
+            headers: { "content-type": "application/json", ...(headers ?? {}) },
+            body: JSON.stringify({
+              teamId,
+              organizationId: mintOrgId.trim(),
+              scopeTeamId: requestWorkspaceId.trim() || null,
+              reason: mintReason.trim(),
+              customerApprovalUnavailableReason: mintApprovalException.trim(),
+            }),
           }),
-        }),
+        { title: "Start emergency support access" },
       );
       setNotice(`Emergency support access started without customer approval.${noticeSentence(res?.notification)}`);
       setMintOrgId("");
@@ -845,13 +869,13 @@ function Shell() {
             moment it is active until it expires or is revoked. There is
             nothing to enter or switch on.
           </p>
-          <ul style={{ margin: "0 0 12px 18px", padding: 0 }}>
+          <ul style={{ margin: "0 0 12px 18px", padding: 0, listStyleType: "disc" }}>
             {SUPPORT_GRANT_PERMITS.map((line) => (
               <li key={line}>{line}</li>
             ))}
           </ul>
           <p style={{ margin: "0 0 4px 0", fontWeight: 600 }}>It does not:</p>
-          <ul style={{ margin: "0 0 0 18px", padding: 0 }}>
+          <ul style={{ margin: "0 0 0 18px", padding: 0, listStyleType: "disc" }}>
             {SUPPORT_GRANT_DOES_NOT_PERMIT.map((line) => (
               <li key={line}>{line}</li>
             ))}
