@@ -5,10 +5,8 @@ import { envPlatformAdminIds, platformAuthoritySources } from "../platform-admin
 import { liveWorkspaceWhere } from "@proovra/shared-runtime";
 import { resolveCommercialContext } from "../billing/commercial-context.service.js";
 import { accountIdsWithPassword } from "../identity/account-sign-in-methods.js";
-import {
-  interactiveSignInSessionWhere,
-  QUALIFYING_ACTIVITY_EVENT_TYPES,
-} from "../identity/sign-in-activity.js";
+import { interactiveSignInSessionWhere } from "../identity/sign-in-activity.js";
+import { readLastActivityByAccount } from "./account-activity.service.js";
 import {
   isRegistrationChannel,
   type RegistrationChannel,
@@ -445,15 +443,10 @@ export async function listAdminPeople(
         where: { userId: { in: ids }, ...interactiveSignInSessionWhere() },
         _max: { issuedAtUtc: true },
       }),
-      // OA-04 — last ACTIVITY: the latest qualifying signed-in action.
-      client.analyticsEvent.groupBy({
-        by: ["userId"],
-        where: {
-          userId: { in: ids },
-          eventType: { in: [...QUALIFYING_ACTIVITY_EVENT_TYPES] },
-        },
-        _max: { createdAt: true },
-      }),
+      // OA-04 — last ACTIVITY: the newest qualifying action, from the SAME
+      // reader the active count uses (activity events, evidence the account
+      // captured, reports the person requested). Batched for the page.
+      readLastActivityByAccount(client, ids),
       client.mfaFactor.groupBy({
         by: ["userId"],
         where: { userId: { in: ids }, status: "ENROLLING" },
@@ -498,11 +491,7 @@ export async function listAdminPeople(
   };
   for (const l of lastLogins) noteSignIn(l.userId, l._max.createdAt);
   for (const s of lastSessions) noteSignIn(s.userId, s._max.issuedAtUtc);
-  const lastActivityByUser = new Map(
-    lastActivities
-      .filter((l) => l.userId && l._max.createdAt)
-      .map((l) => [l.userId as string, l._max.createdAt as Date] as const),
-  );
+  const lastActivityByUser = lastActivities;
   const pendingFactorUsers = new Set(pendingFactors.map((p) => p.userId));
   const linkedProvidersByUser = new Map<string, Set<string>>();
   for (const link of identityLinks) {

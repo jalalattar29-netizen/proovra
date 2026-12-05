@@ -552,6 +552,75 @@ describe("OWNER ADMIN R3 — people, registration channel, sign-in and activity 
     for (const src of sources) expect(src.startAtUtc, src.source).not.toBeNull();
   });
 
+  it("OA-04 / OA-03: a row's Last activity follows the active definition — a capture-only account shows its capture time and is the account the count includes", async () => {
+    const daysAgo = (d: number) => new Date(Date.now() - d * 24 * 60 * 60 * 1000);
+    const team = harness.fixtures.teamA;
+    const org = (await prisma.team.findUniqueOrThrow({ where: { id: team.teamId }, select: { organizationId: true } })).organizationId;
+    const mk = async (label: string, createdAt: Date) => {
+      const email = address(`la-${label}`);
+      const u = await prisma.user.create({
+        data: { email, provider: "EMAIL", providerUserId: email, emailVerifiedAt: createdAt, createdAt },
+        select: { id: true },
+      });
+      return { id: u.id, email };
+    };
+    const before = await dashboard("7d");
+
+    // Capture-only: signed in 40 days ago, captured evidence 2 days ago, no analytics event at all.
+    const capturer = await mk("capture-only", daysAgo(60));
+    await prisma.authenticatedSession.create({
+      data: { userId: capturer.id, sessionIdHash: `la-${randomUUID()}`.slice(0, 64), authMethod: "PASSWORD", issuedAtUtc: daysAgo(40), expiresAtUtc: daysAgo(10) },
+    });
+    const capturedAt = daysAgo(2);
+    const ev = await prisma.evidence.create({
+      data: { ownerUserId: capturer.id, teamId: team.teamId, organizationId: org, type: "DOCUMENT", status: "SIGNED", createdByUserId: capturer.id, acquisitionMode: "PROOVRA_WEB_UPLOAD", acquisitionModeSource: "RECORDED_AT_CREATION", createdAt: capturedAt } as never,
+      select: { id: true },
+    });
+    // Report-only: asked for a report 3 days ago; an older page view exists too.
+    const reporter = await mk("report-only", daysAgo(60));
+    const requestedAt = daysAgo(3);
+    await prisma.reportGenerationRequest.create({ data: { teamId: team.teamId, evidenceId: ev.id, idempotencyKey: `la-${randomUUID()}`, requestedByUserId: reporter.id, createdAtUtc: requestedAt } as never });
+    await prisma.analyticsEvent.create({ data: { eventType: "page_view", userId: reporter.id, sessionId: "la", visitorId: "la", createdAt: daysAgo(20) } });
+    // Registration-only: nothing but the account and its registration event.
+    const registrant = await mk("registered-only", daysAgo(1));
+    await prisma.analyticsEvent.create({ data: { eventType: "register_completed", userId: registrant.id, sessionId: "system_register_completed", visitorId: `system_${registrant.id}`, createdAt: daysAgo(1) } });
+    // Service rows under a member who did nothing: an intake submission and a machine-requested report.
+    const bystander = await mk("service-rows", daysAgo(60));
+    const intake = await prisma.evidence.create({
+      data: { ownerUserId: bystander.id, teamId: team.teamId, organizationId: org, type: "DOCUMENT", status: "SIGNED", createdByUserId: bystander.id, acquisitionMode: "SECURE_INTAKE_LINK", acquisitionModeSource: "RECORDED_AT_CREATION", createdAt: daysAgo(1) } as never,
+      select: { id: true },
+    });
+    await prisma.reportGenerationRequest.create({ data: { teamId: team.teamId, evidenceId: intake.id, idempotencyKey: `la-${randomUUID()}`, requestedByUserId: bystander.id, requestedByMachineId: "ots-anchored-version", createdAtUtc: daysAgo(1) } as never });
+
+    // The LIST: one page read holding all four (batched — not one read per row).
+    const res = await adminGet(`/v1/admin/users?pageSize=100&search=${encodeURIComponent(`${tag}-la-`)}`);
+    expect(res.statusCode, res.body).toBe(200);
+    const rows = Object.fromEntries(((res.json().items as Json[]) ?? []).map((r) => [r.id as string, r]));
+
+    expect(rows[capturer.id]!.lastActivityAt, "capture-only account: Last activity is its capture time").toBe(capturedAt.toISOString());
+    // Sign-in stays its own fact.
+    expect(Math.abs(new Date(rows[capturer.id]!.lastSignInAt as string).getTime() - daysAgo(40).getTime())).toBeLessThan(60_000);
+    expect(rows[capturer.id]!.lastSignInAt).not.toBe(rows[capturer.id]!.lastActivityAt);
+    // The newest of the sources wins: the report request, not the older page view.
+    expect(rows[reporter.id]!.lastActivityAt).toBe(requestedAt.toISOString());
+    // Registration alone is not activity; service-attributed rows are not the member's activity.
+    expect(rows[registrant.id]!.lastActivityAt).toBeNull();
+    expect(rows[bystander.id]!.lastActivityAt).toBeNull();
+
+    // The COUNT includes exactly the accounts whose row shows activity in the window.
+    const after = await dashboard("7d");
+    expect(after.activeUsers - before.activeUsers).toBe(2);
+    const shownActive = [capturer, reporter, registrant, bystander].filter((a) => {
+      const at = rows[a.id]!.lastActivityAt as string | null;
+      return at !== null && new Date(at).getTime() >= daysAgo(7).getTime();
+    });
+    expect(shownActive.map((a) => a.id).sort()).toEqual([capturer.id, reporter.id].sort());
+
+    // The detail view reads the same projection.
+    const detail = await adminGet(`/v1/admin/users/${capturer.id}`);
+    expect(detail.json().lastActivityAt).toBe(capturedAt.toISOString());
+  });
+
   // ===========================================================================
   // OA-05 — populations, status, management mode, MFA
   // ===========================================================================
