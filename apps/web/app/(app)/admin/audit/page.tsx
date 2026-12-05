@@ -18,6 +18,8 @@ import { DataTable, type DataTableColumn } from "../../../../components/ui/DataT
 import { AdmReadFailure } from "../../../../components/admin/AdminSurfaces";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ResultCount } from "../../../../components/ui/ResultCount";
+import { useSearchParams } from "next/navigation";
+import { useUrlFilterSync } from "../../../../lib/use-url-filter-sync";
 import { apiFetch } from "../../../../lib/api";
 import { useToast } from "../../../../components/ui";
 import { severityTone } from "../../../../components/ui/StatusBadge";
@@ -45,7 +47,25 @@ type AuditPage = {
   items: AuditRow[];
   nextCursor: string | null;
   hasMore: boolean;
+  /** OA-42 — view / list / search records the default view leaves out (first page). */
+  hiddenReadCount?: number | null;
 };
+
+/**
+ * OA-42 — the platform action families the API can narrow to (its
+ * `actionPrefix` values), with what an operator calls them.
+ */
+const ACTION_FAMILIES: ReadonlyArray<{ value: string; label: string }> = [
+  { value: "", label: "All actions" },
+  { value: "admin.", label: "Console actions (admin.*)" },
+  { value: "identity.support_access.", label: "Support access" },
+  { value: "identity.break_glass.", label: "Emergency access" },
+  { value: "ENTERPRISE_", label: "Customer provisioning" },
+  { value: "mfa.platform_recovery.", label: "Second-factor recovery" },
+  { value: "operations.queue_job.", label: "Queue actions" },
+  { value: "operations.signer.", label: "Signer actions" },
+  { value: "operations.media_intelligence_job.", label: "Media-intelligence jobs" },
+];
 
 const PAGE_SIZE = 25;
 
@@ -325,7 +345,29 @@ export default function AdminAuditPage() {
    * on platform administrative events; every other source is one explicit
    * choice away, and the choice is sent to the list AND the export.
    */
-  const [scopeFilter, setScopeFilter] = useState<"platform_admin" | "all">("platform_admin");
+  const urlParams = useSearchParams();
+  const [scopeFilter, setScopeFilter] = useState<"platform_admin" | "all">(
+    urlParams.get("events") === "all" ? "all" : "platform_admin",
+  );
+  /*
+   * OA-42 — CHANGES AND DECISIONS FIRST. Most audit records are reads: an
+   * administrator opening a list writes one. With them in the default view
+   * the actions an owner is looking for sat many pages down. The page opens
+   * on changes and decisions; "Include views and searches" brings the reads
+   * back; the choice is the server's filter (so paging and the export follow
+   * it) and is kept in the address. Independent of the Events scope above.
+   */
+  const [includeReads, setIncludeReads] = useState(urlParams.get("views") === "1");
+  const [actionFamily, setActionFamily] = useState(() => {
+    const family = urlParams.get("family") ?? "";
+    return ACTION_FAMILIES.some((f) => f.value === family) ? family : "";
+  });
+  const [hiddenReadCount, setHiddenReadCount] = useState<number | null>(null);
+  useUrlFilterSync("/admin/audit", {
+    events: scopeFilter === "all" ? "all" : null,
+    views: includeReads ? "1" : null,
+    family: actionFamily || null,
+  });
   /**
    * The cursors that led to the current page, oldest first. Page one is the
    * empty stack; Previous pops it. The server issues the cursors, the page
@@ -355,12 +397,16 @@ export default function AdminAuditPage() {
       if (severityFilter !== "all") params.set("severity", severityFilter);
       if (sourceFilter.trim()) params.set("source", sourceFilter.trim());
       params.set("scope", scopeFilter);
+      params.set("activity", includeReads ? "all" : "changes");
+      if (actionFamily) params.set("actionPrefix", actionFamily);
       const data = (await apiFetch(`/v1/admin/audit-log?${params.toString()}`)) as
         | Partial<AuditPage>
         | null;
       setItems(Array.isArray(data?.items) ? data.items : []);
       setNextCursor(typeof data?.nextCursor === "string" ? data.nextCursor : null);
       setHasMore(data?.hasMore === true);
+      // Stated on the first page only; a later page keeps what the first said.
+      if (!cursor) setHiddenReadCount(typeof data?.hiddenReadCount === "number" ? data.hiddenReadCount : null);
       setExpandedRows({});
       setLoadFailed(false);
     } catch (err) {
@@ -369,7 +415,7 @@ export default function AdminAuditPage() {
     } finally {
       setLoading(false);
     }
-  }, [addToast, categoryFilter, severityFilter, sourceFilter, scopeFilter]);
+  }, [addToast, categoryFilter, severityFilter, sourceFilter, scopeFilter, includeReads, actionFamily]);
 
   const currentCursor = cursors.length > 0 ? cursors[cursors.length - 1] : null;
 
@@ -409,6 +455,9 @@ export default function AdminAuditPage() {
       if (severityFilter !== "all") params.set("severity", severityFilter);
       if (sourceFilter.trim()) params.set("source", sourceFilter.trim());
       params.set("scope", scopeFilter);
+      // The export is the list: the same activity and family as the view.
+      params.set("activity", includeReads ? "all" : "changes");
+      if (actionFamily) params.set("actionPrefix", actionFamily);
       /*
        * OA-15 — the export is the FILTERED LOG. The server returns it in
        * bounded parts and says, in headers, how many rows each holds and
@@ -459,7 +508,7 @@ export default function AdminAuditPage() {
     } finally {
       setExporting(false);
     }
-  }, [addToast, categoryFilter, severityFilter, sourceFilter, scopeFilter, stamp, isStale]);
+  }, [addToast, categoryFilter, severityFilter, sourceFilter, scopeFilter, includeReads, actionFamily, stamp, isStale]);
 
   const verifyChain = useCallback(async () => {
     try {
@@ -517,7 +566,7 @@ export default function AdminAuditPage() {
   }, [items]);
 
   const filtered =
-    categoryFilter.trim() !== "" || severityFilter !== "all" || sourceFilter.trim() !== "";
+    categoryFilter.trim() !== "" || severityFilter !== "all" || sourceFilter.trim() !== "" || actionFamily !== "";
 
   const columns = useMemo<DataTableColumn<AuditRow>[]>(
     () => [
@@ -1046,12 +1095,14 @@ export default function AdminAuditPage() {
           filtered={
             categoryFilter !== "" ||
             severityFilter !== "all" ||
-            sourceFilter !== ""
+            sourceFilter !== "" ||
+            actionFamily !== ""
           }
           onReset={() => {
             setCategoryFilter("");
             setSeverityFilter("all");
             setSourceFilter("");
+            setActionFamily("");
           }}
         >
           <FilterBar.Select
@@ -1062,6 +1113,12 @@ export default function AdminAuditPage() {
               { value: "platform_admin", label: "Platform administration" },
               { value: "all", label: "All event sources" },
             ]}
+          />
+          <FilterBar.Select
+            label="Action"
+            value={actionFamily}
+            onChange={(next) => setActionFamily(ACTION_FAMILIES.some((f) => f.value === next) ? next : "")}
+            options={ACTION_FAMILIES.map((f) => ({ value: f.value, label: f.label }))}
           />
           <FilterBar.Search
             label="Category"
@@ -1087,6 +1144,35 @@ export default function AdminAuditPage() {
             onChange={setSourceFilter}
           />
         </FilterBar>
+
+        {/*
+          OA-42 - what this view is leaving out, and the control that brings
+          it back. A real checkbox with its label: reachable by Tab, toggled
+          by Space, named by its text.
+        */}
+        <div
+          data-testid="admin-audit-activity"
+          style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", margin: "0 0 12px", fontSize: 12.5, color: "var(--ink-secondary)" }}
+        >
+          <label style={{ display: "inline-flex", gap: 6, alignItems: "center", cursor: "pointer" }}>
+            <input
+              type="checkbox"
+              checked={includeReads}
+              onChange={(e) => setIncludeReads(e.target.checked)}
+              data-testid="admin-audit-include-reads"
+            />
+            Include views and searches
+          </label>
+          <span role="status" data-testid="admin-audit-hidden-reads">
+            {includeReads
+              ? "Showing changes, decisions, views and searches."
+              : loadFailed || hiddenReadCount === null
+                ? "Showing changes and decisions. Views and searches are hidden."
+                : hiddenReadCount === 0
+                  ? "Showing changes and decisions. No view or search records match these filters."
+                  : `Showing changes and decisions. ${hiddenReadCount.toLocaleString("en-US")} view/search record${hiddenReadCount === 1 ? "" : "s"} hidden.`}
+          </span>
+        </div>
 
         <DataTable<AuditRow>
           ariaLabel="Recent admin actions"

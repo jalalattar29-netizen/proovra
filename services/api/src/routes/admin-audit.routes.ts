@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
+import { PLATFORM_ADMIN_AUDIT_ACTION_PREFIXES } from "../services/platform-audit-action-families.js";
 import { z } from "zod";
 import { neutralizeSpreadsheetFormula } from "../services/reporting/csv-export.js";
 import { createErrorResponse, ErrorCode } from "../errors.js";
@@ -67,6 +68,14 @@ const ListQuerySchema = z.object({
    * The Admin activity page asks for `platform_admin` by default.
    */
   scope: z.enum(["platform_admin", "all"]).optional(),
+  /**
+   * OA-42 — `changes` leaves out the pure-read records (lists, detail views,
+   * searches: AUDIT_READ_ONLY_ACTIONS); `all` or absent includes them. The
+   * Admin activity page asks for `changes` by default. Independent of `scope`.
+   */
+  activity: z.enum(["changes", "all"]).optional(),
+  /** OA-42 — one of the platform action families, by its prefix. */
+  actionPrefix: z.enum(PLATFORM_ADMIN_AUDIT_ACTION_PREFIXES).optional(),
 });
 
 /**
@@ -165,6 +174,8 @@ async function auditFiltersFrom(query: AuditQuery) {
     requestId: query.requestId || null,
     occurredFromUtc: query.from ? new Date(query.from) : null,
     occurredUntilUtc: query.until ? new Date(query.until) : null,
+    activity: query.activity === "changes" ? ("changes" as const) : null,
+    actionPrefix: query.actionPrefix ?? null,
     ...(query.scope === "platform_admin"
       ? { scope: "platform_admin" as const, platformAdminUserIds: await currentPlatformAdminUserIds() }
       : {}),
@@ -188,6 +199,8 @@ function auditFilterSummary(query: AuditQuery) {
     from: query.from ?? null,
     until: query.until ?? null,
     scope: query.scope ?? "all",
+    activity: query.activity ?? "all",
+    actionPrefix: query.actionPrefix ?? null,
   };
 }
 
@@ -475,10 +488,12 @@ export async function adminAuditRoutes(app: FastifyInstance) {
 
       const filters = await auditFiltersFrom(query);
 
-      const { items: rawItems } = await listAdminAuditLogs({
+      const { items: rawItems, hiddenReadCount } = await listAdminAuditLogs({
         limit,
         cursorId,
         ...filters,
+        // The first page says how many read records the default view hides.
+        countHiddenReads: cursorId === null,
       });
 
       const items = sourceFilter
@@ -516,11 +531,21 @@ export async function adminAuditRoutes(app: FastifyInstance) {
           outcomeFilter: query.outcome ?? null,
           search: query.search ?? null,
           scope: query.scope ?? "all",
+          activity: query.activity ?? "all",
+          actionPrefix: query.actionPrefix ?? null,
           resultCount: items.length,
         },
       });
 
-      return reply.code(200).send({ items, nextCursor, hasMore });
+      return reply.code(200).send({
+        items,
+        nextCursor,
+        hasMore,
+        // OA-42 — with activity=changes, on the first page: the number of
+        // view / list / search records the same filters hold and this view
+        // leaves out. null when not applicable (or on a later page).
+        hiddenReadCount: hiddenReadCount ?? null,
+      });
     }
   );
 

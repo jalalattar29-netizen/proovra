@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { PLATFORM_ADMIN_AUDIT_ACTION_PREFIXES } from "./platform-audit-action-families.js";
 import type { PrismaClient } from "@prisma/client";
 // The canonical client-label maskers — the same two the session inventory uses,
 // so "safe preview" has one definition in the product rather than two.
@@ -667,18 +668,7 @@ export const PLATFORM_ADMIN_AUDIT_AUTHORITIES = ["PLATFORM_ADMIN", "PLATFORM_OPS
  * whoever the actor was and whatever they hold today. No ordinary tenant event
  * uses any of these names.
  */
-export const PLATFORM_ADMIN_AUDIT_ACTION_PREFIXES = [
-  "admin.",
-  "ADMIN_",
-  "ENTERPRISE_",
-  "identity.support_access.",
-  "identity.break_glass.",
-  "break_glass.",
-  "mfa.platform_recovery.",
-  "operations.signer.",
-  "operations.queue_job.",
-  "operations.media_intelligence_job.",
-] as const;
+export { PLATFORM_ADMIN_AUDIT_ACTION_PREFIXES };
 export const PLATFORM_ADMIN_AUDIT_ACTIONS = ["billing.evidence_credits_granted", "ORG_PLAN_GRANTED"] as const;
 
 export function platformAdminScopeClauses(
@@ -693,6 +683,72 @@ export function platformAdminScopeClauses(
     { action: { in: [...PLATFORM_ADMIN_AUDIT_ACTIONS] } },
     ...(ids.length > 0 ? [{ userId: { in: ids } }] : []),
   ];
+}
+
+/**
+ * OA-42 — AUDIT RECORDS THAT ARE PURE READS: someone opened a list, a detail
+ * page or a dashboard, or ran a search. Nothing changed and nothing left the
+ * platform. On a busy console they outnumber every change by hundreds to one
+ * (an administrator opening the billing list writes one each time), and with
+ * them in the default view the actions an owner is looking for sit many pages
+ * down.
+ *
+ * AN EXPLICIT LIST, NOT A SUFFIX RULE. Each name is an action this codebase
+ * writes (a test checks every one against the source). An action that is NOT
+ * on this list is treated as a change or decision and is always shown — a new
+ * action, an export, a download, a verification that moves data out: the
+ * failure mode of an incomplete list is one row too many, never a hidden act.
+ */
+export const AUDIT_READ_ONLY_ACTIONS = [
+  // platform console
+  "ADMIN_ORG_DETAIL_VIEWED",
+  "admin.analytics.dashboard_view",
+  "admin.audit_log_list_view",
+  "admin.audit_log_verify",
+  "admin.contact_sales.view",
+  "admin.demo_requests.list",
+  "admin.demo_requests.view",
+  "admin.evidence_record_viewed",
+  "admin.evidence_records_listed",
+  "admin.global_search_performed",
+  "admin.roster_search",
+  "admin.user_detail_viewed",
+  "admin.workspace_detail_viewed",
+  "operations.readiness.viewed",
+  // billing reads
+  "billing.account_history_view",
+  "billing.account_view",
+  "billing.accounts_list",
+  "billing.overview_view",
+  "billing.payment_management_opened",
+  // workspace reads
+  "cases.available_evidence_list",
+  "cases.list",
+  "cases.team_members_list",
+  "cases.view",
+  "enterprise.batch_list",
+  "enterprise.batch_results_view",
+  "enterprise.batch_view",
+  "enterprise.quotas_view",
+  "enterprise.usage_stats_view",
+  "evidence.certifications_listed",
+  "evidence.list",
+  "evidence.parts_listed",
+  "evidence.read",
+  "evidence.report_viewed",
+  "evidence.review_workspace_viewed",
+  "evidence.view",
+  "search.suggest",
+  "teams.activity_list",
+  "teams.cases_list",
+  "teams.invites_list",
+  "teams.list",
+  "teams.view",
+] as const;
+
+/** Is this action a pure read (see AUDIT_READ_ONLY_ACTIONS)? Unknown → false. */
+export function isReadOnlyAuditAction(action: string): boolean {
+  return (AUDIT_READ_ONLY_ACTIONS as readonly string[]).includes(action);
 }
 
 /**
@@ -759,8 +815,20 @@ export async function listAdminAuditLogs(params: {
    */
   scope?: "platform_admin" | null;
   platformAdminUserIds?: string[];
+  /**
+   * OA-42 — "changes" leaves the pure-read records out (AUDIT_READ_ONLY_ACTIONS);
+   * null or absent is everything, as before. DB-side, so paging stays true and
+   * the list and the export agree.
+   */
+  activity?: "changes" | null;
+  /** With `activity: "changes"`: also count the read records that filter hides. */
+  countHiddenReads?: boolean;
+  /** OA-42 — one of the platform action families (a prefix), DB-side. */
+  actionPrefix?: string | null;
   db?: PrismaClient;
 }): Promise<{
+  /** Read records the `changes` filter left out under the same filters; null when not asked. */
+  hiddenReadCount?: number | null;
   items: Array<{
     id: string;
     userId: string | null;
@@ -833,10 +901,21 @@ export async function listAdminAuditLogs(params: {
     andConditions.push({ OR: platformAdminScopeClauses(params.platformAdminUserIds ?? []) });
   }
 
+  if (params.actionPrefix && params.actionPrefix.trim()) {
+    andConditions.push({ action: { startsWith: params.actionPrefix.trim().slice(0, 64) } });
+  }
+
   // A cursor that names no row is not "start again from the newest": that
   // would hand an export the same rows twice. It matches nothing.
   if (params.cursorId && cursorRow === null) {
-    return { items: [] };
+    return { items: [], hiddenReadCount: null };
+  }
+
+  // Everything above is the FILTER; what follows narrows by activity and by
+  // position. The hidden-read count uses the filter alone.
+  const filterConditions = [...andConditions];
+  if (params.activity === "changes") {
+    andConditions.push({ action: { notIn: [...AUDIT_READ_ONLY_ACTIONS] } });
   }
 
   if (cursorRow !== null) {
@@ -899,6 +978,18 @@ export async function listAdminAuditLogs(params: {
     ...(andConditions.length > 0 ? { AND: andConditions } : {}),
   };
 
+  // OA-42 — how many pure-read records the same filters hold, so the page can
+  // say what the default view is hiding. Position (the cursor) is not a filter.
+  let hiddenReadCount: number | null = null;
+  if (params.activity === "changes" && params.countHiddenReads) {
+    hiddenReadCount = await db.adminAuditLog.count({
+      where: {
+        ...where,
+        AND: [...filterConditions, { action: { in: [...AUDIT_READ_ONLY_ACTIONS] } }],
+      },
+    });
+  }
+
   const rows = await db.adminAuditLog.findMany({
     where,
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -938,6 +1029,7 @@ export async function listAdminAuditLogs(params: {
   });
 
   return {
+    hiddenReadCount,
     items: rows.map((r) => presentClockEnded({
       id: r.id,
       subjectUserId: null,

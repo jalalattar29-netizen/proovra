@@ -10,7 +10,7 @@
  *   OA-39  no platform alert links to the tenant-redirected /admin/security
  *   OA-40  the customer notice carries a category, never a note
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -37,6 +37,7 @@ import {
   stepUpClassificationViolations,
 } from "../src/services/operations/step-up-classification.js";
 import { renderTransactionalTemplate } from "../src/services/notifications/templates.js";
+import { AUDIT_READ_ONLY_ACTIONS, isReadOnlyAuditAction } from "../src/services/platform-audit-log.service.js";
 
 const src = (rel: string) =>
   readFileSync(fileURLToPath(new URL(`../src/${rel}`, import.meta.url)), "utf8");
@@ -284,6 +285,48 @@ describe("OA-31 — the step-up classification", () => {
     const cancel = routes.slice(routes.indexOf("/jobs/:jobId/cancel"));
     expect(cancel.indexOf("replayNeedsStepUp(params)")).toBeGreaterThan(-1);
     expect(cancel.indexOf("replayNeedsStepUp(params)")).toBeLessThan(cancel.indexOf("cancelJob("));
+  });
+});
+
+describe("OA-42 — the read-only action list is explicit and real", () => {
+  it("every name on the list is an action this codebase writes, reads like a view / list / search, and no change is on it", () => {
+    const root = fileURLToPath(new URL("../src/", import.meta.url));
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const name of readdirSync(dir)) {
+        const p = `${dir}/${name}`;
+        if (statSync(p).isDirectory()) walk(p);
+        else if (name.endsWith(".ts")) files.push(p);
+      }
+    };
+    walk(root);
+    const source = files.filter((f) => !f.endsWith("platform-audit-log.service.ts")).map((f) => readFileSync(f, "utf8")).join("\n");
+    expect(AUDIT_READ_ONLY_ACTIONS.length).toBeGreaterThan(30);
+    expect(new Set(AUDIT_READ_ONLY_ACTIONS).size).toBe(AUDIT_READ_ONLY_ACTIONS.length);
+    for (const action of AUDIT_READ_ONLY_ACTIONS) {
+      expect(source.includes(`"${action}"`), `${action} is not written anywhere in services/api/src`).toBe(true);
+      expect(action, action).toMatch(/view|VIEWED|list|search|read|opened|suggest|verify/i);
+    }
+    // Changes, decisions and anything that moves data out are never "reads".
+    for (const action of [
+      "admin.audit_log_export",
+      "admin.organization_suspended",
+      "admin.platform_admin_granted",
+      "admin.incident_remediate",
+      "admin.demo_requests.update",
+      "billing.entitlement_granted",
+      "billing.evidence_credits_granted",
+      "identity.support_access.requested",
+      "identity.support_access.expired",
+      "operations.queue_job.cancelled",
+      "evidence.downloaded",
+      "evidence.original.downloaded",
+      "identity.data_export_downloaded",
+      "some.action.nobody.has.written.yet",
+    ]) {
+      expect(isReadOnlyAuditAction(action), action).toBe(false);
+    }
+    expect(isReadOnlyAuditAction("billing.accounts_list")).toBe(true);
   });
 });
 
