@@ -661,7 +661,8 @@ function ExecutiveDashboardBody() {
                           <span>
                             {formatMoneyCents(r.allTimeCents, r.currency) ?? UNMEASURED}
                             <span style={{ display: "block", fontSize: 12, color: "var(--ink-muted)" }}>
-                              {formatCount(r.allTimePayments) ?? UNMEASURED} payments
+                              {formatCount(r.allTimePayments) ?? UNMEASURED}{" "}
+                              {r.allTimePayments === 1 ? "payment" : "payments"}
                             </span>
                           </span>
                         ),

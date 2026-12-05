@@ -72,7 +72,11 @@ function dashboard() {
       { provider: "AZURE_DOCUMENT_INTELLIGENCE", execution: "PROVIDER", costUsdMicros: null, costUsd: null, units: 8, operationCount: 4, unpricedOperationCount: 4 },
       { provider: "LOCAL_DOCUMENT_SUMMARY", execution: "LOCAL", costUsdMicros: 400_000, costUsd: 0.4, units: 900, operationCount: 9, unpricedOperationCount: 0 },
     ],
-    topOperations: [],
+    topOperations: [
+      { provider: "DEEPGRAM_TRANSCRIPT", operation: "TRANSCRIBE_AUDIO", execution: "PROVIDER", costUsdMicros: 12_500_000, costUsd: 12.5, units: 10, count: 20, unpricedCount: 0 },
+      { provider: "AZURE_DOCUMENT_INTELLIGENCE", operation: "OCR_DOCUMENT", execution: "PROVIDER", costUsdMicros: null, costUsd: null, units: 8, count: 4, unpricedCount: 4 },
+      { provider: "LOCAL_DOCUMENT_SUMMARY", operation: "SUMMARISE_DOCUMENT", execution: "LOCAL", costUsdMicros: 400_000, costUsd: 0.4, units: 900, count: 9, unpricedCount: 0 },
+    ],
     budgets: [],
     semanticSpend: { currency: "EUR", note: "EUR", eurSpent: 0, chunksEmbedded: 0, tokensConsumed: 0, dayCount: 0, connected: false },
     entitlements: [],
@@ -208,6 +212,13 @@ describe("OA-20 — what the figures are", () => {
     expect(unknown.textContent).toBe("Unknown — no price on record");
     expect(unknown.closest("tr")?.textContent).not.toMatch(/\$0\.00/);
     expect(table.querySelectorAll('[data-cost-cell="ESTIMATE"]').length).toBe(1);
+    // Found in the browser: the top-operations table printed "$0.00" for the
+    // unpriced operation and "$0.40" as the local one's estimated cost.
+    const ops = screen.getByRole("table", { name: "Top operations by estimated cost" });
+    expect(ops.querySelector('[data-op-cost-cell="UNKNOWN"]')?.textContent).toBe("Unknown — no price on record");
+    expect(ops.querySelector('[data-op-cost-cell="LOCAL"]')?.textContent).toBe("No charge ($0.40 recorded, not incurred)");
+    expect(ops.querySelectorAll('[data-op-cost-cell="ESTIMATE"]').length).toBe(1);
+    expect(ops.textContent).not.toContain("$0.00");
     expect(screen.getByTestId("admin-costs-local-note").textContent).toMatch(
       /9 operations ran locally[\s\S]*not in any total above[\s\S]*\$0\.40 was recorded against them and is not counted as spend/,
     );

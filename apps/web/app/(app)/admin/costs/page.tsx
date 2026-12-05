@@ -60,10 +60,12 @@ type TopOperation = {
   provider: string;
   operation: string;
   execution?: "PROVIDER" | "LOCAL";
-  costUsdMicros: number;
-  costUsd: number;
+  /** `null` = work with no price on record: unknown, not free. */
+  costUsdMicros: number | null;
+  costUsd: number | null;
   units: number;
   count: number;
+  unpricedCount?: number;
 };
 
 /** OA-20 — the AI assistant's own ledger. */
@@ -441,9 +443,29 @@ function AdminCostsInner() {
       header: "Estimated cost",
       align: "right",
       nowrap: true,
-      render: (r) => (
-        <span style={{ fontWeight: 600 }}>{formatMoney(r.costUsd, "USD")}</span>
-      ),
+      // The same three readings as the provider table above: this column used
+      // to print "$0.00" for an operation with no price on record and a plain
+      // dollar figure for one that ran locally.
+      render: (r) =>
+        r.execution === "LOCAL" ? (
+          <span data-op-cost-cell="LOCAL" style={{ color: "var(--ink-muted)" }}>
+            No charge
+            {(r.costUsd ?? 0) > 0 ? ` (${formatMoney(r.costUsd, "USD")} recorded, not incurred)` : ""}
+          </span>
+        ) : r.costUsd == null ? (
+          <span data-op-cost-cell="UNKNOWN" style={{ fontWeight: 600, color: "var(--ink-muted)" }}>
+            Unknown — no price on record
+          </span>
+        ) : (
+          <span data-op-cost-cell="ESTIMATE" style={{ fontWeight: 600 }}>
+            {formatMoney(r.costUsd, "USD")}
+            {(r.unpricedCount ?? 0) > 0 ? (
+              <span style={{ display: "block", fontSize: 12, fontWeight: 400, color: "var(--ink-muted)" }}>
+                + {formatCount(r.unpricedCount)} unpriced
+              </span>
+            ) : null}
+          </span>
+        ),
     },
     {
       key: "count",
