@@ -728,3 +728,39 @@ describe("OA-01 — the person page keeps 'Second factor recovered' after the re
     expect(q("[data-admin-platform-recovery]")).toBeNull();
   });
 });
+
+describe("OA-01 (keyboard) — focus returns to the action's button when the step-up dialog closes", () => {
+  it("after Cancel the Grant credits button holds focus again, not the page body", async () => {
+    scripted[GRANT] = [stepUpRequired("CAPABILITY_GRANT", "user", TARGET)];
+    mount(<EvidenceCreditGrant userId={TARGET} plan="FREE" availableCredits={0} onGranted={() => {}} />);
+    await fillGrantAndSubmit();
+    await act(async () => {
+      fireEvent.click(q("[data-step-up-cancel]")!);
+    });
+    await settle();
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 5));
+    });
+    const submit = q<HTMLButtonElement>('[data-admin-credit-grant] button[type="submit"]')!;
+    expect(submit.disabled).toBe(false);
+    expect(document.activeElement).toBe(submit);
+  });
+
+  it("after Cancel on a recovery the Recover button holds focus again", async () => {
+    scripted[RECOVERY] = [stepUpRequired("MFA_POLICY_UPDATE", "user", TARGET)];
+    mount(<PlatformFactorRecovery userId={TARGET} onRecovered={() => {}} />);
+    type("[data-admin-platform-recovery-reason]", "Lost phone reported by the operator on a verified call");
+    await act(async () => {
+      fireEvent.submit(q("[data-admin-platform-recovery]")!);
+    });
+    await settle();
+    await act(async () => {
+      fireEvent.click(q("[data-step-up-cancel]")!);
+    });
+    await settle();
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 5));
+    });
+    expect(document.activeElement).toBe(q('[data-admin-platform-recovery] button[type="submit"]'));
+  });
+});

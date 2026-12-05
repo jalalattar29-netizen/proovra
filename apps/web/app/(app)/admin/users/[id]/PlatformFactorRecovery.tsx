@@ -97,12 +97,31 @@ export function PlatformFactorRecovery({
     } finally {
       inFlight.current = false;
       setBusy(false);
+      restoreFocusToSubmit();
     }
+  }
+
+  /*
+   * OA-01 (browser verification, keyboard) — the submit button is disabled
+   * while the action runs, and a disabled button cannot hold focus: when the
+   * step-up dialog closed (Escape, Cancel or success) focus fell to the page
+   * body and a keyboard user was sent back to the top. Once the button is
+   * enabled again, focus returns to it — unless the person has already moved
+   * focus somewhere themselves.
+   */
+  const formRef = React.useRef<HTMLFormElement | null>(null);
+  function restoreFocusToSubmit() {
+    setTimeout(() => {
+      const active = document.activeElement;
+      if (active && active !== document.body) return;
+      const submit = formRef.current?.querySelector<HTMLButtonElement>('button[type="submit"]:not([disabled])');
+      (submit ?? formRef.current?.querySelector<HTMLElement>("input:not([disabled])"))?.focus();
+    }, 0);
   }
 
   return (
     <>
-    <form className="adm-credit-grant" onSubmit={submit} noValidate data-admin-platform-recovery>
+    <form className="adm-credit-grant" onSubmit={submit} noValidate data-admin-platform-recovery ref={formRef}>
       <p className="adm-credit-grant__lede">
         Recover this platform administrator&apos;s second factor. Their current
         factors and unused recovery codes are removed and every session they hold
