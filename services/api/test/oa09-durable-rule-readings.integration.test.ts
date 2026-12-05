@@ -1,3 +1,4 @@
+// Database acquisition: bootOps() -> bootIntegrationHarness() (the ONE canonical helper).
 /**
  * OA-09 — the four alert rules that looked uninstrumented, read from the
  * durable records that already exist, against a real PostgreSQL.
