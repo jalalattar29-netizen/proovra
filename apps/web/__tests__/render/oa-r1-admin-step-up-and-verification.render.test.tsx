@@ -25,7 +25,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: () => {}, replace: () => {}, back: () => {} }),
   useSearchParams: () => new URLSearchParams(""),
   usePathname: () => "/admin/users/u-1",
-  useParams: () => ({ id: "u-1" }),
+  useParams: () => ({ id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" }),
 }));
 vi.mock("../../lib/sentry", () => ({ captureException: () => {} }));
 
@@ -640,5 +640,127 @@ describe("OA-31 — Operations: Request recovery completes through the step-up d
     expect(document.body.textContent).not.toContain("Recovery queued.");
     // The reason is kept for another attempt.
     expect(q<HTMLTextAreaElement>("#incident-recover-reason")!.value).toBe("Storage checksum fix deployed");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// OA-01 (found in the browser) — the recovery's confirmation must survive the
+// refresh that follows it. The real person page.
+// ---------------------------------------------------------------------------
+import AdminPersonDetailPage from "../../app/(app)/admin/users/[id]/page";
+
+describe("OA-01 — the person page keeps 'Second factor recovered' after the refresh that removes the factor", () => {
+  const detail = (mfaEnrolled: boolean) => ({
+    id: TARGET,
+    email: "admin-b@example.test",
+    name: "Admin B",
+    createdAt: "2026-11-01T10:00:00.000Z",
+    provider: "EMAIL",
+    platformRole: "admin",
+    platformAuthority: { effective: true, sources: ["database"] },
+    accountTier: "FREE",
+    subscriptions: [],
+    pendingCancellation: false,
+    hasLiveSubscription: false,
+    personalWorkspaceId: null,
+    ownedWorkspaceCount: 0,
+    workspaceMembershipsCount: 0,
+    orgMembershipsCount: 0,
+    mfaEnrolled,
+    lastLoginAt: null,
+    memberships: { active: 0, suspended: 0, revoked: 0 },
+    country: null,
+    timezone: null,
+    riskStatus: null,
+    commercial: null,
+    commercialUnavailableReason: null,
+    wallet: { availableCredits: 0, purchasedCredits: 0, grantedCredits: 0, consumedCredits: 0 },
+    workspaces: [],
+    organizations: [],
+    payments: [],
+    lifecycleRequests: { closure: [], dataExport: [] },
+    evidenceCount: 0,
+  });
+
+  it("the section and its result stay for the account just recovered; the control is disabled", async () => {
+    let enrolled = true;
+    defaults[`/v1/admin/users/${TARGET}`] = () => ({ status: 200, body: detail(enrolled) });
+    scripted[RECOVERY] = [stepUpRequired("MFA_POLICY_UPDATE", "user", TARGET)];
+    defaults[RECOVERY] = () => {
+      enrolled = false; // the recovery removes the factor; the next read says so
+      return { status: 200, body: { recovered: true, revokedFactors: 1 } };
+    };
+
+    mount(
+      <ToastProvider>
+        <ConfirmActionProvider>
+          <AdminPersonDetailPage />
+        </ConfirmActionProvider>
+      </ToastProvider>,
+    );
+    await settle();
+    expect(q("[data-admin-platform-recovery]")).not.toBeNull();
+    type("[data-admin-platform-recovery-reason]", "Lost phone reported on a verified call");
+    await act(async () => {
+      fireEvent.submit(q("[data-admin-platform-recovery]")!);
+    });
+    await settle();
+    await answerCode();
+    await settle();
+    // The page re-read the person (no factor now) — and still says what happened.
+    expect(sent(`/v1/admin/users/${TARGET}`).length).toBeGreaterThanOrEqual(2);
+    expect(q("[data-admin-platform-recovery-result]")!.textContent).toMatch(/Second factor recovered/);
+    expect(q<HTMLButtonElement>('[data-admin-platform-recovery] button[type="submit"]')!.disabled).toBe(true);
+    expect(sent(RECOVERY).filter((c) => c.headers["x-proovra-step-up-challenge-id"])).toHaveLength(1);
+  });
+
+  it("an administrator with no factor, not recovered in this visit, is offered no recovery", async () => {
+    defaults[`/v1/admin/users/${TARGET}`] = () => ({ status: 200, body: detail(false) });
+    mount(
+      <ToastProvider>
+        <ConfirmActionProvider>
+          <AdminPersonDetailPage />
+        </ConfirmActionProvider>
+      </ToastProvider>,
+    );
+    await settle();
+    expect(q("[data-admin-platform-authority]")).not.toBeNull();
+    expect(q("[data-admin-platform-recovery]")).toBeNull();
+  });
+});
+
+describe("OA-01 (keyboard) — focus returns to the action's button when the step-up dialog closes", () => {
+  it("after Cancel the Grant credits button holds focus again, not the page body", async () => {
+    scripted[GRANT] = [stepUpRequired("CAPABILITY_GRANT", "user", TARGET)];
+    mount(<EvidenceCreditGrant userId={TARGET} plan="FREE" availableCredits={0} onGranted={() => {}} />);
+    await fillGrantAndSubmit();
+    await act(async () => {
+      fireEvent.click(q("[data-step-up-cancel]")!);
+    });
+    await settle();
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 5));
+    });
+    const submit = q<HTMLButtonElement>('[data-admin-credit-grant] button[type="submit"]')!;
+    expect(submit.disabled).toBe(false);
+    expect(document.activeElement).toBe(submit);
+  });
+
+  it("after Cancel on a recovery the Recover button holds focus again", async () => {
+    scripted[RECOVERY] = [stepUpRequired("MFA_POLICY_UPDATE", "user", TARGET)];
+    mount(<PlatformFactorRecovery userId={TARGET} onRecovered={() => {}} />);
+    type("[data-admin-platform-recovery-reason]", "Lost phone reported by the operator on a verified call");
+    await act(async () => {
+      fireEvent.submit(q("[data-admin-platform-recovery]")!);
+    });
+    await settle();
+    await act(async () => {
+      fireEvent.click(q("[data-step-up-cancel]")!);
+    });
+    await settle();
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 5));
+    });
+    expect(document.activeElement).toBe(q('[data-admin-platform-recovery] button[type="submit"]'));
   });
 });

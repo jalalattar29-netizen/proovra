@@ -207,6 +207,16 @@ export default function AdminPersonDetailPage() {
   // for both teaches operators to retry a 404.
   const [notFound, setNotFound] = useState(false);
   const detailRef = useRef<Detail | null>(null);
+  /*
+   * OA-01 (browser verification) — the account whose second factor was
+   * recovered in THIS visit. The recovery section is shown only for an
+   * administrator who has a factor, and a successful recovery removes the
+   * factor: the refresh that followed unmounted the section and took its
+   * "Second factor recovered" confirmation with it, so the operator saw the
+   * control vanish and nothing say it had worked. The section stays for the
+   * account just recovered, showing its result (its control is disabled).
+   */
+  const [recoveredUserId, setRecoveredUserId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -553,7 +563,7 @@ export default function AdminPersonDetailPage() {
               </div>
 
               {/* AUD-0039 — a platform administrator's second factor is recovered by the platform. */}
-              {platformAuthorityOf(detail).effective && detail.mfaEnrolled ? (
+              {platformAuthorityOf(detail).effective && (detail.mfaEnrolled || recoveredUserId === detail.id) ? (
                 <div
                   style={{
                     marginTop: 20,
@@ -577,6 +587,7 @@ export default function AdminPersonDetailPage() {
                   <PlatformFactorRecovery
                     userId={detail.id}
                     onRecovered={() => {
+                      setRecoveredUserId(detail.id);
                       void load();
                     }}
                   />

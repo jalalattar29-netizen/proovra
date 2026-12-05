@@ -134,7 +134,26 @@ export function EvidenceCreditGrant({
     } finally {
       inFlight.current = false;
       setBusy(false);
+      restoreFocusToSubmit();
     }
+  }
+
+  /*
+   * OA-01 (browser verification, keyboard) — the submit button is disabled
+   * while the action runs, and a disabled button cannot hold focus: when the
+   * step-up dialog closed (Escape, Cancel or success) focus fell to the page
+   * body and a keyboard user was sent back to the top. Once the button is
+   * enabled again, focus returns to it — unless the person has already moved
+   * focus somewhere themselves.
+   */
+  const formRef = React.useRef<HTMLFormElement | null>(null);
+  function restoreFocusToSubmit() {
+    setTimeout(() => {
+      const active = document.activeElement;
+      if (active && active !== document.body) return;
+      const submit = formRef.current?.querySelector<HTMLButtonElement>('button[type="submit"]:not([disabled])');
+      (submit ?? formRef.current?.querySelector<HTMLElement>("input:not([disabled])"))?.focus();
+    }, 0);
   }
 
   return (
@@ -150,6 +169,7 @@ export function EvidenceCreditGrant({
       onSubmit={submit}
       noValidate
       data-admin-credit-grant
+      ref={formRef}
     >
       <p className="adm-credit-grant__lede">
         Add Evidence credits to this account <strong>without changing its
