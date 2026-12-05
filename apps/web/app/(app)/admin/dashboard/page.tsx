@@ -34,6 +34,7 @@ type AccountActivity = {
   activeRegisteredAccounts: number;
   signedInAccounts: number;
   actedAccounts: number;
+  bySource?: { signIns: number; activityEvents: number; evidenceCaptured: number; reportsRequested: number };
   newRegistrations: number;
   newRegistrationsByChannel: Record<string, number>;
   definition: string;
@@ -43,6 +44,8 @@ type AccountActivity = {
     activityEventsStartAtUtc: string | null;
     registrationChannelStartAtUtc: string | null;
     windowFullyCovered: boolean;
+    /** Every record source behind the figure, with its first record. */
+    sources?: Array<{ source: string; label: string; startAtUtc: string | null }>;
     limitations?: string[];
   };
 };
@@ -300,10 +303,20 @@ function ActivityDefinition({ activity }: { activity: AccountActivity | null }) 
       <p className="adm-help" style={{ margin: 0 }}>
         <strong>Not counted:</strong> {activity.exclusions.join("; ")}.
       </p>
+      {activity.bySource ? (
+        <p className="adm-help" style={{ margin: 0 }} data-testid="admin-activity-by-source">
+          <strong>Shown by:</strong> {activity.bySource.signIns} signed in · {activity.bySource.evidenceCaptured} captured
+          evidence · {activity.bySource.reportsRequested} requested a report · {activity.bySource.activityEvents} have a
+          signed-in activity event. One account can appear under several; the total counts each account once.
+        </p>
+      ) : null}
       <p className="adm-help" style={{ margin: 0 }} data-testid="admin-activity-coverage" data-window-covered={c.windowFullyCovered ? "true" : "false"}>
-        <strong>How far back the records go:</strong> sign-ins from{" "}
-        {c.signInRecordsStartAtUtc ? formatUserDateTime(c.signInRecordsStartAtUtc) : "no sign-in recorded yet"}; signed-in
-        activity from {c.activityEventsStartAtUtc ? formatUserDateTime(c.activityEventsStartAtUtc) : "no activity recorded yet"}
+        <strong>How far back the records go:</strong>{" "}
+        {c.sources && c.sources.length > 0
+          ? c.sources
+              .map((s) => `${s.label} from ${s.startAtUtc ? formatUserDateTime(s.startAtUtc) : "no record yet"}`)
+              .join("; ")
+          : `sign-ins from ${c.signInRecordsStartAtUtc ? formatUserDateTime(c.signInRecordsStartAtUtc) : "no sign-in recorded yet"}; signed-in activity from ${c.activityEventsStartAtUtc ? formatUserDateTime(c.activityEventsStartAtUtc) : "no activity recorded yet"}`}
         ; registration channel from{" "}
         {c.registrationChannelStartAtUtc
           ? formatUserDateTime(c.registrationChannelStartAtUtc)

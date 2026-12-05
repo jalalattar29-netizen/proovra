@@ -30,7 +30,7 @@ import { MarketingHeader } from "../../components/marketing/MarketingHeader";
 import { ForgotPasswordModal } from "../../components/marketing/ForgotPasswordModal";
 import { ssoSignInFailureMessage } from "../../lib/identity/ssoSignIn";
 import { DEFAULT_RETURN_PATH, safeReturnPath } from "../../lib/navigation/safe-return-path";
-import { withClientChannel } from "../../lib/registration-channel";
+import { currentClientChannel, withClientChannel } from "../../lib/registration-channel";
 
 const DEBUG_AUTH = process.env.NEXT_PUBLIC_DEBUG_AUTH === "1";
 
@@ -278,7 +278,9 @@ function LoginPageContent() {
       }
       const next = safeReturnPath(nextUrlRef.current);
       window.location.assign(
-        `${apiBaseUrl()}${found.loginPath}?redirectAfter=${encodeURIComponent(next)}`,
+        // OA-02 — a first SSO sign-in can create the account; the attempt says
+        // where it started (web, or the extension's connect flow).
+        `${apiBaseUrl()}${found.loginPath}?redirectAfter=${encodeURIComponent(next)}&clientChannel=${currentClientChannel()}`,
       );
     } catch (err) {
       setError(toSafeUserError(err, { message: t("loginErrorSsoStartFailed") }).message);

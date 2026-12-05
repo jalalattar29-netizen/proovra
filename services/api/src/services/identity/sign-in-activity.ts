@@ -108,11 +108,12 @@ export const NON_ACTIVITY_EVENT_NOTES = [
   "Registration on its own (register_completed)",
   "Guest and anonymous traffic (events without an account)",
   "Payment, subscription, credit and limit events written by the platform or a provider webhook",
+  "Evidence submitted by an outside party through an intake link, and reports a worker generated on its own",
   "Session heartbeats, background refreshes, polling and health probes (no event is written for them)",
 ] as const;
 
 export const ACTIVE_USER_DEFINITION =
-  "Distinct registered accounts that are not closed and that either signed in interactively or performed a qualifying signed-in action in the period.";
+  "Distinct registered accounts that are not closed and that either signed in interactively or performed a qualifying signed-in action in the period: captured evidence, requested a report, or did something recorded as a signed-in activity event.";
 
 /**
  * Record that an interactive sign-in completed, for the traffic funnel.

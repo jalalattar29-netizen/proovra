@@ -468,4 +468,93 @@ describe("MOBILE-002 — native SAML sign-in through the PKCE-bound hand-off (li
     const me = await harness.app.inject({ method: "GET", url: "/v1/auth/me", headers: { authorization: `Bearer ${token}` } });
     expect(me.statusCode).toBe(401);
   });
+
+  // ===========================================================================
+  // OA-02 — REGISTRATION CHANNEL THROUGH SAML JIT (owner administration, 2026-12-06)
+  //
+  // The same rule as OIDC, through the real login and ACS routes with a signed
+  // assertion: the account a first SAML sign-in creates carries what the
+  // ATTEMPT says (native hand-off, or the channel the browser client reported),
+  // "unknown" when nothing was reported, and is never re-attributed.
+  // ===========================================================================
+
+  /** A browser SAML attempt: login (optionally reporting a channel), signed assertion, ACS. */
+  async function browserSaml(connId: string, nameId: string, query = "", extraCookie = "") {
+    const login = await harness.app.inject({ remoteAddress: SAML_LOGIN_CLIENT_IP, method: "GET", url: `/v1/auth/saml/${connId}/login${query}` });
+    expect(login.statusCode, login.body).toBe(302);
+    const location = new URL(String(login.headers.location));
+    const xml = inflateRawSync(Buffer.from(location.searchParams.get("SAMLRequest")!, "base64")).toString("utf8");
+    const requestId = /\sID="([^"]+)"/.exec(xml)![1]!;
+    const own = setCookies(login)
+      .filter((c) => !/Max-Age=0/i.test(c) && !/Expires=Thu, 01 Jan 1970/i.test(c))
+      .map((c) => c.split(";")[0])
+      .join("; ");
+    const res = await postAcs(
+      buildSignedSamlResponse({ inResponseTo: requestId, nameId }),
+      location.searchParams.get("RelayState")!,
+      extraCookie ? `${own}; ${extraCookie}` : own,
+    );
+    expect(res.statusCode, res.body).toBe(302);
+    expect(String(res.headers.location).startsWith(APP_RETURN), String(res.headers.location)).toBe(false);
+    expect(sessionCookieSet(res), String(res.headers.location)).toBe(true);
+    return { setCookies: own };
+  }
+  const samlChannelOf = async (email: string) =>
+    (await prisma.user.findFirstOrThrow({ where: { email }, select: { registrationChannel: true } })).registrationChannel;
+
+  it("OA-02 SAML JIT: a browser attempt that reports web creates the account as web; a later native sign-in never rewrites it", async () => {
+    const org = await seedOrganizationTenant(deps, {});
+    const conn = await connection(org);
+    const email = `chan-web-${randomUUID().slice(0, 8)}@${currentDomain}`;
+    await browserSaml(conn, email, "?clientChannel=web");
+    expect(await samlChannelOf(email)).toBe("web");
+
+    const { verifier, challenge } = pkce();
+    const code = await nativeCode(conn, challenge, email);
+    expect((await exchange({ code, codeVerifier: verifier })).statusCode).toBe(200);
+    expect(await prisma.user.count({ where: { email } })).toBe(1);
+    expect(await samlChannelOf(email)).toBe("web");
+  });
+
+  it("OA-02 SAML JIT: a native attempt creates the account as native; a later browser sign-in reporting web never rewrites it", async () => {
+    const org = await seedOrganizationTenant(deps, {});
+    const conn = await connection(org);
+    const email = `chan-native-${randomUUID().slice(0, 8)}@${currentDomain}`;
+    const { challenge } = pkce();
+    await nativeCode(conn, challenge, email); // JIT happens at the ACS
+    expect(await samlChannelOf(email)).toBe("native");
+
+    await browserSaml(conn, email, "?clientChannel=web");
+    expect(await prisma.user.count({ where: { email } })).toBe(1);
+    expect(await samlChannelOf(email)).toBe("native");
+  });
+
+  it("OA-02 SAML JIT: extension is recorded when reported; nothing or something unrecognised is unknown; another attempt's cookie cannot speak for it", async () => {
+    const org = await seedOrganizationTenant(deps, {});
+    const conn = await connection(org);
+    const address = (label: string) => `chan-${label}-${randomUUID().slice(0, 8)}@${currentDomain}`;
+
+    const ext = address("ext");
+    await browserSaml(conn, ext, "?clientChannel=extension");
+    expect(await samlChannelOf(ext)).toBe("extension");
+
+    const none = address("none");
+    await browserSaml(conn, none);
+    expect(await samlChannelOf(none)).toBe("unknown");
+
+    for (const claimed of ["admin", "native"]) {
+      const email = address(claimed);
+      await browserSaml(conn, email, `?clientChannel=${claimed}`);
+      expect(await samlChannelOf(email), claimed).toBe("unknown");
+    }
+
+    // A channel cookie from ANOTHER attempt, presented with one that reported nothing.
+    const other = await harness.app.inject({ remoteAddress: SAML_LOGIN_CLIENT_IP, method: "GET", url: `/v1/auth/saml/${conn}/login?clientChannel=web` });
+    const stale = String(setCookies(other).find((c) => c.startsWith("proovra_sso_channel=web.")) ?? "").split(";")[0]!;
+    expect(stale).not.toBe("");
+    const email = address("stale");
+    await browserSaml(conn, email, "", stale);
+    expect(await samlChannelOf(email)).toBe("unknown");
+  });
+
 });

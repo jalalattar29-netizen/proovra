@@ -60,6 +60,7 @@ function summary(range: "24h" | "7d" | "30d", withActivity = true) {
             activeRegisteredAccounts: ACTIVE[range],
             signedInAccounts: ACTIVE[range] - 1,
             actedAccounts: 1,
+            bySource: { signIns: ACTIVE[range] - 1, activityEvents: 0, evidenceCaptured: 1, reportsRequested: 0 },
             newRegistrations: NEW_REG[range],
             newRegistrationsByChannel: { web: NEW_REG[range] > 0 ? NEW_REG[range] - 1 : 0, native: NEW_REG[range] > 0 ? 1 : 0, extension: 0, unknown: 0 },
             definition: "Distinct registered accounts that are not closed and that either signed in interactively or performed a qualifying signed-in action in the period.",
@@ -70,6 +71,12 @@ function summary(range: "24h" | "7d" | "30d", withActivity = true) {
               activityEventsStartAtUtc: "2026-11-21T08:00:00.000Z",
               registrationChannelStartAtUtc: null,
               windowFullyCovered: range !== "30d",
+              sources: [
+                { source: "SIGN_IN", label: "Interactive sign-ins", startAtUtc: "2026-11-20T08:00:00.000Z" },
+                { source: "ACTIVITY_EVENT", label: "Signed-in activity events (page views need analytics consent)", startAtUtc: "2026-11-21T08:00:00.000Z" },
+                { source: "EVIDENCE_CAPTURED", label: "Evidence captured by the account", startAtUtc: "2026-10-02T08:00:00.000Z" },
+                { source: "REPORT_REQUESTED", label: "Reports requested by the account", startAtUtc: null },
+              ],
               limitations: ["Sign-ins are recorded for every account. Page views are recorded only in browsers that accepted analytics."],
             },
           },
@@ -280,6 +287,13 @@ describe("OA-03 / OA-43 — Traffic: windowed figures follow the selector; all-t
     expect(text).toMatch(/Registration on its own/);
     expect(text).toMatch(/Guest and anonymous traffic/);
     expect(text).toMatch(/How far back the records go/);
+    // Owner decision 2A — every record source behind "active" is named with
+    // where its records begin; a source with none yet says so.
+    const coverage = screen.getByTestId("admin-activity-coverage").textContent ?? "";
+    expect(coverage).toMatch(/Interactive sign-ins from /);
+    expect(coverage).toMatch(/Evidence captured by the account from /);
+    expect(coverage).toMatch(/Reports requested by the account from no record yet/);
+    expect(screen.getByTestId("admin-activity-by-source").textContent).toMatch(/1 captured\s+evidence/);
     expect(screen.getByTestId("admin-activity-coverage").getAttribute("data-window-covered")).toBe("true");
     expect(text).toMatch(/only in browsers that accepted analytics/);
 

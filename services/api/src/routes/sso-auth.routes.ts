@@ -104,6 +104,8 @@ import {
   clearSsoBrowserBinding,
   setSsoBrowserBinding,
   ssoBrowserBindingMatches,
+  readSsoAttemptChannel,
+  setSsoAttemptChannel,
 } from "../services/access-control/sso-browser-binding.js";
 import { trustedClientIpKey } from "../middleware/client-ip.js";
 import { enforceRateLimit } from "../services/rate-limit.js";
@@ -729,6 +731,10 @@ export async function ssoAuthRoutes(app: FastifyInstance) {
       const q = z
         .object({
           redirectAfter: z.string().max(400).optional(),
+          // OA-02 — where the client says this attempt started (web |
+          // extension). Attribution of an account the attempt may create;
+          // typed loosely so a malformed value is "unknown", never a refusal.
+          clientChannel: z.unknown().optional(),
           // MOBILE-002 — the native app's sign-in: its PKCE challenge (S256).
           native: z.literal("1").optional(),
           codeChallenge: z.string().max(64).optional(),
@@ -803,6 +809,7 @@ export async function ssoAuthRoutes(app: FastifyInstance) {
         }
 
         setSsoBrowserBinding(req, reply, state);
+        setSsoAttemptChannel(req, reply, state, q.clientChannel);
         return reply.code(302).redirect(authorizationUrl);
       } catch (err) {
         if (err instanceof SsoServiceError) {
@@ -906,9 +913,10 @@ export async function ssoAuthRoutes(app: FastifyInstance) {
             state: q.state,
             code: q.code,
             redirectUri: getRedirectUri(req),
-            // OA-02 — the attempt's own state says who started it: the app's
-            // hand-off row (native) or this browser's bound sign-in (web).
-            registrationChannel: native ? "native" : "web",
+            // OA-02 — what the attempt itself says: the app's hand-off row
+            // (native), else the channel the client reported when it started
+            // this attempt (web | extension), else unknown. Never a guess.
+            registrationChannel: native ? "native" : readSsoAttemptChannel(req, q.state),
           },
           prisma,
         );

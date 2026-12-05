@@ -62,6 +62,9 @@ test("every web request that can create an account carries the channel", () => {
   assert.match(read("app/login/page.tsx"), /const payload = withClientChannel\(/);
   // The redirect (authorization-code) callback.
   assert.match(read("app/auth/callback/ui/page.tsx"), /const body = withClientChannel\(/);
+  // An SSO attempt (OIDC or SAML) reports it on the start URL; the API carries
+  // it through the IdP round trip bound to that attempt.
+  assert.match(read("app/login/page.tsx"), /&clientChannel=\$\{currentClientChannel\(\)\}/);
   // The attempt's nonce — the state that survives the provider round trip.
   assert.match(read("lib/oauth.ts"), /JSON\.stringify\(withClientChannel\(\{ provider \}\)\)/);
 });
