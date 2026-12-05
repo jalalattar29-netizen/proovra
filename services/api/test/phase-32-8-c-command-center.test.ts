@@ -603,10 +603,10 @@ describe("Phase 32.8C — old /dashboard surface disposition", () => {
     expect(NAV_CONFIG).not.toMatch(/href:\s*"\/dashboard\/api-keys"/);
     expect(NAV_CONFIG).not.toMatch(/href:\s*"\/dashboard\/insights"/);
     // `/dashboard/quotas` and `/dashboard/batch-analysis` DO have registry
-    // entries (the live pages exist) but are intentionally kept out of
-    // every discovery surface — never sidebar-eligible, command-palette,
-    // or All Tools. Assert each entry declares all three visibility flags
-    // false so it can never leak into navigation.
+    // entries (the live pages exist). OA-26 (owner decision 2B, 2026-12-05): they are
+    // KEPT and CONNECTED — command palette and All Tools, behind their role
+    // gate and the PROFESSIONAL plan gate — and stay out of the sidebar. They
+    // were hidden everywhere, which left two working pages URL-only.
     for (const href of ["/operations/quotas", "/operations/batch-analysis"]) {
       const idx = NAV_CONFIG.indexOf(`href: "${href}"`);
       expect(idx, `routeRegistry missing entry for ${href}`).toBeGreaterThan(-1);
@@ -615,11 +615,19 @@ describe("Phase 32.8C — old /dashboard surface disposition", () => {
       expect(entry, `${href} must not be sidebar-eligible`).toMatch(
         /sidebarEligible:\s*false/,
       );
-      expect(entry, `${href} must not be command-palette visible`).toMatch(
-        /commandPaletteVisible:\s*false/,
+      expect(entry, `${href} is connected from the command palette (OA-26)`).toMatch(
+        /commandPaletteVisible:\s*true/,
       );
-      expect(entry, `${href} must not be All Tools visible`).toMatch(
-        /allToolsVisible:\s*false/,
+      expect(entry, `${href} is connected from All Tools (OA-26)`).toMatch(
+        /allToolsVisible:\s*true/,
+      );
+      // The gates that keep a Free account, or a role without the dashboard
+      // capability, from being offered them.
+      expect(entry, `${href} keeps its role gate`).toMatch(
+        /requiredCapabilities:\s*\["DASHBOARD_VIEW"\]/,
+      );
+      expect(entry, `${href} keeps its plan gate`).toMatch(
+        /requiredPlanFeature:\s*"professionalSurfacesIncluded"/,
       );
     }
   });

@@ -97,6 +97,10 @@ const EN = {
   shellMenuSettings: "Settings",
   shellMenuBilling: "Billing",
   shellMenuOrganizations: "Organizations",
+  // OA-25 — the Platform Control Center entry (destination, section name, state).
+  shellMenuPlatformAdmin: "Platform admin",
+  shellMenuPlatformSection: "Platform administration",
+  shellMenuVerificationRequired: "Verification required",
   shellMenuHelp: "Help & support",
   // Navigation registry labels (by route id)
   "shellRoute.account.settings": "Account settings",
@@ -264,6 +268,10 @@ export const APP_SHELL_COPY: { readonly [L in Locale]: Readonly<Record<AppShellC
     shellMenuSettings: "الإعدادات",
     shellMenuBilling: "الفوترة",
     shellMenuOrganizations: "المؤسسات",
+    // OA-25 — the Platform Control Center entry (destination, section name, state).
+    shellMenuPlatformAdmin: "إدارة المنصة",
+    shellMenuPlatformSection: "إدارة المنصة",
+    shellMenuVerificationRequired: "التحقق مطلوب",
     shellMenuHelp: "المساعدة والدعم",
     "shellRoute.account.settings": "إعدادات الحساب",
     "shellRoute.account.profile": "الملف الشخصي والهوية",
@@ -425,6 +433,10 @@ export const APP_SHELL_COPY: { readonly [L in Locale]: Readonly<Record<AppShellC
     shellMenuSettings: "Einstellungen",
     shellMenuBilling: "Abrechnung",
     shellMenuOrganizations: "Organisationen",
+    // OA-25 — the Platform Control Center entry (destination, section name, state).
+    shellMenuPlatformAdmin: "Plattformverwaltung",
+    shellMenuPlatformSection: "Plattformverwaltung",
+    shellMenuVerificationRequired: "Verifizierung erforderlich",
     shellMenuHelp: "Hilfe & Support",
     "shellRoute.account.settings": "Kontoeinstellungen",
     "shellRoute.account.profile": "Profil & Identität",
@@ -586,6 +598,10 @@ export const APP_SHELL_COPY: { readonly [L in Locale]: Readonly<Record<AppShellC
     shellMenuSettings: "Paramètres",
     shellMenuBilling: "Facturation",
     shellMenuOrganizations: "Organisations",
+    // OA-25 — the Platform Control Center entry (destination, section name, state).
+    shellMenuPlatformAdmin: "Administration de la plateforme",
+    shellMenuPlatformSection: "Administration de la plateforme",
+    shellMenuVerificationRequired: "Vérification requise",
     shellMenuHelp: "Aide et support",
     "shellRoute.account.settings": "Paramètres du compte",
     "shellRoute.account.profile": "Profil et identité",
@@ -747,6 +763,10 @@ export const APP_SHELL_COPY: { readonly [L in Locale]: Readonly<Record<AppShellC
     shellMenuSettings: "Ajustes",
     shellMenuBilling: "Facturación",
     shellMenuOrganizations: "Organizaciones",
+    // OA-25 — the Platform Control Center entry (destination, section name, state).
+    shellMenuPlatformAdmin: "Administración de la plataforma",
+    shellMenuPlatformSection: "Administración de la plataforma",
+    shellMenuVerificationRequired: "Verificación requerida",
     shellMenuHelp: "Ayuda y soporte",
     "shellRoute.account.settings": "Ajustes de la cuenta",
     "shellRoute.account.profile": "Perfil e identidad",
@@ -908,6 +928,10 @@ export const APP_SHELL_COPY: { readonly [L in Locale]: Readonly<Record<AppShellC
     shellMenuSettings: "Ayarlar",
     shellMenuBilling: "Faturalandırma",
     shellMenuOrganizations: "Kuruluşlar",
+    // OA-25 — the Platform Control Center entry (destination, section name, state).
+    shellMenuPlatformAdmin: "Platform yönetimi",
+    shellMenuPlatformSection: "Platform yönetimi",
+    shellMenuVerificationRequired: "Doğrulama gerekli",
     shellMenuHelp: "Yardım ve destek",
     "shellRoute.account.settings": "Hesap ayarları",
     "shellRoute.account.profile": "Profil ve kimlik",
@@ -1069,6 +1093,10 @@ export const APP_SHELL_COPY: { readonly [L in Locale]: Readonly<Record<AppShellC
     shellMenuSettings: "Настройки",
     shellMenuBilling: "Оплата",
     shellMenuOrganizations: "Организации",
+    // OA-25 — the Platform Control Center entry (destination, section name, state).
+    shellMenuPlatformAdmin: "Администрирование платформы",
+    shellMenuPlatformSection: "Администрирование платформы",
+    shellMenuVerificationRequired: "Требуется подтверждение",
     shellMenuHelp: "Помощь и поддержка",
     "shellRoute.account.settings": "Настройки аккаунта",
     "shellRoute.account.profile": "Профиль и идентификация",

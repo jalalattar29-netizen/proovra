@@ -188,6 +188,12 @@ export type BuildPlatformContextInput = {
    * values default to the legacy emission for safety.
    */
   requestedSchemaVersion?: 2 | 3;
+  /**
+   * OA-25 — `platformSessionVerifiedMfa(req)` for the calling session, when
+   * the caller is a route that has one. Projected (for platform administrators
+   * only) as `platform.adminSessionVerification`; omitted → `null`.
+   */
+  adminSessionSecondFactorVerified?: boolean | null;
 };
 
 export type BuildPlatformContextResult =
@@ -1987,6 +1993,12 @@ export async function buildPlatformContext(
     platform: {
       isPlatformAdmin,
       platformRole: userRow.platformRole ?? null,
+      adminSessionVerification:
+        isPlatformAdmin && typeof input.adminSessionSecondFactorVerified === "boolean"
+          ? input.adminSessionSecondFactorVerified
+            ? "VERIFIED"
+            : "REQUIRED"
+          : null,
     },
 
     workspace,

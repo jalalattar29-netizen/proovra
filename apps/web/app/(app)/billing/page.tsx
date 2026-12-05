@@ -38,6 +38,8 @@ import { Card } from "../../../components/ui/Card";
 import { EmptyState } from "../../../components/ui/EmptyState";
 import { useConfirmAction } from "../../../components/ui/ConfirmActionModal";
 import { PageRouteGate } from "../../../components/navigation/PageRouteGate";
+import { RelatedToolLinks } from "../../../components/navigation/SectionSubNav";
+import type { SectionNavEntry } from "../../../lib/navigation/sectionNavigation";
 // The app's icon set, already the source of every other glyph in the shell.
 import { LifeBuoy } from "lucide-react";
 import { captureException } from "../../../lib/sentry";
@@ -108,6 +110,16 @@ import {
   parseBillingWorkspaceLocator,
   type BillingWorkspaceLocator,
 } from "../../../lib/navigation/billingWorkspaceLocator";
+
+/** OA-26 — Billing's links to the caller's own usage pages. */
+const BILLING_USAGE_LINKS: ReadonlyArray<SectionNavEntry> = [
+  {
+    key: "quotas",
+    routeId: "dashboard.quotas",
+    label: "Your usage & quotas",
+    description: "Your own analysis usage and limits.",
+  },
+];
 
 /**
  * The URL names the selected account through the CANONICAL billing locator —
@@ -1449,6 +1461,19 @@ function BillingPageInner() {
               onRecheck={() => void handleAccountRecheck()}
               canRecheck={hasCapability(selected, "BILLING_MANAGE")}
               accessKind={projection.plan.accessKind}
+            />
+
+            {/*
+              OA-26 — Billing shows what the PLAN allows; the caller's own
+              analysis usage against its limits lives on /operations/quotas,
+              which nothing linked to. One line, rendered only when that page
+              would load for this account (role and plan gates are the
+              registry's; RelatedToolLinks renders nothing otherwise).
+            */}
+            <RelatedToolLinks
+              label="Usage"
+              testId="billing-usage"
+              entries={BILLING_USAGE_LINKS}
             />
 
             {/*
