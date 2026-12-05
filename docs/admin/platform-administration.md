@@ -16,9 +16,11 @@ every request (never from the session token):
 | **Environment** | the account's id is listed in `PLATFORM_ADMIN_USER_IDS` | changing configuration and redeploying |
 
 An account can hold both; removing one does not remove the other. The console
-shows the source to platform administrators: the People detail page shows
-"Platform administrator — database / environment", and the context envelope
-carries `platform.adminAuthoritySources`.
+shows the source to platform administrators: a person's detail page
+(`/admin/users/<id>`) shows "Platform admin" with "Source: database role",
+"Source: deployment configuration" or both (`platformAuthority` on
+`GET /v1/admin/users/:id`), and the context envelope carries
+`platform.adminAuthoritySources` for the signed-in administrator.
 
 The allow-list value is configuration. It is never returned by an API or
 printed by the operator command; only whether a given account is on it, and how

@@ -866,6 +866,9 @@ function installSupportTransport(opts: { seedApprovedChallenge: boolean }) {
           resourceKind: null,
           resourceId: null,
           expiresAtUtc: new Date(Date.now() + 10 * 60_000),
+          // OA-23 — an APPROVED challenge always records when it was approved,
+          // and a platform-context spend now requires that to be recent.
+          approvedAtUtc: new Date(),
           // PHASE 13 (NEW-058): the consume path re-reads the enrolled factor
           // this challenge was minted against, so a challenge with none is
           // unspendable. That is the fix, not an inconvenience — before it, an
