@@ -118,7 +118,9 @@ const REVIEWED_MINIMUM = {
   "/admin/platform/runbooks | inline | runbook": "EXACT_TOTAL",
   "/admin/platform/signers | ResultCount | attestation": "EXACT_TOTAL",
   "/admin/provisioning | ResultCount | pending invitation": "EXACT_TOTAL",
-  "/admin/support-access | ResultCount | support grant": "EXACT_TOTAL",
+  // OA-13 — the same table and the same server total; it now lists requests
+  // waiting for the customer beside grants, and the noun says so.
+  "/admin/support-access | ResultCount | support request or grant": "EXACT_TOTAL",
   "/operations/automation | ResultCount | rule": "COMPLETE_LIST",
   "/operations/automation | ResultCount | run": "EXACT_TOTAL",
   "/security-center/identity | ResultCount | member": "COMPLETE_LIST",

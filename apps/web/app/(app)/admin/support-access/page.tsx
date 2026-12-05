@@ -8,36 +8,32 @@
  * `apps/web/app/(app)/admin/layout.tsx` gates every page beneath it with the
  * canonical `platform.admin` route gate (PLATFORM_ADMIN capability +
  * PLATFORM_ADMIN active space). The backend is the authoritative boundary — the
- * six support/break-glass routes now require platform-staff status resolved
- * from persistence and return a flat 404 to a customer admin, so this page can
+ * support/break-glass routes require platform-staff status resolved from
+ * persistence and return a flat 404 to a customer admin, so this page can
  * never be the thing that grants access.
  *
- * What this surface is for:
- *   * see the support-access grant lifecycle (dual identity: which support
- *     actor, which customer Organization, what scope, why, until when);
- *   * enter support context for a grant the caller already holds — the server
- *     re-validates the grant and mints an opaque token BOUND to the caller's
- *     current session;
- *   * revoke a support grant;
- *   * see and revoke break-glass emergency grants.
+ * OA-13 (2026-12-06) — WHAT CHANGED HERE, AND WHY.
  *
- * Secret discipline (hard rule):
- *   * the support-context token returned by `/v1/support-access/enter` is held
- *     in a React ref for the lifetime of the tab and NEVER written to state
- *     that renders, never to localStorage/sessionStorage, never to a URL, never
- *     logged. Only its presence and expiry are shown.
- *   * grant projections are secret-free by construction: the break-glass
- *     step-up proof id is reduced server-side to `stepUpProofRecorded`.
+ *   1. The customer's approval is the customer's. This page used to take the
+ *      user id of a customer administrator, typed by the operator, and record
+ *      the grant as approved by them. It now SENDS A REQUEST: scope, reason and
+ *      duration. An owner or administrator of that customer approves or denies
+ *      it in their own session, and nothing is disclosed until they do.
  *
- * This page mints nothing itself: starting a support grant requires a customer
- * approver identity and a reason, and activating break-glass requires a
- * pre-configured emergency identity — both are deliberately performed through
- * the incident workflow, not casually from a console. What this page adds is
- * VISIBILITY, ENTRY and REVOCATION, which is what an on-call responder needs.
+ *   2. "Enter support context" is gone. It minted a token that no request ever
+ *      carried, while the copy said later requests were scoped by it. A grant
+ *      gives no access to a customer's workspace at all; what it does is stated
+ *      on the page (`WhatAGrantPermits`), and it does that from the moment it
+ *      is active, with nothing to enter.
+ *
+ *   3. The emergency start (no customer in the loop) stays, in its own section
+ *      and under its own name. It is never shown as an approval.
+ *
+ * Break-glass below is a different capability and is unchanged.
  */
 
 import { AppListbox } from "../../../../components/app-primitives/AppListbox";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { PageRouteGate } from "../../../../components/navigation/PageRouteGate";
 import { PageShell, PageHeader, PageSection } from "../../../../components/ui/PageShell";
@@ -59,6 +55,12 @@ import { formatUserDateTime } from "../../../../lib/date";
 import { toSafeUserError } from "../../../../lib/feedback/toSafeUserError";
 import { useTeamId, useTenantGuard } from "../../../../lib/platform-context";
 import { ResultCount } from "../../../../components/ui/ResultCount";
+import {
+  SUPPORT_ACCESS_DURATION_OPTIONS,
+  SUPPORT_GRANT_PERMITS,
+  SUPPORT_GRANT_DOES_NOT_PERMIT,
+  formatSupportDuration,
+} from "../../../../lib/support-access/supportAccessCopy";
 
 // ---------------------------------------------------------------------------
 // Server projections (secret-free by construction — see the route file).
@@ -68,16 +70,30 @@ type SupportGrant = {
   id: string;
   supportUserId: string;
   organizationId: string;
+  organizationName?: string | null;
   teamId: string | null;
+  workspaceName?: string | null;
   reason: string;
   accessLevel: string;
   status: string;
+  /** PENDING | ACTIVE | DENIED | WITHDRAWN | REVOKED | EXPIRED, with the clock applied. */
+  effectiveStatus?: string;
   approvedByUserId: string | null;
+  /** CUSTOMER_APPROVED | EMERGENCY_NO_APPROVER | null (recorded before requests existed). */
+  approvalBasis?: string | null;
+  approvedAtUtc?: string | null;
+  emergencyReason?: string | null;
+  requestedAtUtc?: string | null;
+  requestedDurationSeconds?: number | null;
+  requestExpiresAtUtc?: string | null;
+  endedBySide?: string | null;
   startedAtUtc: string;
   expiresAtUtc: string;
   revokedAtUtc: string | null;
   expired: boolean;
 };
+
+type SupportNotice = { approvers: number; enqueued: number; failed: boolean };
 
 type EmergencyGrant = {
   id: string;
@@ -117,16 +133,13 @@ function classifyFailure(err: unknown, fallback: string): SurfaceFailure {
   };
 }
 
-/**
- * THE STATUS BOTH TABLES OPEN ON.
- *
- * Named because two things depend on agreeing about it: the initial state, and
- * whether the view counts as FILTERED. Both tables defaulted to "ACTIVE" and
- * then asked `status !== ""`, so both declared themselves filtered on a first
- * load and the count read "No support grants match these filters" when the
- * operator had filtered nothing.
- */
+/** The break-glass table opens on live grants. */
 const SUPPORT_DEFAULT_STATUS = "ACTIVE";
+/**
+ * The support table opens on everything: a request that is waiting for the
+ * customer, or one they denied, is exactly what the operator came back to see.
+ */
+const SUPPORT_GRANTS_DEFAULT_STATUS = "";
 
 const STATUS_FILTERS = [
   { value: "ACTIVE", label: "Active" },
@@ -134,6 +147,45 @@ const STATUS_FILTERS = [
   { value: "REVOKED", label: "Revoked" },
   { value: "EXPIRED", label: "Expired" },
 ] as const;
+
+const SUPPORT_STATUS_FILTERS = [
+  { value: "", label: "All statuses" },
+  { value: "PENDING", label: "Waiting for the customer" },
+  { value: "ACTIVE", label: "Active" },
+  { value: "DENIED", label: "Denied by the customer" },
+  { value: "WITHDRAWN", label: "Withdrawn" },
+  { value: "REVOKED", label: "Revoked" },
+  { value: "EXPIRED", label: "Expired" },
+] as const;
+
+/** How a grant came to exist, in words. Never "approved" unless the customer approved. */
+function approvalBasisLabel(g: SupportGrant): string {
+  const status = g.effectiveStatus ?? g.status;
+  if (g.approvalBasis === "CUSTOMER_APPROVED") {
+    return `Approved by the customer${g.approvedAtUtc ? ` on ${formatUserDateTime(g.approvedAtUtc)}` : ""}`;
+  }
+  if (g.approvalBasis === "EMERGENCY_NO_APPROVER") {
+    return "Emergency start, no customer approval";
+  }
+  if (status === "PENDING") return "Not approved yet";
+  if (status === "DENIED") return "Denied by the customer";
+  if (status === "WITHDRAWN") return "Withdrawn before the customer answered";
+  if (g.requestedAtUtc) return "Never approved";
+  return g.approvedByUserId
+    ? "Recorded before customer approval existed: the approver was stated by staff"
+    : "Recorded before customer approval existed";
+}
+
+function noticeSentence(n: SupportNotice | null | undefined): string {
+  if (!n) return "";
+  if (n.failed) {
+    return " The email notice to the customer could not be written. The request is still shown on their support access page.";
+  }
+  if (n.approvers === 0) {
+    return " This customer has no active owner or administrator who could be notified.";
+  }
+  return ` ${n.enqueued} of ${n.approvers} owner${n.approvers === 1 ? "" : "s"} and administrator${n.approvers === 1 ? "" : "s"} ${n.enqueued === 1 ? "was" : "were"} sent a notice.`;
+}
 
 export default function SupportAccessPage() {
   // The /admin/* layout applies the canonical `platform.admin` gate, but the
@@ -167,7 +219,7 @@ function Shell() {
     null,
   );
   const [supportFailure, setSupportFailure] = useState<SurfaceFailure | null>(null);
-  const [supportStatus, setSupportStatus] = useState<string>(SUPPORT_DEFAULT_STATUS);
+  const [supportStatus, setSupportStatus] = useState<string>(SUPPORT_GRANTS_DEFAULT_STATUS);
   const [showAllActors, setShowAllActors] = useState(false);
 
   // Break-glass grants
@@ -184,49 +236,33 @@ function Shell() {
     null,
   );
   const [notice, setNotice] = useState<string | null>(null);
-  /**
-   * ADM-021 — MINTING a grant, which this console could not do.
-   *
-   * `/v1/support-access/start` and `/v1/break-glass/activate` were fully
-   * implemented, platform-staff gated, workspace-authorized, step-up protected
-   * and audited — and had no caller anywhere in the product. The console could
-   * only ENTER and REVOKE grants that something else had already created, and
-   * nothing else ever did: the page's own copy pointed at an "incident
-   * workflow" that does not exist in this codebase.
-   *
-   * These forms add NO authority. Every decision — who may mint, over which
-   * organization, with what second factor — still belongs to the route and the
-   * services behind it. What changes is that the capability is reachable.
-   */
+
+  // The customer and the reason are shared by the three actions on the form
+  // card: a request, an emergency start, and break-glass.
   const [mintOrgId, setMintOrgId] = useState("");
   const [mintReason, setMintReason] = useState("");
-  const [mintAccessLevel, setMintAccessLevel] = useState("READ_ONLY");
+  // OA-13 — the request states its scope and its duration; the customer
+  // approves exactly those.
+  const [requestWorkspaceId, setRequestWorkspaceId] = useState("");
+  const [requestDurationMinutes, setRequestDurationMinutes] = useState("60");
   /**
-   * OWN-2 — WHO ON THE CUSTOMER SIDE AGREED TO THIS.
+   * OWN-2 / OA-13 — THE EMERGENCY START'S RECORDED REASON.
    *
-   * A customer administrator is the default, and the server verifies the id
-   * against real ORG_ADMIN membership of the organization being entered — a
-   * name typed here cannot become an approval that did not happen.
-   *
-   * The exception below exists because requiring an approver blocks support
-   * during a customer-side outage, which is when support is most needed. It is
-   * bounded, not optional: the server refuses a grant carrying neither, and
-   * what is typed here is written into the audit trail beside the missing
-   * approval.
+   * Requiring the customer blocks support during a customer-side outage, which
+   * is when support is most needed, so a start without them exists. It is
+   * bounded: read-only, a reason of substance written beside the missing
+   * approval on both trails, the customer told at once and able to revoke.
    */
-  const [mintApproverUserId, setMintApproverUserId] = useState("");
   const [mintApprovalException, setMintApprovalException] = useState("");
   const [emergencyUserId, setEmergencyUserId] = useState("");
   const [emergencyRole, setEmergencyRole] = useState("EMERGENCY_READ_ONLY");
 
   /**
-   * WHY THE TWO GRANT CONTROLS ARE REFUSING, IN WORDS.
+   * WHY THE CONTROLS ARE REFUSING, IN WORDS.
    *
-   * Both sat disabled and grey with nothing on the page saying what was
-   * missing, and both act over a CUSTOMER's data — the two places an operator
-   * most needs to be told rather than left guessing which field is short. The
-   * conditions are the same ones the `disabled` props already evaluate; this
-   * only names them.
+   * They act over a CUSTOMER's data — the place an operator most needs to be
+   * told rather than left guessing which field is short. The conditions are
+   * the same ones the `disabled` props evaluate; this only names them.
    */
   const missingShared =
     !mintOrgId.trim()
@@ -234,39 +270,21 @@ function Shell() {
       : mintReason.trim().length < 8
         ? "The recorded reason needs at least 8 characters."
         : null;
-  /*
-   * OWN-2 — the console states the requirement rather than letting the server
-   * refuse it. The server is still the authority; this only means an operator
-   * is told which field is missing before they press the button on an action
-   * over a customer's data.
-   */
-  const missingApproval =
-    mintApproverUserId.trim().length === 0 &&
-    mintApprovalException.trim().length < 8
-      ? "Name the customer administrator who approved this, or state why no approver was reachable (at least 8 characters)."
-      : null;
-  const grantBlockedReason = mutating
-    ? "A grant request is in flight."
-    : (missingShared ?? missingApproval);
+  const requestBlockedReason = mutating
+    ? "A request is in flight."
+    : missingShared;
+  const emergencyStartBlockedReason = mutating
+    ? "A request is in flight."
+    : (missingShared ??
+      (mintApprovalException.trim().length < 8
+        ? "State why no customer owner or administrator could be reached (at least 8 characters)."
+        : null));
   const breakGlassBlockedReason = mutating
     ? "A grant request is in flight."
     : (missingShared ??
       (!emergencyUserId.trim()
         ? "Enter the identity that will hold emergency access."
         : null));
-
-  /**
-   * SECRET HELD OFF-RENDER. The opaque support-context token never enters React
-   * state, so it cannot land in a rendered attribute, a devtools state dump, or
-   * a serialized component tree. Only the derived, non-secret metadata below is
-   * stateful.
-   */
-  const supportContextTokenRef = useRef<string | null>(null);
-  const [contextMeta, setContextMeta] = useState<{
-    grantId: string;
-    expiresInSeconds: number;
-    enteredAtMs: number;
-  } | null>(null);
 
   const loadSupportGrants = useCallback(async () => {
     const captured = stamp();
@@ -326,74 +344,13 @@ function Shell() {
     void loadEmergencyGrants();
   }, [loadEmergencyGrants]);
 
-  /**
-   * Enter support context for a grant. The server re-validates the grant
-   * (ACTIVE, unexpired, unrevoked, owned by the caller) and binds the minted
-   * token to the caller's CURRENT session — a token minted in one session can
-   * never be presented from another.
-   */
-  const enterContext = useCallback(
-    async (grant: SupportGrant) => {
-      if (!teamId) return;
-      const confirmed = await confirm({
-        title: "Enter support context?",
-        description:
-          "Every request you make while in support context is attributed to BOTH you and the customer Organization, is bounded by the grant's scope, and is recorded in the immutable support audit trail.",
-        confirmLabel: "Enter support context",
-        tone: "warning",
-        testId: "support-access-enter",
-      });
-      if (!confirmed) return;
-      setMutating(true);
-      setMutationFailure(null);
-      setNotice(null);
-      const captured = stamp();
-      try {
-        const res: {
-          supportContextToken: string;
-          expiresInSeconds: number;
-        } = await stepUp.runStepUpAction(async (headers) =>
-          apiFetch("/v1/support-access/enter", {
-            method: "POST",
-            headers: { "content-type": "application/json", ...(headers ?? {}) },
-            body: JSON.stringify({ teamId, grantId: grant.id }),
-          }),
-        );
-        if (isStale(captured)) return;
-        // Token goes to the ref ONLY. Never to state, storage, or a URL.
-        supportContextTokenRef.current = res.supportContextToken;
-        setContextMeta({
-          grantId: grant.id,
-          expiresInSeconds: res.expiresInSeconds,
-          enteredAtMs: Date.now(),
-        });
-        setNotice("Support context active for this tab.");
-      } catch (err) {
-        if (isStale(captured)) return;
-        setMutationFailure(
-          classifyFailure(err, "Could not enter support context."),
-        );
-      } finally {
-        setMutating(false);
-      }
-    },
-    [teamId, confirm, stamp, isStale, stepUp],
-  );
-
-  /** Drop the in-memory token. Does not touch the grant — that is revoke. */
-  const exitContext = useCallback(() => {
-    supportContextTokenRef.current = null;
-    setContextMeta(null);
-    setNotice("Support context cleared for this tab. The grant is unchanged.");
-  }, []);
-
   const revokeSupport = useCallback(
     async (grant: SupportGrant) => {
       if (!teamId) return;
       const confirmed = await confirm({
         title: "Revoke support access?",
         description:
-          "The grant becomes unusable immediately, including for any support context already entered from it. The grant row is retained for audit.",
+          "The grant stops disclosing anything on your very next request. The row is retained for audit, and the customer sees the revocation on their own trail.",
         confirmLabel: "Revoke grant",
         tone: "danger",
         testId: "support-access-revoke",
@@ -408,7 +365,6 @@ function Shell() {
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ teamId, grantId: grant.id }),
         });
-        if (contextMeta?.grantId === grant.id) exitContext();
         setNotice("Support grant revoked.");
         await loadSupportGrants();
       } catch (err) {
@@ -417,62 +373,87 @@ function Shell() {
         setMutating(false);
       }
     },
-    [teamId, confirm, contextMeta, exitContext, loadSupportGrants],
+    [teamId, confirm, loadSupportGrants],
   );
 
+  /** Withdraw a request the customer has not answered. */
+  const withdrawRequest = useCallback(
+    async (grant: SupportGrant) => {
+      const confirmed = await confirm({
+        title: "Withdraw this request?",
+        description:
+          "The customer can no longer approve it. To ask for a different scope or duration, withdraw this request and send a new one: an approval is only ever of the exact request that was shown.",
+        confirmLabel: "Withdraw request",
+        tone: "warning",
+        testId: "support-access-withdraw",
+      });
+      if (!confirmed) return;
+      setMutating(true);
+      setMutationFailure(null);
+      setNotice(null);
+      try {
+        await apiFetch(`/v1/support-access/requests/${grant.id}/withdraw`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({}),
+        });
+        setNotice("Request withdrawn.");
+        await loadSupportGrants();
+      } catch (err) {
+        setMutationFailure(classifyFailure(err, "Could not withdraw the request."));
+      } finally {
+        setMutating(false);
+      }
+    },
+    [confirm, loadSupportGrants],
+  );
 
-  const startSupportGrant = useCallback(async () => {
+  /**
+   * OA-13 — ASK THE CUSTOMER. Nothing is granted by this call: the row is
+   * PENDING until an owner or administrator of that customer approves it in
+   * their own session.
+   */
+  const requestSupportAccess = useCallback(async () => {
     if (!teamId) return;
     const confirmed = await confirm({
-      title: "Grant support access to this customer?",
+      title: "Send this request to the customer?",
       description:
-        "This mints a support grant over the named organization and is recorded against you. It does not enter support context — that is a separate, separately audited step.",
-      confirmLabel: "Create grant",
+        "The customer's owners and administrators are notified and decide it in their own account. Nothing is disclosed to you until one of them approves, and the approval covers exactly this scope and duration.",
+      confirmLabel: "Send request",
       tone: "warning",
-      testId: "support-access-start",
+      testId: "support-access-request",
     });
     if (!confirmed) return;
     setMutating(true);
     setMutationFailure(null);
     setNotice(null);
     try {
-      /*
-       * OWN-2 — MINTING NOW ASKS FOR A SECOND FACTOR, LIKE BREAK-GLASS BELOW.
-       *
-       * `/v1/support-access/start` answers a structured 401 STEP_UP_REQUIRED.
-       * Without `runStepUpAction` that lands in the failure banner as
-       * "Confirm your identity to continue" — advice with nothing on the page
-       * to act on, which is the dead end break-glass was in before ADM-021.
-       * Same canonical path, so the challenge is presented and the original
-       * request is retried once with the verified challenge id.
-       */
-      await stepUp.runStepUpAction(async (headers) =>
-        apiFetch("/v1/support-access/start", {
+      // The route answers a structured 401 STEP_UP_REQUIRED; the canonical
+      // path presents the challenge and retries the original request once.
+      const res: { notification?: SupportNotice } = await stepUp.runStepUpAction(async (headers) =>
+        apiFetch("/v1/support-access/requests", {
           method: "POST",
           headers: { "content-type": "application/json", ...(headers ?? {}) },
           body: JSON.stringify({
             teamId,
             organizationId: mintOrgId.trim(),
+            scopeTeamId: requestWorkspaceId.trim() || null,
             reason: mintReason.trim(),
-            accessLevel: mintAccessLevel,
-            approvedByUserId: mintApproverUserId.trim() || null,
-            customerApprovalUnavailableReason:
-              mintApproverUserId.trim() ? null : mintApprovalException.trim(),
+            durationMinutes: Number(requestDurationMinutes),
           }),
         }),
       );
-      setNotice("Support grant created.");
+      setNotice(`Request sent. It is waiting for the customer.${noticeSentence(res?.notification)}`);
       setMintOrgId("");
       setMintReason("");
-      setMintApproverUserId("");
-      setMintApprovalException("");
+      setRequestWorkspaceId("");
       await loadSupportGrants();
     } catch (err) {
       // A cancelled challenge is the operator's own decision: nothing was
-      // minted and nothing failed, so nothing is reported.
+      // sent and nothing failed, so nothing is reported.
       if (isStepUpCancel(err)) return;
       setMutationFailure(
-        classifyFailure(err, "Could not create the support grant."),
+        classifyFailure(err, "Could not send the request."),
       );
     } finally {
       setMutating(false);
@@ -483,8 +464,61 @@ function Shell() {
     stepUp,
     mintOrgId,
     mintReason,
-    mintAccessLevel,
-    mintApproverUserId,
+    requestWorkspaceId,
+    requestDurationMinutes,
+    loadSupportGrants,
+  ]);
+
+  /** The emergency start: no customer in the loop, and labelled as exactly that. */
+  const startEmergencySupportAccess = useCallback(async () => {
+    if (!teamId) return;
+    const confirmed = await confirm({
+      title: "Start support access without the customer's approval?",
+      description:
+        "This is the emergency path. It is read-only, it is recorded against you with the reason you gave, the customer's owners and administrators are notified at once, and any of them can revoke it. It is never shown as approved by the customer.",
+      confirmLabel: "Start emergency access",
+      tone: "danger",
+      testId: "support-access-start",
+    });
+    if (!confirmed) return;
+    setMutating(true);
+    setMutationFailure(null);
+    setNotice(null);
+    try {
+      const res: { notification?: SupportNotice } = await stepUp.runStepUpAction(async (headers) =>
+        apiFetch("/v1/support-access/start", {
+          method: "POST",
+          headers: { "content-type": "application/json", ...(headers ?? {}) },
+          body: JSON.stringify({
+            teamId,
+            organizationId: mintOrgId.trim(),
+            scopeTeamId: requestWorkspaceId.trim() || null,
+            reason: mintReason.trim(),
+            customerApprovalUnavailableReason: mintApprovalException.trim(),
+          }),
+        }),
+      );
+      setNotice(`Emergency support access started without customer approval.${noticeSentence(res?.notification)}`);
+      setMintOrgId("");
+      setMintReason("");
+      setRequestWorkspaceId("");
+      setMintApprovalException("");
+      await loadSupportGrants();
+    } catch (err) {
+      if (isStepUpCancel(err)) return;
+      setMutationFailure(
+        classifyFailure(err, "Could not start emergency support access."),
+      );
+    } finally {
+      setMutating(false);
+    }
+  }, [
+    teamId,
+    confirm,
+    stepUp,
+    mintOrgId,
+    mintReason,
+    requestWorkspaceId,
     mintApprovalException,
     loadSupportGrants,
   ]);
@@ -505,21 +539,12 @@ function Shell() {
     setNotice(null);
     try {
       /*
-        THE ONE ENDPOINT ON THIS PAGE THAT ASKS FOR A SECOND FACTOR.
-
         `POST /v1/break-glass/activate` calls
         `requireStepUpForSensitiveAction` and answers a structured 401
-        `STEP_UP_REQUIRED`. This page had no step-up path at all, so that
-        answer fell through to the failure banner as "Confirm your identity to
-        continue" — advice the operator could not act on, because there was
-        nothing here to confirm it with. During an incident that is a dead
-        end in the one direction that matters: break-glass is what an operator
-        reaches for when the ordinary path has already failed.
-
-        Routing it through the canonical `runStepUpAction` means the challenge
-        is presented and the ORIGINAL request is retried once with the
-        verified challenge id. Revoke is deliberately NOT gated — that is the
-        containment direction, and the dialog beside it says so.
+        `STEP_UP_REQUIRED`. Routing it through the canonical `runStepUpAction`
+        means the challenge is presented and the ORIGINAL request is retried
+        once with the verified challenge id. Revoke is deliberately NOT gated —
+        that is the containment direction, and the dialog beside it says so.
       */
       await stepUp.runStepUpAction(async (headers) =>
         apiFetch("/v1/break-glass/activate", {
@@ -592,72 +617,95 @@ function Shell() {
     [teamId, confirm, loadEmergencyGrants],
   );
 
-  const contextExpiresAt = useMemo(() => {
-    if (!contextMeta) return null;
-    return new Date(
-      contextMeta.enteredAtMs + contextMeta.expiresInSeconds * 1000,
-    ).toISOString();
-  }, [contextMeta]);
-
   const supportColumns: DataTableColumn<SupportGrant>[] = [
     {
       key: "org",
-      header: "Customer organization",
+      header: "Customer",
       render: (g) => (
         <div data-support-grant-row={g.id}>
+          {g.organizationName ? <div>{g.organizationName}</div> : null}
           <code>{g.organizationId.slice(0, 8)}…</code>
           {g.teamId ? (
-            <div style={muted}>Scoped to workspace {g.teamId.slice(0, 8)}…</div>
+            <div style={muted}>
+              Only the workspace {g.workspaceName ?? `${g.teamId.slice(0, 8)}…`}
+            </div>
           ) : (
-            <div style={muted}>Organization-wide scope</div>
+            <div style={muted}>Every workspace of this customer</div>
           )}
         </div>
       ),
     },
     {
       key: "actor",
-      header: "Support actor",
+      header: "Support staff and approval",
       render: (g) => (
         <div>
           <code>{g.supportUserId.slice(0, 8)}…</code>
-          <div style={muted}>
-            {g.approvedByUserId
-              ? `Approved by ${g.approvedByUserId.slice(0, 8)}…`
-              : "No customer approver recorded"}
+          <div style={muted} data-support-grant-basis={g.approvalBasis ?? "none"}>
+            {approvalBasisLabel(g)}
           </div>
-        </div>
-      ),
-    },
-    {
-      key: "level",
-      header: "Access level",
-      render: (g) => (
-        <Badge tone={g.accessLevel === "ELEVATED" ? "risk" : "info"}>
-          {g.accessLevel}
-        </Badge>
-      ),
-    },
-    {
-      key: "status",
-      header: "Status",
-      render: (g) => (
-        <div>
-          <StatusBadge status={g.expired ? "EXPIRED" : g.status} />
-          {g.revokedAtUtc ? (
-            <div style={muted}>Revoked {formatUserDateTime(g.revokedAtUtc)}</div>
+          {g.approvalBasis === "EMERGENCY_NO_APPROVER" && g.emergencyReason ? (
+            <div style={muted}>Recorded reason: {g.emergencyReason}</div>
           ) : null}
         </div>
       ),
     },
     {
+      key: "status",
+      header: "Status",
+      render: (g) => {
+        const status = g.effectiveStatus ?? (g.expired ? "EXPIRED" : g.status);
+        return (
+          <div data-support-grant-status={status}>
+            <StatusBadge status={status} />
+            {g.revokedAtUtc ? (
+              <div style={muted}>
+                Revoked {formatUserDateTime(g.revokedAtUtc)}
+                {g.endedBySide === "CUSTOMER"
+                  ? " by the customer"
+                  : g.endedBySide === "OPERATOR"
+                    ? " by staff"
+                    : ""}
+              </div>
+            ) : null}
+          </div>
+        );
+      },
+    },
+    {
       key: "window",
       header: "Window",
-      render: (g) => (
-        <div style={{ fontSize: 12, color: "var(--ink-secondary)" }}>
-          <div>{formatUserDateTime(g.startedAtUtc)}</div>
-          <div style={muted}>until {formatUserDateTime(g.expiresAtUtc)}</div>
-        </div>
-      ),
+      render: (g) => {
+        const status = g.effectiveStatus ?? g.status;
+        const asked = g.requestedDurationSeconds
+          ? formatSupportDuration(g.requestedDurationSeconds)
+          : null;
+        if (status === "PENDING") {
+          return (
+            <div style={{ fontSize: 12, color: "var(--ink-secondary)" }}>
+              <div>{asked ? `${asked} requested` : "Requested"}</div>
+              <div style={muted}>
+                The customer can answer until{" "}
+                {formatUserDateTime(g.requestExpiresAtUtc ?? g.expiresAtUtc)}
+              </div>
+            </div>
+          );
+        }
+        if (g.requestedAtUtc && !g.approvalBasis) {
+          return (
+            <div style={{ fontSize: 12, color: "var(--ink-secondary)" }}>
+              <div>{asked ? `${asked} requested` : "Requested"}</div>
+              <div style={muted}>Asked {formatUserDateTime(g.requestedAtUtc)}; never active</div>
+            </div>
+          );
+        }
+        return (
+          <div style={{ fontSize: 12, color: "var(--ink-secondary)" }}>
+            <div>{formatUserDateTime(g.startedAtUtc)}</div>
+            <div style={muted}>until {formatUserDateTime(g.expiresAtUtc)}</div>
+          </div>
+        );
+      },
     },
     { key: "reason", header: "Reason", render: (g) => <span style={{ fontSize: 12 }}>{g.reason}</span> },
   ];
@@ -740,7 +788,7 @@ function Shell() {
         <PageHeader
           eyebrow="Platform staff"
           title="Support access and break-glass"
-          subtitle="Restricted internal capabilities. Every action here carries dual identity — you and the customer organization — and is recorded in the immutable support audit trail."
+          subtitle="Restricted internal capabilities. Support access is requested here and approved by the customer; every step is recorded on the platform trail and on the customer's own trail."
           contextStrip={
             // 44px hit box; the header keeps its height (admin-console.css).
             <a href="/admin" className="admin-hit-link" style={{ fontSize: 12 }}>← Back to platform administration</a>
@@ -787,46 +835,32 @@ function Shell() {
           none; the table further down lists every grant on the platform. */}
       <HeldEmergencyGrantsPanel />
 
-      {/* Active support context for THIS tab. The token itself is never shown —
-          only that one is held and when it lapses. */}
-      <PageSection title="Support context">
-        {contextMeta ? (
-          <Card
-            variant="status"
-            tone="risk"
-            padding="compact"
-            data-support-context-active={contextMeta.grantId}
-          >
-            <strong>Support context is active in this tab.</strong>
-            <div style={{ ...muted, marginTop: 4 }}>
-              Grant <code>{contextMeta.grantId.slice(0, 8)}…</code> · token held
-              in memory only, expires{" "}
-              {contextExpiresAt ? formatUserDateTime(contextExpiresAt) : "shortly"}
-              . The token is bound to your current session and is never stored or
-              displayed.
-            </div>
-            <div style={{ marginTop: 10 }}>
-              <Button
-                variant="secondary"
-                size="sm"
-                data-support-context-exit
-                onClick={exitContext}
-              >
-                Leave support context
-              </Button>
-            </div>
-          </Card>
-        ) : (
-          <EmptyState variant="inline"
-            framed
-            title="Not in support context"
-            purpose="Enter support context from an active grant below. Until you do, you act only as yourself and see only your own platform surfaces."
-          />
-        )}
+      {/* OA-13 — what a grant is. This replaces the "Support context" section
+          and its Enter control, which claimed to scope later requests and did
+          nothing. */}
+      <PageSection title="What an active support grant permits">
+        <Card data-support-grant-permits>
+          <p style={{ marginTop: 0 }}>
+            A grant does one thing, for the staff member it names, from the
+            moment it is active until it expires or is revoked. There is
+            nothing to enter or switch on.
+          </p>
+          <ul style={{ margin: "0 0 12px 18px", padding: 0 }}>
+            {SUPPORT_GRANT_PERMITS.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+          <p style={{ margin: "0 0 4px 0", fontWeight: 600 }}>It does not:</p>
+          <ul style={{ margin: "0 0 0 18px", padding: 0 }}>
+            {SUPPORT_GRANT_DOES_NOT_PERMIT.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </Card>
       </PageSection>
 
       <PageSection
-        title="Support access grants"
+        title="Support access requests and grants"
         action={
           <FilterBar>
             <FilterBar.Select
@@ -834,7 +868,7 @@ function Shell() {
               showLabel
               value={supportStatus}
               onChange={setSupportStatus}
-              options={STATUS_FILTERS.map((o) => ({
+              options={SUPPORT_STATUS_FILTERS.map((o) => ({
                 value: o.value,
                 label: o.label,
               }))}
@@ -845,15 +879,15 @@ function Shell() {
               data-support-access-toggle-actors
               onClick={() => setShowAllActors((v) => !v)}
             >
-              {showAllActors ? "Show only mine" : "Show all support actors"}
+              {showAllActors ? "Show only mine" : "Show all support staff"}
             </Button>
           </FilterBar>
         }
         >
         <p style={{ ...muted, marginTop: 0 }}>
           {showAllActors
-            ? "Every support grant on the platform. You can only enter context for grants issued to you."
-            : "Grants issued to you. These are the only grants you can enter support context with."}
+            ? "Every request and grant on the platform. A grant discloses only to the staff member it names."
+            : "Requests you sent and grants issued to you."}
         </p>
         {supportFailure ? (
           <Card
@@ -867,29 +901,34 @@ function Shell() {
         ) : (
           <div data-support-grants-table>
             <DataTable<SupportGrant>
-              ariaLabel="Support access grants"
+              ariaLabel="Support access requests and grants"
               columns={supportColumns}
               rows={supportGrants ?? []}
               getRowId={(g) => g.id}
               loading={!supportGrants}
               emptyState={
                 <EmptyState variant="inline"
-                  title="No support grants"
-                  purpose="No support-access grant matches this filter. Grants are minted through the incident workflow, not from this console."
+                  title="No support requests or grants"
+                  purpose="Nothing matches this filter. Send a request below; it appears here as waiting until the customer answers."
                 />
               }
-              rowActions={(g) =>
-                g.status === "ACTIVE" && !g.expired ? (
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              rowActions={(g) => {
+                const status = g.effectiveStatus ?? (g.expired ? "EXPIRED" : g.status);
+                if (status === "PENDING") {
+                  return (
                     <Button
                       variant="secondary"
                       size="sm"
-                      data-support-access-enter={g.id}
-                      disabled={mutating || contextMeta?.grantId === g.id}
-                      onClick={() => void enterContext(g)}
+                      data-support-access-withdraw={g.id}
+                      disabled={mutating}
+                      onClick={() => void withdrawRequest(g)}
                     >
-                      {contextMeta?.grantId === g.id ? "In context" : "Enter"}
+                      Withdraw
                     </Button>
+                  );
+                }
+                if (status === "ACTIVE") {
+                  return (
                     <Button
                       variant="destructive"
                       size="sm"
@@ -899,22 +938,19 @@ function Shell() {
                     >
                       Revoke
                     </Button>
-                  </div>
-                ) : (
-                  <span style={muted}>—</span>
-                )
-              }
+                  );
+                }
+                return <span style={muted}>—</span>;
+              }}
             />
-              {/* Standing access is the thing this page exists to make
-                  countable, and the request has always capped at 50. The count
-                  now carries the server's own total for the same filter, so a
-                  full page reads "Showing 50 of 137" rather than "50". */}
+              {/* The count carries the server's own total for the same filter,
+                  so a full page reads "Showing 50 of 137" rather than "50". */}
               <ResultCount
                 shown={supportGrants?.length ?? 0}
                 total={supportGrantsTotal ?? undefined}
                 cap={supportGrantsLimit ?? undefined}
-                noun="support grant"
-                filtered={supportStatus !== SUPPORT_DEFAULT_STATUS}
+                noun="support request or grant"
+                filtered={supportStatus !== SUPPORT_GRANTS_DEFAULT_STATUS}
                 loading={supportGrants === null}
                 data-testid="admin-support-grants-count"
               />
@@ -923,8 +959,8 @@ function Shell() {
       </PageSection>
 
       <PageSection
-        title="Grant access"
-        description="Mint a support grant, or activate break-glass emergency access, over a customer organization. Both are recorded against you and both remain revocable below."
+        title="Request support access"
+        description="State the customer, the scope, the reason and the duration. The customer's owners and administrators approve or deny it in their own account."
       >
         <Card>
           <div style={{ display: "grid", gap: 12, maxWidth: 640 }}>
@@ -939,7 +975,22 @@ function Shell() {
               />
             </label>
             <label style={{ display: "grid", gap: 4 }}>
-              <span style={muted}>Reason (recorded, minimum 8 characters)</span>
+              <span style={muted}>
+                Workspace ID (optional: leave empty for every workspace of the
+                customer)
+              </span>
+              <input
+                className="app-input"
+                value={requestWorkspaceId}
+                onChange={(e) => setRequestWorkspaceId(e.target.value)}
+                placeholder="Narrow the request to one workspace of that customer"
+                data-testid="request-workspace-id"
+              />
+            </label>
+            <label style={{ display: "grid", gap: 4 }}>
+              <span style={muted}>
+                Reason (shown to the customer, minimum 8 characters)
+              </span>
               <input
                 className="app-input"
                 value={mintReason}
@@ -949,77 +1000,84 @@ function Shell() {
               />
             </label>
 
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "end" }}>
+              <label style={{ display: "grid", gap: 4 }}>
+                <span style={muted}>Duration once approved</span>
+                <AppListbox
+                  value={requestDurationMinutes}
+                  options={SUPPORT_ACCESS_DURATION_OPTIONS.map((o) => ({
+                    value: String(o.minutes),
+                    label: o.label,
+                  }))}
+                  onChange={(next) => setRequestDurationMinutes(next)}
+                  triggerProps={{ "data-testid": "request-duration" }}
+                />
+              </label>
+              <Button
+                size="sm"
+                onClick={() => void requestSupportAccess()}
+                disabled={requestBlockedReason !== null}
+                title={requestBlockedReason ?? undefined}
+                data-testid="support-access-send-request"
+              >
+                Send request to the customer
+              </Button>
+              {requestBlockedReason ? (
+                <span className="app-field-help" style={{ alignSelf: "center" }}>
+                  {requestBlockedReason}
+                </span>
+              ) : null}
+            </div>
+            <p style={{ ...muted, margin: 0 }}>
+              The scope is the disclosure described above, over the customer or
+              the one workspace you name. The approval is of exactly this
+              request; to change the scope or the duration, withdraw it and send
+              a new one.
+            </p>
+
+            <hr style={{ border: 0, borderTop: "1px solid var(--rule)", margin: "4px 0" }} />
+
             {/*
-              OWN-2 — THE CUSTOMER SIDE OF A SUPPORT GRANT.
-
-              Support access into a customer organization used to need nothing
-              from the customer at all. The approver id is verified server-side
-              against real ORG_ADMIN membership of that organization, so a name
-              typed here cannot become an approval that never happened.
-
-              The exception field is not a way around it. It exists because
-              requiring an approver blocks support during a customer-side
-              outage — the moment support is most needed — and what is typed in
-              it is written into the audit trail beside the missing approval.
+              OWN-2 / OA-13 — THE EMERGENCY START. Its own heading, its own
+              reason, its own button. It uses the customer and reason above.
             */}
+            <p style={{ margin: 0, fontWeight: 600 }} data-support-emergency-heading>
+              Emergency start without customer approval
+            </p>
+            <p style={{ ...muted, margin: 0 }}>
+              Only when no owner or administrator of the customer can be
+              reached, for example during an outage on their side. It is
+              read-only, it is recorded as an emergency start and never as an
+              approval, the customer is notified at once and can revoke it. A
+              personal account cannot be entered this way.
+            </p>
             <label style={{ display: "grid", gap: 4 }}>
               <span style={muted}>
-                Customer approver (user ID of an administrator of that
-                organization)
+                Why no customer approver could be reached (recorded and shown
+                to the customer, minimum 8 characters)
               </span>
               <input
                 className="app-input"
-                value={mintApproverUserId}
-                onChange={(e) => setMintApproverUserId(e.target.value)}
-                placeholder="Verified against real administrators of the organization"
-                data-testid="mint-approver-user-id"
+                value={mintApprovalException}
+                onChange={(e) => setMintApprovalException(e.target.value)}
+                placeholder="e.g. customer IdP outage, no administrator contactable"
+                data-testid="mint-approval-exception"
               />
             </label>
-            {mintApproverUserId.trim().length === 0 ? (
-              <label style={{ display: "grid", gap: 4 }}>
-                <span style={muted}>
-                  No approver reachable — state why (recorded, minimum 8
-                  characters)
-                </span>
-                <input
-                  className="app-input"
-                  value={mintApprovalException}
-                  onChange={(e) => setMintApprovalException(e.target.value)}
-                  placeholder="e.g. customer IdP outage, no administrator contactable"
-                  data-testid="mint-approval-exception"
-                />
-              </label>
-            ) : null}
-
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "end" }}>
-              <label style={{ display: "grid", gap: 4 }}>
-                <span style={muted}>Support access level</span>
-                <AppListbox
-                  value={mintAccessLevel}
-                  options={[
-                    { value: "READ_ONLY", label: "Read only" },
-                    { value: "ELEVATED", label: "Elevated" },
-                  ]}
-                  onChange={(next) => setMintAccessLevel(next)}
-                  triggerProps={{ "data-testid": "mint-access-level" }}
-                />
-              </label>
-              {/* DISABLED WITH THE REASON. Both controls on this card sat grey
-                  with nothing saying what was missing, and both act over a
-                  CUSTOMER's data — the two places an operator most needs to
-                  know why the console is refusing them rather than guessing at
-                  which field is short. */}
               <Button
                 size="sm"
-                onClick={() => void startSupportGrant()}
-                disabled={grantBlockedReason !== null}
-                title={grantBlockedReason ?? undefined}
+                variant="destructive"
+                onClick={() => void startEmergencySupportAccess()}
+                disabled={emergencyStartBlockedReason !== null}
+                title={emergencyStartBlockedReason ?? undefined}
+                data-testid="support-access-emergency-start"
               >
-                Create support grant
+                Start emergency support access
               </Button>
-              {grantBlockedReason ? (
+              {emergencyStartBlockedReason ? (
                 <span className="app-field-help" style={{ alignSelf: "center" }}>
-                  {grantBlockedReason}
+                  {emergencyStartBlockedReason}
                 </span>
               ) : null}
             </div>
@@ -1027,9 +1085,10 @@ function Shell() {
             <hr style={{ border: 0, borderTop: "1px solid var(--rule)", margin: "4px 0" }} />
 
             <p style={{ ...muted, margin: 0 }}>
-              Break-glass is for an incident in which the ordinary permission
-              model cannot be used. It grants a pre-agreed emergency identity,
-              not you.
+              Break-glass is a different capability, for an incident in which
+              the ordinary permission model cannot be used. It grants a
+              pre-agreed emergency identity, not you, and it is not support
+              access.
             </p>
             <label style={{ display: "grid", gap: 4 }}>
               <span style={muted}>Emergency user ID</span>

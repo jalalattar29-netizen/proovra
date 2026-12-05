@@ -922,9 +922,10 @@ function installSupportTransport(opts: { seedApprovedChallenge: boolean }) {
           ? { generation: 1 }
           : null,
     },
-    team: { findUnique: async () => ({ id: WS, organizationId: ORG }) },
+    // OA-13 — the grants list names the customer and the workspace beside the ids.
+    team: { findUnique: async () => ({ id: WS, organizationId: ORG }), findMany: async () => [] },
     organizationSecurityPolicy: { findUnique: async () => null },
-    organization: { findUnique: async () => ({ id: ORG }) },
+    organization: { findUnique: async () => ({ id: ORG }), findMany: async () => [] },
     riskSignal: { findMany: async () => [] },
     securityEvent: { create: async () => ({ id: "sec" }) },
   };
@@ -1012,7 +1013,9 @@ describe("PHASE 12B C10 — support access + break-glass are platform-staff only
       teamId: WS,
       organizationId: ORG,
       reason: "incident 4821 triage",
-      approvedByUserId: APPROVER,
+      // OA-13 — this route is the emergency start; a customer's approval is the
+      // customer's own act on a request and is never sent by staff.
+      customerApprovalUnavailableReason: "customer identity provider outage",
       ...over,
     };
   }
@@ -1048,25 +1051,29 @@ describe("PHASE 12B C10 — support access + break-glass are platform-staff only
       method: "POST",
       url: "/v1/support-access/start",
       headers: { "x-proovra-step-up-challenge-id": BG_CHALLENGE },
-      payload: startSupportPayload({ approvedByUserId: undefined }),
+      payload: startSupportPayload({ customerApprovalUnavailableReason: undefined }),
     });
     expect(res.statusCode).toBe(400);
     expect(res.json().error.code).toBe("SUPPORT_ACCESS_APPROVER_REQUIRED");
     expect(S.writes).toEqual([]);
   });
 
-  it("a fabricated customer approver is rejected with zero mutation", async () => {
-    installSupportTransport({ seedApprovedChallenge: true });
-    S.approverIsOrgAdmin = false;
-    const res = await app.inject({
-      method: "POST",
-      url: "/v1/support-access/start",
-      headers: { "x-proovra-step-up-challenge-id": BG_CHALLENGE },
-      payload: startSupportPayload(),
-    });
-    expect(res.statusCode).toBe(400);
-    expect(res.json().error.code).toBe("SUPPORT_ACCESS_APPROVER_INVALID");
-    expect(S.writes).toEqual([]);
+  it("a customer approver stated by staff is rejected with zero mutation, real administrator or not", async () => {
+    // OA-13 — it used to be accepted when the id belonged to an administrator
+    // of the customer. That person had done nothing; the field is now refused.
+    for (const approverIsOrgAdmin of [false, true]) {
+      installSupportTransport({ seedApprovedChallenge: true });
+      S.approverIsOrgAdmin = approverIsOrgAdmin;
+      const res = await app.inject({
+        method: "POST",
+        url: "/v1/support-access/start",
+        headers: { "x-proovra-step-up-challenge-id": BG_CHALLENGE },
+        payload: startSupportPayload({ approvedByUserId: APPROVER }),
+      });
+      expect(res.statusCode).toBe(400);
+      expect(res.json().error.code).toBe("SUPPORT_ACCESS_CUSTOMER_APPROVAL_REQUIRED");
+      expect(S.writes).toEqual([]);
+    }
   });
 
   it("the support actor cannot be their own customer-side approver", async () => {
@@ -1080,7 +1087,7 @@ describe("PHASE 12B C10 — support access + break-glass are platform-staff only
       payload: startSupportPayload({ approvedByUserId: S.actorUserId }),
     });
     expect(res.statusCode).toBe(400);
-    expect(res.json().error.code).toBe("SUPPORT_ACCESS_APPROVER_INVALID");
+    expect(res.json().error.code).toBe("SUPPORT_ACCESS_CUSTOMER_APPROVAL_REQUIRED");
     expect(S.writes).toEqual([]);
   });
 

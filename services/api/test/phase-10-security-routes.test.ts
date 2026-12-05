@@ -296,16 +296,38 @@ describe("§10.8 — support-access route (dual identity, read-only default)", (
    */
   const APPROVER = "77777777-7777-4777-8777-777777777777";
 
-  it("start records the support ACTOR and defaults READ_ONLY", async () => {
-    const res = await app.inject({ method: "POST", url: "/v1/support-access/start", headers: stepUpHeaders, payload: { teamId: TEAM, organizationId: ORG, reason: "investigate support ticket", approvedByUserId: APPROVER } });
+  /*
+   * OA-13 — AN APPROVER NAMED BY STAFF IS NOT A CUSTOMER APPROVAL.
+   *
+   * These cases used to mint a grant by sending `approvedByUserId`: the id of
+   * a customer administrator, typed by the operator. The customer now approves
+   * a request in their own session (oa13-support-access-request-lifecycle
+   * integration suite); this route is only the emergency start, read-only,
+   * with its recorded reason, and it refuses the field.
+   */
+  const EMERGENCY = "customer IdP outage, no admin reachable";
+
+  it("start records the support ACTOR and is READ_ONLY, labelled as an emergency start", async () => {
+    const res = await app.inject({ method: "POST", url: "/v1/support-access/start", headers: stepUpHeaders, payload: { teamId: TEAM, organizationId: ORG, reason: "investigate support ticket", customerApprovalUnavailableReason: EMERGENCY } });
     expect(res.statusCode).toBe(200);
     expect(JSON.parse(res.body).grant.accessLevel).toBe("READ_ONLY");
+    expect(JSON.parse(res.body).grant.approvalBasis).toBe("EMERGENCY_NO_APPROVER");
   });
 
-  it("ELEVATED without approval → 403", async () => {
-    const res = await app.inject({ method: "POST", url: "/v1/support-access/start", headers: stepUpHeaders, payload: { teamId: TEAM, organizationId: ORG, reason: "investigate support ticket", accessLevel: "ELEVATED", customerApprovalUnavailableReason: "customer IdP outage, no admin reachable" } });
-    expect(res.statusCode).toBe(403);
-    expect(JSON.parse(res.body).error.code).toBe("SUPPORT_APPROVAL_REQUIRED");
+  it("an approver stated by staff is refused, and mints nothing", async () => {
+    H.writes.length = 0;
+    const res = await app.inject({ method: "POST", url: "/v1/support-access/start", headers: stepUpHeaders, payload: { teamId: TEAM, organizationId: ORG, reason: "investigate support ticket", approvedByUserId: APPROVER } });
+    expect(res.statusCode).toBe(400);
+    expect(JSON.parse(res.body).error.code).toBe("SUPPORT_ACCESS_CUSTOMER_APPROVAL_REQUIRED");
+    expect(H.writes).not.toContain("startSupportAccess");
+  });
+
+  it("ELEVATED without the customer → refused", async () => {
+    H.writes.length = 0;
+    const res = await app.inject({ method: "POST", url: "/v1/support-access/start", headers: stepUpHeaders, payload: { teamId: TEAM, organizationId: ORG, reason: "investigate support ticket", accessLevel: "ELEVATED", customerApprovalUnavailableReason: EMERGENCY } });
+    expect(res.statusCode).toBe(400);
+    expect(JSON.parse(res.body).error.code).toBe("SUPPORT_ACCESS_LEVEL_UNSUPPORTED");
+    expect(H.writes).not.toContain("startSupportAccess");
   });
 
   it("no customer approver and no stated reason → refused", async () => {
@@ -343,14 +365,14 @@ describe("§10.8 — support-access route (dual identity, read-only default)", (
    */
   it("start consults the step-up gate, anchored on the request's workspace", async () => {
     H.stepUpBoundTeamId = "";
-    await app.inject({ method: "POST", url: "/v1/support-access/start", headers: stepUpHeaders, payload: { teamId: TEAM, organizationId: ORG, reason: "investigate support ticket", approvedByUserId: APPROVER } });
+    await app.inject({ method: "POST", url: "/v1/support-access/start", headers: stepUpHeaders, payload: { teamId: TEAM, organizationId: ORG, reason: "investigate support ticket", customerApprovalUnavailableReason: EMERGENCY } });
     expect(H.stepUpBoundTeamId, "/start never called the step-up gate").toBe(TEAM);
   });
 
   it("start is refused when step-up is not satisfied, and mints nothing", async () => {
     H.stepUpSent = true;
     H.writes.length = 0;
-    const res = await app.inject({ method: "POST", url: "/v1/support-access/start", headers: stepUpHeaders, payload: { teamId: TEAM, organizationId: ORG, reason: "investigate support ticket", approvedByUserId: APPROVER } });
+    const res = await app.inject({ method: "POST", url: "/v1/support-access/start", headers: stepUpHeaders, payload: { teamId: TEAM, organizationId: ORG, reason: "investigate support ticket", customerApprovalUnavailableReason: EMERGENCY } });
     expect(res.statusCode, "a support grant was minted with no step-up").toBe(401);
     expect(H.writes, "a grant was written behind an unsatisfied step-up").not.toContain("startSupportAccess");
   });

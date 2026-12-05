@@ -36,15 +36,18 @@ export function SupportAccessBanner() {
   if (!support || !support.active) return null;
 
   const org = support.organizationName ?? support.organizationId;
-  const modeLabel = support.mode === "ELEVATED" ? "Elevated" : "Read-only";
 
   return (
     <div data-support-access-banner data-support-mode={support.mode}>
+      {/* OA-13 — says what the grant does. It used to read "You are acting as
+          support inside <org>", which described an impersonation that does not
+          exist: a grant gives no access to the customer's workspace. */}
       <ProovraBanner severity="warning" title="Support access active">
-        You are acting as <strong>support</strong> inside{" "}
-        <strong>{org}</strong> ({modeLabel} access). Your own identity is
-        recorded on every action — this is not the customer&apos;s account.
-        Access expires {formatExpiry(support.expiresAtUtc)}.
+        You hold support access to <strong>{org}</strong>. Its record titles
+        and record owners&apos; email addresses are shown to you in platform
+        search and evidence operations, and each disclosure is recorded against
+        you. It gives no access to the customer&apos;s workspace. It ends{" "}
+        {formatExpiry(support.expiresAtUtc)}.
       </ProovraBanner>
     </div>
   );

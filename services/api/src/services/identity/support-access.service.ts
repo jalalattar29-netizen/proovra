@@ -259,6 +259,15 @@ export async function startSupportAccess(
       status: "ACTIVE",
       startedAtUtc: new Date(now),
       expiresAtUtc,
+      // OA-13 — this primitive mints an ACTIVE grant directly. Without an
+      // approver that is the emergency path, and the row says so with its
+      // reason. It never writes CUSTOMER_APPROVED: only the customer's own
+      // approval of a request does (support-access-request.service.ts), so an
+      // approver named here stays what it is, a statement by the caller.
+      approvalBasis: input.approvedByUserId ? null : "EMERGENCY_NO_APPROVER",
+      emergencyReason: input.approvedByUserId
+        ? null
+        : (input.customerApprovalUnavailableReason?.slice(0, 600) ?? null),
     },
   });
 
@@ -365,7 +374,14 @@ export async function revokeSupportAccess(
   if (!grant) return false;
   const ended = await client.supportAccessGrant.updateMany({
     where: { id: input.grantId, status: "ACTIVE" },
-    data: { status: "REVOKED", revokedAtUtc: new Date() },
+    // OA-13 — this is the staff side; the customer's own revocation is
+    // `revokeSupportAccessAsCustomer` and records CUSTOMER.
+    data: {
+      status: "REVOKED",
+      revokedAtUtc: new Date(),
+      endedByUserId: input.revokedByUserId,
+      endedBySide: "OPERATOR",
+    },
   });
   if (ended.count > 0) {
     await recordSupportAccessForCustomer(client, {
@@ -373,6 +389,7 @@ export async function revokeSupportAccess(
       organizationId: grant.organizationId,
       actorUserId: input.revokedByUserId,
       grantId: input.grantId,
+      metadata: { revokedBySide: "OPERATOR" },
     });
   }
   await emitTenantAudit({
@@ -385,7 +402,123 @@ export async function revokeSupportAccess(
     workspaceId: grant.teamId,
     resourceType: "support_access_grant",
     resourceId: input.grantId,
-    metadata: { grantId: input.grantId },
+    metadata: { grantId: input.grantId, revokedBySide: "OPERATOR" },
   }, client).catch(() => null);
   return true;
+}
+
+// ===========================================================================
+// OA-13 (2026-12-06) — the request lifecycle's writes.
+//
+// This module stays the ONE writer of `support_access_grants`. Who may ask, who
+// may answer for the customer, the audits and the notices live in
+// support-access-request.service.ts; the row only ever moves through the
+// transitions below, each a single guarded update, so two answers to one
+// request cannot both land and a transition never starts from the wrong state.
+// ===========================================================================
+
+/** Create the PENDING row of a request. Grants nothing: no reader accepts PENDING. */
+export async function createSupportAccessRequestRow(
+  client: PrismaClient,
+  input: {
+    supportUserId: string;
+    organizationId: string;
+    teamId: string | null;
+    reason: string;
+    durationSeconds: number;
+    requestExpiresAtUtc: Date;
+    now: Date;
+  },
+) {
+  return client.supportAccessGrant.create({
+    data: {
+      supportUserId: input.supportUserId,
+      organizationId: input.organizationId,
+      teamId: input.teamId,
+      reason: input.reason.slice(0, 600),
+      accessLevel: "READ_ONLY",
+      status: "PENDING",
+      approvedByUserId: null,
+      startedAtUtc: input.now,
+      // While PENDING this is when the unanswered request lapses. Approval
+      // restarts the window.
+      expiresAtUtc: input.requestExpiresAtUtc,
+      requestedAtUtc: input.now,
+      requestedDurationSeconds: input.durationSeconds,
+      requestExpiresAtUtc: input.requestExpiresAtUtc,
+    },
+  });
+}
+
+export type SupportGrantTransition =
+  | {
+      kind: "APPROVE";
+      approverUserId: string;
+      /** The terms the approver stated. The row must still carry all of them. */
+      terms: { organizationId: string; teamId: string | null; accessLevel: string; durationSeconds: number };
+      now: Date;
+    }
+  | { kind: "DENY"; byUserId: string; now: Date }
+  | { kind: "WITHDRAW"; byUserId: string; now: Date }
+  | { kind: "CUSTOMER_REVOKE"; byUserId: string; now: Date }
+  | { kind: "EXPIRE"; from: "PENDING" | "ACTIVE"; now: Date };
+
+/** True when this call made the transition; false when the row was not in its starting state. */
+export async function applySupportGrantTransition(
+  client: PrismaClient,
+  grantId: string,
+  t: SupportGrantTransition,
+): Promise<boolean> {
+  switch (t.kind) {
+    case "APPROVE": {
+      const r = await client.supportAccessGrant.updateMany({
+        where: {
+          id: grantId,
+          status: "PENDING",
+          organizationId: t.terms.organizationId,
+          teamId: t.terms.teamId,
+          accessLevel: t.terms.accessLevel,
+          requestedDurationSeconds: t.terms.durationSeconds,
+          expiresAtUtc: { gt: t.now },
+        },
+        data: {
+          status: "ACTIVE",
+          approvedByUserId: t.approverUserId,
+          approvedAtUtc: t.now,
+          approvalBasis: "CUSTOMER_APPROVED",
+          startedAtUtc: t.now,
+          expiresAtUtc: new Date(t.now.getTime() + t.terms.durationSeconds * 1000),
+        },
+      });
+      return r.count > 0;
+    }
+    case "DENY": {
+      const r = await client.supportAccessGrant.updateMany({
+        where: { id: grantId, status: "PENDING" },
+        data: { status: "DENIED", deniedByUserId: t.byUserId, deniedAtUtc: t.now, expiresAtUtc: t.now },
+      });
+      return r.count > 0;
+    }
+    case "WITHDRAW": {
+      const r = await client.supportAccessGrant.updateMany({
+        where: { id: grantId, status: "PENDING" },
+        data: { status: "WITHDRAWN", endedByUserId: t.byUserId, endedBySide: "OPERATOR", expiresAtUtc: t.now },
+      });
+      return r.count > 0;
+    }
+    case "CUSTOMER_REVOKE": {
+      const r = await client.supportAccessGrant.updateMany({
+        where: { id: grantId, status: "ACTIVE" },
+        data: { status: "REVOKED", revokedAtUtc: t.now, endedByUserId: t.byUserId, endedBySide: "CUSTOMER" },
+      });
+      return r.count > 0;
+    }
+    case "EXPIRE": {
+      const r = await client.supportAccessGrant.updateMany({
+        where: { id: grantId, status: t.from, expiresAtUtc: { lte: t.now } },
+        data: { status: "EXPIRED" },
+      });
+      return r.count > 0;
+    }
+  }
 }

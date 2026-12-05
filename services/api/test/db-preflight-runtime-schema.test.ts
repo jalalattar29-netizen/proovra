@@ -119,6 +119,26 @@ const CLOSURE_OBJECTS: ReadonlyArray<readonly [string, string, RegExp]> = [
   ["workspace_governance_policies.review_requires_team_placement", "20281127120000_review_remediation_policy", /table_name = 'workspace_governance_policies'\s+AND column_name = 'review_requires_team_placement'/],
   ["workspace_governance_policies.review_requires_complete_coding", "20281127120000_review_remediation_policy", /table_name = 'workspace_governance_policies'\s+AND column_name = 'review_requires_complete_coding'/],
   ["workspace_governance_policies.review_requires_complete_coding_since", "20281127120000_review_remediation_policy", /table_name = 'workspace_governance_policies'\s+AND column_name = 'review_requires_complete_coding_since'/],
+  // OA-13 (2026-12-06) — the support-access request lifecycle columns.
+  ...[
+    "requested_at_utc",
+    "requested_duration_seconds",
+    "request_expires_at_utc",
+    "approval_basis",
+    "approved_at_utc",
+    "emergency_reason",
+    "denied_by_user_id",
+    "denied_at_utc",
+    "ended_by_user_id",
+    "ended_by_side",
+  ].map(
+    (column) =>
+      [
+        `support_access_grants.${column}`,
+        "20281206050000_support_access_request_lifecycle",
+        new RegExp(`table_name = 'support_access_grants'\\s+AND column_name = '${column}'`),
+      ] as const,
+  ),
 ];
 const CLOSURE_IDS = CLOSURE_OBJECTS.map(([id]) => id);
 

@@ -1,0 +1,420 @@
+"use client";
+
+/**
+ * OA-13 — THE CUSTOMER'S SIDE OF SUPPORT ACCESS.
+ *
+ * PROOVRA support can ask for time-limited support access to a customer. This
+ * panel is where an owner or administrator of that customer — the account
+ * holder, for a personal workspace — reads the request and answers it, in
+ * their own session. Before it existed, the "customer approval" was a user id
+ * typed by the support operator.
+ *
+ * It adds no authority. Every decision stays with the API:
+ *   - `GET /v1/support-access/customer/requests` answers only with requests
+ *     over organizations the caller is an owner or administrator of;
+ *   - approve sends the terms that are on screen (organization, workspace,
+ *     access level, duration), and the server approves only a request that
+ *     still carries exactly those;
+ *   - deny and revoke are refused for anyone else.
+ *
+ * Mounted on the organization's Security tab (`organizationId` given) and on
+ * the account's own Security pane (no id: everything the caller answers for).
+ */
+
+import { useCallback, useEffect, useState } from "react";
+
+import { ProovraAlert } from "../feedback/ProovraAlert";
+import { Button } from "../ui/Button";
+import { Card } from "../ui/Card";
+import { StatusBadge } from "../ui/StatusBadge";
+import { apiFetch } from "../../lib/api";
+import { formatUserDateTime } from "../../lib/date";
+import { toSafeUserError } from "../../lib/feedback/toSafeUserError";
+import {
+  SUPPORT_GRANT_DOES_NOT_PERMIT,
+  SUPPORT_GRANT_PERMITS,
+  formatSupportDuration,
+} from "../../lib/support-access/supportAccessCopy";
+
+export type CustomerSupportAccessItem = {
+  id: string;
+  organizationId: string;
+  organizationName: string;
+  organizationKind: "ORGANIZATION" | "PERSONAL";
+  workspace: { id: string; name: string } | null;
+  accessLevel: string;
+  reason: string;
+  status: "PENDING" | "ACTIVE" | "DENIED" | "WITHDRAWN" | "REVOKED" | "EXPIRED";
+  approvalBasis: string | null;
+  emergencyReason: string | null;
+  requestedAtUtc: string;
+  requestedDurationSeconds: number | null;
+  requestExpiresAtUtc: string | null;
+  approvedAtUtc: string | null;
+  approvedBy: string | null;
+  expiresAtUtc: string | null;
+  endedAtUtc: string | null;
+  endedBySide: string | null;
+  supportStaffRef: string;
+};
+
+type ListResponse = {
+  items?: CustomerSupportAccessItem[];
+  organizations?: Array<{ id: string; name: string; kind: "ORGANIZATION" | "PERSONAL" }>;
+};
+
+type Outcome = { kind: "done" | "failed"; message: string };
+
+/** What each refusal means for the person answering. */
+const REFUSAL_COPY: Record<string, string> = {
+  SUPPORT_REQUEST_TERMS_MISMATCH:
+    "This request is not the one that was shown. It has been reloaded; read it again before you answer.",
+  SUPPORT_REQUEST_NOT_PENDING:
+    "This request was already answered or withdrawn. Nothing was changed.",
+  SUPPORT_REQUEST_EXPIRED:
+    "This request lapsed before it was answered. Nothing was approved; support can send a new one.",
+  SUPPORT_GRANT_NOT_ACTIVE: "This access had already ended. Nothing was changed.",
+  SUPPORT_APPROVER_IS_REQUESTER: "The person who asked for access cannot approve it.",
+  forbidden: "Only an owner or administrator can decide support access.",
+  not_found: "This request is no longer available to you.",
+};
+
+function refusalMessage(err: unknown, fallback: string): string {
+  const code = (err as { code?: string } | null)?.code;
+  if (code && REFUSAL_COPY[code]) return REFUSAL_COPY[code];
+  return toSafeUserError(err, { message: fallback }).message;
+}
+
+function scopeLabel(item: CustomerSupportAccessItem): string {
+  if (item.organizationKind === "PERSONAL") {
+    return item.workspace ? `your workspace ${item.workspace.name}` : "your account's workspace";
+  }
+  return item.workspace
+    ? `the workspace ${item.workspace.name} of ${item.organizationName}`
+    : `every workspace of ${item.organizationName}`;
+}
+
+function basisSentence(item: CustomerSupportAccessItem): string {
+  if (item.approvalBasis === "CUSTOMER_APPROVED") {
+    return `Approved${item.approvedBy ? ` by ${item.approvedBy}` : ""}${
+      item.approvedAtUtc ? ` on ${formatUserDateTime(item.approvedAtUtc)}` : ""
+    }.`;
+  }
+  if (item.approvalBasis === "EMERGENCY_NO_APPROVER") {
+    return "Started by PROOVRA support without your approval, as an emergency.";
+  }
+  if (item.status === "PENDING" || item.status === "DENIED" || item.status === "WITHDRAWN") return "";
+  if (item.status === "EXPIRED" && item.expiresAtUtc === null) return "";
+  return "Started by PROOVRA support before customer approval was introduced.";
+}
+
+export function SupportAccessRequestsPanel({ organizationId }: { organizationId?: string }) {
+  const [items, setItems] = useState<CustomerSupportAccessItem[] | null>(null);
+  const [answerable, setAnswerable] = useState(0);
+  const [loadFailed, setLoadFailed] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<{ id: string; action: "approve" | "deny" | "revoke" } | null>(null);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const qs = organizationId ? `?organizationId=${encodeURIComponent(organizationId)}` : "";
+      const res = (await apiFetch(`/v1/support-access/customer/requests${qs}`, { method: "GET" })) as ListResponse;
+      setItems(Array.isArray(res?.items) ? res.items : []);
+      setAnswerable(Array.isArray(res?.organizations) ? res.organizations.length : 0);
+      setLoadFailed(null);
+    } catch (err) {
+      // This is where an approver is sent to answer; a failed read must say so
+      // rather than look like "nothing was requested".
+      setItems([]);
+      setLoadFailed(toSafeUserError(err, { message: "Support access requests could not be loaded." }).message);
+    }
+  }, [organizationId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const act = useCallback(
+    async (item: CustomerSupportAccessItem, action: "approve" | "deny" | "revoke") => {
+      setBusyId(item.id);
+      setOutcome(null);
+      try {
+        await apiFetch(`/v1/support-access/customer/requests/${item.id}/${action}`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(
+            action === "approve"
+              ? {
+                  // Exactly what is on screen. The server approves this, or nothing.
+                  organizationId: item.organizationId,
+                  teamId: item.workspace?.id ?? null,
+                  accessLevel: item.accessLevel,
+                  durationSeconds: item.requestedDurationSeconds,
+                }
+              : {},
+          ),
+        });
+        setOutcome({
+          kind: "done",
+          message:
+            action === "approve"
+              ? `Approved. Support access to ${scopeLabel(item)} is active for ${formatSupportDuration(item.requestedDurationSeconds ?? 0)} and ends by itself.`
+              : action === "deny"
+                ? "Denied. Nothing was disclosed."
+                : "Revoked. The access has ended and nothing more is disclosed.",
+        });
+      } catch (err) {
+        setOutcome({
+          kind: "failed",
+          message: refusalMessage(
+            err,
+            action === "approve"
+              ? "The request could not be approved. Nothing was changed."
+              : action === "deny"
+                ? "The request could not be denied. Nothing was changed."
+                : "The access could not be revoked. Try again; it also ends by itself at the time shown.",
+          ),
+        });
+      } finally {
+        setConfirming(null);
+        setBusyId(null);
+        await load();
+      }
+    },
+    [load],
+  );
+
+  if (items === null) return null;
+  // Not someone who answers for this organization: say who does, on the
+  // organization tab; stay out of the way on the account pane.
+  if (!loadFailed && answerable === 0) {
+    return organizationId ? (
+      <section data-support-access-customer="not-approver" aria-label="PROOVRA support access" style={sectionStyle}>
+        <Card>
+          <h3 style={headingStyle}>PROOVRA support access</h3>
+          <p style={{ margin: 0 }}>
+            Requests from PROOVRA support for access to this organization are decided by its owners and
+            administrators.
+          </p>
+        </Card>
+      </section>
+    ) : null;
+  }
+
+  const pending = items.filter((i) => i.status === "PENDING");
+  const active = items.filter((i) => i.status === "ACTIVE");
+  const history = items.filter((i) => i.status !== "PENDING" && i.status !== "ACTIVE");
+
+  return (
+    <section data-support-access-customer="approver" aria-label="PROOVRA support access" style={sectionStyle}>
+      <Card>
+        <h3 style={headingStyle}>PROOVRA support access</h3>
+        <p style={{ marginTop: 0 }}>
+          PROOVRA support cannot see the names of your records unless you allow it. When they need to, they
+          send a request here. You decide, and you can end access you approved at any time.
+        </p>
+        <details data-support-access-permits>
+          <summary>What approving allows</summary>
+          <p style={{ margin: "8px 0 4px 0" }}>While access is active, the one support staff member named in the request can:</p>
+          <ul style={listStyle}>
+            {SUPPORT_GRANT_PERMITS.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+          <p style={{ margin: "8px 0 4px 0" }}>It never lets them:</p>
+          <ul style={listStyle}>
+            {SUPPORT_GRANT_DOES_NOT_PERMIT.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </details>
+
+        {loadFailed ? (
+          <div style={{ marginTop: 12 }} data-support-access-load-failed>
+            <ProovraAlert severity="error" title="Support access could not be loaded">
+              {loadFailed}{" "}
+              <Button variant="secondary" size="sm" onClick={() => void load()}>
+                Try again
+              </Button>
+            </ProovraAlert>
+          </div>
+        ) : null}
+        {outcome ? (
+          <div style={{ marginTop: 12 }} role="status" data-support-access-outcome={outcome.kind}>
+            <ProovraAlert severity={outcome.kind === "done" ? "success" : "error"} title={outcome.kind === "done" ? "Done" : "Not changed"}>
+              {outcome.message}
+            </ProovraAlert>
+          </div>
+        ) : null}
+
+        <h4 style={subheadingStyle}>Waiting for your answer</h4>
+        {pending.length === 0 ? (
+          <p style={mutedStyle} data-support-access-none-pending>
+            No request is waiting. If PROOVRA support asks for access, it appears here.
+          </p>
+        ) : (
+          <ul style={rowsStyle}>
+            {pending.map((item) => {
+              const duration = formatSupportDuration(item.requestedDurationSeconds ?? 0);
+              const isConfirming = confirming?.id === item.id;
+              return (
+                <li key={item.id} style={rowStyle} data-support-request={item.id} data-support-request-status="PENDING">
+                  <div>
+                    <strong>
+                      Access to {scopeLabel(item)} for {duration}
+                    </strong>
+                    <div style={mutedStyle}>
+                      Asked {formatUserDateTime(item.requestedAtUtc)} by PROOVRA support staff (reference …
+                      {item.supportStaffRef}).
+                      {item.requestExpiresAtUtc
+                        ? ` If nobody answers, the request lapses on ${formatUserDateTime(item.requestExpiresAtUtc)}.`
+                        : ""}
+                    </div>
+                    <div style={{ marginTop: 6 }}>
+                      <span style={mutedStyle}>Their reason: </span>
+                      {item.reason}
+                    </div>
+                  </div>
+                  {isConfirming && confirming?.action === "approve" ? (
+                    <div role="group" aria-label="Confirm approval" style={confirmStyle} data-support-confirm="approve">
+                      <p style={{ margin: 0 }}>
+                        Approve support access to {scopeLabel(item)} for {duration}? It starts now, ends by itself
+                        after {duration}, and you can revoke it sooner.
+                      </p>
+                      <div style={actionsStyle}>
+                        <Button size="sm" disabled={busyId !== null} onClick={() => void act(item, "approve")} data-support-approve-confirm={item.id}>
+                          Approve for {duration}
+                        </Button>
+                        <Button size="sm" variant="secondary" disabled={busyId !== null} onClick={() => setConfirming(null)}>
+                          Cancel
+                        </Button>
+                      </div>
+                    </div>
+                  ) : isConfirming && confirming?.action === "deny" ? (
+                    <div role="group" aria-label="Confirm denial" style={confirmStyle} data-support-confirm="deny">
+                      <p style={{ margin: 0 }}>Deny this request? Nothing is disclosed. Support can send a new request later.</p>
+                      <div style={actionsStyle}>
+                        <Button size="sm" variant="destructive" disabled={busyId !== null} onClick={() => void act(item, "deny")} data-support-deny-confirm={item.id}>
+                          Deny request
+                        </Button>
+                        <Button size="sm" variant="secondary" disabled={busyId !== null} onClick={() => setConfirming(null)}>
+                          Cancel
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div style={actionsStyle}>
+                      <Button size="sm" disabled={busyId !== null} onClick={() => setConfirming({ id: item.id, action: "approve" })} data-support-approve={item.id}>
+                        Approve
+                      </Button>
+                      <Button size="sm" variant="secondary" disabled={busyId !== null} onClick={() => setConfirming({ id: item.id, action: "deny" })} data-support-deny={item.id}>
+                        Deny
+                      </Button>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        <h4 style={subheadingStyle}>Active now</h4>
+        {active.length === 0 ? (
+          <p style={mutedStyle} data-support-access-none-active>
+            PROOVRA support has no active access.
+          </p>
+        ) : (
+          <ul style={rowsStyle}>
+            {active.map((item) => {
+              const isConfirming = confirming?.id === item.id && confirming.action === "revoke";
+              return (
+                <li key={item.id} style={rowStyle} data-support-request={item.id} data-support-request-status="ACTIVE">
+                  <div>
+                    <strong>Access to {scopeLabel(item)}</strong>
+                    <div style={mutedStyle}>
+                      {item.expiresAtUtc ? `Ends ${formatUserDateTime(item.expiresAtUtc)}. ` : ""}
+                      {basisSentence(item)} PROOVRA support staff reference …{item.supportStaffRef}.
+                    </div>
+                    {item.approvalBasis === "EMERGENCY_NO_APPROVER" ? (
+                      <div style={{ marginTop: 6 }} data-support-emergency={item.id}>
+                        <span style={mutedStyle}>Why it was started without you: </span>
+                        {item.emergencyReason ?? "No reason was recorded."}
+                      </div>
+                    ) : null}
+                    <div style={{ marginTop: 6 }}>
+                      <span style={mutedStyle}>Their reason: </span>
+                      {item.reason}
+                    </div>
+                  </div>
+                  {isConfirming ? (
+                    <div role="group" aria-label="Confirm revocation" style={confirmStyle} data-support-confirm="revoke">
+                      <p style={{ margin: 0 }}>End this access now? Support stops seeing record names on their next request.</p>
+                      <div style={actionsStyle}>
+                        <Button size="sm" variant="destructive" disabled={busyId !== null} onClick={() => void act(item, "revoke")} data-support-revoke-confirm={item.id}>
+                          Revoke access
+                        </Button>
+                        <Button size="sm" variant="secondary" disabled={busyId !== null} onClick={() => setConfirming(null)}>
+                          Cancel
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div style={actionsStyle}>
+                      <Button size="sm" variant="destructive" disabled={busyId !== null} onClick={() => setConfirming({ id: item.id, action: "revoke" })} data-support-revoke={item.id}>
+                        Revoke
+                      </Button>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        {history.length > 0 ? (
+          <details style={{ marginTop: 16 }} data-support-access-history>
+            <summary>Earlier requests and access ({history.length})</summary>
+            <ul style={rowsStyle}>
+              {history.map((item) => (
+                <li key={item.id} style={rowStyle} data-support-request={item.id} data-support-request-status={item.status}>
+                  <div>
+                    <StatusBadge status={item.status} />{" "}
+                    <span>Access to {scopeLabel(item)}</span>
+                    <div style={mutedStyle}>
+                      Asked {formatUserDateTime(item.requestedAtUtc)}. {basisSentence(item)}
+                      {item.status === "REVOKED"
+                        ? ` Revoked${item.endedBySide === "CUSTOMER" ? " by your organization" : item.endedBySide === "OPERATOR" ? " by PROOVRA support" : ""}${item.endedAtUtc ? ` on ${formatUserDateTime(item.endedAtUtc)}` : ""}.`
+                        : ""}
+                      {item.status === "EXPIRED" && item.expiresAtUtc ? ` Ended ${formatUserDateTime(item.expiresAtUtc)}.` : ""}
+                      {item.status === "EXPIRED" && !item.expiresAtUtc ? " Lapsed without an answer; nothing was disclosed." : ""}
+                      {item.status === "DENIED" ? " Denied; nothing was disclosed." : ""}
+                      {item.status === "WITHDRAWN" ? " Withdrawn by PROOVRA support before an answer; nothing was disclosed." : ""}
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
+      </Card>
+    </section>
+  );
+}
+
+const sectionStyle: React.CSSProperties = { display: "grid", gap: 12, marginBottom: 16 };
+const headingStyle: React.CSSProperties = { margin: "0 0 8px 0", fontSize: 16 };
+const subheadingStyle: React.CSSProperties = { margin: "16px 0 8px 0", fontSize: 14 };
+const mutedStyle: React.CSSProperties = { fontSize: 12, color: "var(--ink-muted)" };
+const listStyle: React.CSSProperties = { margin: "0 0 0 18px", padding: 0 };
+const rowsStyle: React.CSSProperties = { listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 12 };
+const rowStyle: React.CSSProperties = {
+  display: "grid",
+  gap: 10,
+  padding: 12,
+  border: "1px solid var(--rule)",
+  borderRadius: 8,
+  overflowWrap: "anywhere",
+};
+const confirmStyle: React.CSSProperties = { display: "grid", gap: 8 };
+const actionsStyle: React.CSSProperties = { display: "flex", gap: 8, flexWrap: "wrap" };

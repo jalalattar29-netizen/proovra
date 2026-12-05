@@ -249,6 +249,8 @@ describe("internal-grant rollout — migration state", () => {
       "20281127120000_review_remediation_policy",
       // Review insert drift (2026-12-02): legacy duplicates relaxed, policy nullability and keys restored. REPAIR.
       "20281202090000_review_insert_drift_repair",
+      // OA-13 (2026-12-06): the support-access request, approve / deny, revoke, expire lifecycle. EXPAND.
+      "20281206050000_support_access_request_lifecycle",
     ];
     expect(timestamped.slice(end + 1)).toEqual(LATER_RELEASES);
   });

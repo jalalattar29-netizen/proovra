@@ -54,6 +54,7 @@ import {
   type SettingsPaneId,
 } from "../../../lib/settings/settingsNavigation";
 import { PersonalSecuritySections } from "../security-center/components/PersonalSecuritySections";
+import { SupportAccessRequestsPanel } from "../../../components/identity-security/SupportAccessRequestsPanel";
 import { NotificationsSection } from "./_sections/NotificationsSection";
 import { AiSection } from "./_sections/AiSection";
 import { PrivacySection } from "./_sections/PrivacySection";
@@ -285,6 +286,9 @@ function SettingsWorkspace() {
                     </p>
                   ) : null}
                   <PersonalSecuritySections />
+                  {/* OA-13 — support access to the account holder's own
+                      workspace is approved here, by the account holder. */}
+                  <SupportAccessRequestsPanel />
                   {canSeeWorkspaceSecurity ? (
                     <p className="set-note" data-cc-security-link-card>
                       Workspace identity operations — MFA policy, trusted

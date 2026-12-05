@@ -52,6 +52,19 @@ import {
   validateGrantForSupportContextEntry,
 } from "../services/identity/support-runtime.service.js";
 import {
+  approveSupportAccessRequest,
+  denySupportAccessRequest,
+  effectiveSupportStatus,
+  listSupportAccessForCustomer,
+  notifyCustomerOfEmergencySupportAccess,
+  requestSupportAccess,
+  revokeSupportAccessAsCustomer,
+  sweepExpiredSupportAccess,
+  withdrawSupportAccessRequest,
+  SUPPORT_ACCESS_MAX_DURATION_SECONDS,
+  SUPPORT_ACCESS_MIN_DURATION_SECONDS,
+} from "../services/identity/support-access-request.service.js";
+import {
   signSupportContextToken,
   SUPPORT_CONTEXT_TOKEN_TTL_SECONDS,
 } from "../services/identity/support-context-token.service.js";
@@ -182,6 +195,14 @@ function projectSupportGrant(row: {
   startedAtUtc: Date;
   expiresAtUtc: Date;
   revokedAtUtc: Date | null;
+  requestedAtUtc?: Date | null;
+  requestedDurationSeconds?: number | null;
+  requestExpiresAtUtc?: Date | null;
+  approvalBasis?: string | null;
+  approvedAtUtc?: Date | null;
+  emergencyReason?: string | null;
+  deniedAtUtc?: Date | null;
+  endedBySide?: string | null;
 }) {
   return {
     id: row.id,
@@ -208,8 +229,68 @@ function projectSupportGrant(row: {
      * most misleading. Same helper, so the two surfaces cannot disagree about
      * what "active" means.
      */
-    effectiveStatus: effectiveGrantStatus(row),
+    effectiveStatus: effectiveSupportStatus(row),
+    /*
+     * OA-13 — HOW THIS GRANT CAME TO EXIST, so the console never shows an
+     * operator's statement as a customer's decision.
+     *   CUSTOMER_APPROVED      an owner/administrator of the customer approved
+     *                          the request in their own session;
+     *   EMERGENCY_NO_APPROVER  staff started it without the customer and
+     *                          recorded why;
+     *   null                   recorded before the request lifecycle: any
+     *                          approver on it was named by the operator.
+     */
+    approvalBasis: row.approvalBasis ?? null,
+    approvedAtUtc: row.approvedAtUtc?.toISOString() ?? null,
+    emergencyReason: row.emergencyReason ?? null,
+    requestedAtUtc: row.requestedAtUtc?.toISOString() ?? null,
+    requestedDurationSeconds: row.requestedDurationSeconds ?? null,
+    requestExpiresAtUtc: row.requestExpiresAtUtc?.toISOString() ?? null,
+    deniedAtUtc: row.deniedAtUtc?.toISOString() ?? null,
+    endedBySide: row.endedBySide ?? null,
   };
+}
+
+/**
+ * OA-13 — names beside the ids, so the operator reads which customer and which
+ * workspace a row is over without resolving a uuid by hand. A lookup of names
+ * for rows already selected: it narrows nothing.
+ */
+async function withCustomerNames<T extends { organizationId: string; teamId: string | null }>(
+  grants: T[],
+): Promise<Array<T & { organizationName: string | null; workspaceName: string | null }>> {
+  const customerIds = [...new Set(grants.map((g) => g.organizationId))];
+  const workspaceIds = [...new Set(grants.map((g) => g.teamId).filter((v): v is string => !!v))];
+  const [customers, workspaces] = await Promise.all([
+    prisma.organization.findMany({ where: { id: { in: customerIds } }, select: { id: true, name: true } }),
+    prisma.team.findMany({ where: { id: { in: workspaceIds } }, select: { id: true, name: true } }),
+  ]);
+  const customerName = new Map(customers.map((o) => [o.id, o.name]));
+  const workspaceName = new Map(workspaces.map((t) => [t.id, t.name]));
+  return grants.map((g) => ({
+    ...g,
+    organizationName: customerName.get(g.organizationId) ?? null,
+    workspaceName: g.teamId ? (workspaceName.get(g.teamId) ?? null) : null,
+  }));
+}
+
+/** The database predicate for an EFFECTIVE support-access status (OA-13). */
+function supportStatusWhere(
+  status: "PENDING" | "ACTIVE" | "DENIED" | "WITHDRAWN" | "REVOKED" | "EXPIRED" | undefined,
+  now: Date,
+) {
+  if (status === "PENDING") return { status: "PENDING", expiresAtUtc: { gt: now } };
+  if (status === "DENIED") return { status: "DENIED" };
+  if (status === "WITHDRAWN") return { status: "WITHDRAWN" };
+  if (status === "EXPIRED") {
+    return {
+      OR: [
+        { status: "EXPIRED" },
+        { status: { in: ["ACTIVE", "PENDING"] }, expiresAtUtc: { lte: now } },
+      ],
+    };
+  }
+  return grantStatusWhere(status, now);
 }
 
 /**
@@ -620,6 +701,8 @@ export async function enterpriseSecurityRoutes(app: FastifyInstance) {
     reason: z.string().min(8).max(600),
     scopeTeamId: z.string().uuid().nullable().optional(),
     accessLevel: z.enum(["READ_ONLY", "ELEVATED"]).optional(),
+    // OA-13 — still PARSED so a caller that sends it is told why it is refused
+    // (below) instead of having it silently dropped.
     approvedByUserId: z.string().uuid().nullable().optional(),
     /*
      * OWN-2 — the bounded exception to the customer-approver default.
@@ -719,43 +802,53 @@ export async function enterpriseSecurityRoutes(app: FastifyInstance) {
      * "No approver" and "no approver, and here is why" are different facts to
      * anyone reviewing the trail later.
      */
-    if (!body.approvedByUserId && !body.customerApprovalUnavailableReason) {
+    /*
+     * OA-13 — AN OPERATOR CANNOT STATE A CUSTOMER'S APPROVAL.
+     *
+     * `approvedByUserId` used to be accepted here: the operator typed the id of
+     * a customer administrator, the server confirmed the id was one, and the
+     * grant was recorded as approved by them. That person did nothing. An
+     * approval is now an act of the customer, in the customer's own session
+     * (`POST /v1/support-access/requests` then the customer's approve), so this
+     * route refuses the field outright rather than ignore it.
+     *
+     * What remains here is the EMERGENCY start: no customer in the loop, a
+     * recorded reason, read-only, the customer told at once and able to revoke.
+     * It is labelled as such on the row (EMERGENCY_NO_APPROVER) and on both
+     * trails; it is never presented as approval.
+     */
+    if (body.approvedByUserId) {
+      return reply.code(400).send({
+        error: {
+          code: "SUPPORT_ACCESS_CUSTOMER_APPROVAL_REQUIRED",
+          message:
+            "A customer's approval cannot be entered by staff. Send the customer a request to approve, or use the emergency start with its recorded reason.",
+        },
+      });
+    }
+    if (body.accessLevel === "ELEVATED") {
+      return reply.code(400).send({
+        error: {
+          code: "SUPPORT_ACCESS_LEVEL_UNSUPPORTED",
+          message: "An emergency start without the customer is read-only.",
+        },
+      });
+    }
+    if (!body.customerApprovalUnavailableReason) {
       return reply.code(400).send({
         error: {
           code: "SUPPORT_ACCESS_APPROVER_REQUIRED",
           message:
-            "Name a customer administrator who approved this access, or state why no approver was reachable.",
+            "State why no customer approver was reachable, or send the customer a request to approve.",
         },
       });
     }
-    // PHASE 12B C10 — `approvedByUserId` arrives from the request, so it must be
-    // VERIFIED, not recorded on trust: an unverified value would let the support
-    // actor fabricate a customer approval in the audit trail. The approver must
-    // be a real ORG_ADMIN of the customer Organization being accessed.
-    if (body.approvedByUserId) {
-      const approverAccess = await checkOrgAccess(prisma, {
-        orgId: body.organizationId,
-        userId: body.approvedByUserId,
-        minRole: "ORG_ADMIN",
-        // PRO-PSZ-04 — a SYSTEM organization's approver is its account holder;
-        // startSupportAccess enforces that rule.
-        requireKind: "ANY",
-      });
-      if (approverAccess.kind !== "ok") {
-        return reply.code(400).send({
-          error: { code: "SUPPORT_ACCESS_APPROVER_INVALID" },
-        });
-      }
-    }
-    // The support actor can never be their own customer-side approver.
-    if (body.approvedByUserId && body.approvedByUserId === auth.actorUserId) {
-      return reply.code(400).send({
-        error: { code: "SUPPORT_ACCESS_APPROVER_INVALID" },
-      });
-    }
     try {
-      const grant = await startSupportAccess({ supportUserId: auth.actorUserId, organizationId: body.organizationId, teamId: body.scopeTeamId ?? null, reason: body.reason, accessLevel: body.accessLevel, approvedByUserId: body.approvedByUserId ?? null, customerApprovalUnavailableReason: body.customerApprovalUnavailableReason ?? null, anchorTeamId: body.teamId });
-      return reply.send({ grant: { id: grant.id, accessLevel: grant.accessLevel, expiresAtUtc: grant.expiresAtUtc } });
+      const grant = await startSupportAccess({ supportUserId: auth.actorUserId, organizationId: body.organizationId, teamId: body.scopeTeamId ?? null, reason: body.reason, accessLevel: "READ_ONLY", approvedByUserId: null, customerApprovalUnavailableReason: body.customerApprovalUnavailableReason, anchorTeamId: body.teamId });
+      // The grant stands whether or not the notice could be written; the
+      // operator is told which, so "the customer was informed" is never assumed.
+      const notification = await notifyCustomerOfEmergencySupportAccess({ organizationId: body.organizationId, supportUserId: auth.actorUserId });
+      return reply.send({ grant: { id: grant.id, accessLevel: grant.accessLevel, expiresAtUtc: grant.expiresAtUtc, approvalBasis: "EMERGENCY_NO_APPROVER" }, notification });
     } catch (err) {
       const e = err as { statusCode?: number; code?: string; message?: string };
       return reply.code(e.statusCode ?? 500).send({ error: { code: e.code ?? "SUPPORT_ACCESS_FAILED", message: e.message } });
@@ -792,7 +885,7 @@ export async function enterpriseSecurityRoutes(app: FastifyInstance) {
     const q = z
       .object({
         organizationId: z.string().uuid().optional(),
-        status: z.enum(["ACTIVE", "REVOKED", "EXPIRED"]).optional(),
+        status: z.enum(["PENDING", "ACTIVE", "DENIED", "WITHDRAWN", "REVOKED", "EXPIRED"]).optional(),
         mine: z.enum(["true", "false"]).optional(),
         limit: z.coerce.number().int().min(1).max(200).optional(),
       })
@@ -813,12 +906,15 @@ export async function enterpriseSecurityRoutes(app: FastifyInstance) {
        * dead and hid access that was. Same predicate the break-glass surface
        * uses, so the two cannot drift.
        */
-      ...grantStatusWhere(q.status, new Date()),
+      ...supportStatusWhere(q.status, new Date()),
       // Default view is the caller's OWN grants — those are the only ones they
       // can actually enter context with.
       ...(q.mine === "false" ? {} : { supportUserId: staff.actorUserId }),
     };
     const limit = Math.min(q.limit ?? 50, 200);
+    // OA-13 — record the lapses the clock already made, so the stored status
+    // and both trails agree with what this list is about to show.
+    await sweepExpiredSupportAccess(q.mine === "false" ? {} : { supportUserId: staff.actorUserId });
     const [rows, total] = await Promise.all([
       prisma.supportAccessGrant.findMany({
         where,
@@ -830,11 +926,146 @@ export async function enterpriseSecurityRoutes(app: FastifyInstance) {
     // `total` and `limit` are SIBLINGS of `grants`: the page can now say
     // "Showing 50 of 137" instead of "50 support grants", and no caller that
     // only reads `grants` sees a different shape.
+    // Names beside the ids: the operator reads which customer and workspace a
+    // row is over without resolving a uuid by hand.
     return reply.send({
-      grants: rows.map(projectSupportGrant),
+      grants: await withCustomerNames(rows.map(projectSupportGrant)),
       total,
       limit,
     });
+  });
+
+  // ── OA-13 — support access is REQUESTED by staff and APPROVED by the customer ──
+  //
+  // Operator side (platform staff, verified second factor, step-up — the same
+  // ceremony as the emergency start): state the customer, the scope, the reason
+  // and the duration. Nothing is granted: the row is PENDING until an owner or
+  // administrator of that exact customer approves it in their own session.
+  const sendLifecycleError = (reply: FastifyReply, err: unknown) => {
+    const e = err as { statusCode?: number; code?: string; message?: string };
+    if (!e?.statusCode || !e.code) throw err;
+    return reply.code(e.statusCode).send({ error: { code: e.code, message: e.message } });
+  };
+  const SupportRequestBody = z.object({
+    teamId: z.string().uuid(),
+    organizationId: z.string().uuid(),
+    scopeTeamId: z.string().uuid().nullable().optional(),
+    reason: z.string().min(8).max(600),
+    durationMinutes: z
+      .number()
+      .int()
+      .min(SUPPORT_ACCESS_MIN_DURATION_SECONDS / 60)
+      .max(SUPPORT_ACCESS_MAX_DURATION_SECONDS / 60),
+  });
+  app.post("/v1/support-access/requests", { preHandler: requireAuth }, async (req: FastifyRequest, reply: FastifyReply) => {
+    const parsed = SupportRequestBody.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      return reply.code(400).send({
+        error: {
+          code: "INVALID_BODY",
+          message:
+            "Check the request: a reason of at least eight characters, a duration between 15 minutes and 8 hours, and ids that are uuids.",
+          requestId: req.id,
+        },
+      });
+    }
+    const body = parsed.data;
+    if (!(await requirePlatformStaff(req, reply))) return;
+    // `teamId` is the staff actor's OWN workspace: the anchor of the capability
+    // check and the step-up, exactly as on /start. It is not the customer.
+    const auth = await authorizeOrFail(req, reply, { teamId: body.teamId, permission: "identity.org_policy.manage" });
+    if (!auth) return;
+    {
+      const gate = await requireStepUpForSensitiveAction({ req, reply, teamId: body.teamId, userId: auth.actorUserId, purpose: "ORG_SECURITY_POLICY_UPDATE" });
+      if (gate.sent) return;
+    }
+    try {
+      const { grant, notification } = await requestSupportAccess({
+        supportUserId: auth.actorUserId,
+        organizationId: body.organizationId,
+        teamId: body.scopeTeamId ?? null,
+        reason: body.reason,
+        durationSeconds: body.durationMinutes * 60,
+        anchorTeamId: body.teamId,
+      });
+      return reply.code(201).send({ request: projectSupportGrant(grant), notification });
+    } catch (err) {
+      return sendLifecycleError(reply, err);
+    }
+  });
+  app.post("/v1/support-access/requests/:grantId/withdraw", { preHandler: requireAuth }, async (req: FastifyRequest, reply: FastifyReply) => {
+    const params = z.object({ grantId: z.string().uuid() }).safeParse(req.params ?? {});
+    if (!params.success) return reply.code(400).send({ error: { code: "INVALID_BODY" } });
+    // Withdrawing is the containment direction, like revoke: platform staff,
+    // no further ceremony.
+    const staff = await requirePlatformStaff(req, reply);
+    if (!staff) return;
+    try {
+      const row = await withdrawSupportAccessRequest({ grantId: params.data.grantId, actorUserId: staff.actorUserId });
+      return reply.send({ request: projectSupportGrant(row) });
+    } catch (err) {
+      return sendLifecycleError(reply, err);
+    }
+  });
+
+  // Customer side. The caller is an ordinary signed-in customer; their
+  // authority is an ACTIVE owner/administrator membership of the organization
+  // the PERSISTED request names (the account holder for a personal workspace).
+  // Nothing in the request chooses the organization that is checked, and the
+  // staff member who asked is refused whatever membership they hold.
+  app.get("/v1/support-access/customer/requests", { preHandler: requireAuth }, async (req: FastifyRequest, reply: FastifyReply) => {
+    const q = z.object({ organizationId: z.string().uuid().optional() }).safeParse(req.query ?? {});
+    if (!q.success) return reply.code(400).send({ error: { code: "INVALID_QUERY" } });
+    const result = await listSupportAccessForCustomer({
+      userId: getAuthUserId(req),
+      organizationId: q.data.organizationId ?? null,
+    });
+    return reply.send(result);
+  });
+  const CustomerGrantParams = z.object({ grantId: z.string().uuid() });
+  const SupportApprovalBody = z.object({
+    // The terms the approver was shown. The approval is of these, or nothing.
+    organizationId: z.string().uuid(),
+    teamId: z.string().uuid().nullable(),
+    accessLevel: z.string().min(1).max(24),
+    durationSeconds: z.number().int().positive(),
+  });
+  app.post("/v1/support-access/customer/requests/:grantId/approve", { preHandler: requireAuth }, async (req: FastifyRequest, reply: FastifyReply) => {
+    const params = CustomerGrantParams.safeParse(req.params ?? {});
+    const body = SupportApprovalBody.safeParse(req.body ?? {});
+    if (!params.success || !body.success) {
+      return reply.code(400).send({ error: { code: "INVALID_BODY", message: "State the request you are approving: its organization, workspace, access level and duration." } });
+    }
+    try {
+      const row = await approveSupportAccessRequest({
+        grantId: params.data.grantId,
+        approverUserId: getAuthUserId(req),
+        terms: body.data,
+      });
+      return reply.send({ status: "ACTIVE", expiresAtUtc: row.expiresAtUtc.toISOString() });
+    } catch (err) {
+      return sendLifecycleError(reply, err);
+    }
+  });
+  app.post("/v1/support-access/customer/requests/:grantId/deny", { preHandler: requireAuth }, async (req: FastifyRequest, reply: FastifyReply) => {
+    const params = CustomerGrantParams.safeParse(req.params ?? {});
+    if (!params.success) return reply.code(400).send({ error: { code: "INVALID_BODY" } });
+    try {
+      await denySupportAccessRequest({ grantId: params.data.grantId, deniedByUserId: getAuthUserId(req) });
+      return reply.send({ status: "DENIED" });
+    } catch (err) {
+      return sendLifecycleError(reply, err);
+    }
+  });
+  app.post("/v1/support-access/customer/requests/:grantId/revoke", { preHandler: requireAuth }, async (req: FastifyRequest, reply: FastifyReply) => {
+    const params = CustomerGrantParams.safeParse(req.params ?? {});
+    if (!params.success) return reply.code(400).send({ error: { code: "INVALID_BODY" } });
+    try {
+      await revokeSupportAccessAsCustomer({ grantId: params.data.grantId, revokedByUserId: getAuthUserId(req) });
+      return reply.send({ status: "REVOKED" });
+    } catch (err) {
+      return sendLifecycleError(reply, err);
+    }
   });
 
   // ── §10.6 Step 4 — break-glass EMERGENCY OPERATE (CONSUMES a grant) ─────

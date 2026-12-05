@@ -594,22 +594,29 @@ describe("identity administration defects (live PostgreSQL 16)", () => {
     const staffChallenge = (s: { id: string; token: string; teamId: string }) =>
       approvedChallenge({ token: s.token, userId: s.id, teamId: s.teamId, purpose: "ORG_SECURITY_POLICY_UPDATE" });
 
-    const started = await call({
+    // OA-13 — the grant is requested by staff and approved by the customer's
+    // owner in the owner's own session; staff no longer name an approver.
+    const asked = await call({
       method: "POST",
-      url: "/v1/support-access/start",
+      url: "/v1/support-access/requests",
       token: holder.token,
       payload: {
         teamId: holder.teamId,
         organizationId: orgA,
         reason: "DIA incident 4711: customer outage triage",
-        accessLevel: "READ_ONLY",
-        approvedByUserId: teamA.ownerUserId,
-        customerApprovalUnavailableReason: null,
+        durationMinutes: 60,
       },
       challengeId: await staffChallenge(holder),
     });
-    expect(started.statusCode, started.body).toBe(200);
-    const grantId = ((json(started) as { grant: { id: string } }).grant).id;
+    expect(asked.statusCode, asked.body).toBe(201);
+    const grantId = ((json(asked) as { request: { id: string } }).request).id;
+    const approved = await call({
+      method: "POST",
+      url: `/v1/support-access/customer/requests/${grantId}/approve`,
+      token: teamA.ownerToken,
+      payload: { organizationId: orgA, teamId: null, accessLevel: "READ_ONLY", durationSeconds: 3600 },
+    });
+    expect(approved.statusCode, approved.body).toBe(200);
 
     const refused = await call({
       method: "POST",

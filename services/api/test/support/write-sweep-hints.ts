@@ -975,6 +975,54 @@ export const WRITE_SWEEP_HINTS: Record<string, RouteHint> = {
     },
     body: { grantId: "$Grant" },
   },
+  // OA-13 — the request lifecycle. Staff ask and withdraw (platform); the
+  // customer's owner approves, denies and revokes (tenant).
+  "POST /v1/support-access/requests": {
+    body: { teamId: "$Team", organizationId: "$Organization", reason: "sweep reason long enough", durationMinutes: 60 },
+  },
+  "POST /v1/support-access/requests/:p/withdraw": {
+    make: {
+      Grant: {
+        model: "SupportAccessGrant",
+        data: { supportUserId: "$Actor", reason: "sweep reason", status: "PENDING", expiresAtUtc: days(1), requestedDurationSeconds: 3600 },
+      },
+    },
+    path: ["$Grant"],
+  },
+  "POST /v1/support-access/customer/requests/:p/approve": {
+    klass: "tenant",
+    actor: "owner",
+    make: {
+      Grant: {
+        model: "SupportAccessGrant",
+        data: { supportUserId: "$User", reason: "sweep reason", status: "PENDING", expiresAtUtc: days(1), requestedDurationSeconds: 3600, teamId: null },
+      },
+    },
+    path: ["$Grant"],
+    body: { organizationId: "$Organization", teamId: null, accessLevel: "READ_ONLY", durationSeconds: 3600 },
+  },
+  "POST /v1/support-access/customer/requests/:p/deny": {
+    klass: "tenant",
+    actor: "owner",
+    make: {
+      Grant: {
+        model: "SupportAccessGrant",
+        data: { supportUserId: "$User", reason: "sweep reason", status: "PENDING", expiresAtUtc: days(1), requestedDurationSeconds: 3600 },
+      },
+    },
+    path: ["$Grant"],
+  },
+  "POST /v1/support-access/customer/requests/:p/revoke": {
+    klass: "tenant",
+    actor: "owner",
+    make: {
+      Grant: {
+        model: "SupportAccessGrant",
+        data: { supportUserId: "$User", reason: "sweep reason", status: "ACTIVE", expiresAtUtc: days(1) },
+      },
+    },
+    path: ["$Grant"],
+  },
   "POST /v1/support-access/start": {
     body: {
       teamId: "$Team",

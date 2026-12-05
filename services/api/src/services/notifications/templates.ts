@@ -333,6 +333,9 @@ export function renderTransactionalTemplate(
       return renderMembershipLifecycle(eventType, expectCtx(ctx, "MembershipLifecycle"));
     case "SIGNING_KEY_COMPROMISE_NOTICE":
       return renderSigningKeyCompromiseNotice(expectCtx(ctx, "SigningKeyCompromiseNotice"));
+    case "SUPPORT_ACCESS_REQUESTED":
+    case "SUPPORT_ACCESS_STARTED_WITHOUT_APPROVAL":
+      return renderSupportAccessNotice(eventType, expectCtx(ctx, "MembershipLifecycle"));
     default: {
       const _exhaustive: never = eventType;
       throw new Error(
@@ -829,6 +832,37 @@ function renderMembershipLifecycle(
     preheader: line.slice(0, 120),
     bodyHtml: `<div style="margin:0 0 12px 0;">${escapeEmailHtml(line)}</div>`,
     ctaText: d.actionUrl ? "Open your workspaces" : undefined,
+    ctaUrl: d.actionUrl ?? undefined,
+  });
+  const text = [title, "", line, d.actionUrl ? `Open: ${d.actionUrl}` : null]
+    .filter((l): l is string => typeof l === "string")
+    .join("\n");
+  return { subject: title, html, text, plaintextPreview: text.slice(0, 2000) };
+}
+
+/**
+ * OA-13 — support access notices to the customer's owners and administrators.
+ * `workspaceName` carries the customer's name and `actionUrl` the signed-in
+ * page where the request is decided. Nothing else: no operator reason, no
+ * grant id, no token, no record detail.
+ */
+function renderSupportAccessNotice(
+  eventType: "SUPPORT_ACCESS_REQUESTED" | "SUPPORT_ACCESS_STARTED_WITHOUT_APPROVAL",
+  d: MembershipLifecycleContext,
+): RenderedTemplate {
+  const brand = getEmailBrandName();
+  const requested = eventType === "SUPPORT_ACCESS_REQUESTED";
+  const title = requested
+    ? `${brand} support is asking for access to ${d.workspaceName}`
+    : `${brand} support started emergency access to ${d.workspaceName}`;
+  const line = requested
+    ? `${brand} support has asked for time-limited support access to ${d.workspaceName}. Nothing is disclosed until an owner or administrator approves it. Sign in to read what is requested, for how long and why, and to approve or deny it. If nobody answers, the request lapses.`
+    : `${brand} support started time-limited support access to ${d.workspaceName} without a customer approval, and recorded why. Sign in to read the reason and the time it ends. An owner or administrator can revoke it at any moment.`;
+  const html = renderEmailShell({
+    title,
+    preheader: line.slice(0, 120),
+    bodyHtml: `<div style="margin:0 0 12px 0;">${escapeEmailHtml(line)}</div>`,
+    ctaText: d.actionUrl ? "Review support access" : undefined,
     ctaUrl: d.actionUrl ?? undefined,
   });
   const text = [title, "", line, d.actionUrl ? `Open: ${d.actionUrl}` : null]
