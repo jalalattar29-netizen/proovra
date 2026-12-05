@@ -149,6 +149,13 @@ export const NOTIFICATION_EVENT_TYPES = [
   // reason, record title or content — only that verification now reports the
   // output's signature as revoked and what the owner can do.
   "SIGNING_KEY_COMPROMISE_NOTICE",
+  // OA-13 — support access. The owners and administrators of a customer are
+  // told when PROOVRA support asks for access (so they can approve or deny it
+  // in their own session) and when staff started access without them in an
+  // emergency (so they can revoke it). The body names the customer and links
+  // to the signed-in page; it carries no reason text, token or record detail.
+  "SUPPORT_ACCESS_REQUESTED",
+  "SUPPORT_ACCESS_STARTED_WITHOUT_APPROVAL",
 ] as const;
 export const NotificationEventTypeSchema = z.enum(NOTIFICATION_EVENT_TYPES);
 export type NotificationEventType = z.infer<typeof NotificationEventTypeSchema>;

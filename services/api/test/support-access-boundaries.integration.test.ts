@@ -140,23 +140,62 @@ describe("support access boundaries", () => {
     });
   }
 
+  /**
+   * OA-13 — a grant is REQUESTED by staff and APPROVED by the customer's owner in
+   * the owner's own session; staff no longer name an approver on /start. The
+   * staff actor here is also an ORG_ADMIN of the customer (see the header), and
+   * is still refused as the approver of their own request, so the owner approves.
+   *
+   * No route mints ELEVATED any more (a request is read-only). The ELEVATED
+   * cases below prove the runtime guard's write boundary, which still exists for
+   * rows that carry that level, so they mint through the authority directly.
+   */
   async function grant(input: { scopeTeamId?: string; accessLevel?: "READ_ONLY" | "ELEVATED"; organizationId?: string } = {}) {
+    if (input.accessLevel === "ELEVATED") {
+      const row = await service.startSupportAccess(
+        {
+          supportUserId: staff.id,
+          organizationId: input.organizationId ?? customer.orgId,
+          teamId: input.scopeTeamId ?? null,
+          reason: "Customer ticket 4471, export failure",
+          accessLevel: "ELEVATED",
+          approvedByUserId: customer.ownerId,
+        },
+        prisma,
+      );
+      return row.id;
+    }
     const res = await kit.call(
       "POST",
-      "/v1/support-access/start",
+      "/v1/support-access/requests",
       staff,
       {
         teamId: anchor,
         organizationId: input.organizationId ?? customer.orgId,
         reason: "Customer ticket 4471, export failure",
-        accessLevel: input.accessLevel ?? "READ_ONLY",
-        approvedByUserId: customer.ownerId,
+        durationMinutes: 60,
         ...(input.scopeTeamId ? { scopeTeamId: input.scopeTeamId } : {}),
       },
       await ceremony(staff, anchor, "ORG_SECURITY_POLICY_UPDATE"),
     );
-    expect(res.statusCode, res.body).toBe(200);
-    return (res.json() as { grant: { id: string } }).grant.id;
+    expect(res.statusCode, res.body).toBe(201);
+    const id = (res.json() as { request: { id: string } }).request.id;
+    const terms = {
+      organizationId: input.organizationId ?? customer.orgId,
+      teamId: input.scopeTeamId ?? null,
+      accessLevel: "READ_ONLY",
+      durationSeconds: 3600,
+    };
+    const own = await kit.call("POST", `/v1/support-access/customer/requests/${id}/approve`, staff, terms);
+    expect(own.statusCode, "the requester approved their own request").toBe(403);
+    const approved = await kit.call(
+      "POST",
+      `/v1/support-access/customer/requests/${id}/approve`,
+      { token: customer.ownerToken },
+      terms,
+    );
+    expect(approved.statusCode, approved.body).toBe(200);
+    return id;
   }
 
   async function enter(grantId: string, who: Person = staff): Promise<string> {
@@ -447,13 +486,23 @@ describe("support access boundaries", () => {
     expect(res.statusCode, res.body).toBe(200);
     const events = (res.json() as { events: { eventType: string; metadata: Record<string, unknown> | null; targetId: string | null }[] }).events
       .filter((e) => e.targetId === id);
+    // OA-13 — the trail now shows the request and the customer's own approval,
+    // not a grant "started" with an approver the operator named.
     expect(events.map((e) => e.eventType).sort()).toEqual([
+      "ORG_SUPPORT_ACCESS_APPROVED",
       "ORG_SUPPORT_ACCESS_ENTERED",
+      "ORG_SUPPORT_ACCESS_REQUESTED",
       "ORG_SUPPORT_ACCESS_REVOKED",
-      "ORG_SUPPORT_ACCESS_STARTED",
     ]);
-    const started = events.find((e) => e.eventType === "ORG_SUPPORT_ACCESS_STARTED")!;
-    expect(started.metadata).toMatchObject({ accessLevel: "READ_ONLY", reason: "Customer ticket 4471, export failure", approvedByUserId: customer.ownerId });
+    const asked = events.find((e) => e.eventType === "ORG_SUPPORT_ACCESS_REQUESTED")!;
+    expect(asked.metadata).toMatchObject({ accessLevel: "READ_ONLY", reason: "Customer ticket 4471, export failure", requestedDurationSeconds: 3600 });
+    const approval = events.find((e) => e.eventType === "ORG_SUPPORT_ACCESS_APPROVED")!;
+    expect(approval.metadata).toMatchObject({ accessLevel: "READ_ONLY", durationSeconds: 3600 });
+    const stored = await prisma.supportAccessGrant.findUniqueOrThrow({ where: { id } });
+    expect(stored.approvedByUserId).toBe(customer.ownerId);
+    expect(stored.approvalBasis).toBe("CUSTOMER_APPROVED");
+    const revoked = events.find((e) => e.eventType === "ORG_SUPPORT_ACCESS_REVOKED")!;
+    expect(revoked.metadata).toMatchObject({ revokedBySide: "OPERATOR" });
     expect(res.body).not.toContain("supportContextToken");
 
     // The trail is the customer's: another organization's auditor sees none of it.
@@ -472,7 +521,7 @@ describe("support access boundaries", () => {
       "POST",
       "/v1/support-access/start",
       staff,
-      { teamId: anchor, organizationId: customer.orgId, reason: "Scope outside the org", scopeTeamId: other.w3, approvedByUserId: customer.ownerId },
+      { teamId: anchor, organizationId: customer.orgId, reason: "Scope outside the org", scopeTeamId: other.w3, customerApprovalUnavailableReason: "Customer outage in progress" },
       await ceremony(staff, anchor, "ORG_SECURITY_POLICY_UPDATE"),
     );
     expect(crossScope.statusCode, crossScope.body).toBe(400);

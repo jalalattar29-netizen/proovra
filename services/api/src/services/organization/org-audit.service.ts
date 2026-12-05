@@ -128,6 +128,20 @@ export const ORG_AUDIT_EVENT_TYPES = [
   "ORG_SUPPORT_ACCESS_STARTED",
   "ORG_SUPPORT_ACCESS_ENTERED",
   "ORG_SUPPORT_ACCESS_REVOKED",
+  // OA-13 — the request lifecycle. STARTED above is now only the emergency
+  // start without the customer; an approved request is APPROVED.
+  //   ORG_SUPPORT_ACCESS_REQUESTED:
+  //     { teamId, reason, accessLevel, requestedDurationSeconds, requestExpiresAtUtc }
+  //   ORG_SUPPORT_ACCESS_APPROVED: { teamId, accessLevel, durationSeconds, expiresAtUtc }
+  //   ORG_SUPPORT_ACCESS_DENIED / _REQUEST_WITHDRAWN: {}
+  //   ORG_SUPPORT_ACCESS_EXPIRED / _REQUEST_EXPIRED: { endedBy: "CLOCK", expiredAtUtc }
+  //   ORG_SUPPORT_ACCESS_REVOKED now carries { revokedBySide: "CUSTOMER" | "OPERATOR" }.
+  "ORG_SUPPORT_ACCESS_REQUESTED",
+  "ORG_SUPPORT_ACCESS_APPROVED",
+  "ORG_SUPPORT_ACCESS_DENIED",
+  "ORG_SUPPORT_ACCESS_REQUEST_WITHDRAWN",
+  "ORG_SUPPORT_ACCESS_EXPIRED",
+  "ORG_SUPPORT_ACCESS_REQUEST_EXPIRED",
   "ORG_BREAK_GLASS_ACTIVATED",
   "ORG_BREAK_GLASS_REVOKED",
   // Phase 8 (Enterprise Production Readiness) — SCOPE A/B. Bulk org

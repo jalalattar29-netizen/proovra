@@ -913,6 +913,68 @@ export const RUNTIME_SCHEMA_REQUIREMENTS = Object.freeze([
     "complete-coding enforcement applies only to rounds started after it was enabled",
     "20281127120000_review_remediation_policy",
   ),
+  // OA-13 (2026-12-06) — the support-access request lifecycle. Every grant read
+  // selects these columns, so the release is refused until they exist.
+  newColumn(
+    "support_access_grants",
+    "requested_at_utc",
+    "the support-access console and the customer approval page read when access was requested",
+    "20281206050000_support_access_request_lifecycle",
+  ),
+  newColumn(
+    "support_access_grants",
+    "requested_duration_seconds",
+    "approval is bound to the exact duration the operator requested",
+    "20281206050000_support_access_request_lifecycle",
+  ),
+  newColumn(
+    "support_access_grants",
+    "request_expires_at_utc",
+    "an unanswered support-access request lapses at this instant",
+    "20281206050000_support_access_request_lifecycle",
+  ),
+  newColumn(
+    "support_access_grants",
+    "approval_basis",
+    "a customer-approved grant is told apart from an emergency start and from a legacy operator-stated approver",
+    "20281206050000_support_access_request_lifecycle",
+  ),
+  newColumn(
+    "support_access_grants",
+    "approved_at_utc",
+    "the trail shows when the customer approved",
+    "20281206050000_support_access_request_lifecycle",
+  ),
+  newColumn(
+    "support_access_grants",
+    "emergency_reason",
+    "an emergency start without the customer shows its recorded reason to the customer",
+    "20281206050000_support_access_request_lifecycle",
+  ),
+  newColumn(
+    "support_access_grants",
+    "denied_by_user_id",
+    "the customer who denied a request is recorded",
+    "20281206050000_support_access_request_lifecycle",
+  ),
+  newColumn(
+    "support_access_grants",
+    "denied_at_utc",
+    "the trail shows when a request was denied",
+    "20281206050000_support_access_request_lifecycle",
+  ),
+  newColumn(
+    "support_access_grants",
+    "ended_by_user_id",
+    "who revoked a grant or withdrew a request is recorded",
+    "20281206050000_support_access_request_lifecycle",
+  ),
+  newColumn(
+    "support_access_grants",
+    "ended_by_side",
+    "a revocation by the customer is told apart from one by the operator",
+    "20281206050000_support_access_request_lifecycle",
+  ),
   // 20281202090000 — the review insert drift repair (production 2026-12-02, P2011 on the first creates).
   {
     id: "saved_search_views.no_unmapped_required_column",
@@ -1087,7 +1149,7 @@ function uniqueIndexProbe(table, index, partial = false) {
  * first), the closure migrations (20281123*, PRO-A2-02 first) and the team
  * remediation (20281124*, stage C first).
  */
-const DERIVED_PROBE_SUPPLIER = /^2028112[12347]\d{6}_/; // + the review remediation (20281127*)
+const DERIVED_PROBE_SUPPLIER = /^(?:2028112[12347]|20281206)\d{6}_/; // + the review remediation (20281127*), the owner-administration remediation (20281206*)
 
 /**
  * The catalog probes, one per requirement id.

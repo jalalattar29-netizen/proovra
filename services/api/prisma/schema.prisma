@@ -6858,6 +6858,30 @@ model SupportAccessGrant {
   expiresAtUtc     DateTime  @map("expires_at_utc") @db.Timestamptz(6)
   revokedAtUtc     DateTime? @map("revoked_at_utc") @db.Timestamptz(6)
 
+  // OA-13 (2026-12-06) — the request → approve / deny → revoke → expire
+  // lifecycle. `status` additionally takes PENDING, DENIED and WITHDRAWN; only
+  // ACTIVE ever grants anything (every reader already requires it). While
+  // PENDING, `expiresAtUtc` is when the unanswered request lapses; approval
+  // restarts the window from the approval instant for exactly
+  // `requestedDurationSeconds`. All nullable: NULL = a grant recorded before
+  // this lifecycle existed.
+  requestedAtUtc           DateTime? @map("requested_at_utc") @db.Timestamptz(6)
+  requestedDurationSeconds Int?      @map("requested_duration_seconds")
+  requestExpiresAtUtc      DateTime? @map("request_expires_at_utc") @db.Timestamptz(6)
+  // CUSTOMER_APPROVED (an authenticated owner/administrator of the customer
+  // approved it in their own session) | EMERGENCY_NO_APPROVER (staff started it
+  // without the customer, with a recorded reason). NULL = recorded before this
+  // lifecycle: `approvedByUserId` there was stated by the operator.
+  approvalBasis            String?   @map("approval_basis") @db.VarChar(32)
+  approvedAtUtc            DateTime? @map("approved_at_utc") @db.Timestamptz(6)
+  emergencyReason          String?   @map("emergency_reason") @db.VarChar(600)
+  deniedByUserId           String?   @map("denied_by_user_id") @db.Uuid
+  deniedAtUtc              DateTime? @map("denied_at_utc") @db.Timestamptz(6)
+  // Who ended it (revoked an active grant or withdrew a pending request) and
+  // from which side: CUSTOMER | OPERATOR.
+  endedByUserId            String?   @map("ended_by_user_id") @db.Uuid
+  endedBySide              String?   @map("ended_by_side") @db.VarChar(16)
+
   supportUser  User         @relation("SupportAccessActor", fields: [supportUserId], references: [id], onDelete: Cascade)
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 

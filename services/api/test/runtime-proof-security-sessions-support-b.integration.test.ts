@@ -461,7 +461,7 @@ describe("K2 security (B) — sessions, break-glass, support access, portal (liv
     let supportStaff: Awaited<ReturnType<typeof staffMember>>;
     let supportGrantId = "";
 
-    it("POST /v1/support-access/start — staff mint a customer-approved grant; a customer admin is concealed, and a missing or non-admin approver is refused", async () => {
+    it("support access — staff cannot state the customer's approval on /start; they send a request and the customer's owner approves it; a customer admin is concealed", async () => {
       supportStaff = await staffMember("sa");
       const { teamA, teamB } = harness.fixtures;
       // support-access/page.tsx — the exact body shape.
@@ -470,7 +470,6 @@ describe("K2 security (B) — sessions, break-glass, support access, portal (liv
         organizationId: orgA,
         reason,
         accessLevel: "READ_ONLY",
-        approvedByUserId: teamA.ownerUserId,
         customerApprovalUnavailableReason: null,
         ...overrides,
       });
@@ -493,17 +492,46 @@ describe("K2 security (B) — sessions, break-glass, support access, portal (liv
       expect(customer.statusCode).toBe(404);
       expect(json(customer)).toEqual({ error: { code: "NOT_FOUND" } });
 
-      const noApprover = await start(payload({ approvedByUserId: null }));
+      const noApprover = await start(payload());
       expect(noApprover.statusCode).toBe(400);
       expect((json(noApprover).error as Json).code).toBe("SUPPORT_ACCESS_APPROVER_REQUIRED");
-      const foreignApprover = await start(payload({ approvedByUserId: teamB.ownerUserId }));
-      expect(foreignApprover.statusCode).toBe(400);
-      expect((json(foreignApprover).error as Json).code).toBe("SUPPORT_ACCESS_APPROVER_INVALID");
+      // OA-13 — an approver named by staff is refused, whether or not the id
+      // belongs to an administrator of that customer: naming them is not their act.
+      for (const stated of [teamA.ownerUserId, teamB.ownerUserId]) {
+        const refused = await start(payload({ approvedByUserId: stated }));
+        expect(refused.statusCode).toBe(400);
+        expect((json(refused).error as Json).code).toBe("SUPPORT_ACCESS_CUSTOMER_APPROVAL_REQUIRED");
+      }
       expect(await prisma.supportAccessGrant.count({ where: { organizationId: orgA } })).toBe(0);
 
-      const res = await start(payload());
-      expect(res.statusCode, res.body).toBe(200);
-      supportGrantId = ((json(res) as { grant: { id: string } }).grant).id;
+      // support-access/page.tsx — the request body.
+      const asked = await call({
+        method: "POST",
+        url: "/v1/support-access/requests",
+        token: supportStaff.token,
+        payload: { teamId: supportStaff.teamId, organizationId: orgA, scopeTeamId: null, reason, durationMinutes: 60 },
+        headers: { "x-proovra-step-up-challenge-id": await staffChallenge() },
+      });
+      expect(asked.statusCode, asked.body).toBe(201);
+      supportGrantId = ((json(asked) as { request: { id: string } }).request).id;
+      expect(await prisma.supportAccessGrant.findUniqueOrThrow({ where: { id: supportGrantId } })).toMatchObject({
+        supportUserId: supportStaff.id,
+        organizationId: orgA,
+        status: "PENDING",
+        approvedByUserId: null,
+      });
+
+      // SupportAccessRequestsPanel.tsx — the terms that are on screen.
+      const terms = { organizationId: orgA, teamId: null, accessLevel: "READ_ONLY", durationSeconds: 3600 };
+      const approveAs = (token: string) =>
+        call({ method: "POST", url: `/v1/support-access/customer/requests/${supportGrantId}/approve`, token, payload: terms });
+      // The other tenant's owner and the requesting operator are refused.
+      expect((await approveAs(teamB.ownerToken)).statusCode).toBe(404);
+      expect((await approveAs(supportStaff.token)).statusCode).toBe(404);
+      expect((await prisma.supportAccessGrant.findUniqueOrThrow({ where: { id: supportGrantId } })).status).toBe("PENDING");
+      const approved = await approveAs(teamA.ownerToken);
+      expect(approved.statusCode, approved.body).toBe(200);
+
       const row = await prisma.supportAccessGrant.findUniqueOrThrow({ where: { id: supportGrantId } });
       expect(row).toMatchObject({
         supportUserId: supportStaff.id,
@@ -511,15 +539,16 @@ describe("K2 security (B) — sessions, break-glass, support access, portal (liv
         teamId: null,
         accessLevel: "READ_ONLY",
         approvedByUserId: teamA.ownerUserId,
+        approvalBasis: "CUSTOMER_APPROVED",
         status: "ACTIVE",
         reason,
       });
-      const audit = await eventually("audit identity.support_access.started", () =>
+      const audit = await eventually("audit identity.support_access.approved", () =>
         prisma.adminAuditLog.findFirst({
-          where: { action: "identity.support_access.started", organizationId: orgA, userId: supportStaff.id },
+          where: { action: "identity.support_access.approved", organizationId: orgA, userId: teamA.ownerUserId },
         }),
       );
-      expect(audit).toMatchObject({ outcome: "success", resourceId: orgA });
+      expect(audit).toMatchObject({ outcome: "success", resourceId: supportGrantId });
       expect(audit.metadata).toMatchObject({ grantId: supportGrantId, approvedByUserId: teamA.ownerUserId });
     });
 
