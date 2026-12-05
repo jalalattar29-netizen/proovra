@@ -79,7 +79,7 @@ import {
   type QueueFacts,
 } from "@proovra/shared";
 import { __resetMetricsForTests } from "@proovra/shared-runtime";
-import { buildPlatformAlerts } from "../src/services/admin/alerts.service.js";
+import { ALERT_SOURCES_READ, buildPlatformAlerts } from "../src/services/admin/alerts.service.js";
 import { evaluatePlatformAlertRules } from "../src/services/observability/alert-rule-evaluation.service.js";
 
 const facts = (over: Partial<QueueFacts> = {}): QueueFacts => ({
@@ -188,6 +188,9 @@ describe("OA-08 — the alerts centre reports each source, and withholds the all
     expect(incident.detail).toMatch(/not known/);
     // Operator-safe: the cause never reaches the payload.
     expect(JSON.stringify(r)).not.toMatch(/relation|does not exist/);
+    // The source list is the whole declared set, in order, whatever happened —
+    // which is what lets the page say "1 of 6" from the list's own length.
+    expect(r.sources.map((x) => x.id)).toEqual([...ALERT_SOURCES_READ]);
     // The other five were still read and say so.
     expect(r.sources.filter((s) => s.outcome === "read")).toHaveLength(5);
   });

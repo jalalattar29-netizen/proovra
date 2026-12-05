@@ -191,6 +191,25 @@ function incidentSeverity(raw: string): AlertSeverity {
  */
 const SOURCE_CAP = 100;
 
+/**
+ * THE SOURCES THIS BUILDER READS — a fixed, compiled-in set.
+ *
+ * The response's `sources` carries exactly one entry per id here, in this
+ * order, on every call: a source that somehow reported nothing is filled in as
+ * unavailable rather than left out. That is what lets /admin/alerts say
+ * "N of M alert sources" from the list's own length — M is this array, not a
+ * page of a growing table. Declared in apps/web/scripts/admin-complete-lists.mjs
+ * and proved by test/admin-count-truth-complete-lists.test.ts.
+ */
+export const ALERT_SOURCES_READ: ReadonlyArray<AlertSource> = [
+  "incident",
+  "security",
+  "operational",
+  "delivery",
+  "billing",
+  "identity",
+];
+
 const SOURCE_LABEL: Record<AlertSource, string> = {
   incident: "Operational incidents",
   security: "Security events",
@@ -206,7 +225,7 @@ export async function buildPlatformAlerts(): Promise<AlertsResult> {
   const nowIso = new Date(now).toISOString();
   const recentSince = new Date(now - RECENT_WINDOW_MS);
   const alerts: PlatformAlert[] = [];
-  const sources: AlertSourceStatus[] = [];
+  const readOutcomes: AlertSourceStatus[] = [];
 
   /**
    * OA-08 — run one source and RECORD what happened. A source that throws or
@@ -221,7 +240,7 @@ export async function buildPlatformAlerts(): Promise<AlertsResult> {
     const result = await boundedProbe(work);
     if (result.outcome === "answered") {
       const reported = result.value ?? { outcome: "read" as const, detail: null };
-      sources.push({
+      readOutcomes.push({
         id,
         label: SOURCE_LABEL[id],
         outcome: reported.outcome,
@@ -231,7 +250,7 @@ export async function buildPlatformAlerts(): Promise<AlertsResult> {
       });
       return;
     }
-    sources.push({
+    readOutcomes.push({
       id,
       label: SOURCE_LABEL[id],
       outcome: "unavailable",
@@ -583,6 +602,18 @@ export async function buildPlatformAlerts(): Promise<AlertsResult> {
   }
 
   const incidentBacked = alerts.filter((a) => a.incidentBacked).length;
+  // One entry per declared source, in declared order — never fewer.
+  const sources: AlertSourceStatus[] = ALERT_SOURCES_READ.map(
+    (id) =>
+      readOutcomes.find((x) => x.id === id) ?? {
+        id,
+        label: SOURCE_LABEL[id],
+        outcome: "unavailable" as const,
+        state: "unavailable" as const,
+        detail: `${SOURCE_LABEL[id]} was not read in this evaluation. Alerts from this source are not known; this is not "none".`,
+        observedAtUtc: nowIso,
+      },
+  );
   const unavailableSources = sources.filter((x) => x.outcome === "unavailable").map((x) => x.id);
   const partialSources = sources.filter((x) => x.outcome === "partial").map((x) => x.id);
 

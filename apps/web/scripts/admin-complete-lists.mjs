@@ -85,6 +85,19 @@ export const COMPLETE_LISTS = [
       "The matrix is the product's fixed set of roles crossed with its fixed " +
       "set of capabilities. Both are compiled-in constants, not rows.",
   },
+  {
+    // OA-08 — "N of M alert sources could not be fully read".
+    route: "/admin/alerts",
+    noun: "alert source",
+    endpoint: "GET /v1/admin/alerts",
+    reason:
+      "The `sources` array is one entry per source the alert builder reads, " +
+      "mapped from a compiled-in list (ALERT_SOURCES_READ) on every call — a " +
+      "source that reported nothing is filled in as unavailable, never " +
+      "omitted. It is not a page of a table, so its length IS the set. The " +
+      "alerts themselves are a capped union and are counted separately with " +
+      "the server's truncation flag.",
+  },
 ];
 
 /** True when `route` renders a list declared complete for `noun`. */

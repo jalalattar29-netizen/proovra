@@ -81,6 +81,18 @@ const COMPLETE_LISTS = [
     at: "export function computeEffectiveRoleMatrix(): ReadonlyArray<EffectiveRoleMatrixRow> {",
     countedBy: "/security-center/identity/permission-matrix",
   },
+  {
+    endpoint: "GET /v1/admin/alerts",
+    file: "services/admin/alerts.service.ts",
+    kind: "literal",
+    /**
+     * OA-08 — the alert SOURCES (not the alerts). The response carries one
+     * entry per id in this literal; the alert list itself is capped and is
+     * counted with its truncation flag, not by length.
+     */
+    at: "export const ALERT_SOURCES_READ: ReadonlyArray<AlertSource> = [",
+    countedBy: "/admin/alerts",
+  },
 ] as const;
 
 /**
