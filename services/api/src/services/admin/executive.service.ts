@@ -86,8 +86,39 @@ export type AtRiskCustomer = {
   reasons: string[];
 };
 
+/**
+ * OA-22 — the two windows every "this month / last month" pair on this
+ * dashboard is read under, stated on the wire.
+ *
+ * "This month" is the UTC calendar month SO FAR; "last month" is the whole
+ * previous UTC calendar month. On the 5th, that compares five days with
+ * thirty-one, and nothing said so. The page labels the pair from these
+ * fields instead of presenting it as like-for-like.
+ */
+export type ExecutivePeriods = {
+  timezone: "UTC";
+  thisMonth: {
+    startUtc: string;
+    /** The read instant — the window is still open. */
+    endUtc: string;
+    complete: false;
+    /** Calendar days of the month begun so far (the 5th → 5). */
+    daysElapsed: number;
+    daysInMonth: number;
+  };
+  lastMonth: {
+    startUtc: string;
+    /** Exclusive: the first instant of this month. */
+    endUtc: string;
+    complete: true;
+    daysInMonth: number;
+  };
+};
+
 export type ExecutiveDashboard = {
   generatedAtUtc: string;
+  /** OA-22 — what "this month" and "last month" mean on this dashboard. */
+  periods: ExecutivePeriods;
   // ADM-012 — the top-level `currency: "EUR"` field is REMOVED. It was a
   // constant asserting a denomination for a cross-currency sum, which is the
   // exact shape of the defect. Currency now travels WITH each amount.
@@ -340,12 +371,18 @@ export async function buildExecutiveDashboard(
       },
       take: AT_RISK_LIMIT,
     }),
-    // At-risk signal 2 — unresolved SSO outage (detected, not cleared).
+    // At-risk signal 2 — an SSO connection CURRENTLY in outage.
+    //
+    // OA-22 — the current state is `outageDetectedAtUtc` alone. Recovery
+    // clears it and stamps `outageClearedAtUtc`; a later outage sets
+    // `outageDetectedAtUtc` again and never resets the cleared stamp
+    // (sso-hardening.service.ts). The old extra condition
+    // `outageClearedAtUtc: null` therefore dropped every connection that had
+    // recovered once and failed again — the repeat offender, which is the
+    // customer most at risk. This is the same predicate the Overview's
+    // "SSO outages" tile and the `idp_in_outage` gauge use.
     prisma.ssoConnection.findMany({
-      where: {
-        outageDetectedAtUtc: { not: null },
-        outageClearedAtUtc: null,
-      },
+      where: { outageDetectedAtUtc: { not: null } },
       select: { teamId: true },
       take: AT_RISK_LIMIT,
     }),
@@ -434,7 +471,8 @@ export async function buildExecutiveDashboard(
   // ---- At-risk customers (REAL, labelled rule) -----------------------------
   const AT_RISK_RULE =
     "Team is flagged at-risk when ANY of: billingStatus = PAST_DUE; an " +
-    "unresolved SSO outage (outageDetected set, not cleared); or a FAILED " +
+    "SSO connection currently in outage (including one that recovered " +
+    "before and has failed again); or a FAILED " +
     `payment in the last ${FAILED_PAYMENT_LOOKBACK_DAYS} days.`;
 
   const riskReasonsByTeam = new Map<string, Set<string>>();
@@ -445,7 +483,7 @@ export async function buildExecutiveDashboard(
   };
   for (const t of pastDueTeams) addReason(t.id, "Billing PAST_DUE");
   for (const c of ssoOutages) {
-    if (c.teamId) addReason(c.teamId, "Unresolved SSO outage");
+    if (c.teamId) addReason(c.teamId, "SSO connection in outage");
   }
   for (const p of recentFailedPayments) {
     if (p.teamId) {
@@ -483,8 +521,28 @@ export async function buildExecutiveDashboard(
     .sort((a, b) => b.reasons.length - a.reasons.length)
     .slice(0, AT_RISK_LIMIT);
 
+  const daysIn = (start: Date, end: Date) =>
+    Math.round((end.getTime() - start.getTime()) / (24 * 60 * 60 * 1000));
+
   return {
     generatedAtUtc: now.toISOString(),
+
+    periods: {
+      timezone: "UTC",
+      thisMonth: {
+        startUtc: thisMonthStart.toISOString(),
+        endUtc: now.toISOString(),
+        complete: false,
+        daysElapsed: now.getUTCDate(),
+        daysInMonth: daysIn(thisMonthStart, nextMonthStart),
+      },
+      lastMonth: {
+        startUtc: lastMonthStart.toISOString(),
+        endUtc: thisMonthStart.toISOString(),
+        complete: true,
+        daysInMonth: daysIn(lastMonthStart, thisMonthStart),
+      },
+    },
 
     revenue: {
       allTimeByCurrency,

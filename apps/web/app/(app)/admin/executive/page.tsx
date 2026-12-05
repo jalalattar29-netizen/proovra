@@ -50,6 +50,11 @@ import {
   AdmFacts,
 } from "../../../../components/admin/AdminSurfaces";
 import { apiFetch } from "../../../../lib/api";
+import {
+  describeComparisonWindows,
+  revenueRowsByCurrency,
+  type ExecutivePeriods,
+} from "../../../../lib/admin/executivePeriods";
 import { toSafeUserError } from "../../../../lib/feedback/toSafeUserError";
 import {
   ADMIN_EMPTY_COPY,
@@ -86,8 +91,10 @@ type CurrencyTotal = {
   payments: number;
 };
 
+
 type ExecutiveDashboard = {
   generatedAtUtc: string;
+  periods?: ExecutivePeriods;
   // ADM-012 — the top-level `currency` constant is GONE. It asserted a
   // denomination for a cross-currency sum, which is the shape of the defect.
   // Currency now travels with each amount.
@@ -166,9 +173,15 @@ function formatCount(value: number | null | undefined) {
   return new Intl.NumberFormat().format(value);
 }
 
+/**
+ * OA-22 — "this month" is the month SO FAR; "last month" is a WHOLE month.
+ * The sub-line says which is which, so 40 against 310 on the 5th is not read
+ * as a collapse.
+ */
 function momSub(period: PeriodCount): string {
-  return `${formatCount(period.thisMonth) ?? UNMEASURED} this month · ${formatCount(period.lastMonth) ?? UNMEASURED} last month`;
+  return `${formatCount(period.thisMonth) ?? UNMEASURED} this month to date · ${formatCount(period.lastMonth) ?? UNMEASURED} last month (full month)`;
 }
+
 
 // A metric tile — `value === null` renders an honest "Not measured" using
 // the supplied reason. Never estimates.
@@ -319,16 +332,17 @@ function ExecutiveDashboardBody() {
           : null,
         sub: `${formatCount(data.revenue.successfulPaymentsAllTime) ?? UNMEASURED} successful payments${
           data.revenue.allTimeByCurrency.length > 1
-            ? ` across ${data.revenue.allTimeByCurrency.length} currencies`
+            ? ` across ${data.revenue.allTimeByCurrency.length} currencies — this tile is ${primaryRevenue?.currency ?? "one currency"} only; every currency is listed below`
             : ""
         }`,
         accent: "var(--ink-primary)",
         testId: "admin-executive-revenue-all-time",
       },
       {
+        // OA-22 — month TO DATE, against a COMPLETE last month.
         label: primaryRevenue
-          ? `Gross revenue (this month, ${primaryRevenue.currency})`
-          : "Gross revenue (this month)",
+          ? `Gross revenue (month to date, ${primaryRevenue.currency})`
+          : "Gross revenue (month to date)",
         value: (() => {
           if (!primaryRevenue) return null;
           const row = data.revenue.thisMonthByCurrency.find(
@@ -341,7 +355,7 @@ function ExecutiveDashboardBody() {
           const row = data.revenue.lastMonthByCurrency.find(
             (r) => r.currency === primaryRevenue.currency,
           );
-          return `${formatMoneyCents(row?.amountCents ?? 0, primaryRevenue.currency) ?? "—"} last month`;
+          return `${formatMoneyCents(row?.amountCents ?? 0, primaryRevenue.currency) ?? "—"} last month (full month) · not like-for-like`;
         })(),
         accent: "var(--ink-primary)",
         testId: "admin-executive-revenue-mom",
@@ -602,9 +616,88 @@ function ExecutiveDashboardBody() {
             </div>
           </PageSection>
 
+          {/*
+            OA-22 — EVERY CURRENCY, NOT THE LARGEST ONE.
+            The tiles above show one currency; the comment beside them promised
+            "the full per-currency breakdown is rendered underneath" and nothing
+            was. A platform taking EUR and USD showed its EUR and no trace of
+            the USD. One row per currency, each in its own denomination; no
+            total across them, because no conversion rate exists here.
+          */}
           <PageSection
-            title="Usage (this month vs last month)"
-            description="Evidence, reports and verification packages by real createdAt / generatedAtUtc, plus failed operations."
+            title="Gross revenue by currency"
+            description="Succeeded payments, one row per currency. No exchange rate is applied and no cross-currency total is shown: this platform has no documented conversion."
+          >
+            {(() => {
+              const rows = revenueRowsByCurrency(data.revenue);
+              if (rows.length === 0) {
+                return (
+                  <Card variant="empty" padding="none">
+                    <EmptyState variant="inline"
+                      framed
+                      title="No payments recorded"
+                      purpose="No succeeded payment exists in any currency. This is a real zero."
+                      data-testid="admin-executive-revenue-currency-empty"
+                    />
+                  </Card>
+                );
+              }
+              return (
+                <>
+                  <DataTable
+                    ariaLabel="Gross revenue by currency"
+                    columns={[
+                      {
+                        key: "currency",
+                        header: "Currency",
+                        render: (r) => <span style={{ fontWeight: 650 }}>{r.currency}</span>,
+                      },
+                      {
+                        key: "allTime",
+                        header: "All time",
+                        align: "right",
+                        nowrap: true,
+                        render: (r) => (
+                          <span>
+                            {formatMoneyCents(r.allTimeCents, r.currency) ?? UNMEASURED}
+                            <span style={{ display: "block", fontSize: 12, color: "var(--ink-muted)" }}>
+                              {formatCount(r.allTimePayments) ?? UNMEASURED} payments
+                            </span>
+                          </span>
+                        ),
+                      },
+                      {
+                        key: "thisMonth",
+                        header: "Month to date",
+                        align: "right",
+                        nowrap: true,
+                        render: (r) => formatMoneyCents(r.thisMonthCents, r.currency) ?? UNMEASURED,
+                      },
+                      {
+                        key: "lastMonth",
+                        header: "Last month (full)",
+                        align: "right",
+                        nowrap: true,
+                        render: (r) => formatMoneyCents(r.lastMonthCents, r.currency) ?? UNMEASURED,
+                      },
+                    ]}
+                    rows={rows}
+                    getRowId={(r) => r.currency}
+                  />
+                  <p
+                    data-testid="admin-executive-period-note"
+                    style={{ marginTop: 10, fontSize: 12.5, color: "var(--ink-muted)" }}
+                  >
+                    {describeComparisonWindows(data.periods)}
+                  </p>
+                </>
+              );
+            })()}
+          </PageSection>
+
+          <PageSection
+            title="Usage — month to date vs last full month"
+            description={`Evidence, reports and verification packages by real createdAt / generatedAtUtc, plus failed operations. ${describeComparisonWindows(data.periods)}`}
           >
             <div
               style={{
