@@ -151,7 +151,7 @@ describe("OA-20 — the cost dashboard's ledgers, basis and unknowns", () => {
   }, 240_000);
 
   afterAll(async () => {
-    await harness?.close?.();
+    await harness?.cleanup();
   });
 
   const delta = (key: string) => after.totals[key] - before.totals[key];

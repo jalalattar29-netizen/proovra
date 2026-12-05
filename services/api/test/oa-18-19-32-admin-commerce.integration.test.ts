@@ -209,7 +209,7 @@ describe("OA-18 / OA-19 / OA-32 — admin commerce drill-downs and the customer 
   }, 240_000);
 
   afterAll(async () => {
-    await harness?.close?.();
+    await harness?.cleanup();
   });
 
   // -------------------------------------------------------------------------

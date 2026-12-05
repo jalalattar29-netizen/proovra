@@ -103,7 +103,7 @@ describe("OA-22 — executive dashboard: recurring outages, currencies, windows"
   }, 240_000);
 
   afterAll(async () => {
-    await harness?.close?.();
+    await harness?.cleanup();
   });
 
   it("lists a connection that recovered once and failed again, by its current state", async () => {

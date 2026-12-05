@@ -62,7 +62,7 @@ describe("OA-25 — platform.adminSessionVerification on the context envelope", 
   }, 240_000);
 
   afterAll(async () => {
-    await harness?.close?.();
+    await harness?.cleanup();
   });
 
   it("an administrator whose session verified a second factor reads VERIFIED", async () => {
