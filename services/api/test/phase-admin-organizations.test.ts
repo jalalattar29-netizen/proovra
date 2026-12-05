@@ -28,7 +28,39 @@
 import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import type { FastifyRequest } from "fastify";
+import Fastify, { type FastifyRequest } from "fastify";
+
+/*
+ * THE ROUTE MODULE IS IMPORTED ONCE, AT COLLECTION TIME.
+ *
+ * The gate test used to `vi.resetModules()`, `vi.doMock(...)` and then
+ * `await import()` the route module INSIDE the test. Loading that module graph
+ * takes about as long as the 5 s test timeout on a busy machine (measured
+ * 4.4 s – 5.0 s), so the test failed on timing, not on behaviour. The mocks
+ * are hoisted `vi.mock` now and the import is static: the load is paid during
+ * collection, where no test clock is running, and the timeout is untouched.
+ * Nothing else in this file imports a source module (the rest reads source
+ * text), so the file-wide mocks affect only the gate test.
+ */
+vi.mock("../src/middleware/auth.js", () => ({
+  requireAuth: vi.fn(async (req: FastifyRequest) => {
+    req.user = { sub: "not-an-admin", provider: "EMAIL" };
+  }),
+}));
+// ADM-001 — the gate decides through `resolvePlatformAdmin`, which returns a
+// DECISION (allowed + source + whether a stale admin claim was presented)
+// rather than a bare boolean. Both exports are stubbed so this double matches
+// the module's real shape.
+vi.mock("../src/services/platform-admin.service.js", () => ({
+  isPlatformAdmin: vi.fn(async () => false),
+  resolvePlatformAdmin: vi.fn(async () => ({
+    allowed: false,
+    source: "NOT_ADMIN" as const,
+    claimedAdmin: false,
+  })),
+}));
+
+import { adminOrganizationsRoutes } from "../src/routes/admin-organizations.routes.js";
 
 function readSource(rel: string): string {
   return readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
@@ -58,32 +90,6 @@ const ROUTES = "../src/routes/admin-organizations.routes.ts";
 
 describe("admin-organizations route gate", () => {
   it("replies 403 for a non-admin caller (list)", async () => {
-    vi.resetModules();
-
-    vi.doMock("../src/middleware/auth.js", () => ({
-      requireAuth: vi.fn(async (req: FastifyRequest) => {
-        req.user = { sub: "not-an-admin", provider: "EMAIL" };
-      }),
-    }));
-    // ADM-001 — the gate now decides through `resolvePlatformAdmin`, which
-    // returns a DECISION (allowed + source + whether a stale admin claim was
-    // presented) rather than a bare boolean, because a withdrawn grant that is
-    // still being exercised is worth logging. Both exports are stubbed so this
-    // double matches the module's real shape.
-    vi.doMock("../src/services/platform-admin.service.js", () => ({
-      isPlatformAdmin: vi.fn(async () => false),
-      resolvePlatformAdmin: vi.fn(async () => ({
-        allowed: false,
-        source: "NOT_ADMIN" as const,
-        claimedAdmin: false,
-      })),
-    }));
-
-    const Fastify = (await import("fastify")).default;
-    const { adminOrganizationsRoutes } = await import(
-      "../src/routes/admin-organizations.routes.js"
-    );
-
     const app = Fastify();
     await app.register(adminOrganizationsRoutes);
 
@@ -99,7 +105,6 @@ describe("admin-organizations route gate", () => {
     expect(legacy.statusCode).toBe(403);
 
     await app.close();
-    vi.resetModules();
   });
 });
 

@@ -37,6 +37,15 @@ vi.mock("../../lib/platform-context", () => {
   return {
     useTenantGuard: () => ({ stamp, isStale }),
     useActiveCustomerOrganizationId: () => activeOrganizationId,
+    // OA-26 — Billing renders a gated "Usage" link (RelatedToolLinks), which
+    // reads the context to decide whether the quota page would load. In the
+    // app the page is always under PlatformContextProvider; this mock replaces
+    // the module, so it must answer those reads. No envelope → the link
+    // resolves to nothing and renders nothing, leaving this suite's
+    // assertions exactly as they were.
+    usePlatformContext: () => ({ envelope: null }),
+    useWorkspaceFragment: () => null,
+    usePersonalSpaceFragment: () => null,
   };
 });
 
