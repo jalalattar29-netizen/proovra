@@ -9,15 +9,17 @@ const SUBSCRIPTION_STATUSES = ["ACTIVE", "TRIALING", "PAST_DUE", "CANCELED"] as 
  *   ?paymentStatus=FAILED&paymentWindowDays=30 → failed payments, last 30 days
  */
 export function billingDetailQuery(params: {
-  get(name: string): string | null;
+  subscriptionStatus: string | null;
+  paymentStatus: string | null;
+  paymentWindowDays: string | null;
 }): { subscriptionStatus: string | null; failedPaymentsWindowDays: number | null; query: string } {
-  const rawStatus = (params.get("subscriptionStatus") ?? "").toUpperCase();
+  const rawStatus = (params.subscriptionStatus ?? "").toUpperCase();
   const subscriptionStatus = (SUBSCRIPTION_STATUSES as readonly string[]).includes(rawStatus)
     ? rawStatus
     : null;
-  const rawDays = Number(params.get("paymentWindowDays"));
+  const rawDays = params.paymentWindowDays === null ? Number.NaN : Number(params.paymentWindowDays);
   const failedPaymentsWindowDays =
-    params.get("paymentStatus") === "FAILED" && Number.isInteger(rawDays) && rawDays >= 1 && rawDays <= 365
+    params.paymentStatus === "FAILED" && Number.isInteger(rawDays) && rawDays >= 1 && rawDays <= 365
       ? rawDays
       : null;
   const qs = new URLSearchParams();

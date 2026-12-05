@@ -220,7 +220,14 @@ describe("OA-19 — the billing review queue is rendered", () => {
 
 describe("OA-18 — a drill-down shows the population the tile counted", () => {
   it("maps the URL to the API query (pure)", () => {
-    const q = (s: string) => billingDetailQuery(new URLSearchParams(s));
+    const q = (s: string) => {
+      const p = new URLSearchParams(s);
+      return billingDetailQuery({
+        subscriptionStatus: p.get("subscriptionStatus"),
+        paymentStatus: p.get("paymentStatus"),
+        paymentWindowDays: p.get("paymentWindowDays"),
+      });
+    };
     expect(q("subscriptionStatus=PAST_DUE").query).toBe("?subscriptionStatus=PAST_DUE");
     expect(q("paymentStatus=FAILED&paymentWindowDays=30").query).toBe("?failedPaymentsWindowDays=30");
     expect(q("paymentStatus=FAILED").query).toBe("");

@@ -229,7 +229,14 @@ export default function AdminBillingPage() {
   const params = useSearchParams();
   // OA-18 — the URL's filter and window are sent to the API, so the list this
   // page shows is the population the clicked tile counted.
-  const drill = billingDetailQuery(params);
+  // Each parameter is read HERE, by name, so the Overview drill-down
+  // contract (admin-overview-drilldown-contract.test.ts) can see this page
+  // consume every parameter a tile sends it.
+  const drill = billingDetailQuery({
+    subscriptionStatus: params.get("subscriptionStatus"),
+    paymentStatus: params.get("paymentStatus"),
+    paymentWindowDays: params.get("paymentWindowDays"),
+  });
   const focus = drill.subscriptionStatus ?? params.get("paymentStatus") ?? null;
   const detailQuery = drill.query;
 
@@ -689,9 +696,10 @@ export default function AdminBillingPage() {
                   uses to decide whether anything needs chasing. */}
               <ResultCount
                 shown={detail.attention.renewalWindow.length}
-                {...(detail.attention.totals
-                  ? { total: detail.attention.totals.renewalWindow }
-                  : { cap: detail.attention.limit })}
+                // The exact total when the API reports it; the row cap is the
+                // fallback for an API that predates `attention.totals`.
+                total={detail.attention.totals?.renewalWindow}
+                cap={detail.attention.limit}
                 noun="subscription needing attention"
                 pluralNoun="subscriptions needing attention"
                 data-testid="admin-billing-attention-count"
