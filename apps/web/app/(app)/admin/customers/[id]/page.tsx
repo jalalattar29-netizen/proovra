@@ -540,7 +540,7 @@ export default function AdminOrganizationDetailPage({
                  `adm-row` wraps: the fields and the button share a row while
                  they fit and stack when they do not, so the action is never
                  pushed past a 375px edge. */
-              <span className="adm-row" data-testid="customer-lifecycle-row">
+              <span className="adm-row" data-testid="customer-suspend-row">
                 <AppListbox
                   value={lifecycleCategory}
                   options={[

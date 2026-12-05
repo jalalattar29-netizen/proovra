@@ -816,7 +816,7 @@ describe("PHASE 5 — mutation family attribution (live PostgreSQL 16)", () => {
       orgA.owner.token,
       "POST",
       `/v1/admin/orgs/${orgB.organizationId}/suspend`,
-      { teamId: orgA.workspaceId, reason: "p5 cross-tenant probe" },
+      { teamId: orgA.workspaceId, reason: "p5 cross-tenant probe", reasonCategory: "OTHER" },
     );
     expect(res.status, "a workspace owner reached a platform lifecycle route").toBeGreaterThanOrEqual(
       400,

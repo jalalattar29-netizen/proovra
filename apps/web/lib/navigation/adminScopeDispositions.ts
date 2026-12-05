@@ -93,10 +93,14 @@ export const ADMIN_SCOPE_DISPOSITIONS: readonly AdminScopeDisposition[] = [
   },
   {
     route: "/admin/platform/media-graph",
-    observed: "WORKSPACE_CANDIDATE",
+    // RE-OBSERVED IN OA-39, because the code moved under the judgement. The
+    // Dismiss handler now reads the run and compares its workspace with the
+    // one named in the request before writing, and the scanner reads that
+    // comparison as a workspace filter — which it is, of ONE write.
+    observed: "WORKSPACE_FILTERED",
     decision: "PLATFORM_AUDIT_CONTEXT",
     why:
-      "VERIFIED: /v1/admin/platform/metrics is registered with requirePlatformAdmin and returns snapshotMetrics(), which takes no teamId. The active workspace is read for the audit envelope only.",
+      "VERIFIED: /v1/admin/platform/metrics is registered with requirePlatformAdmin and returns snapshotMetrics(), which takes no teamId; the run list is cross-tenant behind the same gate; retry and DLQ replay take the active workspace as the audit envelope only. The one workspace filter the tree reports is Dismiss validating its target (OA-39): a platform administrator names the run's own workspace and the handler refuses unless the run really belongs to it. That narrows a platform action to its stated target; it does not make the page one workspace's view.",
   },
   {
     route: "/admin/platform/exports",
