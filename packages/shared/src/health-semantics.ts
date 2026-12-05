@@ -383,6 +383,44 @@ export type QueueFleetClassification = {
 };
 
 /**
+ * HOW MANY QUEUES ANSWERED — ONE SENTENCE, ONE FORMATTER.
+ *
+ * With the queue backend paused, three surfaces described one measurement in
+ * three ways at the same instant: "2 queues of 13 did not answer" (the System
+ * health row), "13 of 13 queues did not answer" (the Jobs pending tile and the
+ * alert-rule reason) and "0 of 13 queues answered · 2 did not answer · 11 not
+ * probed" (the queue facts). All three were arithmetic on the same three
+ * numbers — 2 probed and failed, 11 not probed once the backend was found
+ * down — and none of them was wrong; they simply were not the same sentence.
+ *
+ * Every surface now prints THIS, from the fleet's own counts:
+ *
+ *   13 of 13 queues answered
+ *   None of 13 queues answered (2 probed and did not answer, 11 not probed after that)
+ *   11 of 13 queues answered (2 probed and did not answer)
+ *   12 of 13 queues answered (1 not probed)
+ *   No queue was measured
+ */
+export function describeQueueReachability(counts: {
+  queueCount: number;
+  reachable: number;
+  unreachable: number;
+  notProbed: number;
+}): string {
+  const { queueCount, reachable, unreachable, notProbed } = counts;
+  if (queueCount === 0) return "No queue was measured";
+  const head =
+    reachable === 0
+      ? `None of ${queueCount} ${queueCount === 1 ? "queue" : "queues"} answered`
+      : `${reachable} of ${queueCount} queues answered`;
+  if (unreachable === 0 && notProbed === 0) return head;
+  const parts: string[] = [];
+  if (unreachable > 0) parts.push(`${unreachable} probed and did not answer`);
+  if (notProbed > 0) parts.push(unreachable > 0 ? `${notProbed} not probed after that` : `${notProbed} not probed`);
+  return `${head} (${parts.join(", ")})`;
+}
+
+/**
  * The platform-level queue verdict, from the per-queue classifications.
  * No queue measured → `not_measured`; any unreachable → `failed`; any current
  * processing problem → `degraded`; some queues not probed → `unavailable`
@@ -436,20 +474,26 @@ export function classifyQueueFleet(
           (oldest && oldest !== newest ? `, oldest ${oldest}` : "") +
           (recentQueues === 0 && newest ? " (historical; not a current outage)" : "");
 
+  // The reachability clause is the shared sentence — never re-derived here.
+  const reachability = describeQueueReachability({
+    queueCount: queues.length,
+    reachable: reachable.length,
+    unreachable,
+    notProbed,
+  });
   const summary =
     queues.length === 0
       ? "No queue was measured."
       : unreachable > 0
-        ? `${plural(unreachable, "queue", "queues")} of ${queues.length} did not answer; ${failureText}.`
-        : `${reachable.length} of ${queues.length} queues reachable; ` +
+        ? `${reachability}; ${failureText}.`
+        : `${reachability}; ` +
           (processingProblems > 0
             ? `${plural(processingProblems, "queue has", "queues have")} a current processing problem; `
             : reachable.length > 0
               ? "processing normally; "
               : "") +
           (backlog === null ? "backlog not known; " : backlog === 0 ? "no backlog; " : `${plural(backlog, "job", "jobs")} in backlog; `) +
-          `${failureText}.` +
-          (notProbed > 0 ? ` ${plural(notProbed, "queue was", "queues were")} not probed.` : "");
+          `${failureText}.`;
 
   return {
     state,

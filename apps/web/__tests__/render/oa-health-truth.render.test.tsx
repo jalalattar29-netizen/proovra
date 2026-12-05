@@ -702,7 +702,7 @@ describe("OA-45 / OA-46 — Observability reads the same queue measurement and t
     expect(summaryTile("reviewer reconcile sweep").textContent).toContain("Reconcile ran");
 
     const factsLine = document.querySelector("[data-posture-queue-facts]")!.textContent ?? "";
-    expect(factsLine).toContain("3 of 3 answered");
+    expect(factsLine).toContain("3 of 3 queues answered");
     expect(factsLine).toContain("processing normally");
     expect(factsLine).toContain("68 retained failed jobs (newest 2026-10-19, oldest 2026-06-13)");
     expect(factsLine).toContain("historical, not a current outage");
@@ -785,6 +785,10 @@ describe("OA-45 — the Queues page shows the same verdict and the age of every 
     await mount(<QueuesPage />);
 
     expect(screen.getByTestId("queue-measurement-state").textContent).toBe("Failed");
+    // The one shared sentence, not a second way of writing the same counts.
+    expect(screen.getByTestId("queue-measurement-reachability").textContent).toBe(
+      "None of 1 queue answered (1 probed and did not answer)",
+    );
     expect(screen.getByTestId("queue-measurement-backlog").textContent).toBe("Not known");
     expect(screen.getByTestId("queue-measurement-failures").textContent).toBe("Not known");
     const overview = screen.getByTestId("queue-overview");
@@ -795,5 +799,83 @@ describe("OA-45 — the Queues page shows the same verdict and the age of every 
     expect(lastKnown).toContain("Last complete measurement");
     expect(lastKnown).toContain("7 jobs in backlog");
     expect(lastKnown).toContain("not the current state");
+  });
+});
+
+// ===========================================================================
+// OA-12 — one sentence for "how many queues answered", on all three pages
+// ===========================================================================
+
+describe("OA-12 — a paused backend reads the same on System health, Queues and Observability", () => {
+  // 2 queues probed and unanswered, 11 not probed once the backend was found down.
+  const pausedRows = () =>
+    queueRows([
+      ...Array.from({ length: 2 }, (_, i) => ({ name: `failed-${i}`, facts: facts({ reachable: false }) })),
+      ...Array.from({ length: 11 }, (_, i) => ({ name: `unprobed-${i}`, facts: facts({ reachable: null }) })),
+    ]);
+  const SENTENCE = "None of 13 queues answered (2 probed and did not answer, 11 not probed after that)";
+  const OLD = [/2 queues of 13 did not answer/, /13 of 13 queues did not answer/, /0 of 13 queues answered/, /· 11 not probed/];
+
+  it("System health: the row, the Jobs pending reason and the queue facts all carry the one sentence", async () => {
+    const rows = pausedRows();
+    const fleet = classifyQueueFleet(rows.map((q) => q.classification));
+    expect(fleet.summary.startsWith(`${SENTENCE}; `)).toBe(true);
+    getReply = () =>
+      platformHealth({
+        services: [
+          { key: "api", label: "API service", status: "healthy", semantic: "healthy", lastCheckedAtUtc: ISO },
+          { key: "queues", label: "Job queues", status: "critical", semantic: "failed", lastCheckedAtUtc: ISO, detail: fleet.summary },
+        ],
+        now: {
+          generatedAtUtc: ISO,
+          activeSessions: { value: 3 },
+          uploadsInProgress: { value: 0 },
+          jobsPending: { value: null, reason: `${SENTENCE} at ${ISO}, so the backlog is not known.` },
+          openIncidents: { value: 1 },
+          recentLogins: { value: 1 },
+          recentAuditEvents: { value: 2 },
+          queueTelemetryAgeSeconds: { value: 12 },
+        },
+        queues: {
+          measuredAtUtc: ISO,
+          heldFromEarlierProbe: false,
+          fleet,
+          queues: rows.map((q) => ({ queueName: q.queueName, label: q.label, role: q.role, classification: q.classification })),
+          lastKnown: null,
+        },
+      });
+    await mount(<AdminPlatformHealthPage />);
+    expect(screen.getByTestId("admin-platform-health-attention").textContent).toContain(SENTENCE);
+    expect(screen.getByTestId("admin-platform-health-now").textContent).toContain(SENTENCE);
+    expect(screen.getByTestId("admin-platform-health-queue-facts").textContent).toContain(SENTENCE);
+    for (const old of OLD) expect(document.body.textContent ?? "", String(old)).not.toMatch(old);
+  });
+
+  it("Queues: the reachability line is the same sentence", async () => {
+    getReply = queuesReplies(pausedRows());
+    await mount(<QueuesPage />);
+    expect(screen.getByTestId("queue-measurement-reachability").textContent).toBe(SENTENCE);
+    for (const old of OLD) expect(screen.getByTestId("queue-measurement").textContent ?? "", String(old)).not.toMatch(old);
+  });
+
+  it("Observability: the posture line and the queue subsystem carry the same sentence", async () => {
+    const rows = pausedRows();
+    const fleet = classifyQueueFleet(rows.map((q) => q.classification));
+    const base = observabilityReplies({ firing: [], counts: { total: 0, critical: 0, high: 0, warning: 0, rules: 0, evaluated: 0, notEvaluated: 0 }, rules: [], allEvaluatedAndQuiet: false, evaluatedAtUtc: ISO });
+    getReply = (path: string) => {
+      const reply = base(path) as Record<string, unknown>;
+      if (!path.startsWith("/v1/admin/platform/health-snapshot")) return reply;
+      const snap = reply as { queues: { state: string; reason: string }; queueFacts: unknown };
+      snap.queues = { ...snap.queues, state: "CRITICAL", reason: fleet.summary };
+      snap.queueFacts = { ...fleet, measuredAtUtc: ISO, heldFromEarlierProbe: false, lastKnownAtUtc: null };
+      return snap;
+    };
+    await mount(<ObservabilityPage />);
+    const factsLine = document.querySelector("[data-posture-queue-facts]")!.textContent ?? "";
+    expect(factsLine).toContain(SENTENCE);
+    expect(factsLine).toContain("processing not known");
+    expect(factsLine).toContain("backlog not known");
+    expect(summaryTile("queue health").textContent).toContain(SENTENCE);
+    for (const old of OLD) expect(document.body.textContent ?? "", String(old)).not.toMatch(old);
   });
 });

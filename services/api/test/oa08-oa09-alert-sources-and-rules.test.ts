@@ -406,7 +406,9 @@ describe("OA-09 — every alert rule is evaluated from a real reading, or says i
     );
     by = Object.fromEntries((await evaluatePlatformAlertRules()).rules.map((r) => [r.id, r]));
     expect(by.queue_backlog_high!.status).toBe("not_evaluated");
-    expect(by.queue_backlog_high!.notEvaluatedReason).toMatch(/1 of 2 queues did not answer/);
+    // The one shared sentence (describeQueueReachability) — see
+    // oa12-queue-reachability-one-sentence.test.ts.
+    expect(by.queue_backlog_high!.notEvaluatedReason).toContain("1 of 2 queues answered (1 probed and did not answer)");
     expect(by.queue_oldest_pending_age!.status).toBe("not_evaluated");
   });
 

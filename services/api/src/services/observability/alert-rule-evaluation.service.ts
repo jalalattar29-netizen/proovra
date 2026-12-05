@@ -26,6 +26,7 @@
  */
 
 import {
+  describeQueueReachability,
   REVIEW_FINISHED_DB_STATUSES,
   SESSION_STALE_DEFAULT_MINUTES,
   evaluateAlertRules,
@@ -115,7 +116,7 @@ export async function evaluatePlatformAlertRules(
       return {
         evaluated: false,
         source: queueSource,
-        reason: `${m.fleet.queueCount - m.fleet.reachable} of ${m.fleet.queueCount} queues did not answer at ${m.measuredAtUtc}, so ${what} is not known.`,
+        reason: `${describeQueueReachability(m.fleet)} at ${m.measuredAtUtc}, so ${what} is not known.`,
       };
     }
     return {

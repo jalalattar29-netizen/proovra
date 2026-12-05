@@ -41,7 +41,7 @@ import {
 import { getWorkerFleetLiveness } from "../operations/worker-liveness.service.js";
 import { buildEvidenceHealthSnapshot } from "../operations/evidence-health.service.js";
 import { readUnresolvedIncidentCurrency } from "../operations/incident-currency.service.js";
-import type { HealthSemantic } from "@proovra/shared";
+import { describeQueueReachability, type HealthSemantic } from "@proovra/shared";
 import { boundedProbe } from "./bounded-probe.js";
 
 export type AlertSeverity = "critical" | "high" | "medium" | "low";
@@ -387,7 +387,7 @@ export async function buildPlatformAlerts(): Promise<AlertsResult> {
       alerts.push({
         severity: "critical",
         source: "operational",
-        title: `Queue backend unreachable: none of ${f.queueCount} queues answered`,
+        title: `Queue backend unreachable: ${describeQueueReachability(f)}`,
         organizationId: null,
         createdAt: measuredAt,
         href: "/admin/platform/queues",
@@ -470,7 +470,7 @@ export async function buildPlatformAlerts(): Promise<AlertsResult> {
     if (unread > 0) {
       return {
         outcome: "partial" as const,
-        detail: `${unread} of ${f.queueCount} queues did not answer at ${measuredAt}. Their failures and backlog are not known; they are not zero.`,
+        detail: `${describeQueueReachability(f)} at ${measuredAt}. The failures and backlog of the queues that did not answer are not known; they are not zero.`,
       };
     }
   });

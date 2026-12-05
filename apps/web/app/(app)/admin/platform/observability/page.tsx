@@ -64,7 +64,7 @@ import {
 import { PageShell, PageHeader } from "../../../../../components/ui";
 import { Badge } from "../../../../../components/ui/Badge";
 import { severityTone } from "../../../../../components/ui/StatusBadge";
-import { identifierLabel, toHealthSemantic, type HealthSemantic } from "@proovra/shared";
+import { describeQueueReachability, identifierLabel, toHealthSemantic, type HealthSemantic } from "@proovra/shared";
 import { badgeToneForHealth } from "../../../../../lib/healthTone";
 import {
   AdmInline,
@@ -590,7 +590,7 @@ function PlatformPostureBlock({
       {snapshot.queueFacts ? (
         <div style={postureReconcileStyle} data-posture-queue-facts>
           <strong>Queues, measured {formatUserTime(snapshot.queueFacts.measuredAtUtc)}:</strong>{" "}
-          {snapshot.queueFacts.reachable} of {snapshot.queueFacts.queueCount} answered ·{" "}
+          {describeQueueReachability(snapshot.queueFacts)} ·{" "}
           {snapshot.queueFacts.reachable === 0
             ? "processing not known"
             : snapshot.queueFacts.processingProblems === 0

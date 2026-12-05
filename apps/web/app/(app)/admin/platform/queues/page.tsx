@@ -28,6 +28,7 @@
  */
 
 import {
+  describeQueueReachability,
   HEALTH_SEMANTIC_LABEL,
   identifierLabel,
   toHealthSemantic,
@@ -490,9 +491,7 @@ function QueueMeasurementSummary({ measurement }: { measurement: QueueMeasuremen
         <div>
           <dt className="adm-help">Reachability</dt>
           <dd style={{ margin: 0 }} data-testid="queue-measurement-reachability">
-            {f.reachable} of {f.queueCount} queues answered
-            {f.unreachable > 0 ? ` · ${f.unreachable} did not answer` : ""}
-            {f.notProbed > 0 ? ` · ${f.notProbed} not probed` : ""}
+            {describeQueueReachability(f)}
           </dd>
         </div>
         <div>

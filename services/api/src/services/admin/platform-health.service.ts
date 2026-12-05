@@ -41,6 +41,7 @@ import {
   type ReleaseView,
 } from "../operations/release-identity.service.js";
 import {
+  describeQueueReachability,
   toHealthSemantic,
   worstHealth,
   type HealthSemantic,
@@ -1056,7 +1057,7 @@ async function buildNow(
     jobsPending = {
       value: null,
       reason:
-        `${queueMeasurement.fleet.queueCount - queueMeasurement.fleet.reachable} of ${queueMeasurement.fleet.queueCount} queues did not answer at ${queueMeasurement.measuredAtUtc}, so the backlog is not known.` +
+        `${describeQueueReachability(queueMeasurement.fleet)} at ${queueMeasurement.measuredAtUtc}, so the backlog is not known.` +
         (lk && lk.fleet.backlog !== null
           ? ` Last known: ${lk.fleet.backlog} at ${lk.measuredAtUtc} (stale).`
           : ""),
