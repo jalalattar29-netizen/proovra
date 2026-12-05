@@ -690,20 +690,46 @@ describe("Provisioning — PATCH /v1/admin/orgs/:id/plan", () => {
 // POST /v1/admin/orgs/:id/suspend and /resume — customers/[id]
 // ===========================================================================
 
+/**
+ * OA-40 (owner decision 2E) — both legs REQUIRE a reason and a customer-safe
+ * category. The reason goes to the platform audit trail only; the dialog says
+ * so and no longer repeats the operator's note back.
+ */
+async function chooseLifecycleCategory(value: string) {
+  await click(q('[data-testid="customer-lifecycle-category"]'));
+  await click(document.querySelector(`[role="option"][data-value="${value}"]`));
+}
+const LIFECYCLE_NOTE = "Fraud investigation, ticket SEC-88";
+
 describe("Customer detail — POST /v1/admin/orgs/:id/suspend", () => {
-  it("asks first with a typed-confirm gate, naming the organization, before any request", async () => {
+  it("without a reason or a category nothing opens and nothing is sent; the field says what is missing", async () => {
     await mountCustomer();
-    await type(
-      q('[data-testid="customer-suspend-reason"]'),
-      "Fraud investigation",
-    );
+    await click(q('[data-testid="customer-suspend"]'));
+    expect(dialog("customer-suspend")).toBeNull();
+    expect(writes()).toHaveLength(0);
+    expect(toastText()).toContain("Give a reason of at least 10 characters");
+
+    await type(q('[data-testid="customer-suspend-reason"]'), LIFECYCLE_NOTE);
+    await click(q('[data-testid="customer-suspend"]'));
+    expect(dialog("customer-suspend")).toBeNull();
+    expect(writes()).toHaveLength(0);
+    expect(toastText()).toContain("Choose a reason category");
+  });
+
+  it("asks first with a typed-confirm gate, naming the organization and who is told what, before any request", async () => {
+    await mountCustomer();
+    await type(q('[data-testid="customer-suspend-reason"]'), LIFECYCLE_NOTE);
+    await chooseLifecycleCategory("SECURITY");
     await click(q('[data-testid="customer-suspend"]'));
 
     const d = dialog("customer-suspend");
     expect(d).not.toBeNull();
     expect(d!.getAttribute("data-confirm-action-tone")).toBe("danger");
     expect(d!.textContent).toContain("Northgate Insurance");
-    expect(d!.textContent).toContain("Fraud investigation");
+    // The note is for the platform trail; the customer hears the category.
+    expect(d!.textContent).toContain("platform audit trail only");
+    expect(d!.textContent).toContain("never your note");
+    expect(d!.textContent).not.toContain("SEC-88");
     expect(writes()).toHaveLength(0);
 
     // The typed-confirm gate: the submit stays disabled until the operator
@@ -723,21 +749,21 @@ describe("Customer detail — POST /v1/admin/orgs/:id/suspend", () => {
 
   it("cancel suspends nothing", async () => {
     await mountCustomer();
+    await type(q('[data-testid="customer-suspend-reason"]'), LIFECYCLE_NOTE);
+    await chooseLifecycleCategory("SECURITY");
     await click(q('[data-testid="customer-suspend"]'));
     await cancelDialog("customer-suspend");
     expect(writes()).toHaveLength(0);
   });
 
-  it("confirm posts once with { teamId, reason }, re-reads, then announces", async () => {
+  it("confirm posts once with { teamId, reason, reasonCategory }, re-reads, then announces with the notice's outcome", async () => {
     const gate = deferred<unknown>();
     suspendReply = () => gate.promise;
     await mountCustomer();
     const readsBefore = gets().length;
 
-    await type(
-      q('[data-testid="customer-suspend-reason"]'),
-      "Fraud investigation",
-    );
+    await type(q('[data-testid="customer-suspend-reason"]'), LIFECYCLE_NOTE);
+    await chooseLifecycleCategory("SECURITY");
     await click(q('[data-testid="customer-suspend"]'));
     const d = dialog("customer-suspend")!;
     await type(d.querySelector("[data-confirm-action-typed-input]"), "SUSPEND");
@@ -747,36 +773,55 @@ describe("Customer detail — POST /v1/admin/orgs/:id/suspend", () => {
     expect(posts()[0].path).toBe(`/v1/admin/orgs/${ORG}/suspend`);
     expect(JSON.parse(posts()[0].body as string)).toEqual({
       teamId: WS,
-      reason: "Fraud investigation",
+      reason: LIFECYCLE_NOTE,
+      reasonCategory: "SECURITY",
     });
     // In flight: no success claim, no premature re-read.
     expect(successToasts()).toHaveLength(0);
     expect(gets().length).toBe(readsBefore);
 
     customerDetailReply = () => customerDetail({ status: "SUSPENDED" });
-    gate.resolve({ ok: true });
+    gate.resolve({
+      organizationId: ORG,
+      customerNotification: { state: "sent", recipients: 2, sent: 2, queued: 0, failed: 0 },
+    });
     await settle();
 
     // refreshFromServer — the badge and the button flip from the server's row.
     expect(gets().length).toBeGreaterThan(readsBefore);
     expect(toastText()).toContain("Organization suspended.");
+    expect(toastText()).toContain("Customer notice sent to 2 owners or administrators.");
     expect(q('[data-testid="customer-resume"]')).not.toBeNull();
     expect(q('[data-testid="customer-suspend"]')).toBeNull();
   });
 
-  it("a suspend without a reason omits the field entirely", async () => {
+  it("a notice that could not be sent is said plainly, and the suspension is still reported as done", async () => {
+    suspendReply = () => ({
+      organizationId: ORG,
+      customerNotification: { state: "failed", recipients: 1, sent: 0, queued: 0, failed: 1 },
+    });
     await mountCustomer();
+    await type(q('[data-testid="customer-suspend-reason"]'), LIFECYCLE_NOTE);
+    await chooseLifecycleCategory("BILLING");
     await click(q('[data-testid="customer-suspend"]'));
     const d = dialog("customer-suspend")!;
     await type(d.querySelector("[data-confirm-action-typed-input]"), "SUSPEND");
+    customerDetailReply = () => customerDetail({ status: "SUSPENDED" });
     await confirmDialog("customer-suspend");
-    expect(JSON.parse(posts()[0].body as string)).toEqual({ teamId: WS });
+
+    expect(toastText()).toContain("Organization suspended.");
+    expect(toastText()).toContain("The customer notice could not be sent. The change stands; contact the customer directly.");
+    // Never announced as a clean success.
+    expect(successToasts()).toHaveLength(0);
+    expect(q('[data-testid="customer-resume"]')).not.toBeNull();
   });
 
   it("a 500 surfaces an error, claims no success, and leaves the customer ACTIVE", async () => {
     suspendReply = () => apiFailure(500);
     await mountCustomer();
     const readsBefore = gets().length;
+    await type(q('[data-testid="customer-suspend-reason"]'), LIFECYCLE_NOTE);
+    await chooseLifecycleCategory("SECURITY");
     await click(q('[data-testid="customer-suspend"]'));
     const d = dialog("customer-suspend")!;
     await type(d.querySelector("[data-confirm-action-typed-input]"), "SUSPEND");
@@ -789,15 +834,24 @@ describe("Customer detail — POST /v1/admin/orgs/:id/suspend", () => {
     expect(q('[data-testid="customer-resume"]')).toBeNull();
     expect(gets().length).toBe(readsBefore);
     expect(document.body.textContent).not.toContain("request failed");
+    // What was typed is kept for another attempt.
+    expect((q('[data-testid="customer-suspend-reason"]') as HTMLInputElement).value).toBe(LIFECYCLE_NOTE);
   });
 });
 
 describe("Customer detail — POST /v1/admin/orgs/:id/resume", () => {
-  it("a SUSPENDED customer offers Resume; confirm posts { teamId } once and re-reads", async () => {
+  it("a SUSPENDED customer offers Resume; it needs a reason and a category too, then posts them once and re-reads", async () => {
     customerDetailReply = () => customerDetail({ status: "SUSPENDED" });
     await mountCustomer();
     expect(q('[data-testid="customer-suspend"]')).toBeNull();
 
+    // No reason: nothing opens, nothing is sent.
+    await click(q('[data-testid="customer-resume"]'));
+    expect(dialog("customer-resume")).toBeNull();
+    expect(writes()).toHaveLength(0);
+
+    await type(q('[data-testid="customer-suspend-reason"]'), "Invoice settled, ticket BIL-12");
+    await chooseLifecycleCategory("BILLING");
     await click(q('[data-testid="customer-resume"]'));
     const d = dialog("customer-resume");
     expect(d).not.toBeNull();
@@ -808,19 +862,30 @@ describe("Customer detail — POST /v1/admin/orgs/:id/resume", () => {
 
     const readsBefore = gets().length;
     customerDetailReply = () => customerDetail({ status: "ACTIVE" });
+    resumeReply = () => ({
+      organizationId: ORG,
+      customerNotification: { state: "queued", recipients: 1, sent: 0, queued: 1, failed: 0 },
+    });
     await confirmDialog("customer-resume");
 
     expect(writes()).toHaveLength(1);
     expect(posts()[0].path).toBe(`/v1/admin/orgs/${ORG}/resume`);
-    expect(JSON.parse(posts()[0].body as string)).toEqual({ teamId: WS });
+    expect(JSON.parse(posts()[0].body as string)).toEqual({
+      teamId: WS,
+      reason: "Invoice settled, ticket BIL-12",
+      reasonCategory: "BILLING",
+    });
     expect(gets().length).toBeGreaterThan(readsBefore);
     expect(toastText()).toContain("Organization resumed.");
+    expect(toastText()).toContain("Customer notice queued for 1 owner or administrator");
     expect(q('[data-testid="customer-suspend"]')).not.toBeNull();
   });
 
   it("cancel resumes nothing", async () => {
     customerDetailReply = () => customerDetail({ status: "SUSPENDED" });
     await mountCustomer();
+    await type(q('[data-testid="customer-suspend-reason"]'), "Invoice settled, ticket BIL-12");
+    await chooseLifecycleCategory("BILLING");
     await click(q('[data-testid="customer-resume"]'));
     await cancelDialog("customer-resume");
     expect(writes()).toHaveLength(0);
