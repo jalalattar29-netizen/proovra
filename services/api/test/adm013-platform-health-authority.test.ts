@@ -24,6 +24,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const incidentGroupBy = vi.fn();
 const incidentCount = vi.fn();
+// OA-46 — the unresolved rows the currency classification reads.
+const incidentFindMany = vi.fn();
 const buildPlatformAlertsMock = vi.fn();
 const getQueueInventoryMock = vi.fn();
 const getWorkerHealthMock = vi.fn();
@@ -41,6 +43,7 @@ vi.mock("../src/db.js", () => ({
     operationalIncident: {
       groupBy: (...a: unknown[]) => incidentGroupBy(...a),
       count: (...a: unknown[]) => incidentCount(...a),
+      findMany: (...a: unknown[]) => incidentFindMany(...a),
     },
     workerLease: {
       findMany: (...a: unknown[]) => workerLeaseFindMany(...a),
@@ -81,6 +84,7 @@ const {
 function healthyWorld(): void {
   incidentGroupBy.mockResolvedValue([]);
   incidentCount.mockResolvedValue(0);
+  incidentFindMany.mockResolvedValue([]);
   buildPlatformAlertsMock.mockResolvedValue({
     items: [],
     counts: { critical: 0, high: 0, medium: 0, low: 0 },
@@ -153,7 +157,7 @@ function healthyWorld(): void {
     generatedAtUtc: new Date().toISOString(),
     windowHours: 24,
     evidence: { withoutReport: 0 },
-    preservation: { tsaFailures: 0 },
+    preservation: { tsaFailures: 0, timestamps: { absent: 0, pending: 0, validationFailed: 0, notChecked: 0 } },
   });
 }
 
@@ -260,7 +264,7 @@ describe("ADM-013 Phase 3 — rule 1: a failed collector is never a zero", () =>
       windowHours: 24,
       evidence: { withoutReport: 0 },
       // null is NOT zero.
-      preservation: { tsaFailures: null },
+      preservation: { tsaFailures: null, timestamps: { absent: 0, pending: 0, validationFailed: null, notChecked: 0 } },
     });
     const s = await buildPlatformHealthSnapshot();
     expect(s.evidencePipeline.state).toBe("UNKNOWN");
@@ -658,5 +662,105 @@ describe("scheduled worker sweeps are observed from outside the worker", () => {
     expect(s.evaluation.unavailableSources).toContain("scheduled_sweeps");
     expect(s.scheduledSweeps.map((x) => x.state)).toEqual(["UNKNOWN", "UNKNOWN", "UNKNOWN"]);
     expect(s.overall.state).not.toBe("HEALTHY");
+  });
+});
+
+// ===========================================================================
+// OA-46 — current conditions decide the state; stale and historical incidents
+// are counted separately and never dropped
+// ===========================================================================
+describe("OA-46 — open incidents are split into current, stale and historical", () => {
+  const longAgo = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000);
+  const row = (
+    i: number,
+    o: { severity: string; sourceId: string | null; fingerprint: string; category?: string; lastSeenAtUtc?: Date; status?: string },
+  ) => ({
+    id: `inc-${i}`,
+    status: o.status ?? "OPEN",
+    severity: o.severity,
+    sourceId: o.sourceId,
+    category: o.category ?? "WORKER",
+    fingerprint: o.fingerprint,
+    lastSeenAtUtc: o.lastSeenAtUtc ?? new Date(),
+  });
+  // The production shape (PRODUCTION-BACKLOG-DIAGNOSIS.md), scaled down.
+  const currentCritical = (n: number) =>
+    Array.from({ length: n }, (_, i) =>
+      row(i, { severity: "CRITICAL", sourceId: "evidence_integrity.tsa_failed", category: "EVIDENCE_INTEGRITY", fingerprint: `tsa_failure:e${i}`, lastSeenAtUtc: longAgo }),
+    );
+  const staleCritical = (n: number) =>
+    Array.from({ length: n }, (_, i) =>
+      row(100 + i, { severity: "CRITICAL", sourceId: "platform.worker_heartbeat_stale", fingerprint: `dashboard:worker:heartbeat_stale:t${i}`, lastSeenAtUtc: longAgo }),
+    );
+  const historicalHigh = (n: number) =>
+    Array.from({ length: n }, (_, i) =>
+      row(200 + i, { severity: "HIGH", sourceId: "platform.telemetry_stale", fingerprint: `dashboard:telemetry:queue_stale:t${i}`, lastSeenAtUtc: longAgo }),
+    );
+
+  it("a current critical incident still makes the platform CRITICAL, and the headline keeps the three apart", async () => {
+    incidentFindMany.mockResolvedValue([...currentCritical(3), ...staleCritical(2), ...historicalHigh(4)]);
+    incidentGroupBy.mockResolvedValue([
+      { severity: "CRITICAL", _count: { _all: 5 } },
+      { severity: "HIGH", _count: { _all: 4 } },
+    ]);
+    incidentCount.mockResolvedValue(9);
+    const s = await buildPlatformHealthSnapshot();
+    expect(s.overall.state).toBe("CRITICAL");
+    expect(s.incidents.currency?.open.bySeverity.CRITICAL).toEqual({ current: 3, stale: 2, historical: 0 });
+    expect(s.incidents.currency?.open.bySeverity.HIGH).toEqual({ current: 0, stale: 0, historical: 4 });
+    expect(s.incidents.headline).toBe(
+      "Open incidents — 3 critical current, 2 critical stale (not re-observed); 4 high historical (source retired).",
+    );
+    expect(s.overall.reason).toBe(s.incidents.headline);
+  });
+
+  it("stale and historical incidents alone do not make the platform CRITICAL — and are still counted and named", async () => {
+    incidentFindMany.mockResolvedValue([...staleCritical(2), ...historicalHigh(4)]);
+    incidentGroupBy.mockResolvedValue([
+      { severity: "CRITICAL", _count: { _all: 2 } },
+      { severity: "HIGH", _count: { _all: 4 } },
+    ]);
+    incidentCount.mockResolvedValue(6);
+    const s = await buildPlatformHealthSnapshot();
+    // Not dropped: every count that existed before still says six open.
+    expect(s.incidents.openDurable).toBe(6);
+    expect(s.incidents.bySeverity.critical).toBe(2);
+    expect(s.incidents.bySeverity.high).toBe(4);
+    expect(s.incidents.currency?.open.total).toEqual({ current: 0, stale: 2, historical: 4 });
+    // Nothing current is wrong, and the sentence still says six wait for an operator.
+    expect(s.overall.state).toBe("HEALTHY");
+    expect(s.overall.reason).toMatch(/6 open incidents are stale or historical and still wait for an operator/);
+  });
+
+  it("an open critical incident the classification did not reach is treated as current", async () => {
+    // The table counts two critical rows; only one was classified (as stale).
+    incidentFindMany.mockResolvedValue(staleCritical(1));
+    incidentGroupBy.mockResolvedValue([{ severity: "CRITICAL", _count: { _all: 2 } }]);
+    incidentCount.mockResolvedValue(2);
+    const s = await buildPlatformHealthSnapshot();
+    expect(s.overall.state).toBe("CRITICAL");
+  });
+
+  it("a failed currency read is a named unavailable source and falls back to the old rule", async () => {
+    incidentFindMany.mockRejectedValue(new Error("connection reset"));
+    incidentGroupBy.mockResolvedValue([{ severity: "CRITICAL", _count: { _all: 2 } }]);
+    incidentCount.mockResolvedValue(2);
+    const s = await buildPlatformHealthSnapshot();
+    expect(s.evaluation.unavailableSources).toContain("incident_currency");
+    expect(s.incidents.currency).toBeNull();
+    expect(s.incidents.headline).toBeNull();
+    expect(s.overall.state).toBe("CRITICAL");
+  });
+
+  it("the evidence pipeline names records with NO timestamp apart from validation failures", async () => {
+    buildEvidenceHealthSnapshotMock.mockResolvedValue({
+      generatedAtUtc: new Date().toISOString(),
+      windowHours: 24,
+      evidence: { withoutReport: 0 },
+      preservation: { tsaFailures: 0, timestamps: { absent: 35, pending: 0, validationFailed: 0, notChecked: 0 } },
+    });
+    const s = await buildPlatformHealthSnapshot();
+    expect(s.evidencePipeline.state).toBe("DEGRADED");
+    expect(s.evidencePipeline.reason).toMatch(/35 records with no trusted timestamp \(never obtained\); 0 records whose timestamp token failed validation/);
   });
 });

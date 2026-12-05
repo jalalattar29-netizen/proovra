@@ -101,6 +101,14 @@ export type PlatformOverview = {
     /** One sentence naming what decided `level`. Never empty. */
     reason: string;
     activeIncidents: OverviewFigure;
+    /**
+     * OA-46 — the open incidents split into current conditions, stale ones and
+     * history, from the snapshot (one classification for every surface).
+     * `null` when it could not be read: never "0 current".
+     */
+    incidentCurrency: PlatformHealthSnapshot["incidents"]["currency"];
+    /** The critical/high open incidents in one sentence, the three kept apart. */
+    incidentHeadline: string | null;
     degradedServices: Metric<number>;
     unresolvedAlerts: Metric<number>;
     criticalAlerts: Metric<number>;
@@ -651,6 +659,8 @@ export async function buildPlatformOverview(
         fromSnapshot(snapshot?.incidents.openDurable),
         "/admin/operations?status=OPEN",
       ),
+      incidentCurrency: snapshot?.incidents.currency ?? null,
+      incidentHeadline: snapshot?.incidents.headline ?? null,
       degradedServices,
       unresolvedAlerts,
       criticalAlerts,

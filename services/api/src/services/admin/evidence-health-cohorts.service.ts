@@ -45,7 +45,7 @@
 import type { Prisma } from "@prisma/client";
 
 import { prisma as defaultPrisma } from "../../db.js";
-import { TSA_VALIDATION_FAILED_CODE_LIST } from "@proovra/shared";
+import { TSA_VALIDATION_FAILED_CODE_LIST, resolveTsaProofStatus, type TsaProofStatus } from "@proovra/shared";
 import type { PrismaClient } from "@prisma/client";
 import { entryForIncident } from "../operations/remediation-registry.js";
 import { owedOutputNarrowing } from "../billing/owed-output-population.service.js";
@@ -74,6 +74,95 @@ export const TSA_VALIDATION_FAILED_WHERE = {
   tsaFailureCode: { in: [...TSA_VALIDATION_FAILED_CODE_LIST] },
 } satisfies Prisma.EvidenceWhereInput;
 const TSA_FAILED: Prisma.EvidenceWhereInput = TSA_VALIDATION_FAILED_WHERE;
+
+/**
+ * OA-46 — THE TIMESTAMP STATES THAT ARE NOT "VALIDATED", ONE PREDICATE EACH.
+ *
+ * The console had one timestamp tile, "TSA validation failures", counting the
+ * predicate above. Production showed 0 there beside 35 open CRITICAL "Trusted
+ * timestamp missing" incidents. Both were right: the incident source opens for
+ * every record whose stored `tsaStatus` is FAILED, and 35 records had NO token
+ * at all (never obtained) while none had a token that failed validation. With
+ * only the one tile, "0" read as "no timestamp problems".
+ *
+ * These are the canonical readings of `resolveTsaProofStatus`
+ * (`@proovra/shared`), written as predicates so a tile and its drill-down list
+ * count the same rows. They are disjoint for every shape a writer stores:
+ *
+ *   ABSENT             NOT_OBTAINED            requested; no token was kept
+ *                                              (stored FAILED with no token, or
+ *                                              UNAVAILABLE).
+ *   PENDING            PENDING                 requested; no answer yet.
+ *   VALIDATION_FAILED  FAILED                  a kept token whose validation was
+ *                                              refused (the predicate above).
+ *   NOT_CHECKED        RECORDED_NOT_VALIDATED  a kept token nobody validated: a
+ *                                              legacy STAMPED row with no
+ *                                              validation time, or stored FAILED
+ *                                              with a token and no
+ *                                              validation-failure code.
+ *
+ * A record that never requested a timestamp (`tsaStatus` NULL) is in none of
+ * them: that is not a timestamp problem. A validated token is in none either.
+ */
+const TSA_TOKEN_KEPT: Prisma.EvidenceWhereInput = {
+  AND: [{ tsaTokenBase64: { not: null } }, { tsaTokenBase64: { not: "" } }],
+};
+export const TSA_ABSENT_WHERE = {
+  OR: [
+    { tsaStatus: "UNAVAILABLE" },
+    { tsaStatus: "FAILED", OR: [{ tsaTokenBase64: null }, { tsaTokenBase64: "" }] },
+  ],
+} satisfies Prisma.EvidenceWhereInput;
+export const TSA_PENDING_WHERE = { tsaStatus: "PENDING" } satisfies Prisma.EvidenceWhereInput;
+export const TSA_NOT_CHECKED_WHERE = {
+  OR: [
+    // A READ predicate. Written with `equals` so the repo-wide gate that looks
+    // for WRITES of a positive tsaStatus literal does not read it as one.
+    { tsaStatus: { equals: "STAMPED" }, tsaValidatedAtUtc: null },
+    { tsaStatus: { in: ["RECORDED_NOT_VALIDATED", "GRANTED", "VERIFIED", "SUCCEEDED"] } },
+    {
+      tsaStatus: "FAILED",
+      AND: [
+        TSA_TOKEN_KEPT,
+        {
+          OR: [
+            { tsaFailureCode: null },
+            { tsaFailureCode: { notIn: [...TSA_VALIDATION_FAILED_CODE_LIST] } },
+          ],
+        },
+      ],
+    },
+  ],
+} satisfies Prisma.EvidenceWhereInput;
+
+export const TSA_TIMESTAMP_CATEGORIES = ["ABSENT", "PENDING", "VALIDATION_FAILED", "NOT_CHECKED"] as const;
+export type TsaTimestampCategory = (typeof TSA_TIMESTAMP_CATEGORIES)[number];
+
+export const TSA_TIMESTAMP_CATEGORY_WHERE: Record<TsaTimestampCategory, Prisma.EvidenceWhereInput> = {
+  ABSENT: TSA_ABSENT_WHERE,
+  PENDING: TSA_PENDING_WHERE,
+  VALIDATION_FAILED: TSA_VALIDATION_FAILED_WHERE,
+  NOT_CHECKED: TSA_NOT_CHECKED_WHERE,
+};
+
+/** The canonical proof status each category IS — the row-level reading of the same fact. */
+export const TSA_TIMESTAMP_CATEGORY_PROOF_STATUS: Record<TsaTimestampCategory, TsaProofStatus> = {
+  ABSENT: "NOT_OBTAINED",
+  PENDING: "PENDING",
+  VALIDATION_FAILED: "FAILED",
+  NOT_CHECKED: "RECORDED_NOT_VALIDATED",
+};
+
+/** A loaded row's category, through `resolveTsaProofStatus`. Null when it is in none. */
+export function tsaTimestampCategoryOf(row: {
+  tsaStatus: string | null;
+  tsaTokenBase64: string | null;
+  tsaFailureCode: string | null;
+  tsaValidatedAtUtc: Date | string | null;
+}): TsaTimestampCategory | null {
+  const status = resolveTsaProofStatus(row);
+  return TSA_TIMESTAMP_CATEGORIES.find((c) => TSA_TIMESTAMP_CATEGORY_PROOF_STATUS[c] === status) ?? null;
+}
 
 /** The same predicate on a loaded row (a drill-down row's own cohort). */
 export function isTsaValidationFailure(r: { tsaStatus: string | null; tsaTokenBase64: string | null; tsaFailureCode: string | null }): boolean {

@@ -60,6 +60,8 @@ import { hasRunbook, resolveRunbookSlug } from "../../../../lib/runbooks/slugs.g
 import { ResultCount } from "../../../../components/ui/ResultCount";
 import { shortId } from "../../../../lib/short-id";
 import { useUrlFilterSync } from "../../../../lib/use-url-filter-sync";
+import type { HealthSemantic } from "@proovra/shared";
+import { badgeToneForHealth } from "../../../../lib/healthTone";
 
 type IncidentRow = {
   id: string;
@@ -116,14 +118,56 @@ type IncidentRow = {
     refusalCode?: string | null;
     requiresResolutionNote?: boolean;
   };
+  /**
+   * OA-46 — is this unresolved incident a current condition, a stale one (its
+   * source re-records it every sweep and has stopped), or history (its source
+   * is retired)? Null once resolved or suppressed.
+   */
+  currency?: IncidentCurrency | null;
+  currencyReason?: string | null;
+};
+
+type IncidentCurrency = "current" | "stale" | "historical";
+type IncidentCurrencyCounts = Record<IncidentCurrency, number>;
+
+/**
+ * OA-46 / OA-37 — the tone comes from the shared health STATE the currency
+ * maps to, not from its label: a current condition is a measured problem, a
+ * stale one is a stale reading, history is no current claim at all.
+ */
+const CURRENCY_HEALTH: Record<IncidentCurrency, HealthSemantic> = {
+  current: "degraded",
+  stale: "stale",
+  historical: "not_measured",
+};
+const CURRENCY_LABEL: Record<IncidentCurrency, string> = {
+  current: "Current",
+  stale: "Stale",
+  historical: "Historical",
+};
+const CURRENCY_MEANING: Record<IncidentCurrency, string> = {
+  current: "Its source still stands behind it.",
+  stale: "Its source re-records it every sweep and has stopped. Nothing currently observes it.",
+  historical: "Its source is retired. Nothing can observe it recovering; only a person can close it.",
 };
 
 type IncidentsResponse = {
   items: IncidentRow[];
+  /** Unresolved (open + acknowledged) incidents by severity — the tiles' population. */
   severityBreakdown: Record<string, number>;
   statusBreakdown: Record<string, number>;
   unresolvedCount: number;
+  /** Incidents matching the list filters (not the rows returned). */
   totalIncidents: number;
+  returnedCount?: number;
+  truncated?: boolean;
+  /** OA-46 — the unresolved population by currency, and by severity x currency. */
+  currencyBreakdown?: {
+    total: IncidentCurrencyCounts;
+    bySeverity: Record<string, IncidentCurrencyCounts>;
+    partial: boolean;
+    staleAfterMinutes: number;
+  };
 };
 
 const SEVERITY_TONE: Record<string, BadgeTone> = {
@@ -194,6 +238,15 @@ function ConditionSubject({ row }: { row: IncidentRow }) {
   return null;
 }
 
+/** A posture tile that is a button: it sets the filters it counted. */
+const TILE_BUTTON: React.CSSProperties = {
+  textAlign: "left",
+  font: "inherit",
+  color: "inherit",
+  cursor: "pointer",
+  width: "100%",
+};
+
 export default function AdminOperationsPage() {
   const { addToast } = useToast();
   const params = useSearchParams();
@@ -208,6 +261,8 @@ export default function AdminOperationsPage() {
   const [status, setStatus] = useState(params.get("status") ?? "OPEN");
   const [severity, setSeverity] = useState(params.get("severity") ?? "");
   const [teamId, setTeamId] = useState(params.get("teamId") ?? "");
+  // OA-46 — current / stale / historical. Unresolved incidents only.
+  const [currency, setCurrency] = useState(params.get("currency") ?? "");
 
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -264,6 +319,7 @@ export default function AdminOperationsPage() {
       if (status) qs.set("status", status);
       if (severity) qs.set("severity", severity);
       if (teamId) qs.set("teamId", teamId);
+      if (currency) qs.set("currency", currency);
 
       const res = (await apiFetch(
         `/v1/admin/incidents?${qs.toString()}`,
@@ -282,16 +338,16 @@ export default function AdminOperationsPage() {
     } finally {
       setLoading(false);
     }
-  }, [addToast, status, severity, teamId]);
+  }, [addToast, status, severity, teamId, currency]);
 
   // The shareable URL follows the FILTERS, not the response — see
   // `lib/use-url-filter-sync.ts` for the click this used to cancel.
-  useUrlFilterSync("/admin/operations", { status, severity, teamId });
+  useUrlFilterSync("/admin/operations", { status, severity, teamId, currency });
 
   useEffect(() => {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status, severity, teamId]);
+  }, [status, severity, teamId, currency]);
 
   // ADM-017 — `?tab=security` means "you clicked the security-events number",
   // so land on that table rather than at the top of the incident feed.
@@ -443,9 +499,18 @@ export default function AdminOperationsPage() {
         key: "status",
         header: "Status",
         render: (r) => (
-          <Badge tone={STATUS_TONE[r.status] ?? "neutral"} dot>
-            {identifierLabel(r.status)}
-          </Badge>
+          <div style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-start" }}>
+            <Badge tone={STATUS_TONE[r.status] ?? "neutral"} dot>
+              {identifierLabel(r.status)}
+            </Badge>
+            {r.currency ? (
+              <span title={r.currencyReason ?? CURRENCY_MEANING[r.currency]} data-incident-currency={r.currency}>
+                <Badge tone={badgeToneForHealth(CURRENCY_HEALTH[r.currency])} subtle>
+                  {CURRENCY_LABEL[r.currency]}
+                </Badge>
+              </span>
+            ) : null}
+          </div>
         ),
       },
       {
@@ -604,9 +669,32 @@ export default function AdminOperationsPage() {
       >
 
       {data ? (
-        <PageSection title="Posture">
-          <div className="admin-stat-grid">
-            <div className="admin-stat">
+        /* OA-07 — ONE POPULATION. Every tile here counts UNRESOLVED incidents
+           (open + acknowledged) inside the workspace filter, all-time; the
+           severity tiles add up to "Unresolved", and so do the currency
+           tiles. Each tile is a button that sets exactly the filters it
+           counted, so the list below it shows those rows. */
+        <PageSection
+          title="Posture"
+          description={
+            teamId
+              ? "Unresolved incidents (open + acknowledged) for the filtered workspace. Select a figure to list exactly the incidents it counts."
+              : "Unresolved incidents (open + acknowledged) across the platform. Select a figure to list exactly the incidents it counts."
+          }
+        >
+          <div className="admin-stat-grid" data-testid="admin-operations-posture">
+            <button
+              type="button"
+              className="admin-stat"
+              style={TILE_BUTTON}
+              data-testid="admin-operations-tile-unresolved"
+              aria-pressed={status === "UNRESOLVED" && severity === "" && currency === ""}
+              onClick={() => {
+                setStatus("UNRESOLVED");
+                setSeverity("");
+                setCurrency("");
+              }}
+            >
               <div className="admin-stat-label">Unresolved</div>
               <div
                 className="admin-stat-value"
@@ -614,22 +702,84 @@ export default function AdminOperationsPage() {
               >
                 {data.unresolvedCount}
               </div>
-              <div className="admin-stat-hint">Open + acknowledged</div>
-            </div>
-            {(["CRITICAL", "HIGH", "WARNING"] as const).map((s) => (
-              <div className="admin-stat" key={s}>
-                <div className="admin-stat-label">{s}</div>
-                <div
-                  className="admin-stat-value"
-                  data-emphasis={
-                    s === "CRITICAL" ? "critical" : s === "HIGH" ? "attention" : undefined
-                  }
-                >
-                  {data.severityBreakdown[s] ?? 0}
-                </div>
+              <div className="admin-stat-hint">
+                Open + acknowledged
+                {(data.statusBreakdown?.SUPPRESSED ?? 0) > 0
+                  ? ` · ${data.statusBreakdown.SUPPRESSED} suppressed not included`
+                  : ""}
               </div>
-            ))}
+            </button>
+            {(["CRITICAL", "HIGH", "WARNING", "INFO"] as const).map((s) => {
+              const count = data.severityBreakdown[s] ?? 0;
+              const split = data.currencyBreakdown?.bySeverity?.[s];
+              return (
+                <button
+                  type="button"
+                  className="admin-stat"
+                  style={TILE_BUTTON}
+                  key={s}
+                  data-testid={`admin-operations-tile-${s}`}
+                  aria-pressed={status === "UNRESOLVED" && severity === s && currency === ""}
+                  onClick={() => {
+                    setStatus("UNRESOLVED");
+                    setSeverity(s);
+                    setCurrency("");
+                  }}
+                >
+                  <div className="admin-stat-label">{identifierLabel(s)} · unresolved</div>
+                  <div
+                    className="admin-stat-value"
+                    // Emphasis is earned by the value: zero is the good state.
+                    data-emphasis={
+                      count === 0 ? undefined : s === "CRITICAL" ? "critical" : s === "HIGH" ? "attention" : undefined
+                    }
+                  >
+                    {count}
+                  </div>
+                  {split ? (
+                    <div className="admin-stat-hint">
+                      {split.current} current · {split.stale} stale · {split.historical} historical
+                    </div>
+                  ) : null}
+                </button>
+              );
+            })}
           </div>
+          {data.currencyBreakdown ? (
+            <div className="admin-stat-grid" style={{ marginTop: 12 }} data-testid="admin-operations-currency">
+              {(["current", "stale", "historical"] as const).map((c) => {
+                const count = data.currencyBreakdown!.total[c] ?? 0;
+                return (
+                  <button
+                    type="button"
+                    className="admin-stat"
+                    style={TILE_BUTTON}
+                    key={c}
+                    data-testid={`admin-operations-tile-${c}`}
+                    aria-pressed={status === "UNRESOLVED" && currency === c && severity === ""}
+                    onClick={() => {
+                      setStatus("UNRESOLVED");
+                      setSeverity("");
+                      setCurrency(c);
+                    }}
+                  >
+                    <div className="admin-stat-label">{CURRENCY_LABEL[c]} · unresolved</div>
+                    <div className="admin-stat-value">{count}</div>
+                    <div className="admin-stat-hint">
+                      {c === "stale"
+                        ? `Not re-observed by its source in ${data.currencyBreakdown!.staleAfterMinutes} minutes`
+                        : CURRENCY_MEANING[c]}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+          {data.currencyBreakdown?.partial ? (
+            <div className="adm-help" style={{ marginTop: 8 }}>
+              More unresolved incidents exist than were classified; the current / stale / historical figures are a floor.
+            </div>
+          ) : null}
         </PageSection>
       ) : null}
 
@@ -642,6 +792,7 @@ export default function AdminOperationsPage() {
               setStatus("OPEN");
               setSeverity("");
               setTeamId("");
+              setCurrency("");
             }}
           >
             Clear
@@ -654,6 +805,7 @@ export default function AdminOperationsPage() {
           onChange={setStatus}
           options={[
             { value: "", label: "All statuses" },
+            { value: "UNRESOLVED", label: "Unresolved (open + acknowledged)" },
             { value: "OPEN", label: "Open" },
             { value: "ACKNOWLEDGED", label: "Acknowledged" },
             { value: "RESOLVED", label: "Resolved" },
@@ -670,6 +822,17 @@ export default function AdminOperationsPage() {
             { value: "HIGH", label: "High" },
             { value: "WARNING", label: "Warning" },
             { value: "INFO", label: "Info" },
+          ]}
+        />
+        <FilterBar.Select
+          label="Currency"
+          value={currency}
+          onChange={setCurrency}
+          options={[
+            { value: "", label: "Current, stale and historical" },
+            { value: "current", label: "Current conditions" },
+            { value: "stale", label: "Stale (not re-observed)" },
+            { value: "historical", label: "Historical (source retired)" },
           ]}
         />
         <FilterBar.Search
@@ -845,12 +1008,16 @@ export default function AdminOperationsPage() {
         {/* The request caps at 200. Without saying so, "200 incidents" reads
             as the total, and somebody counting open conditions during a
             review gets a confident wrong answer. */}
+        {/* OA-07 — the server now says how many incidents MATCH the filters,
+            so a capped page reads "Showing 200 of 253" rather than implying
+            the page is the population. */}
         <ResultCount
           shown={data?.items?.length ?? 0}
+          total={typeof data?.totalIncidents === "number" && typeof data?.returnedCount === "number" ? data.totalIncidents : undefined}
           cap={200}
           failed={failure !== null}
           noun="condition"
-          filtered={status !== "" || severity !== ""}
+          filtered={status !== "" || severity !== "" || currency !== "" || teamId !== ""}
           loading={loading}
           data-testid="admin-operations-count"
         />

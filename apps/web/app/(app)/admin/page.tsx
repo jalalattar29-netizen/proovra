@@ -57,6 +57,12 @@ import { planLabel } from "../../../lib/labels/adminPlatformLabels";
 
 type StatusLevel = "healthy" | "degraded" | "critical" | "unknown";
 
+type IncidentCurrencyCounts = { current: number; stale: number; historical: number };
+type IncidentCurrencySummary = {
+  total: IncidentCurrencyCounts;
+  bySeverity: Record<string, IncidentCurrencyCounts>;
+};
+
 type CurrencyTotal = { currency: string; amountCents: number; payments: number };
 
 type PlatformOverview = {
@@ -65,6 +71,14 @@ type PlatformOverview = {
     level: StatusLevel;
     reason: string;
     activeIncidents: OverviewFigure;
+    /** OA-46 — open incidents split into current / stale / historical. */
+    incidentCurrency?: {
+      open: IncidentCurrencySummary;
+      unresolved: IncidentCurrencySummary;
+      partial: boolean;
+      staleAfterMinutes: number;
+    } | null;
+    incidentHeadline?: string | null;
     degradedServices: Metric<number>;
     /** Live worker instances, from the heartbeat authority. */
     workerFleet: Metric<number>;
@@ -126,6 +140,13 @@ type PlatformOverview = {
     preservation?: {
       tsaFailures?: number | null;
       otsAnchoringFailures?: number | null;
+      /** OA-46 — the timestamp states that are not "validated", kept apart. */
+      timestamps?: {
+        absent?: number | null;
+        pending?: number | null;
+        validationFailed?: number | null;
+        notChecked?: number | null;
+      };
     };
   } | null;
   security: {
@@ -284,13 +305,26 @@ function attentionRows(ov: PlatformOverview): AttentionRow[] {
       tone: "attention",
     },
     {
+      // OA-46 — "no trusted timestamp" and "validation failed" are different
+      // records. The single tile below read 0 beside 35 open "Trusted
+      // timestamp missing" incidents.
+      label: "Trusted timestamp not obtained",
+      metric: evidenceFigure(
+        ov.evidenceOps?.preservation?.timestamps?.absent,
+        "TSA_ABSENT",
+      ).metric,
+      href: "/admin/evidence-ops/records?signal=TSA_ABSENT",
+      why: "A timestamp was requested and no token was ever kept. These are the records behind \"Trusted timestamp missing\" incidents.",
+      tone: "critical",
+    },
+    {
       label: "TSA validation failures",
       metric: evidenceFigure(
         ov.evidenceOps?.preservation?.tsaFailures,
         "TSA_FAILED",
       ).metric,
       href: "/admin/evidence-ops/records?signal=TSA_FAILED",
-      why: "Evidence whose trusted timestamp did not complete.",
+      why: "A timestamp token was kept and its validation was refused. Zero here does not mean every record has a timestamp — see the row above.",
       tone: "critical",
     },
     {
@@ -610,8 +644,52 @@ export default function AdminOverviewPage() {
                 />
               </div>
             ) : null}
+            {/* OA-46 — THE OPEN INCIDENTS ARE THREE POPULATIONS.
+                "67 critical open" mixed current conditions with copies of a
+                condition that had recovered and with rows from retired
+                sources. Each count links to exactly its rows. */}
+            {ov.status.incidentCurrency ? (
+              <p
+                data-testid="admin-incident-currency"
+                style={{ margin: 0, marginBottom: 14, fontSize: 13, lineHeight: 1.6, color: "var(--ink-secondary)" }}
+              >
+                <strong style={{ color: "var(--ink-primary)" }}>Open incidents by currency.</strong>{" "}
+                <Link href="/admin/operations?status=OPEN&currency=current">
+                  {ov.status.incidentCurrency.open.total.current} current
+                </Link>{" "}
+                ({ov.status.incidentCurrency.open.bySeverity.CRITICAL?.current ?? 0} critical,{" "}
+                {ov.status.incidentCurrency.open.bySeverity.HIGH?.current ?? 0} high) ·{" "}
+                <Link href="/admin/operations?status=OPEN&currency=stale">
+                  {ov.status.incidentCurrency.open.total.stale} stale
+                </Link>{" "}
+                ({ov.status.incidentCurrency.open.bySeverity.CRITICAL?.stale ?? 0} critical,{" "}
+                {ov.status.incidentCurrency.open.bySeverity.HIGH?.stale ?? 0} high) — not re-observed by their
+                source in {ov.status.incidentCurrency.staleAfterMinutes} minutes ·{" "}
+                <Link href="/admin/operations?status=OPEN&currency=historical">
+                  {ov.status.incidentCurrency.open.total.historical} historical
+                </Link>{" "}
+                ({ov.status.incidentCurrency.open.bySeverity.CRITICAL?.historical ?? 0} critical,{" "}
+                {ov.status.incidentCurrency.open.bySeverity.HIGH?.historical ?? 0} high) — their source is
+                retired. Only current conditions decide the platform state; stale and historical ones stay open
+                until they are closed.
+                {ov.status.incidentCurrency.partial ? " More incidents exist than were classified; these counts are a floor." : ""}
+              </p>
+            ) : (
+              <p
+                data-testid="admin-incident-currency"
+                style={{ margin: 0, marginBottom: 14, fontSize: 13, color: "var(--ink-muted)" }}
+              >
+                Open incidents could not be split into current, stale and historical in this evaluation. The
+                count below includes all three.
+              </p>
+            )}
             <AdminStatGrid>
-              <AdminStat label="Open incidents" figure={ov.status.activeIncidents} emphasis="critical" />
+              <AdminStat
+                label="Open incidents"
+                figure={ov.status.activeIncidents}
+                emphasis="critical"
+                hint="Current, stale and historical together — see the split above"
+              />
               <AdminStat
                 label="Distinct attention items"
                 metric={ov.status.distinctAttentionItems}
@@ -890,10 +968,31 @@ export default function AdminOverviewPage() {
               <AdminStat label="Evidence created (24h)" metric={ov.evidenceVolume.last24h} />
               <AdminStat label="Evidence created (7d)" metric={ov.evidenceVolume.last7d} />
               <AdminStat label="Evidence created (30d)" metric={ov.evidenceVolume.last30d} />
+              {/* OA-46 — four timestamp states, four tiles. "Validation
+                  failures: 0" alone read as "no timestamp problems". */}
+              <AdminStat
+                label="Timestamp not obtained"
+                figure={evidenceFigure(ov.evidenceOps?.preservation?.timestamps?.absent, "TSA_ABSENT")}
+                emphasis="critical"
+                hint="Requested; no token was ever kept"
+              />
+              <AdminStat
+                label="Timestamp pending"
+                figure={evidenceFigure(ov.evidenceOps?.preservation?.timestamps?.pending, "TSA_PENDING")}
+                emphasis="attention"
+                hint="Requested; no answer yet"
+              />
               <AdminStat
                 label="TSA validation failures"
                 figure={evidenceFigure(ov.evidenceOps?.preservation?.tsaFailures, "TSA_FAILED")}
                 emphasis="critical"
+                hint="A kept token whose validation was refused — not records without a timestamp"
+              />
+              <AdminStat
+                label="Timestamp not validated"
+                figure={evidenceFigure(ov.evidenceOps?.preservation?.timestamps?.notChecked, "TSA_NOT_CHECKED")}
+                emphasis="attention"
+                hint="A token was kept and never checked"
               />
               <AdminStat
                 label="Bitcoin anchoring failures"

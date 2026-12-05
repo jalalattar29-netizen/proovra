@@ -104,6 +104,23 @@ export interface EvidenceHealthSnapshot {
      * processor on anchoring failure).
      */
     otsAnchoringFailures: Measured;
+    /**
+     * OA-46 — every timestamp state that is not "validated", kept apart.
+     * `tsaFailures` above is `validationFailed` and nothing else: a record
+     * whose timestamp was never obtained is `absent`, not a validation
+     * failure. Each is the drill-down's own predicate; `null` is "not
+     * measured", never 0.
+     */
+    timestamps: {
+      /** Requested; no token was kept (never obtained). */
+      absent: Measured;
+      /** Requested; no answer yet. */
+      pending: Measured;
+      /** A kept token whose validation was refused. Same number as `tsaFailures`. */
+      validationFailed: Measured;
+      /** A kept token nobody validated. */
+      notChecked: Measured;
+    };
   };
 
   incidents: {
@@ -255,6 +272,9 @@ export async function buildEvidenceHealthSnapshot(
     openPackage,
     openStorage,
     openUpload,
+    tsaAbsent,
+    tsaPending,
+    tsaNotChecked,
   ] = await Promise.all([
     measured(() =>
       prisma.uploadSession.count({
@@ -344,6 +364,17 @@ export async function buildEvidenceHealthSnapshot(
         },
       }),
     ),
+    // OA-46 — the timestamp states beside "validation failed", each counted
+    // with the predicate its drill-down list uses.
+    measured(() =>
+      prisma.evidence.count({ where: { AND: [{ deletedAt: null }, EVIDENCE_HEALTH_SIGNALS.TSA_ABSENT.where] } }),
+    ),
+    measured(() =>
+      prisma.evidence.count({ where: { AND: [{ deletedAt: null }, EVIDENCE_HEALTH_SIGNALS.TSA_PENDING.where] } }),
+    ),
+    measured(() =>
+      prisma.evidence.count({ where: { AND: [{ deletedAt: null }, EVIDENCE_HEALTH_SIGNALS.TSA_NOT_CHECKED.where] } }),
+    ),
   ]);
 
   return {
@@ -375,6 +406,12 @@ export async function buildEvidenceHealthSnapshot(
     preservation: {
       tsaFailures,
       otsAnchoringFailures,
+      timestamps: {
+        absent: tsaAbsent,
+        pending: tsaPending,
+        validationFailed: tsaFailures,
+        notChecked: tsaNotChecked,
+      },
     },
     incidents: {
       openReport,

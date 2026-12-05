@@ -32,6 +32,7 @@ import { buildConditionMetric } from "@proovra/shared-runtime";
 import {
   recordIncident,
   resolveConditionFromSourceRecovery,
+  resolveSupersededScopeCopiesFromSourceRecovery,
 } from "../observability/incident.service.js";
 import type { SourceObservation } from "./operations-source-probes.js";
 
@@ -178,6 +179,10 @@ export type PlatformConditionsResult = {
   queues: Record<string, SourceObservation["activity"]>;
   recorded: number;
   resolved: number;
+  /** OA-46 — old per-workspace heartbeat copies closed by this pass's recovery. */
+  supersededCopiesResolved?: number;
+  /** True when more copies than one tick's bound remain for the next tick. */
+  supersededCopiesRemaining?: boolean;
 };
 
 /**
@@ -225,6 +230,18 @@ export async function reconcilePlatformConditions(
         safeMessage: "A live background worker reported a heartbeat inside its liveness window. Resolved from the worker-fleet liveness authority.",
       });
       if (r.resolved) result.resolved += 1;
+      // OA-46 — the per-workspace copies written before worker liveness became
+      // ONE platform condition state the same fact, and no other path reaches
+      // them: the same recovery observation closes them, bounded per tick.
+      const copies = await resolveSupersededScopeCopiesFromSourceRecovery({
+        sourceId: "platform.worker_heartbeat_stale",
+        now,
+        safeMessage:
+          "A live background worker reported a heartbeat inside its liveness window. This per-workspace copy of the platform worker-liveness condition is resolved from the same worker-fleet liveness authority.",
+      });
+      result.resolved += copies.resolved;
+      result.supersededCopiesResolved = copies.resolved;
+      result.supersededCopiesRemaining = copies.truncated;
     }
   } catch {
     result.heartbeat = "UNKNOWN";

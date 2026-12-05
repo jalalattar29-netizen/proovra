@@ -97,11 +97,15 @@ import {
   type PlatformAlert,
 } from "../admin/alerts.service.js";
 import { getQueueInventory } from "./queue-inventory.service.js";
+import { readUnresolvedIncidentCurrency } from "./incident-currency.service.js";
 import { getWorkerFleetHealth } from "./worker-liveness.service.js";
 import { runReadinessCheck } from "../../runtime/runtime-readiness.js";
 import { buildEvidenceHealthSnapshot } from "./evidence-health.service.js";
 import {
+  describeIncidentCurrency,
+  INCIDENT_CURRENCY_STALE_AFTER_MS,
   readScheduledSweepHealth,
+  type IncidentCurrencySummary,
   type MonitoredSweepKind,
   type ScheduledSweepHealth,
 } from "@proovra/shared-runtime";
@@ -188,6 +192,27 @@ export type IncidentBreakdown = {
    * excluded from every tenant surface by `platformInternalExclusion()`.
    */
   platformInternal: number | null;
+  /**
+   * OA-46 — the same incidents split by CURRENCY (see `incident-currency.ts`):
+   * a current condition, a stale one (its source re-records it every sweep and
+   * has stopped), or history (its source has no producer any more).
+   *
+   * `open` splits `bySeverity` (OPEN rows); `unresolved` splits
+   * `unresolvedDurable` (OPEN + ACKNOWLEDGED). `null` when the read failed.
+   * Nothing is dropped: current + stale + historical is the whole count.
+   */
+  currency: {
+    open: IncidentCurrencySummary;
+    unresolved: IncidentCurrencySummary;
+    /** True when more unresolved rows exist than were classified. */
+    partial: boolean;
+    staleAfterMinutes: number;
+  } | null;
+  /**
+   * The critical/high OPEN incidents in one sentence with the three
+   * populations kept apart. `null` when the read failed.
+   */
+  headline: string | null;
 };
 
 export type SignalBreakdown = {
@@ -453,6 +478,14 @@ export async function buildPlatformHealthSnapshot(): Promise<PlatformHealthSnaps
     },
     sources,
   );
+  // OA-46 — classified from rows by the one shared rule. Its own source, so a
+  // failed read is named rather than becoming "0 current conditions".
+  const incidentCurrency = await runSource(
+    "incident_currency",
+    "Incident currency (current / stale / historical)",
+    () => readUnresolvedIncidentCurrency(),
+    sources,
+  );
 
   const bySeverity = new Map<string, number>();
   if (incidentRows) {
@@ -475,6 +508,17 @@ export async function buildPlatformHealthSnapshot(): Promise<PlatformHealthSnaps
       info: incidentRows ? (bySeverity.get("INFO") ?? 0) : null,
     },
     platformInternal: incidentRows ? incidentRows.platformInternal : null,
+    currency: incidentCurrency
+      ? {
+          open: incidentCurrency.open,
+          unresolved: incidentCurrency.unresolved,
+          partial: incidentCurrency.partial,
+          staleAfterMinutes: Math.round(INCIDENT_CURRENCY_STALE_AFTER_MS / 60_000),
+        }
+      : null,
+    headline: incidentCurrency
+      ? `Open incidents — ${describeIncidentCurrency(incidentCurrency.open)}.`
+      : null,
   };
 
   // ---- Signals, and the reconciliation against incidents ------------------
@@ -845,11 +889,15 @@ export async function buildPlatformHealthSnapshot(): Promise<PlatformHealthSnaps
       };
     }
     const tsa = evidence.preservation.tsaFailures;
+    // OA-46 — records whose trusted timestamp was never obtained. A different
+    // population from `tsa` (a kept token whose validation failed), and the
+    // one the open "Trusted timestamp missing" incidents are about.
+    const tsaAbsent = evidence.preservation.timestamps.absent;
     const noReport = evidence.evidence.withoutReport;
     // `null` is NOT zero. A metric that could not be measured leaves the
     // pipeline state unknown rather than letting the metrics that DID answer
     // vote it healthy.
-    if (tsa === null || noReport === null) {
+    if (tsa === null || tsaAbsent === null || noReport === null) {
       return {
         id: "evidence_pipeline",
         label: "Evidence pipeline",
@@ -862,12 +910,12 @@ export async function buildPlatformHealthSnapshot(): Promise<PlatformHealthSnaps
         observedAtUtc: evidence.generatedAtUtc,
       };
     }
-    if (tsa > 0 || noReport > 0) {
+    if (tsa > 0 || tsaAbsent > 0 || noReport > 0) {
       return {
         id: "evidence_pipeline",
         label: "Evidence pipeline",
         state: "DEGRADED",
-        reason: `${tsa} record${tsa === 1 ? "" : "s"} with a failed timestamp; ${noReport} signed record${noReport === 1 ? "" : "s"} with no report. These populations OVERLAP — see Evidence health for the distinct total.`,
+        reason: `${tsaAbsent} record${tsaAbsent === 1 ? "" : "s"} with no trusted timestamp (never obtained); ${tsa} record${tsa === 1 ? "" : "s"} whose timestamp token failed validation; ${noReport} signed record${noReport === 1 ? "" : "s"} with no report. These populations can OVERLAP — see Evidence health for the distinct total.`,
         operatorAction:
           "Open Evidence health and filter by cohort before retrying anything.",
         runbookSlug: "evidence-integrity-recovery",
@@ -879,7 +927,7 @@ export async function buildPlatformHealthSnapshot(): Promise<PlatformHealthSnaps
       id: "evidence_pipeline",
       label: "Evidence pipeline",
       state: "HEALTHY",
-      reason: "No failed timestamps and no signed records missing a report.",
+      reason: "No record is missing its trusted timestamp, no timestamp token failed validation, and no signed record is missing a report.",
       operatorAction: null,
       runbookSlug: null,
       affectedResource: null,
@@ -926,14 +974,47 @@ export async function buildPlatformHealthSnapshot(): Promise<PlatformHealthSnaps
     freshnessSeconds > SNAPSHOT_STALENESS_BOUND_SECONDS;
 
   // ---- Overall ------------------------------------------------------------
+  /*
+   * OA-46 — THE INCIDENT STATE IS DECIDED BY CURRENT CONDITIONS.
+   *
+   * It used to be "any OPEN critical incident makes the platform CRITICAL".
+   * In production that was 67 critical rows, of which 33 were per-workspace
+   * copies of a worker heartbeat that had recovered two months earlier and
+   * others came from sources that no longer exist — so the platform read
+   * CRITICAL about conditions nothing was observing, and would have kept
+   * reading it after every real fault was fixed.
+   *
+   * A CURRENT critical incident still makes it CRITICAL and a current high one
+   * DEGRADED, exactly as before. STALE and HISTORICAL incidents no longer
+   * decide the state, and are not dropped: they stay OPEN, stay in every
+   * count above, are counted separately in `incidents.currency`, and are
+   * named in the reason sentence whenever they exist — including under a
+   * healthy state, which then says an operator still has them to close.
+   * ONLY A ROW POSITIVELY CLASSIFIED stale or historical is discounted. The
+   * current count is the table's own count minus those, so an incident the
+   * classification did not reach (a bounded read, a row opened between the
+   * two queries, a failed currency read) is treated as current, never as
+   * history.
+   */
+  const openCurrency = incidents.currency?.open ?? null;
+  const notCurrentAt = (severity: "CRITICAL" | "HIGH"): number => {
+    const c = openCurrency?.bySeverity[severity];
+    return c ? c.stale + c.historical : 0;
+  };
+  const currentCritical = Math.max(0, (incidents.bySeverity.critical ?? 0) - notCurrentAt("CRITICAL"));
+  const currentHigh = Math.max(0, (incidents.bySeverity.high ?? 0) - notCurrentAt("HIGH"));
+  const notCurrentOpen = openCurrency ? openCurrency.total.stale + openCurrency.total.historical : 0;
   const incidentState: HealthState =
     incidents.openDurable === null
       ? "UNKNOWN"
-      : (incidents.bySeverity.critical ?? 0) > 0
+      : currentCritical > 0
         ? "CRITICAL"
-        : (incidents.bySeverity.high ?? 0) > 0
+        : currentHigh > 0
           ? "DEGRADED"
           : "HEALTHY";
+  const incidentHeadline =
+    incidents.headline ??
+    `${incidents.bySeverity.critical ?? 0} critical and ${incidents.bySeverity.high ?? 0} high open incidents (not classified as current or historical).`;
 
   const composed = worst([
     incidentState,
@@ -970,10 +1051,12 @@ export async function buildPlatformHealthSnapshot(): Promise<PlatformHealthSnaps
       ...dependencies,
     ].filter((s) => s.state === overallState);
     if (overallState === "HEALTHY") {
-      return "Every source answered and none reported a fault.";
+      return notCurrentOpen > 0
+        ? `Every source answered and none reported a current fault. ${notCurrentOpen} open incident${notCurrentOpen === 1 ? " is" : "s are"} stale or historical and still wait${notCurrentOpen === 1 ? "s" : ""} for an operator to close ${notCurrentOpen === 1 ? "it" : "them"}.`
+        : "Every source answered and none reported a fault.";
     }
     if (incidentState === overallState && drivers.length === 0) {
-      return `${incidents.bySeverity.critical ?? 0} critical and ${incidents.bySeverity.high ?? 0} high open incidents.`;
+      return incidentHeadline;
     }
     return drivers.length > 0
       ? `${drivers.map((d) => d.label).join(", ")} — ${drivers[0]!.reason}`

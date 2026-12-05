@@ -17,6 +17,11 @@ import {
 } from "../services/pagination/keyset-cursor.js";
 import { probeConditionActivity, projectIncident } from "../services/observability/incident.service.js";
 import { resolveIncidentSourceWorkspace } from "../services/observability/incident-scope.js";
+import {
+  PLATFORM_FEED_UNRESOLVED_STATUSES,
+  readUnresolvedIncidentCurrency,
+} from "../services/operations/incident-currency.service.js";
+import { INCIDENT_CURRENCY_STALE_AFTER_MS } from "@proovra/shared-runtime";
 import { incidentRecordTarget } from "../services/operations/operations-source-probes.js";
 import { presentTimelineMessageForAudience } from "../services/operations/condition-presentation.service.js";
 
@@ -111,11 +116,15 @@ function auditSeverityWhere(bucket: SeverityBucket): Record<string, unknown> {
 
 const incidentsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(500).optional().default(100),
+  // OA-07 — UNRESOLVED is OPEN + ACKNOWLEDGED: the population the tiles count,
+  // so a tile's drill-down can ask for exactly it.
   status: z
-    .enum(["OPEN", "ACKNOWLEDGED", "RESOLVED", "SUPPRESSED"])
+    .enum(["OPEN", "ACKNOWLEDGED", "RESOLVED", "SUPPRESSED", "UNRESOLVED"])
     .optional(),
   severity: z.enum(["INFO", "WARNING", "HIGH", "CRITICAL"]).optional(),
   category: z.string().trim().min(1).max(64).optional(),
+  /** OA-46 — current conditions, stale ones, or history. Unresolved incidents only. */
+  currency: z.enum(["current", "stale", "historical"]).optional(),
   /** ADM-010 — narrow the platform feed to one affected tenant. */
   teamId: z.string().uuid().optional(),
   organizationId: z.string().uuid().optional(),
@@ -377,30 +386,61 @@ export async function adminSecurityRoutes(app: FastifyInstance) {
         );
       }
 
-      const { limit, status, severity, category, teamId, organizationId } =
+      const { limit, status, severity, category, currency, teamId, organizationId } =
         parsed.data;
 
-      const where: Record<string, unknown> = {};
-      if (status) where.status = status;
-      if (severity) where.severity = severity;
-      if (category) where.category = category;
+      /*
+       * OA-07 — ONE POPULATION FOR THE TILES.
+       *
+       * `severityBreakdown` grouped EVERY incident ever written (resolved
+       * ones included) while `unresolvedCount` beside it counted OPEN +
+       * ACKNOWLEDGED, and both ignored the tenant and category filters the
+       * list was narrowed by. Production: "Unresolved 207" beside Critical 86
+       * + High 56 + Warning 111 = 253.
+       *
+       * The SCOPE filters (category, workspace, customer) define the
+       * population. The tiles count the UNRESOLVED incidents in it, all-time
+       * (no window): `unresolvedCount` is their total, `severityBreakdown`
+       * and `currencyBreakdown` are that same total split two ways. The list
+       * is the population narrowed further by status / severity / currency,
+       * so a tile's drill-down (`status=UNRESOLVED&severity=…`) lists exactly
+       * the rows the tile counted. Nothing about an incident changes.
+       */
+      const scopeWhere: Record<string, unknown> = {};
+      if (category) scopeWhere.category = category;
       // ADM-010 — an operator must be able to narrow to ONE affected tenant,
       // which was impossible while the projection did not even carry the id.
-      if (teamId) where.teamId = teamId;
-      if (organizationId) where.team = { organizationId };
+      if (teamId) scopeWhere.teamId = teamId;
+      if (organizationId) scopeWhere.team = { organizationId };
 
-      const [rows, severityGroups, statusGroups] = await Promise.all([
+      // OA-46 — classified once; the list filter, the per-row field and the
+      // counts all read this one result.
+      const currencyRead = await readUnresolvedIncidentCurrency({ where: scopeWhere });
+
+      const where: Record<string, unknown> = { ...scopeWhere };
+      if (status === "UNRESOLVED") where.status = { in: [...PLATFORM_FEED_UNRESOLVED_STATUSES] };
+      else if (status) where.status = status;
+      if (severity) where.severity = severity;
+      if (currency) {
+        // Currency is a reading of UNRESOLVED incidents; a resolved one is neither.
+        where.id = { in: currencyRead.idsByCurrency[currency] };
+      }
+
+      const [rows, matchingTotal, severityGroups, statusGroups] = await Promise.all([
         prisma.operationalIncident.findMany({
           where,
           orderBy: [{ status: "asc" }, { lastSeenAtUtc: "desc" }],
           take: limit,
         }),
+        prisma.operationalIncident.count({ where }),
         prisma.operationalIncident.groupBy({
           by: ["severity"],
+          where: { ...scopeWhere, status: { in: [...PLATFORM_FEED_UNRESOLVED_STATUSES] } },
           _count: { severity: true },
         }),
         prisma.operationalIncident.groupBy({
           by: ["status"],
+          where: scopeWhere,
           _count: { status: true },
         }),
       ]);
@@ -467,6 +507,10 @@ export async function adminSecurityRoutes(app: FastifyInstance) {
           const subject = row.teamId ? subjectById.get(row.teamId) : undefined;
           return {
             ...projected,
+            // OA-46 — current condition, stale, or history. Null once resolved
+            // or suppressed: the reading is about unresolved incidents only.
+            currency: currencyRead.byId.get(row.id)?.currency ?? null,
+            currencyReason: currencyRead.byId.get(row.id)?.reason ?? null,
             // The exact component a report/package condition names (2026-09-29)
             // — including one with no owning workspace. Null for other sources.
             target: incidentRecordTarget(row),
@@ -495,11 +539,41 @@ export async function adminSecurityRoutes(app: FastifyInstance) {
         severityBreakdown,
         statusBreakdown,
         unresolvedCount,
-        totalIncidents: rows.length,
+        // OA-46 — the unresolved population split by currency, and by
+        // severity x currency. Same population as the two fields above.
+        currencyBreakdown: {
+          total: currencyRead.unresolved.total,
+          bySeverity: currencyRead.unresolved.bySeverity,
+          examined: currencyRead.examined,
+          /** True when more unresolved rows exist than were classified. */
+          partial: currencyRead.partial,
+          staleAfterMinutes: Math.round(INCIDENT_CURRENCY_STALE_AFTER_MS / 60_000),
+        },
+        // OA-07 — what the tiles counted, stated rather than implied.
+        breakdownPopulation: {
+          statuses: [...PLATFORM_FEED_UNRESOLVED_STATUSES],
+          window: null,
+          scopeFilters: {
+            category: category ?? null,
+            teamId: teamId ?? null,
+            organizationId: organizationId ?? null,
+          },
+          description:
+            "severityBreakdown, currencyBreakdown and unresolvedCount count unresolved incidents (OPEN + ACKNOWLEDGED), all-time, inside the category / workspace / customer filters. SUPPRESSED incidents are not in them; statusBreakdown counts every status, suppressed included, inside the same filters. The status, severity and currency filters narrow the list only.",
+        },
+        // OA-07 — `totalIncidents` used to be the number of rows RETURNED,
+        // which a `limit` caps. It is now the number that MATCH the list
+        // filters; `returnedCount` is the page, and `truncated` says when the
+        // page is not the whole match.
+        totalIncidents: matchingTotal,
+        returnedCount: rows.length,
+        limit,
+        truncated: matchingTotal > rows.length,
         filters: {
           status: status ?? null,
           severity: severity ?? null,
           category: category ?? null,
+          currency: currency ?? null,
           teamId: teamId ?? null,
           organizationId: organizationId ?? null,
         },

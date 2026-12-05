@@ -102,7 +102,17 @@ interface EvidenceHealthSnapshot {
     failed: Measured;
     queued: Measured;
   };
-  preservation: { tsaFailures: Measured; otsAnchoringFailures: Measured };
+  preservation: {
+    tsaFailures: Measured;
+    otsAnchoringFailures: Measured;
+    /** OA-46 — the timestamp states that are not "validated", kept apart. */
+    timestamps?: {
+      absent: Measured;
+      pending: Measured;
+      validationFailed: Measured;
+      notChecked: Measured;
+    };
+  };
   incidents: {
     openReport: Measured;
     openPackage: Measured;
@@ -651,14 +661,35 @@ export default function AdminEvidenceOpsPage() {
 
           <PageSection
             title="Cryptographic timestamping"
-            description="RFC-3161 TSA and OpenTimestamps anchoring failures, from evidence status."
+            description="RFC-3161 trusted timestamps and OpenTimestamps anchoring, from evidence status. A record without a trusted timestamp is one of four different things; each has its own figure, and a zero in one says nothing about the others."
           >
-            <div style={GRID}>
+            <div style={GRID} data-testid="admin-evidence-timestamp-states">
+              {/* OA-46 — "TSA validation failures: 0" stood alone here beside
+                  35 open "Trusted timestamp missing" incidents. Those records
+                  had no token at all, which is not a validation failure. */}
+              <MetricCard
+                label="Timestamp not obtained"
+                value={snapshot.preservation.timestamps?.absent ?? null}
+                sense="problem"
+                note="A timestamp was requested and no token was ever kept. These are the records behind “Trusted timestamp missing” incidents. A later timestamp would prove a later time only."
+              />
+              <MetricCard
+                label="Timestamp pending"
+                value={snapshot.preservation.timestamps?.pending ?? null}
+                sense="info"
+                note="Requested; the timestamp authority has not answered yet."
+              />
               <MetricCard
                 label="TSA validation failures"
                 value={snapshot.preservation.tsaFailures}
                 sense="problem"
-                note="Records whose timestamp token was obtained and failed validation. A token never obtained, or kept and not yet validated, is not a validation failure."
+                note="Records whose timestamp token was obtained and failed validation. A token never obtained, or kept and not yet validated, is not a validation failure — see the figures beside this one."
+              />
+              <MetricCard
+                label="Timestamp not validated"
+                value={snapshot.preservation.timestamps?.notChecked ?? null}
+                sense="info"
+                note="A token was kept and has not been validated. Not a failure and not a validated timestamp."
               />
               <MetricCard
                 label="Bitcoin anchoring failures"
