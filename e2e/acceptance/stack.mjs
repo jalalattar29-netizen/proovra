@@ -72,6 +72,10 @@ const env = buildLocalFixtureEnv({
   extra: {
     ...controls,
     PROOVRA_TEST_STACK: "1",
+    // ACCEPT_NOTIFICATIONS=1 turns the notification outbox on. The email transport of
+    // this stack is the recorder (see `isolation`), so notices are rendered and
+    // recorded, never sent.
+    ...(process.env.ACCEPT_NOTIFICATIONS === "1" ? { NOTIFICATIONS_ENABLED: "true" } : {}),
     DESTRUCTION_EXECUTION_ENABLED: "true",
     OPENAI_AI_ENABLED: "false",
     IMMUTABLE_STORAGE_RECONCILIATION_ENABLED: "false",
