@@ -27,6 +27,7 @@
 
 import {
   REVIEW_FINISHED_DB_STATUSES,
+  SESSION_STALE_DEFAULT_MINUTES,
   evaluateAlertRules,
   summariseAlertRules,
   type AlertRuleEvaluation,
@@ -172,7 +173,81 @@ export async function evaluatePlatformAlertRules(
     ),
   ]);
 
+  /**
+   * A reading that needs more than one query. Bounded as a whole; a failure
+   * or a timeout is "not evaluated", exactly like a count.
+   */
+  const derived = async (
+    source: string,
+    read: () => Promise<AlertRuleReading>,
+  ): Promise<AlertRuleReading> => {
+    const r = await boundedProbe(read, deadlineMs);
+    if (r.outcome === "answered") return r.value;
+    return {
+      evaluated: false,
+      source,
+      reason:
+        r.outcome === "timed_out"
+          ? `The measurement did not answer within ${Math.round(deadlineMs / 1000)}s.`
+          : "The measurement could not be read.",
+    };
+  };
+
+  const [storageDrift, otsFailures, auditChain, staleSessions] = await Promise.all([
+    derived(IMMUTABLE_DRIFT_SOURCE, () => readImmutableStorageDrift(db, nowMs)),
+    counted(
+      "Evidence records whose OpenTimestamps state is FAILED with the failure time the worker recorded inside the last hour.",
+      // The worker writes the failure time into `otsUpgradedAtUtc` on every
+      // transition to FAILED (ots-state.ts), which is the same event its
+      // process counter `ots_upgrade_failed_total` counts.
+      () =>
+        db.evidence.count({
+          where: {
+            otsStatus: { equals: "FAILED" },
+            otsUpgradedAtUtc: { gte: new Date(nowMs - 60 * MINUTE_MS) },
+          },
+        }),
+    ).then((r): AlertRuleReading =>
+      r.evaluated
+        ? {
+            ...r,
+            caveat:
+              "Counts records that are FAILED now. A record stamped again since its failure is no longer FAILED and is not counted, so this is a floor for the hour.",
+          }
+        : r,
+    ),
+    derived(AUDIT_CHAIN_SOURCE, () => readAuditChainVerification(db, nowMs)),
+    counted(
+      `Session inventory: sessions neither revoked nor expired, with no heartbeat or activity for more than ${SESSION_STALE_DEFAULT_MINUTES} minutes.`,
+      () => {
+        const cutoff = new Date(nowMs - SESSION_STALE_DEFAULT_MINUTES * MINUTE_MS);
+        // `isSessionStale`: the heartbeat when there is one, else last seen.
+        return db.authenticatedSession.count({
+          where: {
+            revokedAtUtc: null,
+            expiresAtUtc: { gt: new Date(nowMs) },
+            OR: [
+              { lastHeartbeatAtUtc: { lt: cutoff } },
+              { lastHeartbeatAtUtc: null, lastSeenAtUtc: { lt: cutoff } },
+            ],
+          },
+        });
+      },
+    ).then((r): AlertRuleReading =>
+      r.evaluated
+        ? {
+            ...r,
+            caveat: `Counted across all workspaces at the default ${SESSION_STALE_DEFAULT_MINUTES}-minute threshold. It includes stale sessions the unattended sweep does not end (accounts a workspace does not govern).`,
+          }
+        : r,
+    ),
+  ]);
+
   const readings: Record<string, AlertRuleReading> = {
+    immutable_storage_drift_open: storageDrift,
+    ots_failure_rate: otsFailures,
+    audit_chain_drift: auditChain,
+    stale_session_backlog: staleSessions,
     queue_oldest_pending_age: queueReading(
       (m) =>
         Math.max(
@@ -205,4 +280,164 @@ export async function evaluatePlatformAlertRules(
 
   const rules = evaluateAlertRules(readings);
   return { rules, summary: summariseAlertRules(rules), evaluatedAtUtc: nowIso };
+}
+
+// ---------------------------------------------------------------------------
+// OA-09 (follow-up) — FOUR RULES THAT WERE "NOT INSTRUMENTED" HAVE A DURABLE
+// RECORD AFTER ALL. Each is read here, at evaluation time, with the time the
+// record was made. Where the record is absent or too old the rule stays "not
+// evaluated" and says exactly what would have to run.
+// ---------------------------------------------------------------------------
+
+const HOUR_MS = 60 * MINUTE_MS;
+
+/** A storage check older than this says nothing about now. */
+export const IMMUTABLE_DRIFT_WINDOW_HOURS = 24;
+/** A "chain valid" result older than this is not current evidence. */
+export const AUDIT_CHAIN_VERIFICATION_MAX_AGE_HOURS = 24;
+/** The most records one evaluation classifies; beyond it the count is a floor. */
+const IMMUTABLE_DRIFT_RECORD_CAP = 5000;
+
+const IMMUTABLE_DRIFT_SOURCE =
+  "Immutable-storage checks recorded by the worker reconciler: the newest conclusive verdict per record in the last 24 hours.";
+const AUDIT_CHAIN_SOURCE =
+  "The newest recorded admin audit-chain verification (admin.audit_log_verify).";
+
+/** Verdicts in which the reconciler actually compared the database with storage. */
+const DRIFT_OUTCOMES = [
+  "MISSING_LOCK",
+  "RETENTION_MISMATCH",
+  "LEGAL_HOLD_MISMATCH",
+  "COMPLIANCE_MODE_MISMATCH",
+] as const;
+const CONCLUSIVE_OUTCOMES = ["OK", ...DRIFT_OUTCOMES] as const;
+
+/**
+ * immutable_storage_drift_open — from `immutable_storage_checks`.
+ *
+ * The worker's reconciler appends one row per record it checks. A row is a
+ * READING only when the reconciler could read storage: STORAGE_UNAVAILABLE and
+ * EVIDENCE_NOT_FOUND compare nothing. (In production the reconciler runs with
+ * no storage probe, so every row is STORAGE_UNAVAILABLE — and this rule then
+ * says so rather than reporting zero drift.)
+ */
+async function readImmutableStorageDrift(
+  db: PrismaClient,
+  nowMs: number,
+): Promise<AlertRuleReading> {
+  const since = new Date(nowMs - IMMUTABLE_DRIFT_WINDOW_HOURS * HOUR_MS);
+  const [inWindow, conclusiveInWindow, newestEver] = await Promise.all([
+    db.immutableStorageCheck.count({ where: { checkedAtUtc: { gte: since } } }),
+    db.immutableStorageCheck.count({
+      where: { checkedAtUtc: { gte: since }, outcome: { in: [...CONCLUSIVE_OUTCOMES] } },
+    }),
+    db.immutableStorageCheck.findFirst({
+      orderBy: { checkedAtUtc: "desc" },
+      select: { checkedAtUtc: true },
+    }),
+  ]);
+  const needs =
+    "To evaluate this rule the worker's immutable-storage reconciler must run with a storage probe that reads each object's Object Lock retention and legal hold.";
+  if (inWindow === 0) {
+    return {
+      evaluated: false,
+      source: IMMUTABLE_DRIFT_SOURCE,
+      reason:
+        `No immutable-storage check was recorded in the last ${IMMUTABLE_DRIFT_WINDOW_HOURS} hours` +
+        (newestEver ? ` (the newest is from ${newestEver.checkedAtUtc.toISOString()}).` : " (none has ever been recorded).") +
+        ` ${needs}`,
+    };
+  }
+  if (conclusiveInWindow === 0) {
+    return {
+      evaluated: false,
+      source: IMMUTABLE_DRIFT_SOURCE,
+      reason: `${inWindow} check${inWindow === 1 ? "" : "s"} recorded in the last ${IMMUTABLE_DRIFT_WINDOW_HOURS} hours and none compared anything: every one is STORAGE_UNAVAILABLE or EVIDENCE_NOT_FOUND, so no drift can be detected. ${needs}`,
+    };
+  }
+  // The newest conclusive verdict per record: a record that drifted and was
+  // later checked OK is not open drift.
+  const newestPerRecord = await db.immutableStorageCheck.findMany({
+    where: { checkedAtUtc: { gte: since }, outcome: { in: [...CONCLUSIVE_OUTCOMES] } },
+    orderBy: [{ evidenceId: "asc" }, { checkedAtUtc: "desc" }, { id: "desc" }],
+    distinct: ["evidenceId"],
+    select: { outcome: true, checkedAtUtc: true },
+    take: IMMUTABLE_DRIFT_RECORD_CAP,
+  });
+  const drifted = newestPerRecord.filter((r) =>
+    (DRIFT_OUTCOMES as ReadonlyArray<string>).includes(String(r.outcome)),
+  ).length;
+  const newestConclusiveMs = Math.max(...newestPerRecord.map((r) => r.checkedAtUtc.getTime()));
+  return {
+    evaluated: true,
+    observedValue: drifted,
+    source: IMMUTABLE_DRIFT_SOURCE,
+    observedAtUtc: new Date(newestConclusiveMs).toISOString(),
+    caveat:
+      `Covers the ${newestPerRecord.length} record${newestPerRecord.length === 1 ? "" : "s"} with a conclusive check in the last ${IMMUTABLE_DRIFT_WINDOW_HOURS} hours, not every stored record.` +
+      (newestPerRecord.length >= IMMUTABLE_DRIFT_RECORD_CAP ? " The read was capped, so the count is a floor." : "") +
+      (inWindow > conclusiveInWindow
+        ? ` ${inWindow - conclusiveInWindow} further check${inWindow - conclusiveInWindow === 1 ? "" : "s"} in the window could not read storage.`
+        : ""),
+  };
+}
+
+/**
+ * audit_chain_drift — from the audit trail's own record of its verification.
+ *
+ * `GET /v1/admin/audit-log/verify` runs the chain verification and records the
+ * result as an `admin.audit_log_verify` audit row (outcome success | error,
+ * with whether the run was partial). That row is the durable reading. A break
+ * that was found is reported however old the finding is — a broken chain does
+ * not heal — while "valid" counts only when it is recent: an old all-clear is
+ * not current evidence.
+ */
+async function readAuditChainVerification(
+  db: PrismaClient,
+  nowMs: number,
+): Promise<AlertRuleReading> {
+  const latest = await db.adminAuditLog.findFirst({
+    where: { action: "admin.audit_log_verify", outcome: { in: ["success", "error"] } },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    select: { createdAt: true, outcome: true, metadata: true },
+  });
+  const needs =
+    "The chain is verified on demand from Admin activity. For this rule to be evaluated continuously a scheduled verifier would have to run the same verification and record its result the same way.";
+  if (!latest) {
+    return {
+      evaluated: false,
+      source: AUDIT_CHAIN_SOURCE,
+      reason: `No audit-chain verification has been recorded. ${needs}`,
+    };
+  }
+  const at = latest.createdAt.toISOString();
+  const meta = (latest.metadata ?? {}) as { partial?: unknown; verifiedCount?: unknown };
+  const coverage =
+    meta.partial === true
+      ? `That run verified the newest ${typeof meta.verifiedCount === "number" ? meta.verifiedCount : "N"} rows only, not the whole chain.`
+      : null;
+  if (latest.outcome === "error") {
+    return {
+      evaluated: true,
+      observedValue: 1,
+      source: AUDIT_CHAIN_SOURCE,
+      observedAtUtc: at,
+      caveat: "The newest recorded verification found the chain broken. It is reported until a later verification finds it valid.",
+    };
+  }
+  const ageHours = (nowMs - latest.createdAt.getTime()) / HOUR_MS;
+  if (ageHours > AUDIT_CHAIN_VERIFICATION_MAX_AGE_HOURS) {
+    return {
+      evaluated: false,
+      source: AUDIT_CHAIN_SOURCE,
+      reason: `The newest verification found the chain valid at ${at}, which is more than ${AUDIT_CHAIN_VERIFICATION_MAX_AGE_HOURS} hours ago and is not current evidence. ${needs}`,
+    };
+  }
+  return {
+    evaluated: true,
+    observedValue: 0,
+    source: AUDIT_CHAIN_SOURCE,
+    observedAtUtc: at,
+    caveat: coverage,
+  };
 }

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- the bodies of nine different endpoints, read by field. */
 /**
  * OA-12 — THE OWNER ENDPOINTS AGAINST A REDIS THAT IS REALLY NOT ANSWERING.
  *

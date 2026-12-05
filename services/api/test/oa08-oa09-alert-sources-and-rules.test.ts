@@ -33,6 +33,12 @@ const reconciliationCount = vi.fn();
 const destructionCount = vi.fn();
 const governanceNotificationCount = vi.fn();
 const reviewCount = vi.fn();
+const storageCheckCount = vi.fn();
+const storageCheckFindFirst = vi.fn();
+const storageCheckFindMany = vi.fn();
+const evidenceCount = vi.fn();
+const auditLogFindFirst = vi.fn();
+const sessionCount = vi.fn();
 const getQueueMeasurementMock = vi.fn();
 const buildEvidenceHealthSnapshotMock = vi.fn();
 const readUnresolvedIncidentCurrencyMock = vi.fn();
@@ -51,6 +57,14 @@ vi.mock("../src/db.js", () => ({
     destructionExecution: { count: (...a: unknown[]) => destructionCount(...a) },
     governanceNotification: { count: (...a: unknown[]) => governanceNotificationCount(...a) },
     evidenceReviewWorkflow: { count: (...a: unknown[]) => reviewCount(...a) },
+    immutableStorageCheck: {
+      count: (...a: unknown[]) => storageCheckCount(...a),
+      findFirst: (...a: unknown[]) => storageCheckFindFirst(...a),
+      findMany: (...a: unknown[]) => storageCheckFindMany(...a),
+    },
+    evidence: { count: (...a: unknown[]) => evidenceCount(...a) },
+    adminAuditLog: { findFirst: (...a: unknown[]) => auditLogFindFirst(...a) },
+    authenticatedSession: { count: (...a: unknown[]) => sessionCount(...a) },
   },
 }));
 
@@ -132,6 +146,13 @@ function quietWorld() {
   destructionCount.mockResolvedValue(0);
   governanceNotificationCount.mockResolvedValue(0);
   reviewCount.mockResolvedValue(0);
+  // No storage check and no audit-chain verification has ever been recorded.
+  storageCheckCount.mockResolvedValue(0);
+  storageCheckFindFirst.mockResolvedValue(null);
+  storageCheckFindMany.mockResolvedValue([]);
+  evidenceCount.mockResolvedValue(0);
+  auditLogFindFirst.mockResolvedValue(null);
+  sessionCount.mockResolvedValue(0);
   workerLeaseFindMany.mockResolvedValue([
     {
       workerId: "w1",
@@ -347,17 +368,20 @@ describe("OA-09 — every alert rule is evaluated from a real reading, or says i
         expect(r.notEvaluatedReason?.length ?? 0, r.id).toBeGreaterThan(20);
       }
     }
-    // The uninstrumented rules are KEPT and reported, not dropped.
-    const uninstrumented = Object.entries(ALERT_RULE_MEASUREMENTS)
-      .filter(([, m]) => m.kind === "not_instrumented")
-      .map(([id]) => id)
-      .sort();
-    expect(uninstrumented).toEqual(
-      ["audit_chain_drift", "immutable_storage_drift_open", "ots_failure_rate", "stale_session_backlog"],
-    );
-    expect(rules.filter((r) => !r.evaluated).map((r) => r.id).sort()).toEqual(uninstrumented);
-    expect(summary.notEvaluated).toBe(4);
-    expect(summary.evaluated).toBe(rules.length - 4);
+    // Every rule now declares a real measurement; none was retired.
+    expect(Object.values(ALERT_RULE_MEASUREMENTS).every((m) => m.kind === "measured")).toBe(true);
+    expect(Object.keys(ALERT_RULE_MEASUREMENTS)).toHaveLength(OPERATIONAL_ALERT_THRESHOLDS.length);
+    // In this world no storage check and no audit-chain verification was ever
+    // recorded: those two rules have no reading and say what would produce one.
+    const unevaluated = rules.filter((r) => !r.evaluated);
+    expect(unevaluated.map((r) => r.id).sort()).toEqual(["audit_chain_drift", "immutable_storage_drift_open"]);
+    const by = Object.fromEntries(rules.map((r) => [r.id, r]));
+    expect(by.immutable_storage_drift_open!.notEvaluatedReason).toMatch(/none has ever been recorded/);
+    expect(by.immutable_storage_drift_open!.notEvaluatedReason).toMatch(/must run with a storage probe/);
+    expect(by.audit_chain_drift!.notEvaluatedReason).toMatch(/No audit-chain verification has been recorded/);
+    expect(by.audit_chain_drift!.notEvaluatedReason).toMatch(/scheduled verifier/);
+    expect(summary.notEvaluated).toBe(2);
+    expect(summary.evaluated).toBe(rules.length - 2);
     // Nothing fires in this world — and it is still not "all evaluated and quiet".
     expect(summary.firing).toBe(0);
     expect(summary.allEvaluatedAndQuiet).toBe(false);
@@ -408,5 +432,100 @@ describe("OA-09 — every alert rule is evaluated from a real reading, or says i
     expect(r.evaluated).toBe(true);
     expect(r.caveat).toMatch(/Cumulative since this API process started/);
     expect(r.caveat).toMatch(/one-hour window is not applied/);
+  });
+
+  // -------------------------------------------------------------------------
+  // The four rules first reported "not instrumented" each have a durable
+  // record. They are read at evaluation time with the record's own time.
+  // -------------------------------------------------------------------------
+  const HOUR = 60 * 60 * 1000;
+
+  it("storage drift: checks that compared nothing leave the rule not evaluated — never zero drift", async () => {
+    // Production's state: the reconciler runs with no storage probe.
+    storageCheckCount.mockImplementation(async (q: { where: { outcome?: unknown } }) => (q.where.outcome ? 0 : 412));
+    storageCheckFindFirst.mockResolvedValue({ checkedAtUtc: new Date() });
+    const r = (await evaluatePlatformAlertRules()).rules.find((x) => x.id === "immutable_storage_drift_open")!;
+    expect(r.status).toBe("not_evaluated");
+    expect(r.observedValue).toBeNull();
+    expect(r.notEvaluatedReason).toMatch(/412 checks recorded in the last 24 hours and none compared anything/);
+    expect(r.notEvaluatedReason).toMatch(/STORAGE_UNAVAILABLE/);
+    expect(storageCheckFindMany).not.toHaveBeenCalled();
+  });
+
+  it("storage drift: conclusive checks are a reading — the newest verdict per record, with its time", async () => {
+    const newest = new Date(Date.now() - 20 * 60 * 1000);
+    storageCheckCount.mockImplementation(async (q: { where: { outcome?: unknown } }) => (q.where.outcome ? 3 : 5));
+    storageCheckFindFirst.mockResolvedValue({ checkedAtUtc: newest });
+    storageCheckFindMany.mockResolvedValue([
+      { outcome: "OK", checkedAtUtc: new Date(Date.now() - 3 * HOUR) },
+      { outcome: "RETENTION_MISMATCH", checkedAtUtc: newest },
+      { outcome: "OK", checkedAtUtc: new Date(Date.now() - 2 * HOUR) },
+    ]);
+    const r = (await evaluatePlatformAlertRules()).rules.find((x) => x.id === "immutable_storage_drift_open")!;
+    expect(r).toMatchObject({ status: "firing", evaluated: true, observedValue: 1, observedAtUtc: newest.toISOString() });
+    expect(r.caveat).toMatch(/Covers the 3 records with a conclusive check/);
+    expect(r.caveat).toMatch(/2 further checks in the window could not read storage/);
+    // The read asks for the newest verdict PER RECORD, conclusive outcomes only.
+    const q = storageCheckFindMany.mock.calls[0]![0] as { distinct: string[]; where: { outcome: { in: string[] } } };
+    expect(q.distinct).toEqual(["evidenceId"]);
+    expect(q.where.outcome.in).not.toContain("STORAGE_UNAVAILABLE");
+  });
+
+  it("OTS failures: counted from the failure time the worker stores on the record", async () => {
+    evidenceCount.mockResolvedValue(11);
+    const { rules, evaluatedAtUtc } = await evaluatePlatformAlertRules();
+    const r = rules.find((x) => x.id === "ots_failure_rate")!;
+    expect(r).toMatchObject({ status: "firing", observedValue: 11, observedAtUtc: evaluatedAtUtc });
+    expect(r.caveat).toMatch(/floor/);
+    const q = evidenceCount.mock.calls[0]![0] as { where: { otsStatus: { equals: string }; otsUpgradedAtUtc: { gte: Date } } };
+    expect(q.where.otsStatus).toEqual({ equals: "FAILED" });
+    const windowMs = Date.parse(evaluatedAtUtc) - q.where.otsUpgradedAtUtc.gte.getTime();
+    expect(windowMs).toBe(HOUR);
+  });
+
+  it("audit chain: a recorded break fires however old; a recent 'valid' is quiet; an old 'valid' is not evidence", async () => {
+    const audit = async () => (await evaluatePlatformAlertRules()).rules.find((x) => x.id === "audit_chain_drift")!;
+
+    const brokenAt = new Date(Date.now() - 40 * 24 * HOUR);
+    auditLogFindFirst.mockResolvedValue({ createdAt: brokenAt, outcome: "error", metadata: { valid: false } });
+    let r = await audit();
+    expect(r).toMatchObject({ status: "firing", observedValue: 1, observedAtUtc: brokenAt.toISOString() });
+
+    const validAt = new Date(Date.now() - 2 * HOUR);
+    auditLogFindFirst.mockResolvedValue({ createdAt: validAt, outcome: "success", metadata: { valid: true, partial: true, verifiedCount: 1000 } });
+    r = await audit();
+    expect(r).toMatchObject({ status: "ok", observedValue: 0, observedAtUtc: validAt.toISOString() });
+    expect(r.caveat).toMatch(/newest 1000 rows only/);
+
+    const oldValid = new Date(Date.now() - 30 * HOUR);
+    auditLogFindFirst.mockResolvedValue({ createdAt: oldValid, outcome: "success", metadata: { valid: true } });
+    r = await audit();
+    expect(r.status).toBe("not_evaluated");
+    expect(r.notEvaluatedReason).toContain(oldValid.toISOString());
+    expect(r.notEvaluatedReason).toMatch(/more than 24 hours ago and is not current evidence/);
+
+    const q = auditLogFindFirst.mock.calls[0]![0] as { where: { action: string } };
+    expect(q.where.action).toBe("admin.audit_log_verify");
+  });
+
+  it("stale sessions: a platform count from the session inventory, not one workspace's gauge", async () => {
+    sessionCount.mockResolvedValue(150);
+    const r = (await evaluatePlatformAlertRules()).rules.find((x) => x.id === "stale_session_backlog")!;
+    expect(r).toMatchObject({ status: "firing", observedValue: 150 });
+    expect(r.caveat).toMatch(/across all workspaces at the default 30-minute threshold/);
+    const q = sessionCount.mock.calls[0]![0] as { where: { revokedAtUtc: null; OR: unknown[]; teamId?: unknown } };
+    expect(q.where.revokedAtUtc).toBeNull();
+    expect(q.where.teamId).toBeUndefined();
+    expect(q.where.OR).toHaveLength(2);
+  });
+
+  it("with every durable record present and nothing wrong, all thirteen rules are evaluated and quiet", async () => {
+    storageCheckCount.mockResolvedValue(4);
+    storageCheckFindFirst.mockResolvedValue({ checkedAtUtc: new Date() });
+    storageCheckFindMany.mockResolvedValue([{ outcome: "OK", checkedAtUtc: new Date() }]);
+    auditLogFindFirst.mockResolvedValue({ createdAt: new Date(), outcome: "success", metadata: { valid: true } });
+    const { rules, summary } = await evaluatePlatformAlertRules();
+    expect(rules.filter((r) => !r.evaluated)).toEqual([]);
+    expect(summary).toMatchObject({ total: 13, evaluated: 13, notEvaluated: 0, firing: 0, allEvaluatedAndQuiet: true });
   });
 });
