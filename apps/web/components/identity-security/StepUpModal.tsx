@@ -762,9 +762,18 @@ export function useStepUpAction({
     });
   }, [state]);
 
+  // OA-01 — one check at a time. The guard below read `state`, which has not
+  // changed between two submits in the same tick, so a double press sent the
+  // code twice: the server spends an authenticator code once, the second
+  // check was refused, and a confirmation that had SUCCEEDED could be replaced
+  // on screen by "That code was not accepted".
+  const checkInFlightRef = useRef(false);
   const verifyAndRetry = useCallback(
     async (code: string) => {
       if (state.kind !== "verifying") return;
+      if (checkInFlightRef.current) return;
+      checkInFlightRef.current = true;
+      try {
       const restartFrom = { details: state.details, teamId: state.teamId };
       // A rejected code is recoverable by starting again, so the failure
       // offers exactly that. An authenticator code is single-use: the likeliest
@@ -817,6 +826,9 @@ export function useStepUpAction({
         return;
       }
       await retryWithChallenge(state.challengeId);
+      } finally {
+        checkInFlightRef.current = false;
+      }
     },
     [state, retryWithChallenge],
   );
@@ -1049,6 +1061,8 @@ export function useStepUpAction({
 // ---------------------------------------------------------------------------
 
 const PURPOSE_LABEL: Record<string, string> = {
+  // OA-23 — renews the platform admin context; authorises no action by itself.
+  PLATFORM_ADMIN_REVERIFY: "Verify to continue in platform administration",
   REVIEW_APPROVAL_HIGH_RISK: "Approve this review",
   REVIEWER_OPS_REJECT: "Reject this review",
   REVIEWER_OPS_ESCALATION_RESOLVE: "Resolve this escalation",

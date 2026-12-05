@@ -57,9 +57,14 @@ export function PlatformFactorRecovery({
   const stepUp = useStepUpAction({ teamId });
   const reasonId = React.useId();
 
+  // OA-01 — `busy` is state: two submits in the same tick both read it as
+  // false and both sent the request. The ref is the guard; the state is the
+  // label on the button.
+  const inFlight = React.useRef(false);
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (busy) return;
+    if (busy || inFlight.current) return;
     if (reason.trim().length < 10) {
       setFieldError("Say why, in at least 10 characters. This is recorded in the platform audit trail.");
       return;
@@ -69,6 +74,7 @@ export function PlatformFactorRecovery({
       setError("Your workspace context is still loading. Try again in a moment.");
       return;
     }
+    inFlight.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -89,6 +95,7 @@ export function PlatformFactorRecovery({
           toSafeUserError(err, { message: "The recovery could not be completed." }).message,
       );
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }

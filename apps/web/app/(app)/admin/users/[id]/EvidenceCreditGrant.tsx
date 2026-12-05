@@ -72,9 +72,14 @@ export function EvidenceCreditGrant({
   const reasonId = React.useId();
   const referenceId = React.useId();
 
+  // OA-01 — `busy` is state: two submits in the same tick both read it as
+  // false and both sent the request. The ref is the guard; the state is the
+  // label on the button.
+  const inFlight = React.useRef(false);
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (busy) return;
+    if (busy || inFlight.current) return;
 
     /*
      * Validated here so an ordinary mistake is answered next to the field
@@ -101,6 +106,7 @@ export function EvidenceCreditGrant({
       return;
     }
 
+    inFlight.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -126,6 +132,7 @@ export function EvidenceCreditGrant({
           .message,
       );
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }

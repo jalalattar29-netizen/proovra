@@ -127,6 +127,17 @@ export function classifyAdminReadFailure(
   const body = e?.body as { error?: { reason?: unknown; details?: { reason?: unknown } } } | undefined;
   const details = (err as { details?: { reason?: unknown } })?.details;
   const reason = details?.reason ?? body?.error?.details?.reason ?? body?.error?.reason;
+  // OA-23 — the 30-minute window lapsed and the person did not verify when
+  // asked (the admin shell offers it; lib/admin/platform-reverification.ts).
+  // Not a scope problem and not a sign-out: verifying again is the remedy.
+  if (status === 403 && reason === "PLATFORM_ADMIN_REVERIFICATION_REQUIRED") {
+    return {
+      kind: "denied",
+      message:
+        "Platform administration needs your second factor verified again. Use \"Verify to continue\" at the top of this page; you are still signed in.",
+      retryable: true,
+    };
+  }
   if (status === 403 && reason === "PLATFORM_ADMIN_MFA_REQUIRED") {
     return {
       kind: "denied",

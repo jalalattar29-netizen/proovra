@@ -3,7 +3,8 @@
 /**
  * THE `/admin/*` shell.
  *
- * FOUR THINGS ARE MOUNTED HERE, FOR THE SAME REASON.
+ * FOUR THINGS ARE MOUNTED HERE, FOR THE SAME REASON (and, since OA-34, the
+ * session-verification gate described at its mount point below).
  *
  * 1. THE GATE (Phase Final-PageGate-Closure).
  *    Every page under `/admin/*` is gated by the canonical `platform.admin`
@@ -51,6 +52,7 @@ import { usePathname } from "next/navigation";
 import { AdminVisualSystem } from "../../../components/admin/AdminVisualSystem";
 import { PageRouteGate } from "../../../components/navigation/PageRouteGate";
 import { AdminEntityCrumbProvider } from "../../../components/admin/AdminEntityCrumb";
+import { PlatformAdminVerificationGate } from "../../../components/admin/PlatformAdminVerification";
 import AdminConsoleNav, {
   AdminBreadcrumb,
   AdminTenantScopeNotice,
@@ -83,6 +85,14 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         breadcrumb precisely so no page can omit it; this is how the page
         contributes the one part of it the layout cannot know.
       */}
+      {/*
+        OA-34 / OA-23 - an administrator whose session is not currently
+        verified with a second factor sees "Verification required" and a way
+        to verify, not a console in which every call is refused. A lapse while
+        the console is open keeps the page (and anything typed) and verifies
+        in place. The API gate remains the authority.
+      */}
+      <PlatformAdminVerificationGate>
       <AdminEntityCrumbProvider>
       <div className="admin-premium-shell">
         <AdminConsoleNav />
@@ -92,6 +102,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         {children}
       </div>
       </AdminEntityCrumbProvider>
+      </PlatformAdminVerificationGate>
     </PageRouteGate>
     </AdminVisualSystem>
   );

@@ -49,6 +49,7 @@ import {
 } from "../../../../../lib/labels/adminPlatformLabels";
 import { EvidenceCreditGrant } from "./EvidenceCreditGrant";
 import { PlatformFactorRecovery } from "./PlatformFactorRecovery";
+import { platformAuthorityOf, platformAuthoritySourceLabel } from "./platformAuthority";
 
 type Detail = {
   id: string;
@@ -57,6 +58,12 @@ type Detail = {
   createdAt: string;
   provider: string;
   platformRole: string | null;
+  /**
+   * OA-24 — effective platform authority and its source(s). The database role
+   * alone misses an administrator granted by deployment configuration.
+   * Optional: an older API does not send it, and the role is used instead.
+   */
+  platformAuthority?: { effective: boolean; sources: Array<"database" | "environment"> };
   accountTier: string | null;
   subscriptions: Array<{
     id: string;
@@ -384,8 +391,16 @@ export default function AdminPersonDetailPage() {
                 <Field label="Name">{detail.name ?? "—"}</Field>
                 <Field label="Sign-in provider">{signInProviderLabel(detail.provider)}</Field>
                 <Field label="Platform role">
-                  {detail.platformRole ? (
-                    <Badge tone="governance">Platform admin</Badge>
+                  {platformAuthorityOf(detail).effective ? (
+                    <span data-admin-platform-authority>
+                      <Badge tone="governance">Platform admin</Badge>{" "}
+                      <span
+                        style={{ fontSize: 12, color: "var(--ink-secondary)" }}
+                        data-admin-platform-authority-source
+                      >
+                        {platformAuthoritySourceLabel(platformAuthorityOf(detail).sources)}
+                      </span>
+                    </span>
                   ) : (
                     "—"
                   )}
@@ -538,7 +553,7 @@ export default function AdminPersonDetailPage() {
               </div>
 
               {/* AUD-0039 — a platform administrator's second factor is recovered by the platform. */}
-              {detail.platformRole && detail.mfaEnrolled ? (
+              {platformAuthorityOf(detail).effective && detail.mfaEnrolled ? (
                 <div
                   style={{
                     marginTop: 20,

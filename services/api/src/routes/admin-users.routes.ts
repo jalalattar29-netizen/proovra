@@ -14,6 +14,7 @@ import {
   PersonNotFoundError,
 } from "../services/admin/people.service.js";
 import { auditRosterSearch } from "../services/admin/roster-search-audit.js";
+import { platformAuthoritySources } from "../services/platform-admin.service.js";
 
 /**
  * PLATFORM ADMIN — People directory (ADM-028, ADM-016, ADM-031).
@@ -152,7 +153,15 @@ export async function adminUsersRoutes(app: FastifyInstance) {
         metadata: { accountTier: detail.accountTier },
       }).catch(() => null);
 
-      return reply.code(200).send(detail);
+      // OA-24 — EFFECTIVE platform authority and where it comes from. The
+      // database role alone under-reports: an account listed in the deployment
+      // allow-list is an administrator with no role on its row, and the
+      // console showed it as an ordinary user. Additive; `platformRole` stays.
+      const authoritySources = platformAuthoritySources(userId, detail.platformRole ?? null);
+      return reply.code(200).send({
+        ...detail,
+        platformAuthority: { effective: authoritySources.length > 0, sources: authoritySources },
+      });
     },
   );
 
