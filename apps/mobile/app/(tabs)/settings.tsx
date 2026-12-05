@@ -14,6 +14,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Pressable, Switch, View, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
 import { useLocale } from "../../src/locale-context";
 import { useAuth } from "../../src/auth-context";
 import { getLegalStatus, signOutIncompleteMessage, SIGN_OUT_INCOMPLETE_TITLE } from "../../src/auth/auth-api";
@@ -27,13 +28,16 @@ import { formatUserDateTime } from "../../src/lib/date";
 import { usePlatformContext } from "../../src/product/platform-context";
 import { professionalSurfaceVisible, settingsRowVisible } from "../../src/product/navigation";
 import { summarizeSignInMethods } from "../../src/product/account-security";
+import { webOrigin } from "../../src/product/intake-create";
 import {
   EMPTY_SECURITY_SUMMARY,
+  PLATFORM_ADMIN_CONSOLE_COPY,
   accountBillingAttention,
   accountTimezoneFrom,
   billingAttentionLine,
   detectDeviceTimezone,
   mfaConfiguredFrom,
+  platformAdminConsoleWebUrl,
   projectSettingsOverview,
   recentSignInsFrom,
   sessionCountFrom,
@@ -213,6 +217,8 @@ export default function SettingsScreen() {
   doLogoutRef.current = doLogout;
 
   const { billing } = overview;
+  // OA-41 — the web console's address; null when this build names no web origin.
+  const adminConsoleUrl = overview.showPlatformAdminConsole ? platformAdminConsoleWebUrl(webOrigin()) : null;
 
   return (
     <ProovraShell>
@@ -463,6 +469,36 @@ export default function SettingsScreen() {
             </>
           ) : null}
         </ProovraCard>
+
+        {/*
+          OA-41 — PLATFORM ADMINISTRATION IS A WEB SURFACE. There is no native
+          console, and nothing said so. A platform administrator (the server's
+          `platform.isPlatformAdmin`, nothing derived here) gets one row that
+          opens the web console (PLATFORM_ADMIN_CONSOLE_PATH on the configured
+          web origin) in the browser. The web session is
+          its own — the URL carries no token — and the console itself asks for
+          sign-in and the second factor. Nobody else sees the row.
+        */}
+        {overview.showPlatformAdminConsole ? (
+          <ProovraCard style={styles.card} testID="settings-platform-admin">
+            <ProovraText variant="label" weight="semibold" color={theme.color.ink.secondary}>{PLATFORM_ADMIN_CONSOLE_COPY.section}</ProovraText>
+            {adminConsoleUrl ? (
+              <ProovraListRow
+                title={PLATFORM_ADMIN_CONSOLE_COPY.title}
+                subtitle={PLATFORM_ADMIN_CONSOLE_COPY.subtitle}
+                accessibilityHint={PLATFORM_ADMIN_CONSOLE_COPY.hint}
+                testID="settings-platform-admin-console"
+                onPress={() => void WebBrowser.openBrowserAsync(adminConsoleUrl).catch(() => {
+                  Alert.alert("Could not open the browser", "Open the administration console in the PROOVRA web app.");
+                })}
+              />
+            ) : (
+              <ProovraText variant="label" color={theme.color.ink.muted} testID="settings-platform-admin-no-origin">
+                {PLATFORM_ADMIN_CONSOLE_COPY.noOrigin}
+              </ProovraText>
+            )}
+          </ProovraCard>
+        ) : null}
 
         {/* Collaboration */}
         <ProovraCard style={styles.card}>

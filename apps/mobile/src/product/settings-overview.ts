@@ -51,6 +51,36 @@ export interface SettingsOverview {
   showReviewerCriteria: boolean;
   /** The role the Roles pane marks as "Your role" (the viewer's own role; OWNER only in their own space). */
   matrixRole: string | null;
+  /**
+   * OA-41 — the row that hands a platform administrator to the WEB console.
+   * `platform.isPlatformAdmin === true` and nothing else: the server keeps it
+   * true while the session still owes a second factor, and the web console
+   * asks for it. Absent reads as false.
+   */
+  showPlatformAdminConsole: boolean;
+}
+
+/* ------------------------------------------------ platform administration (OA-41) */
+
+export const PLATFORM_ADMIN_CONSOLE_PATH = "/admin";
+export const PLATFORM_ADMIN_CONSOLE_COPY = {
+  section: "Platform administration",
+  title: "Administration console (web)",
+  subtitle:
+    "Platform administration is not available in this app. The console opens in your browser, where it will ask you to sign in and complete second-factor verification.",
+  hint: "Opens the PROOVRA web app in your browser",
+  noOrigin:
+    "Platform administration is not available in this app, and this build has no web address configured. Open the administration console in the PROOVRA web app; it will ask you to sign in and complete second-factor verification.",
+} as const;
+
+/**
+ * The console's address on the configured web origin (`webOrigin()`), or null
+ * when the build has none. The web session is its own: nothing from the
+ * phone's session — no token, no query, no fragment — is put in the URL.
+ */
+export function platformAdminConsoleWebUrl(origin: string | null): string | null {
+  if (!origin || !/^https?:\/\/[^/?#\s@]+\/*$/.test(origin)) return null;
+  return `${origin.replace(/\/+$/, "")}${PLATFORM_ADMIN_CONSOLE_PATH}`;
 }
 
 /** An unknown plan is unknown — never shown as FREE (members ledger M15). */
@@ -162,6 +192,7 @@ export function projectSettingsOverview(envelope: unknown): SettingsOverview {
     // T-111 — the column the Roles pane marks "Your role" is the viewer's
     // real role: OWNER only in their own workspace.
     matrixRole: isOrg ? str(active.roleLabel) : isShared ? scope.role : "OWNER",
+    showPlatformAdminConsole: isPlatformAdmin,
   };
 }
 

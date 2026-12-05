@@ -422,6 +422,11 @@ const EN = {
   healthNoWorkspace: "No workspace is currently selected. Workspace health describes one workspace at a time.",
   healthDeniedTitle: "Permission required",
   healthDeniedBody: "Your current role does not include this capability. An admin can grant access.",
+  // OA-41 — the account context was not read: nobody knows the role yet, so
+  // this is not a permission statement.
+  healthContextUnavailableTitle: "Workspace health is unavailable right now",
+  healthContextUnavailableBody:
+    "Your account and workspace details could not be loaded, so this page cannot tell which workspace to describe or what your role allows. This is not a permission decision. Check your connection and try again.",
   healthScope: "Scope: Workspace",
   healthRefresh: "Refresh",
   healthPostureTitle: "Current posture",
@@ -921,6 +926,9 @@ const DE: OpsCopy = {
   healthNoWorkspace: "Derzeit ist kein Arbeitsbereich ausgewählt. Der Zustand wird jeweils für einen Arbeitsbereich beschrieben.",
   healthDeniedTitle: "Berechtigung erforderlich",
   healthDeniedBody: "Ihre aktuelle Rolle umfasst diese Berechtigung nicht. Eine Administratorin oder ein Administrator kann Zugriff gewähren.",
+  healthContextUnavailableTitle: "Der Zustand des Arbeitsbereichs ist derzeit nicht verfügbar",
+  healthContextUnavailableBody:
+    "Ihre Konto- und Arbeitsbereichsdaten konnten nicht geladen werden. Daher lässt sich nicht feststellen, welcher Arbeitsbereich beschrieben werden soll oder was Ihre Rolle erlaubt. Dies ist keine Berechtigungsentscheidung. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
   healthScope: "Bereich: Arbeitsbereich",
   healthRefresh: "Aktualisieren",
   healthPostureTitle: "Aktuelle Lage",
@@ -1403,6 +1411,9 @@ const AR: OpsCopy = {
   healthNoWorkspace: "لا توجد مساحة عمل محددة حاليًا. تصف سلامة مساحة العمل مساحة عمل واحدة في كل مرة.",
   healthDeniedTitle: "يلزم إذن",
   healthDeniedBody: "دورك الحالي لا يتضمن هذه الصلاحية. يمكن لأحد المسؤولين منح الوصول.",
+  healthContextUnavailableTitle: "سلامة مساحة العمل غير متاحة حاليًا",
+  healthContextUnavailableBody:
+    "تعذّر تحميل بيانات حسابك ومساحة العمل، لذلك لا يمكن معرفة مساحة العمل المطلوب وصفها أو ما يسمح به دورك. هذا ليس قرارًا يتعلق بالصلاحيات. تحقّق من اتصالك ثم حاول مرة أخرى.",
   healthScope: "النطاق: مساحة العمل",
   healthRefresh: "تحديث",
   healthPostureTitle: "الوضع الحالي",

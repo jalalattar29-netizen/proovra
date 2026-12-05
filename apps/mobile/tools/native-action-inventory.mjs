@@ -296,6 +296,41 @@ export async function inventory(options = {}) {
  * Both exist for the NEGATIVE tests, which hand this a source file containing
  * a link that MUST be refused and prove the refusal happens.
  */
+/**
+ * OA-41 — THE ONE ADMINISTRATOR-ONLY HANDOFF.
+ *
+ * The rule above exists so an ORDINARY user is never offered a surface they
+ * will then be refused. Settings carries one row that opens the web
+ * administration console in the browser, and it is shown only where the
+ * server's own `platform.isPlatformAdmin` is true — the people the console is
+ * for. That is not the failure the rule guards, so it is named here rather
+ * than hidden from the scanner.
+ *
+ * It is deliberately narrow, and each condition is checked against the source:
+ *   - one file, one literal — the console's root, never a path below it;
+ *   - the surface is ADMIN_ONLY (an Enterprise console is not covered);
+ *   - the file still derives the row's visibility from `platform.isPlatformAdmin`.
+ * The same literal anywhere else, or this file without its gate, is a finding.
+ */
+const ADMIN_GATED_HANDOFF = {
+  file: "apps/mobile/src/product/settings-overview.ts",
+  literal: "/admin",
+  classification: "ADMIN_ONLY",
+  gates: [
+    /const isPlatformAdmin = obj\(env\.platform\)\.isPlatformAdmin === true;/,
+    /showPlatformAdminConsole: isPlatformAdmin,/,
+  ],
+};
+
+function isAdminGatedHandoff({ file, literal, text, classification }) {
+  return (
+    file === ADMIN_GATED_HANDOFF.file &&
+    literal === ADMIN_GATED_HANDOFF.literal &&
+    classification === ADMIN_GATED_HANDOFF.classification &&
+    ADMIN_GATED_HANDOFF.gates.every((re) => re.test(text))
+  );
+}
+
 export async function navigationOffers(options = {}) {
   const classOf = options.classOf ?? (await loadClassifications());
 
@@ -334,6 +369,8 @@ export async function navigationOffers(options = {}) {
 
   const sources = options.sources ?? readNativeSources();
   const findings = [];
+  /** Links let through as the administrator-only handoff — reported, never silent. */
+  const adminGatedHandoffs = [];
   for (const { file, text } of sources) {
     for (const m of text.matchAll(/["'`](\/[A-Za-z0-9/_-]{2,})["'`]/g)) {
       const literal = m[1];
@@ -342,16 +379,18 @@ export async function navigationOffers(options = {}) {
       if (open.some((o) => o.path === literal)) continue;
       const hit = reserved.find((r) => r.re.test(literal));
       if (!hit) continue;
-      findings.push({
+      const found = {
         file,
         literal,
         webSurface: hit.path,
         classification: hit.classification,
         line: text.slice(0, m.index).split("\n").length,
-      });
+      };
+      if (isAdminGatedHandoff({ file, literal, text, classification: hit.classification })) adminGatedHandoffs.push(found);
+      else findings.push(found);
     }
   }
-  return { findings, reservedPaths: reserved.map((r) => r.path) };
+  return { findings, reservedPaths: reserved.map((r) => r.path), adminGatedHandoffs };
 }
 
 function readNativeSources() {
@@ -403,6 +442,9 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
   );
   for (const f of nav.findings) {
     console.log(`  RESERVED_LINK ${f.file}:${f.line} -> ${f.literal} [${f.classification}]`);
+  }
+  for (const f of nav.adminGatedHandoffs) {
+    console.log(`  ADMIN_GATED_HANDOFF ${f.file}:${f.line} -> ${f.literal} [${f.classification}] (platform administrators only)`);
   }
 
   // Both are failures: an Enterprise action offered natively, and a web owner
