@@ -653,6 +653,21 @@ export async function verifyAdminAuditChain(options?: {
 // that time.
 // ---------------------------------------------------------------------------
 
+/** OA-42 — the stored-column definition of a platform administrative event. */
+export const PLATFORM_ADMIN_AUDIT_AUTHORITIES = ["PLATFORM_ADMIN", "PLATFORM_OPS"] as const;
+export function platformAdminScopeClauses(
+  platformAdminUserIds: string[],
+): Prisma.AdminAuditLogWhereInput[] {
+  const ids = platformAdminUserIds.filter((id) => typeof id === "string" && id.length > 0).slice(0, 500);
+  return [
+    { category: "platform_admin_manual" },
+    { actorAuthority: { in: [...PLATFORM_ADMIN_AUDIT_AUTHORITIES] } },
+    { actorType: "SUPPORT_CONTEXT" },
+    { action: { startsWith: "admin." } },
+    ...(ids.length > 0 ? [{ userId: { in: ids } }] : []),
+  ];
+}
+
 export async function listAdminAuditLogs(params: {
   limit: number;
   cursorId?: string | null;
@@ -688,6 +703,21 @@ export async function listAdminAuditLogs(params: {
   requestId?: string | null;
   occurredFromUtc?: Date | null;
   occurredUntilUtc?: Date | null;
+  /**
+   * OA-42 — "platform_admin" narrows to PLATFORM ADMINISTRATIVE events; null or
+   * absent is every source, as before. The chain also holds tenant-sourced and
+   * ordinary-user rows (a customer's own billing views, sign-ins), and there is
+   * no single stored column that separates them, so the rule is stated here,
+   * once, DB-side, and shared by the list and the export:
+   *   - a manual admin entry (category platform_admin_manual); or
+   *   - recorded under platform authority (actorAuthority PLATFORM_ADMIN or
+   *     PLATFORM_OPS), or in a support context; or
+   *   - an `admin.*` action; or
+   *   - performed by an account that holds platform authority now
+   *     (`platformAdminUserIds`, resolved by the caller).
+   */
+  scope?: "platform_admin" | null;
+  platformAdminUserIds?: string[];
   db?: PrismaClient;
 }): Promise<{
   items: Array<{
@@ -754,6 +784,16 @@ export async function listAdminAuditLogs(params: {
     andConditions.push({
       OR: [{ actorType: "UNKNOWN_LEGACY" }, { actorType: null }],
     });
+  }
+
+  if (params.scope === "platform_admin") {
+    andConditions.push({ OR: platformAdminScopeClauses(params.platformAdminUserIds ?? []) });
+  }
+
+  // A cursor that names no row is not "start again from the newest": that
+  // would hand an export the same rows twice. It matches nothing.
+  if (params.cursorId && cursorRow === null) {
+    return { items: [] };
   }
 
   if (cursorRow !== null) {

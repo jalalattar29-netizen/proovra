@@ -131,12 +131,13 @@ export function EvidenceCreditGrant({
   }
 
   return (
-    /*
+    <>
+    {/*
      * `noValidate`: the browser's own constraint bubble is not our design
      * system. `min`/`max` stay on the input because they drive the numeric
      * stepper and assistive technology, but the SENTENCE a person reads comes
      * from the validator below and appears next to the field.
-     */
+     */}
     <form
       className="adm-credit-grant"
       onSubmit={submit}
@@ -268,7 +269,13 @@ export function EvidenceCreditGrant({
           {busy ? "Granting…" : "Grant credits"}
         </Button>
       </div>
-      <StepUpModal control={stepUp} />
     </form>
+    {/*
+     * OA-01: the step-up dialog carries its own <form>. Rendered inside the
+     * action form above it was a nested form, and pressing Confirm submitted
+     * the page instead of the code. It is a sibling, never a descendant.
+     */}
+    <StepUpModal control={stepUp} />
+    </>
   );
 }

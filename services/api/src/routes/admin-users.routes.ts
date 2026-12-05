@@ -13,6 +13,7 @@ import {
   listAdminPeople,
   PersonNotFoundError,
 } from "../services/admin/people.service.js";
+import { auditRosterSearch } from "../services/admin/roster-search-audit.js";
 
 /**
  * PLATFORM ADMIN — People directory (ADM-028, ADM-016, ADM-031).
@@ -82,6 +83,26 @@ export async function adminUsersRoutes(app: FastifyInstance) {
         organizationId: q.organizationId,
         teamId: q.teamId,
       });
+      // OA-30 — a search by a person's name, address or id is recorded (never
+      // the term itself); a lookup that cannot be recorded is not served.
+      if (
+        !(await auditRosterSearch(req, {
+          surface: "users",
+          search: q.search,
+          filters: { ...q, search: undefined },
+          resultCount: result.items.length,
+          totalCount: result.total,
+        }))
+      ) {
+        return reply.code(503).send(
+          createErrorResponse(
+            ErrorCode.INTERNAL_SERVER_ERROR,
+            req.id,
+            { reason: "AUDIT_RECORD_UNAVAILABLE" },
+            "The search was not served because its audit record could not be written. Try again.",
+          ),
+        );
+      }
       return reply.code(200).send(result);
     },
   );

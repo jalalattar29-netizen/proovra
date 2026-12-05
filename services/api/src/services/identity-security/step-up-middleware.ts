@@ -28,6 +28,7 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { PrismaClient } from "@prisma/client";
 import {
+  PLATFORM_ADMIN_STEP_UP_MAX_AGE_SECONDS,
   type StepUpPurpose,
   type StepUpRefusalReason,
   riskBlocksAction,
@@ -281,6 +282,14 @@ export async function requireStepUpForSensitiveAction(
         sessionIdHash:
           (input.req as { user?: { sessionIdHash?: string | null } }).user
             ?.sessionIdHash ?? null,
+        // OA-23 (owner decision 2D) — a request acting in the PLATFORM ADMIN
+        // context (it passed a platform-authority gate) spends only an
+        // approval at most five minutes old. Everything else keeps the
+        // approval's own lifetime. This only ever narrows.
+        maxApprovalAgeSeconds:
+          (input.req as { platformAdminContext?: boolean }).platformAdminContext === true
+            ? PLATFORM_ADMIN_STEP_UP_MAX_AGE_SECONDS
+            : null,
       },
       client,
     );

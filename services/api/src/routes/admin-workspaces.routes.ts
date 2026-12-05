@@ -8,6 +8,7 @@ import {
   listAdminWorkspaces,
   WorkspaceNotFoundError,
 } from "../services/admin/workspaces.service.js";
+import { auditRosterSearch } from "../services/admin/roster-search-audit.js";
 
 /**
  * PLATFORM ADMIN — Workspace directory (ADM-027).
@@ -73,6 +74,29 @@ export async function adminWorkspacesRoutes(app: FastifyInstance) {
         organizationId: q.organizationId,
         customersOnly: q.customersOnly,
       });
+      // OA-30 — a workspace search (names, owners) is recorded, never its term.
+      if (
+        !(await auditRosterSearch(req, {
+          surface: "workspaces",
+          search: q.search,
+          filters: { ...q, search: undefined },
+          resultCount: Array.isArray((result as { items?: unknown[] }).items)
+            ? (result as { items: unknown[] }).items.length
+            : 0,
+          totalCount:
+            typeof (result as { total?: unknown }).total === "number"
+              ? ((result as { total: number }).total)
+              : null,
+        }))
+      ) {
+        return reply.code(503).send({
+          error: {
+            code: "INTERNAL_SERVER_ERROR",
+            message: "The search was not served because its audit record could not be written. Try again.",
+            details: { reason: "AUDIT_RECORD_UNAVAILABLE" },
+          },
+        });
+      }
       return reply.code(200).send(result);
     },
   );

@@ -271,7 +271,10 @@ export async function buildPlatformAlerts(): Promise<AlertsResult> {
           title: `${q.label}: queue degraded`,
           organizationId: null,
           createdAt: new Date(now).toISOString(),
-          href: "/admin/security",
+          // OA-39 — the old link here redirected to a TENANT page
+          // (/security-center/posture), where a platform operator holds no
+          // membership. Every alert links to a platform surface that shows it.
+          href: "/admin/platform/queues",
           incidentId: null,
           incidentBacked: false,
         });
@@ -285,7 +288,7 @@ export async function buildPlatformAlerts(): Promise<AlertsResult> {
           title: `Worker unreachable: ${w.queueName}`,
           organizationId: null,
           createdAt: new Date(now).toISOString(),
-          href: "/admin/security",
+          href: "/admin/platform-health",
           incidentId: null,
           incidentBacked: false,
         });
@@ -310,7 +313,7 @@ export async function buildPlatformAlerts(): Promise<AlertsResult> {
         title: `${openReports} report incident${openReports === 1 ? "" : "s"} open`,
         organizationId: null,
         createdAt: new Date(now).toISOString(),
-        href: "/admin/security",
+        href: "/admin/operations",
         incidentId: null,
         incidentBacked: false,
       });
@@ -323,7 +326,7 @@ export async function buildPlatformAlerts(): Promise<AlertsResult> {
         title: `${openPackages} package incident${openPackages === 1 ? "" : "s"} open`,
         organizationId: null,
         createdAt: new Date(now).toISOString(),
-        href: "/admin/security",
+        href: "/admin/operations",
         incidentId: null,
         incidentBacked: false,
       });
@@ -367,6 +370,7 @@ export async function buildPlatformAlerts(): Promise<AlertsResult> {
         id: true,
         displayName: true,
         outageDetectedAtUtc: true,
+        organizationId: true,
       },
     });
     noteIfCapped("identity", outages.length);
@@ -375,9 +379,13 @@ export async function buildPlatformAlerts(): Promise<AlertsResult> {
         severity: "high",
         source: "identity",
         title: `SSO connection outage: ${c.displayName}`,
-        organizationId: null,
+        // OA-39 — the connection belongs to a customer; the alert names it and
+        // opens that customer's platform page rather than a tenant page.
+        organizationId: c.organizationId ?? null,
         createdAt: (c.outageDetectedAtUtc ?? new Date(now)).toISOString(),
-        href: "/admin/security",
+        href: c.organizationId
+          ? `/admin/customers/${encodeURIComponent(c.organizationId)}`
+          : "/admin/operations",
         incidentId: null,
         incidentBacked: false,
       });

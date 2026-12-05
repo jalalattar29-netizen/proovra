@@ -19,6 +19,7 @@
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
+import { ORG_SUSPENSION_REASON_CATEGORIES } from "@proovra/shared";
 
 import { requirePlatformAdmin } from "../middleware/require-platform-admin.js";
 import { requireStepUpForSensitiveAction } from "../services/identity-security/step-up-middleware.js";
@@ -366,24 +367,30 @@ export async function adminProvisioningRoutes(app: FastifyInstance) {
   //   POST /v1/admin/orgs/:id/suspend
   //   POST /v1/admin/orgs/:id/resume
   // ---------------------------------------------------------------------------
+  //
+  // OA-40 (owner decision 2E) — BOTH legs REQUIRE a reason. `reason` is the
+  // operator's own account (platform audit trail only); `reasonCategory` is
+  // the customer-safe category the customer's trail and notice carry.
   const SuspendBody = StepUpTeamScope.extend({
-    reason: z.string().trim().min(1).max(400).optional(),
+    reason: z.string().trim().min(10).max(400),
+    reasonCategory: z.enum(ORG_SUSPENSION_REASON_CATEGORIES),
   });
+  type LifecycleReason = {
+    reason: string;
+    reasonCategory: (typeof ORG_SUSPENSION_REASON_CATEGORIES)[number];
+    correlationId: string;
+  };
 
   for (const [leg, run] of [
     [
       "suspend",
-      (orgId: string, userId: string, reason?: string | null) =>
-        suspendOrganization({
-          organizationId: orgId,
-          actorUserId: userId,
-          reason: reason ?? null,
-        }),
+      (orgId: string, userId: string, why: LifecycleReason) =>
+        suspendOrganization({ organizationId: orgId, actorUserId: userId, ...why }),
     ],
     [
       "resume",
-      (orgId: string, userId: string) =>
-        resumeOrganization({ organizationId: orgId, actorUserId: userId }),
+      (orgId: string, userId: string, why: LifecycleReason) =>
+        resumeOrganization({ organizationId: orgId, actorUserId: userId, ...why }),
     ],
   ] as const) {
     app.post(
@@ -419,11 +426,11 @@ export async function adminProvisioningRoutes(app: FastifyInstance) {
         if (gate.sent) return;
 
         try {
-          const result = await run(
-            idParse.data,
-            userId,
-            bodyParse.data.reason ?? null,
-          );
+          const result = await run(idParse.data, userId, {
+            reason: bodyParse.data.reason,
+            reasonCategory: bodyParse.data.reasonCategory,
+            correlationId: req.id,
+          });
           return reply.code(200).send(result);
         } catch (err) {
           const e = err as Error & { statusCode?: number; code?: string };

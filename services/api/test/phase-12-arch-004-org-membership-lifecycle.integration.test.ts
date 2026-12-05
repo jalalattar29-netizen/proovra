@@ -488,7 +488,7 @@ describe("§2 — ARCH-004: Organization membership has an auditable lifecycle",
     const suspended = await orgLifecycle.suspendOrganization({
       organizationId,
       actorUserId: ownerUserId,
-      reason: "billing",
+      reason: "OA-40 test fixture reason", reasonCategory: "OTHER",
     });
     expect(suspended.organizationId).toBe(organizationId);
     expect((await statusOf()).status).toBe("SUSPENDED");
@@ -496,6 +496,7 @@ describe("§2 — ARCH-004: Organization membership has an auditable lifecycle",
     const resumed = await orgLifecycle.resumeOrganization({
       organizationId,
       actorUserId: ownerUserId,
+      reason: "OA-40 test fixture reason", reasonCategory: "OTHER",
     });
     expect(resumed.governanceMembershipsRestored).toBeGreaterThan(0);
     expect((await statusOf()).status).toBe("ACTIVE");

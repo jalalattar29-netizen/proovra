@@ -29,7 +29,11 @@
 
 import { resolveEntitlement } from "../packaging/entitlement.service.js";
 import { prisma } from "../../db.js";
-import { isPlatformAdmin as resolveIsPlatformAdmin } from "../platform-admin.service.js";
+import {
+  isPlatformAdmin as resolveIsPlatformAdmin,
+  platformAuthoritySources,
+} from "../platform-admin.service.js";
+import { resolvePlatformSessionVerification } from "../platform-admin-verification.service.js";
 import { resolveCapabilities, resolvePersona } from "./capability-registry.js";
 // DOM-14 — the ONE kind→legacy-scope mapper; the envelope uses it rather than
 // keeping its own copy.
@@ -176,6 +180,13 @@ export type BuildPlatformContextInput = {
   requestedWorkspaceId?: string | null;
   jwtRole?: string | null;
   /**
+   * OA-34 — this request's session facts (`req.user.mfaAt`,
+   * `req.user.sessionIdHash`), so the envelope can say whether a platform
+   * administrator's session is currently verified for the admin context.
+   * Absent means "not verified" — never assumed.
+   */
+  session?: { mfaAtSec: number | null; sessionIdHash: string | null } | null;
+  /**
    * Phase B0 — Wire-version requested by the caller. When `3`, the
    * envelope omits the legacy `workspace` field so clients that
    * have completed the migration cannot accidentally read it. When
@@ -272,6 +283,30 @@ export async function buildPlatformContext(
   } catch {
     isPlatformAdmin = false;
   }
+
+  // OA-34 / OA-23 — the account holding platform authority and the SESSION
+  // being verified for it are different facts. The shell needs both: without
+  // the second it showed a console in which every call answered 403.
+  let adminVerification: "verified" | "reverification_required" | "mfa_sign_in_required" | null = null;
+  let adminVerificationExpiresAt: string | null = null;
+  if (isPlatformAdmin) {
+    const verification = await resolvePlatformSessionVerification({
+      userId: userRow.id,
+      mfaAtSec: input.session?.mfaAtSec ?? null,
+      sessionIdHash: input.session?.sessionIdHash ?? null,
+    }).catch(() => ({ state: "reverification_required" as const, lastVerifiedAtSec: null }));
+    if (verification.state === "verified") {
+      adminVerification = "verified";
+      adminVerificationExpiresAt = new Date(verification.expiresAtSec * 1000).toISOString();
+    } else if (verification.state === "mfa_required") {
+      adminVerification = "mfa_sign_in_required";
+    } else {
+      adminVerification = "reverification_required";
+    }
+  }
+  const adminAuthoritySources = isPlatformAdmin
+    ? platformAuthoritySources(userRow.id, userRow.platformRole ?? null)
+    : [];
 
   // -------------------------------------------------------------------------
   // Workspace + membership
@@ -1987,6 +2022,9 @@ export async function buildPlatformContext(
     platform: {
       isPlatformAdmin,
       platformRole: userRow.platformRole ?? null,
+      adminAuthoritySources,
+      adminVerification,
+      adminVerificationExpiresAt,
     },
 
     workspace,

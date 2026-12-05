@@ -520,6 +520,26 @@ export type PlatformContextUser = {
 export type PlatformContextPlatform = {
   isPlatformAdmin: boolean;
   platformRole: string | null;
+  /**
+   * OA-24 — where the effective platform authority comes from: the database
+   * role, the deployment allow-list, or both. Empty for a non-administrator.
+   * Additive; older clients ignore it.
+   */
+  adminAuthoritySources?: Array<"database" | "environment">;
+  /**
+   * OA-34 / OA-23 — whether THIS session may use the platform admin context
+   * right now. `isPlatformAdmin` says the account holds the authority; this
+   * says whether the session's second factor is verified recently enough:
+   *   "verified"                 the console and its API will answer;
+   *   "reverification_required"  the 30-minute window lapsed — verify again
+   *                              in place (the session is kept);
+   *   "mfa_sign_in_required"     this session never verified a second
+   *                              factor — sign in again with it.
+   * null for a non-administrator. Additive.
+   */
+  adminVerification?: "verified" | "reverification_required" | "mfa_sign_in_required" | null;
+  /** ISO instant at which a "verified" admin context lapses; else null. */
+  adminVerificationExpiresAt?: string | null;
 };
 
 export type PlatformContextMembership = {

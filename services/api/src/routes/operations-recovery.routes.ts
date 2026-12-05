@@ -2,7 +2,7 @@
  * Phase P2.5 — DR / Recovery operations routes.
  *
  *   GET  /v1/operations/recovery                       — last-N reports + readiness
- *   POST /v1/operations/recovery/validate-backup       — run backup validation
+ *   POST /v1/operations/recovery/validate-backup       — run backup validation (step-up, OA-31)
  *   POST /v1/operations/recovery/validate-restore      — run restore validation (step-up)
  *   GET  /v1/operations/recovery/reports               — paginated reports
  *   GET  /v1/operations/recovery/reports/:id           — single report
@@ -97,6 +97,32 @@ export async function operationsRecoveryRoutes(app: FastifyInstance) {
         .parse(req.body ?? {});
       const ctx = await requirePlatformOpsActor(req, reply, body.teamId);
       if (!ctx) return;
+      /*
+       * OA-31 — STEP-UP BY WHAT THE ACTION DOES, NOT BY ITS NAME.
+       *
+       * Read from the service: backup validation and restore validation are
+       * the same KIND of action. Each runs read-only probes (database
+       * reachability and counts; this one also HEADs the stored objects of
+       * recent exports; the other reads the migration table, object-lock
+       * mode and the queue inventory), restores nothing, enqueues nothing —
+       * and each PERSISTS a validation report (security-event rows) that the
+       * readiness overview then presents as the workspace's current verdict.
+       * Restore validation already required a step-up; this sibling wrote
+       * the same kind of record with none. Both now take the same gate, and
+       * the stricter existing rule is not relaxed. The classification of
+       * every platform operation is in
+       * services/operations/step-up-classification.ts.
+       */
+      const stepUp = await requireStepUpForSensitiveAction({
+        req,
+        reply,
+        teamId: body.teamId,
+        userId: ctx.userId,
+        purpose: "RESTORE_VALIDATION_EXECUTE",
+        resourceKind: "recovery_validation",
+        resourceId: "backup",
+      });
+      if (stepUp.sent) return;
       const report = await validateBackup({
         teamId: body.teamId,
         actorUserId: ctx.userId,

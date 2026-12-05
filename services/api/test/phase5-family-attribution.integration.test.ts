@@ -227,6 +227,7 @@ describe("PHASE 5 — mutation family attribution (live PostgreSQL 16)", () => {
       await suspendOrganization({
         organizationId: orgA.organizationId,
         actorUserId: platformAdmin.userId,
+        reason: "OA-40 test fixture reason", reasonCategory: "OTHER",
       });
 
       const after = await prisma.organization.findUniqueOrThrow({
@@ -269,6 +270,7 @@ describe("PHASE 5 — mutation family attribution (live PostgreSQL 16)", () => {
       await resumeOrganization({
         organizationId: orgA.organizationId,
         actorUserId: secondAdmin.userId,
+        reason: "OA-40 test fixture reason", reasonCategory: "OTHER",
       });
 
       const after = await prisma.organization.findUniqueOrThrow({

@@ -143,6 +143,11 @@ export const NOTIFICATION_EVENT_TYPES = [
   // PROV-013 — an organization's owners and administrators are told when a
   // contract termination is scheduled, not when it has already happened.
   "ORGANIZATION_TERMINATION_SCHEDULED",
+  // OA-40 (owner decision 2E) — an organization's owners and administrators
+  // are told when a platform operator suspends or resumes it. The body names
+  // the organization and a reason CATEGORY only — never the operator's note.
+  "ORGANIZATION_SUSPENDED",
+  "ORGANIZATION_RESUMED",
   // B7A-F-006 — the OWNER of a record whose issued output was signed or sealed
   // by key material PROOVRA later declared compromised. One notice per owner
   // per record per compromise. The body names no key, fingerprint, operator
@@ -211,3 +216,30 @@ export function classifyNotificationProviderError(
   }
   return "permanent";
 }
+
+// -----------------------------------------------------------------------------
+// OA-40 (owner decision 2E) — why a platform operator suspended or resumed a
+// customer organization, as a CLOSED vocabulary. The category is what the
+// customer may be told and what their own audit trail records; the operator's
+// free-text note stays in the platform audit trail only.
+// -----------------------------------------------------------------------------
+export const ORG_SUSPENSION_REASON_CATEGORIES = [
+  "BILLING",
+  "CONTRACT",
+  "SECURITY",
+  "POLICY",
+  "CUSTOMER_REQUEST",
+  "OTHER",
+] as const;
+export type OrgSuspensionReasonCategory = (typeof ORG_SUSPENSION_REASON_CATEGORIES)[number];
+
+/** The customer-safe sentence fragment for each category. */
+export const ORG_SUSPENSION_REASON_LABELS: Readonly<Record<OrgSuspensionReasonCategory, string>> =
+  Object.freeze({
+    BILLING: "a billing matter",
+    CONTRACT: "a contract matter",
+    SECURITY: "a security review",
+    POLICY: "a policy matter",
+    CUSTOMER_REQUEST: "a request from your organization",
+    OTHER: "an administrative matter",
+  });

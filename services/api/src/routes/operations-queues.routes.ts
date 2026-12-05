@@ -365,6 +365,22 @@ export async function operationsQueuesRoutes(app: FastifyInstance) {
         .parse(req.body ?? {});
       const ctx = await requirePlatformOpsActor(req, reply, body.teamId);
       if (!ctx) return;
+      // OA-31 — cancelling removes queued work, so it carries at least the
+      // risk of retrying it: a job kind the replay matrix marks
+      // `requires_step_up` (signing- or destruction-bearing) takes the same
+      // gate on cancel as on retry and replay. Derived from the REAL job.
+      if (await replayNeedsStepUp(params)) {
+        const stepUp = await requireStepUpForSensitiveAction({
+          req,
+          reply,
+          teamId: body.teamId,
+          userId: ctx.userId,
+          purpose: "QUEUE_JOB_REPLAY",
+          resourceKind: "queue_job",
+          resourceId: `${params.queueName}:${params.jobId}`,
+        });
+        if (stepUp.sent) return;
+      }
       const result = await cancelJob({
         queueName: params.queueName,
         jobId: params.jobId,

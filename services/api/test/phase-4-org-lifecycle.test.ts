@@ -160,7 +160,11 @@ function assertPreservation() {
   expect(
     callsFor("teamMember").filter((c) => c.method !== "findMany"),
   ).toEqual([]);
-  expect(callsFor("organizationMembership")).toEqual([]);
+  // OA-40 — the lifecycle now READS the owners and administrators it notifies;
+  // it still never writes a membership row here.
+  expect(
+    callsFor("organizationMembership").filter((c) => c.method !== "findMany"),
+  ).toEqual([]);
 }
 
 describe("Phase 4 §7.6 — suspendOrganization", () => {
@@ -168,7 +172,7 @@ describe("Phase 4 §7.6 — suspendOrganization", () => {
     const result = await suspendOrganization({
       organizationId: "o1",
       actorUserId: "admin-1",
-      reason: "billing default",
+      reason: "OA-40 test fixture reason", reasonCategory: "OTHER",
     });
 
     // 1. Master halt.
@@ -240,17 +244,17 @@ describe("Phase 4 §7.6 — suspendOrganization", () => {
   it("refuses SYSTEM orgs, ARCHIVED orgs, and double-suspension", async () => {
     H.org = { id: "o1", kind: "SYSTEM", status: "ACTIVE" };
     await expect(
-      suspendOrganization({ organizationId: "o1", actorUserId: "a" }),
+      suspendOrganization({ organizationId: "o1", actorUserId: "a", reason: "OA-40 test fixture reason", reasonCategory: "OTHER" }),
     ).rejects.toMatchObject({ code: "NOT_CUSTOMER_ORGANIZATION" });
 
     H.org = { id: "o1", kind: "CUSTOMER", status: "ARCHIVED" };
     await expect(
-      suspendOrganization({ organizationId: "o1", actorUserId: "a" }),
+      suspendOrganization({ organizationId: "o1", actorUserId: "a", reason: "OA-40 test fixture reason", reasonCategory: "OTHER" }),
     ).rejects.toMatchObject({ code: "ORG_ARCHIVED_PERMANENT" });
 
     H.org = { id: "o1", kind: "CUSTOMER", status: "SUSPENDED" };
     await expect(
-      suspendOrganization({ organizationId: "o1", actorUserId: "a" }),
+      suspendOrganization({ organizationId: "o1", actorUserId: "a", reason: "OA-40 test fixture reason", reasonCategory: "OTHER" }),
     ).rejects.toMatchObject({ code: "ORG_ALREADY_SUSPENDED" });
 
     expect(H.sessionsRevoked).toEqual([]);
@@ -271,6 +275,7 @@ describe("Phase 4 §7.6 — resumeOrganization", () => {
     const result = await resumeOrganization({
       organizationId: "o1",
       actorUserId: "admin-1",
+      reason: "OA-40 test fixture reason", reasonCategory: "OTHER",
     });
 
     const orgUpdate = callsFor("organization", "update")[0];
@@ -314,12 +319,12 @@ describe("Phase 4 §7.6 — resumeOrganization", () => {
   it("only a SUSPENDED org resumes (ACTIVE and ARCHIVED refuse)", async () => {
     H.org = { id: "o1", kind: "CUSTOMER", status: "ACTIVE" };
     await expect(
-      resumeOrganization({ organizationId: "o1", actorUserId: "a" }),
+      resumeOrganization({ organizationId: "o1", actorUserId: "a", reason: "OA-40 test fixture reason", reasonCategory: "OTHER" }),
     ).rejects.toMatchObject({ code: "ORG_NOT_SUSPENDED" });
 
     H.org = { id: "o1", kind: "CUSTOMER", status: "ARCHIVED" };
     await expect(
-      resumeOrganization({ organizationId: "o1", actorUserId: "a" }),
+      resumeOrganization({ organizationId: "o1", actorUserId: "a", reason: "OA-40 test fixture reason", reasonCategory: "OTHER" }),
     ).rejects.toMatchObject({ code: "ORG_NOT_SUSPENDED" });
   });
 
@@ -328,6 +333,7 @@ describe("Phase 4 §7.6 — resumeOrganization", () => {
     const result = await resumeOrganization({
       organizationId: "o1",
       actorUserId: "admin-1",
+      reason: "OA-40 test fixture reason", reasonCategory: "OTHER",
     });
     expect(result.apiCredentialsRestored).toBe(0);
     expect(callsFor("apiCredential", "updateMany")).toEqual([]);

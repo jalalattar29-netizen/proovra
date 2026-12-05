@@ -94,6 +94,7 @@ export function PlatformFactorRecovery({
   }
 
   return (
+    <>
     <form className="adm-credit-grant" onSubmit={submit} noValidate data-admin-platform-recovery>
       <p className="adm-credit-grant__lede">
         Recover this platform administrator&apos;s second factor. Their current
@@ -142,7 +143,13 @@ export function PlatformFactorRecovery({
           {busy ? "Recovering…" : "Recover second factor"}
         </Button>
       </div>
-      <StepUpModal control={stepUp} />
     </form>
+    {/*
+     * OA-01: the step-up dialog carries its own <form>. Rendered inside the
+     * action form above it was a nested form, and pressing Confirm submitted
+     * the page instead of the code. It is a sibling, never a descendant.
+     */}
+    <StepUpModal control={stepUp} />
+    </>
   );
 }

@@ -34,7 +34,12 @@ import type {
 } from "fastify";
 import { z } from "zod";
 import * as prismaPkg from "@prisma/client";
-import { platformSessionVerifiedMfa } from "../middleware/require-platform-admin.js";
+import {
+  markPlatformAdminContext,
+  platformSessionCurrentlyVerified,
+  platformVerificationRefusal,
+} from "../middleware/require-platform-admin.js";
+import { resolveRequestPlatformVerification } from "../services/platform-admin-verification.service.js";
 
 import { getAuthUserId } from "../auth.js";
 import {
@@ -122,7 +127,7 @@ import {
   GROUPED_SCAN_LIMIT,
 } from "../services/operations/operations-group-drilldown.service.js";
 import { decodeConditionMetric, resolveEvidenceWorkspaceId } from "@proovra/shared-runtime";
-import { emitTenantAudit } from "../services/audit/tenant-audit.service.js";
+import { emitPlatformAudit, emitTenantAudit } from "../services/audit/tenant-audit.service.js";
 import {
   createOperationsSavedView,
   deleteOperationsSavedView,
@@ -900,7 +905,7 @@ export async function opsRoutes(app: FastifyInstance) {
       // attached only for the platform authority; a workspace member of any
       // role receives the workspace-scoped fields above and nothing else.
       // AUD-0021 — platform facts only for a session that verified a second factor.
-      const platform = { allowed: (await resolvePlatformAdmin(actor.userId)).allowed && platformSessionVerifiedMfa(req) };
+      const platform = { allowed: (await resolvePlatformAdmin(actor.userId)).allowed && (await platformSessionCurrentlyVerified(req)) };
       if (platform.allowed) {
         // OPS-008 — the Operations sweep's coverage, measured from the run
         // rows the scheduler ranks by. Platform-only: it counts every tenant.
@@ -4247,10 +4252,58 @@ export async function opsRoutes(app: FastifyInstance) {
       // to authorize the call. Platform authority for a platform action.
       const actor = await requirePlatformOpsActor(req, reply, body.teamId);
       if (!actor) return;
+      /*
+       * OA-39 — A REQUEUE IS RECORDED BEFORE IT HAPPENS.
+       *
+       * Retry wrote no audit row at all. A queue action cannot share a
+       * database transaction, so the order is what gives the guarantee: the
+       * record of the request is written first, and if it cannot be written
+       * the job is not requeued. What the queue then answered is a second row.
+       */
+      try {
+        await emitPlatformAudit({
+          action: "operations.media_intelligence_job.retry_requested",
+          outcome: "success",
+          sourceApp: "API",
+          actorUserId: actor.userId,
+          actorAuthority: "PLATFORM_OPS",
+          resourceType: "media_intelligence_job",
+          resourceId: runId,
+          requestedState: "REQUEUED",
+          correlationId: req.id,
+          metadata: { auditScopeWorkspaceId: body.teamId },
+        });
+      } catch (err) {
+        req.log.error({ err, jobId: runId }, "ops.media_intelligence_retry_audit_write_failed");
+        return reply.code(503).send({
+          error: {
+            code: "AUDIT_RECORD_UNAVAILABLE",
+            message: "The job was not requeued because the request could not be recorded. Try again.",
+          },
+        });
+      }
       const { retryMediaIntelligenceJob } = await import(
         "../queue/media-intelligence-queue.js"
       );
       const result = await retryMediaIntelligenceJob(runId);
+      // The outcome, on the same trail. Best-effort and said so: the request
+      // row above already stands, and the response carries the same outcome.
+      void emitPlatformAudit({
+        action: "operations.media_intelligence_job.retry",
+        outcome: result.ok ? "success" : "error",
+        sourceApp: "API",
+        actorUserId: actor.userId,
+        actorAuthority: "PLATFORM_OPS",
+        resourceType: "media_intelligence_job",
+        resourceId: runId,
+        requestedState: "REQUEUED",
+        resultingState: result.ok ? "REQUEUED" : "NOT_REQUEUED",
+        correlationId: req.id,
+        metadata: {
+          auditScopeWorkspaceId: body.teamId,
+          ...(result.ok ? {} : { refusal: String(result.reason).slice(0, 80) }),
+        },
+      }).catch(() => null);
       if (!result.ok) {
         // Bounded reason codes for the UI. NEVER surfaces stack
         // traces or Redis-side internals.
@@ -4301,13 +4354,110 @@ export async function opsRoutes(app: FastifyInstance) {
     async (req: FastifyRequest, reply: FastifyReply) => {
       const { runId } = DismissRunParams.parse(req.params);
       const body = DismissRunBody.parse(req.body ?? {});
-      const actor = await requireDomainActionOnOpsSurface(req, reply, body.teamId, "intelligence.run");
-      if (!actor) return;
+      /*
+       * OA-39 — TWO AUTHORITIES, EACH EXPLICIT.
+       *
+       * The run list is the PLATFORM's (cross-tenant, platform gate), but this
+       * route asked for membership of the run's own workspace, which a platform
+       * operator does not hold — so Dismiss answered 404 on every row the
+       * console listed. The tenant check is NOT removed or bypassed:
+       *
+       *   - a member of the run's workspace holding `intelligence.run` still
+       *     dismisses through that permission, exactly as before;
+       *   - a platform administrator on a currently verified session (second
+       *     factor within 30 minutes) dismisses under PLATFORM authority, and
+       *     only the run that is really in the workspace they named: the row
+       *     is read and its owner compared before anything is written.
+       *
+       * Nobody else reaches the write, and the audit says which authority acted.
+       */
+      const callerId = getAuthUserId(req);
+      let actor: { userId: string } | null = null;
+      let authority: "PLATFORM_OPS" | null = null;
+      const platformDecision = await resolvePlatformAdmin(callerId);
+      if (platformDecision.allowed) {
+        const verification = await resolveRequestPlatformVerification(req);
+        if (verification.state === "verified") {
+          const target = await prisma.mediaIntelligenceRun.findUnique({
+            where: { id: runId },
+            select: { teamId: true },
+          });
+          if (!target || target.teamId !== body.teamId) {
+            // Same single code as below: absent, elsewhere or terminal.
+            return reply.code(409).send({ error: { code: "run_not_dismissable" } });
+          }
+          markPlatformAdminContext(req);
+          actor = { userId: callerId };
+          authority = "PLATFORM_OPS";
+        } else {
+          const member = await prisma.teamMember.findUnique({
+            where: { teamId_userId: { teamId: body.teamId, userId: callerId } },
+            select: { id: true },
+          });
+          if (!member) {
+            // Platform authority without a currently verified session: the
+            // distinct refusal the console answers by offering verification.
+            const refusal = platformVerificationRefusal(verification);
+            return reply.code(403).send({
+              error: {
+                code: "permission_denied",
+                reason: refusal.reason,
+                message: refusal.message,
+                details: refusal.details,
+              },
+            });
+          }
+        }
+      }
+      if (!actor) {
+        actor = await requireDomainActionOnOpsSurface(req, reply, body.teamId, "intelligence.run");
+        if (!actor) return;
+      }
+      const dismissedBy = actor;
       const { dismissRun } = await import(
         "@proovra/shared-runtime/media-intelligence"
       );
-      // Registry-default shared-runtime function: pass the API client explicitly.
-      const result = await dismissRun(runId, body.teamId, prisma);
+      /*
+       * The dismissal and its audit record commit TOGETHER. The record used to
+       * be `void … .catch(() => null)`: a dismissal could stand with nothing
+       * saying who did it. If the record cannot be written now, the run is not
+       * dismissed and the caller is told.
+       */
+      let result: { ok: boolean };
+      try {
+        result = await prisma.$transaction(async (tx) => {
+          // Registry-default shared-runtime function: pass the client explicitly.
+          const moved = await dismissRun(runId, body.teamId, tx as never);
+          if (!moved.ok) return moved;
+          await emitTenantAudit(
+            {
+              action: "operations.media_intelligence_run.dismissed",
+              outcome: "success",
+              sourceApp: "API",
+              actorUserId: dismissedBy.userId,
+              actorAuthority: authority,
+              workspaceId: body.teamId,
+              resourceType: "media_intelligence_run",
+              resourceId: runId,
+              requestedState: "DISMISSED",
+              resultingState: "DISMISSED",
+              reasonCode: "operator_dismissed",
+              correlationId: req.id,
+              metadata: { reason: body.reason ?? null, authority: authority ?? "WORKSPACE_PERMISSION" },
+            },
+            tx as never,
+          );
+          return moved;
+        });
+      } catch (err) {
+        req.log.error({ err, runId }, "ops.media_intelligence_dismiss_failed");
+        return reply.code(503).send({
+          error: {
+            code: "AUDIT_RECORD_UNAVAILABLE",
+            message: "The run was not dismissed because the dismissal could not be recorded. Try again.",
+          },
+        });
+      }
       if (!result.ok) {
         // The run is absent, belongs to another workspace, or is already
         // terminal. All three are reported as one code: distinguishing them
@@ -4317,23 +4467,8 @@ export async function opsRoutes(app: FastifyInstance) {
           .code(409)
           .send({ error: { code: "run_not_dismissable" } });
       }
-      // PRO-P1C-05 — a dismissal is an Operations act like every other in this
-      // file: who, which run, and the stated reason (it used to be dropped).
-      // Only a dismissal that happened is recorded (a refused one returned 409
-      // above). A failed audit does not fail the committed dismissal.
-      void emitTenantAudit({
-        action: "operations.media_intelligence_run.dismissed",
-        outcome: "success",
-        sourceApp: "API",
-        actorUserId: actor.userId,
-        workspaceId: body.teamId,
-        resourceType: "media_intelligence_run",
-        resourceId: runId,
-        requestedState: "DISMISSED",
-        resultingState: "DISMISSED",
-        reasonCode: "operator_dismissed",
-        metadata: { reason: body.reason ?? null },
-      }).catch(() => null);
+      // PRO-P1C-05 — who, which run and the stated reason are recorded with
+      // the dismissal, in its transaction (above). A refused one returned 409.
       return reply.code(200).send({ runId, dismissed: true });
     },
   );

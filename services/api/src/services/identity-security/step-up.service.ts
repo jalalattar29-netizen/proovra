@@ -1241,6 +1241,11 @@ export type ConsumeApprovedChallengeInput = {
    * Must equal the session that started it whenever the row carries a binding.
    */
   sessionIdHash?: string | null;
+  /**
+   * OA-23 — when set, the approval must be at most this many seconds old
+   * (platform-administration mutations: five minutes). Narrows only.
+   */
+  maxApprovalAgeSeconds?: number | null;
 };
 
 export async function consumeApprovedChallenge(
@@ -1398,6 +1403,14 @@ export async function consumeApprovedChallenge(
       data: { status: prismaPkg.StepUpChallengeStatus.EXPIRED },
     });
     throw new StepUpError("challenge_expired");
+  }
+  // OA-23 — a freshness bound the spending route asked for. An approval with
+  // no recorded instant cannot prove its age and is refused with the rest.
+  if (typeof input.maxApprovalAgeSeconds === "number") {
+    const approvedAtMs = row.approvedAtUtc?.getTime() ?? null;
+    if (approvedAtMs === null || Date.now() - approvedAtMs > input.maxApprovalAgeSeconds * 1000) {
+      throw new StepUpError("challenge_expired");
+    }
   }
   // Phase 4 closure — back-compat: a challenge row stored with a
   // legacy purpose (SERVICE_ACCOUNT_CREATE / SERVICE_ACCOUNT_REVOKE /

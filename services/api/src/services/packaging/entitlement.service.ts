@@ -960,6 +960,8 @@ export async function upsertEntitlementGrant(input: {
   productLine?: ProductLine | null;
   grantedByUserId: string;
   expiresAtUtc?: Date | null;
+  /** OA-17 — why the exception was made, shown where exceptions are listed. */
+  reason?: string | null;
 }): Promise<{ ok: true; grantId: string }> {
   const prisma = input.prisma ?? defaultPrisma;
   const valueBool = input.kind === "FEATURE" ? Boolean(input.value) : null;
@@ -981,6 +983,7 @@ export async function upsertEntitlementGrant(input: {
       grantedByUserId: input.grantedByUserId ?? null,
       grantedAtUtc: new Date(),
       expiresAtUtc: input.expiresAtUtc ?? null,
+      notes: input.reason?.trim().slice(0, 400) || null,
     },
     update: {
       kind: input.kind,
@@ -991,6 +994,8 @@ export async function upsertEntitlementGrant(input: {
       grantedByUserId: input.grantedByUserId ?? null,
       expiresAtUtc: input.expiresAtUtc ?? null,
       grantedAtUtc: new Date(),
+      // A re-grant replaces the exception, so it replaces its stated reason.
+      notes: input.reason?.trim().slice(0, 400) || null,
     },
     select: { id: true },
   });
@@ -1004,6 +1009,122 @@ export async function upsertEntitlementGrant(input: {
     targetId: input.key,
   });
   return { ok: true, grantId: row.id };
+}
+
+// ===========================================================================
+// OA-17 — the stored exceptions of a set of workspaces, and their revocation
+// ===========================================================================
+
+export type EntitlementGrantRecord = {
+  id: string;
+  workspaceId: string;
+  key: string;
+  kind: string;
+  value: boolean | number | null;
+  source: string;
+  productLine: string | null;
+  grantedAtUtc: string;
+  expiresAtUtc: string | null;
+  /** Past its expiry: stored, but no longer honoured by any reader. */
+  expired: boolean;
+  grantedByUserId: string | null;
+  reason: string | null;
+};
+
+function projectGrantRecord(row: {
+  id: string;
+  teamId: string;
+  key: string;
+  kind: string;
+  valueBool: boolean | null;
+  valueNumber: bigint | null;
+  source: string;
+  productLine: string | null;
+  grantedAtUtc: Date;
+  expiresAtUtc: Date | null;
+  grantedByUserId: string | null;
+  notes: string | null;
+}, now: Date): EntitlementGrantRecord {
+  return {
+    id: row.id,
+    workspaceId: row.teamId,
+    key: row.key,
+    kind: row.kind,
+    value: row.kind === "FEATURE" ? row.valueBool : row.valueNumber === null ? null : Number(row.valueNumber),
+    source: row.source,
+    productLine: row.productLine,
+    grantedAtUtc: row.grantedAtUtc.toISOString(),
+    expiresAtUtc: row.expiresAtUtc ? row.expiresAtUtc.toISOString() : null,
+    expired: !entitlementGrantLive(row, now),
+    grantedByUserId: row.grantedByUserId,
+    reason: row.notes,
+  };
+}
+
+const GRANT_RECORD_SELECT = {
+  id: true,
+  teamId: true,
+  key: true,
+  kind: true,
+  valueBool: true,
+  valueNumber: true,
+  source: true,
+  productLine: true,
+  grantedAtUtc: true,
+  expiresAtUtc: true,
+  grantedByUserId: true,
+  notes: true,
+} as const;
+
+/** Every stored grant of exactly these workspaces (never a wider set). */
+export async function listEntitlementGrantRecords(input: {
+  prisma?: PrismaClient;
+  workspaceIds: ReadonlyArray<string>;
+}): Promise<EntitlementGrantRecord[]> {
+  if (input.workspaceIds.length === 0) return [];
+  const prisma = input.prisma ?? defaultPrisma;
+  const now = new Date();
+  const rows = await prisma.entitlementGrant.findMany({
+    where: { teamId: { in: [...input.workspaceIds] } },
+    orderBy: [{ teamId: "asc" }, { key: "asc" }],
+    select: GRANT_RECORD_SELECT,
+    take: 2000,
+  });
+  return rows.map((row) => projectGrantRecord(row, now));
+}
+
+/**
+ * Revoke ONE stored exception of ONE named workspace.
+ *
+ * The row is removed, so every reader — this API's resolver and the Worker's
+ * sweeps — stops honouring it at its next read, with no reader to teach a new
+ * column. What it was is kept where history lives: `record` is called INSIDE
+ * the same transaction with the row as it stood, and if that audit write fails
+ * the removal is rolled back. A revocation is never performed unrecorded.
+ */
+export async function revokeEntitlementGrant(input: {
+  prisma?: PrismaClient;
+  grantId: string;
+  workspaceId: string;
+  revokedByUserId: string;
+  record: (tx: PrismaClient, revoked: EntitlementGrantRecord) => Promise<void>;
+}): Promise<{ ok: true; revoked: EntitlementGrantRecord } | { ok: false; reason: "NOT_FOUND" }> {
+  const prisma = input.prisma ?? defaultPrisma;
+  return prisma.$transaction(async (txRaw) => {
+    const tx = txRaw as unknown as PrismaClient;
+    const row = await tx.entitlementGrant.findFirst({
+      where: { id: input.grantId, teamId: input.workspaceId },
+      select: GRANT_RECORD_SELECT,
+    });
+    if (!row) return { ok: false as const, reason: "NOT_FOUND" as const };
+    const removed = await tx.entitlementGrant.deleteMany({
+      where: { id: row.id, teamId: input.workspaceId },
+    });
+    if (removed.count !== 1) return { ok: false as const, reason: "NOT_FOUND" as const };
+    const revoked = projectGrantRecord(row, new Date());
+    await input.record(tx, revoked);
+    return { ok: true as const, revoked };
+  });
 }
 
 // ===========================================================================

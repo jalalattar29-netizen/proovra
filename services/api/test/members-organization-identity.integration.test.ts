@@ -334,7 +334,7 @@ describe("DOM-13 — Organization-scoped SSO and SCIM (live PostgreSQL)", () => 
     const authorization = `Bearer ${raw.tokenOnce}`;
     expect((await scim.authenticateScimRequest({ authorizationHeader: authorization, remoteIp: null }, prisma)).ok).toBe(true);
 
-    await orgLifecycle.suspendOrganization({ organizationId: o.orgId, actorUserId: o.owner.userId, reason: "dom13" });
+    await orgLifecycle.suspendOrganization({ organizationId: o.orgId, actorUserId: o.owner.userId, reason: "OA-40 test fixture reason", reasonCategory: "OTHER" });
     expect((await prisma.ssoConnection.findUniqueOrThrow({ where: { id: conn.projection.id } })).status).toBe("SUSPENDED");
     expect(await scim.authenticateScimRequest({ authorizationHeader: authorization, remoteIp: null }, prisma)).toMatchObject({ ok: false });
     for (const teamId of [o.w1, o.w2]) {
@@ -348,7 +348,7 @@ describe("DOM-13 — Organization-scoped SSO and SCIM (live PostgreSQL)", () => 
       sso.transitionSsoConnection({ teamId: o.w1, id: conn.projection.id, nextStatus: "ACTIVE", actorUserId: o.owner.userId }, prisma),
     ).rejects.toMatchObject({ code: "SSO_INVALID_TRANSITION" });
 
-    await orgLifecycle.resumeOrganization({ organizationId: o.orgId, actorUserId: o.owner.userId });
+    await orgLifecycle.resumeOrganization({ organizationId: o.orgId, actorUserId: o.owner.userId, reason: "OA-40 test fixture reason", reasonCategory: "OTHER" });
     expect((await prisma.ssoConnection.findUniqueOrThrow({ where: { id: conn.projection.id } })).status).toBe("ACTIVE");
     expect((await scim.authenticateScimRequest({ authorizationHeader: authorization, remoteIp: null }, prisma)).ok).toBe(true);
   });
@@ -516,7 +516,7 @@ describe("DOM-13 — Organization-scoped SSO and SCIM (live PostgreSQL)", () => 
     );
     await sso.transitionSsoConnection({ teamId: o.w1, id: conn.projection.id, nextStatus: "ACTIVE", actorUserId: o.owner.userId }, prisma);
     expect((await healthSvc.buildSsoHealthSnapshot({ teamId: o.w2 }, prisma)).overallStatus).not.toBe("DISABLED");
-    await orgLifecycle.suspendOrganization({ organizationId: o.orgId, actorUserId: o.owner.userId, reason: "dom13" });
+    await orgLifecycle.suspendOrganization({ organizationId: o.orgId, actorUserId: o.owner.userId, reason: "OA-40 test fixture reason", reasonCategory: "OTHER" });
     expect((await healthSvc.buildSsoHealthSnapshot({ teamId: o.w2 }, prisma)).overallStatus).toBe("DISABLED");
   });
 

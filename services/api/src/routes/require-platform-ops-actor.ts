@@ -64,7 +64,11 @@ import { prisma } from "../db.js";
 import { getAuthUserId } from "../auth.js";
 import { evaluateMemberAccess } from "../services/identity/access-policy.service.js";
 import { resolvePlatformAdmin } from "../services/platform-admin.service.js";
-import { platformSessionVerifiedMfa } from "../middleware/require-platform-admin.js";
+import {
+  markPlatformAdminContext,
+  platformVerificationRefusal,
+} from "../middleware/require-platform-admin.js";
+import { resolveRequestPlatformVerification } from "../services/platform-admin-verification.service.js";
 
 export type PlatformOpsActor = { userId: string };
 
@@ -90,10 +94,30 @@ export async function requirePlatformOpsActor(
 
   const platform = await resolvePlatformAdmin(userId, role);
   // AUD-0021 — platform authority requires a session that verified a second factor.
-  if (platform.allowed && !platformSessionVerifiedMfa(req)) {
-    req.log.warn({ userId, url: req.url }, "admin.platform_session_without_mfa_refused");
-    reply.code(403).send({ error: { code: "permission_denied", reason: "PLATFORM_ADMIN_MFA_REQUIRED" } });
-    return null;
+  // OA-23 (owner decision 2D) — and that verification is at most 30 minutes
+  // old (sign-in or an in-place re-verification from this session). A lapsed
+  // window is its own reason and leaves the ordinary session alone.
+  if (platform.allowed) {
+    const verification = await resolveRequestPlatformVerification(req);
+    if (verification.state !== "verified") {
+      const refusal = platformVerificationRefusal(verification);
+      req.log.warn(
+        { userId, url: req.url },
+        verification.state === "mfa_required"
+          ? "admin.platform_session_without_mfa_refused"
+          : "admin.platform_session_reverification_required",
+      );
+      reply.code(403).send({
+        error: {
+          code: "permission_denied",
+          reason: refusal.reason,
+          message: refusal.message,
+          details: refusal.details,
+        },
+      });
+      return null;
+    }
+    markPlatformAdminContext(req);
   }
   if (!platform.allowed) {
     if (platform.claimedAdmin) {

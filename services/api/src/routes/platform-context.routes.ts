@@ -87,6 +87,10 @@ export async function platformContextRoutes(app: FastifyInstance) {
         userId,
         requestId: req.id,
         jwtRole,
+        session: {
+          mfaAtSec: typeof req.user?.mfaAt === "number" ? req.user.mfaAt : null,
+          sessionIdHash: req.user?.sessionIdHash ?? null,
+        },
         requestedSchemaVersion: readRequestedSchemaVersion(req),
         requestedWorkspaceId: named && NAMED_WORKSPACE_SHAPE.test(named) ? named : null,
       });
@@ -532,6 +536,10 @@ export async function platformContextRoutes(app: FastifyInstance) {
         userId,
         requestId: req.id,
         jwtRole,
+        session: {
+          mfaAtSec: typeof req.user?.mfaAt === "number" ? req.user.mfaAt : null,
+          sessionIdHash: req.user?.sessionIdHash ?? null,
+        },
         requestedSchemaVersion: readRequestedSchemaVersion(req),
       });
 

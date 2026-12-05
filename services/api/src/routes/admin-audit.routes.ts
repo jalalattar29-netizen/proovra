@@ -10,6 +10,8 @@ import {
   verifyAdminAuditChain,
 } from "../services/platform-audit-log.service.js";
 import { emitPlatformAudit, emitAdminManualAudit } from "../services/audit/tenant-audit.service.js";
+import { envPlatformAdminIds } from "../services/platform-admin.service.js";
+import { prisma } from "../db.js";
 
 const PostBodySchema = z.object({
   action: z.string().min(1).max(128),
@@ -59,7 +61,81 @@ const ListQuerySchema = z.object({
   /** Inclusive UTC bounds. */
   from: z.string().trim().datetime({ offset: true }).optional(),
   until: z.string().trim().datetime({ offset: true }).optional(),
+  /**
+   * OA-42 — `platform_admin` narrows to platform administrative events (the
+   * rule is `platformAdminScopeClauses`); `all` or absent is every source.
+   * The Admin activity page asks for `platform_admin` by default.
+   */
+  scope: z.enum(["platform_admin", "all"]).optional(),
 });
+
+/**
+ * OA-15 — THE EXPORT'S QUERY IS THE LIST'S QUERY. Same filters, same
+ * validation, same `where`; only the page size differs. `cursor` continues a
+ * file that reached the per-request row limit.
+ */
+const ExportQuerySchema = ListQuerySchema.omit({ limit: true });
+
+/** Rows one export request returns at most; the response says when it stopped here. */
+export const ADMIN_AUDIT_EXPORT_MAX_ROWS = 50_000;
+const ADMIN_AUDIT_EXPORT_PAGE = 100;
+export const ADMIN_AUDIT_EXPORT_HEADERS = {
+  rows: "x-proovra-export-rows",
+  truncated: "x-proovra-export-truncated",
+  nextCursor: "x-proovra-export-next-cursor",
+} as const;
+
+/** The accounts that hold platform authority now (database role + allow-list). */
+async function currentPlatformAdminUserIds(): Promise<string[]> {
+  const rows = await prisma.user.findMany({
+    where: { platformRole: "admin" },
+    select: { id: true },
+    take: 500,
+  });
+  return [...new Set([...rows.map((r) => r.id), ...envPlatformAdminIds()])];
+}
+
+type AuditQuery = z.infer<typeof ExportQuerySchema>;
+async function auditFiltersFrom(query: AuditQuery) {
+  return {
+    action: query.action || null,
+    category: query.category || null,
+    severity: query.severity || null,
+    outcome: query.outcome || null,
+    source: query.source || null,
+    search: query.search || null,
+    actorType: query.actorType ?? null,
+    actorUserId: query.actorUserId ?? null,
+    workspaceId: query.workspaceId ?? null,
+    organizationId: query.organizationId ?? null,
+    requestId: query.requestId || null,
+    occurredFromUtc: query.from ? new Date(query.from) : null,
+    occurredUntilUtc: query.until ? new Date(query.until) : null,
+    ...(query.scope === "platform_admin"
+      ? { scope: "platform_admin" as const, platformAdminUserIds: await currentPlatformAdminUserIds() }
+      : {}),
+  };
+}
+
+/** The filters an audit row about a read records: names and bounds, never free text. */
+function auditFilterSummary(query: AuditQuery) {
+  return {
+    action: query.action || null,
+    category: query.category || null,
+    severity: query.severity || null,
+    source: query.source || null,
+    outcomeFilter: query.outcome || null,
+    search: query.search || null,
+    actorType: query.actorType ?? null,
+    actorUserId: query.actorUserId ?? null,
+    workspaceId: query.workspaceId ?? null,
+    organizationId: query.organizationId ?? null,
+    requestIdFilter: query.requestId || null,
+    from: query.from ?? null,
+    until: query.until ?? null,
+    scope: query.scope ?? "all",
+  };
+}
 
 function readUserAgent(req: {
   headers: Record<string, string | string[] | undefined>;
@@ -106,6 +182,78 @@ function auditAdminAuditAccess(
       userAgent: readUserAgent(req),
     },
   }).catch(() => null);
+}
+
+/** OA-15 — the same record, awaited: the caller decides what a failure means. */
+async function recordAdminAuditAccess(
+  req: FastifyRequest,
+  params: {
+    action: string;
+    outcome?: "success" | "failure" | "blocked";
+    severity?: "info" | "warning" | "critical";
+    metadata?: Record<string, unknown>;
+  }
+): Promise<void> {
+  const outcome =
+    params.outcome === "failure" ? "error" : params.outcome === "blocked" ? "denied" : "success";
+  await emitPlatformAudit({
+    action: params.action,
+    outcome,
+    denialReason: outcome === "denied" ? params.action : null,
+    sourceApp: "API",
+    actorUserId: req.user?.sub ?? null,
+    actorAuthority: "PLATFORM_ADMIN",
+    resourceType: "admin_audit",
+    resourceId: null,
+    correlationId: req.id,
+    metadata: {
+      ...(params.metadata ?? {}),
+      severity: params.severity ?? "info",
+      ipAddress: (req as { ip?: string }).ip,
+      userAgent: readUserAgent(req),
+    },
+  });
+}
+
+/**
+ * OA-15 — the exported columns: what the Admin activity list shows for a row,
+ * plus the chain fields that make the file checkable. Free-form `metadata` and
+ * the client string are NOT exported (the list withholds them too).
+ */
+export const ADMIN_AUDIT_EXPORT_COLUMNS = [
+  "createdAt",
+  "id",
+  "action",
+  "category",
+  "severity",
+  "source",
+  "outcome",
+  "actorType",
+  "actorDisplay",
+  "actorAuthority",
+  "userId",
+  "organizationId",
+  "workspaceId",
+  "resourceType",
+  "resourceId",
+  "targetDisplay",
+  "previousState",
+  "requestedState",
+  "resultingState",
+  "reasonCode",
+  "requestId",
+  "ipAddress",
+  "anchoredAt",
+  "hash",
+] as const;
+
+function exportCell(
+  item: Record<string, unknown>,
+  column: (typeof ADMIN_AUDIT_EXPORT_COLUMNS)[number],
+): string | null {
+  const value = item[column];
+  if (value === null || value === undefined) return null;
+  return typeof value === "string" ? value : String(value);
 }
 
 /**
@@ -271,21 +419,7 @@ export async function adminAuditRoutes(app: FastifyInstance) {
           ? query.source.trim()
           : null;
 
-      const filters = {
-        action: query.action ?? null,
-        category: query.category ?? null,
-        severity: query.severity ?? null,
-        outcome: query.outcome ?? null,
-        source: query.source ?? null,
-        search: query.search ?? null,
-        actorType: query.actorType ?? null,
-        actorUserId: query.actorUserId ?? null,
-        workspaceId: query.workspaceId ?? null,
-        organizationId: query.organizationId ?? null,
-        requestId: query.requestId ?? null,
-        occurredFromUtc: query.from ? new Date(query.from) : null,
-        occurredUntilUtc: query.until ? new Date(query.until) : null,
-      };
+      const filters = await auditFiltersFrom(query);
 
       const { items: rawItems } = await listAdminAuditLogs({
         limit,
@@ -327,6 +461,7 @@ export async function adminAuditRoutes(app: FastifyInstance) {
           source: sourceFilter,
           outcomeFilter: query.outcome ?? null,
           search: query.search ?? null,
+          scope: query.scope ?? "all",
           resultCount: items.length,
         },
       });
@@ -367,58 +502,89 @@ export async function adminAuditRoutes(app: FastifyInstance) {
         );
       }
 
-      const query = req.query as Record<string, string | undefined>;
-      const { items } = await listAdminAuditLogs({
-        limit: 100,
-        action: query.action ?? null,
-        category: query.category ?? null,
-        severity: query.severity ?? null,
-        outcome: query.outcome ?? null,
-        source: query.source ?? null,
-        search: query.search ?? null,
-      });
+      /*
+       * OA-15 — THE EXPORT IS THE FILTERED LOG, NOT ITS FIRST HUNDRED ROWS.
+       *
+       * It used to read one page of 100 with six of the list's thirteen
+       * filters and say nothing about either. It now:
+       *   - validates and applies the SAME query as the list (ExportQuerySchema);
+       *   - walks the chain by keyset — (createdAt, id) descending, the list's
+       *     own order — one bounded page at a time, so a row is never repeated
+       *     or skipped and rows appended while it runs (this export's own audit
+       *     row included) are newer than where it started and never enter it;
+       *   - stops at ADMIN_AUDIT_EXPORT_MAX_ROWS per request and SAYS SO, with
+       *     the cursor that continues the file, in response headers;
+       *   - records the export in the audit trail BEFORE any row leaves, and
+       *     refuses to export if that record cannot be written.
+       */
+      const parsedQuery = ExportQuerySchema.safeParse(req.query ?? {});
+      if (!parsedQuery.success) {
+        return reply.code(400).send(
+          createErrorResponse(ErrorCode.VALIDATION_ERROR, req.id, {
+            reason: parsedQuery.error.message,
+          })
+        );
+      }
+      const query = parsedQuery.data;
+      const filters = await auditFiltersFrom(query);
 
-      auditAdminAuditAccess(req, {
-        action: "admin.audit_log_export",
-        outcome: "success",
-        metadata: {
-          action: query.action ?? null,
-          category: query.category ?? null,
-          severity: query.severity ?? null,
-          outcomeFilter: query.outcome ?? null,
-          search: query.search ?? null,
-          resultCount: items.length,
-        },
-      });
+      type ExportRow = Awaited<ReturnType<typeof listAdminAuditLogs>>["items"][number];
+      const rows: ExportRow[] = [];
+      let cursorId: string | null = query.cursor || null;
+      let truncated = false;
+      for (;;) {
+        const page: ExportRow[] = (
+          await listAdminAuditLogs({ limit: ADMIN_AUDIT_EXPORT_PAGE, cursorId, ...filters })
+        ).items;
+        if (page.length === 0) break;
+        const room = ADMIN_AUDIT_EXPORT_MAX_ROWS - rows.length;
+        if (page.length > room) {
+          rows.push(...page.slice(0, room));
+          truncated = true;
+          break;
+        }
+        rows.push(...page);
+        cursorId = page[page.length - 1]!.id;
+        if (page.length < ADMIN_AUDIT_EXPORT_PAGE) break;
+        if (rows.length >= ADMIN_AUDIT_EXPORT_MAX_ROWS) {
+          // Exactly at the limit: is there anything past it?
+          truncated =
+            (await listAdminAuditLogs({ limit: 1, cursorId, ...filters })).items.length > 0;
+          break;
+        }
+      }
+      const nextCursor = truncated && rows.length > 0 ? rows[rows.length - 1]!.id : null;
+
+      // The record of the export is REQUIRED, not best-effort: audit data does
+      // not leave without it. It names the filters and the count — never a row.
+      try {
+        await recordAdminAuditAccess(req, {
+          action: "admin.audit_log_export",
+          outcome: "success",
+          metadata: {
+            ...auditFilterSummary(query),
+            continuedFromCursor: query.cursor || null,
+            resultCount: rows.length,
+            truncated,
+            rowLimit: ADMIN_AUDIT_EXPORT_MAX_ROWS,
+          },
+        });
+      } catch (err) {
+        req.log.error({ err }, "admin.audit_log_export_audit_write_failed");
+        return reply.code(503).send(
+          createErrorResponse(
+            ErrorCode.INTERNAL_SERVER_ERROR,
+            req.id,
+            { reason: "AUDIT_RECORD_UNAVAILABLE" },
+            "The export was not produced because its audit record could not be written. Try again."
+          )
+        );
+      }
 
       const lines = [
-        [
-          "createdAt",
-          "action",
-          "category",
-          "severity",
-          "source",
-          "outcome",
-          "userId",
-          "resourceType",
-          "resourceId",
-          "requestId",
-          "ipAddress",
-        ].join(","),
-        ...items.map((item) =>
-          [
-            csvEscape(item.createdAt),
-            csvEscape(item.action),
-            csvEscape(item.category),
-            csvEscape(item.severity),
-            csvEscape(item.source),
-            csvEscape(item.outcome),
-            csvEscape(item.userId),
-            csvEscape(item.resourceType),
-            csvEscape(item.resourceId),
-            csvEscape(item.requestId),
-            csvEscape(item.ipAddress),
-          ].join(",")
+        ADMIN_AUDIT_EXPORT_COLUMNS.join(","),
+        ...rows.map((item) =>
+          ADMIN_AUDIT_EXPORT_COLUMNS.map((column) => csvEscape(exportCell(item, column))).join(",")
         ),
       ];
 
@@ -428,6 +594,9 @@ export async function adminAuditRoutes(app: FastifyInstance) {
           "content-disposition",
           `attachment; filename="admin-audit-export.csv"`
         )
+        .header(ADMIN_AUDIT_EXPORT_HEADERS.rows, String(rows.length))
+        .header(ADMIN_AUDIT_EXPORT_HEADERS.truncated, truncated ? "true" : "false")
+        .header(ADMIN_AUDIT_EXPORT_HEADERS.nextCursor, nextCursor ?? "")
         .send(lines.join("\r\n"));
     }
   );

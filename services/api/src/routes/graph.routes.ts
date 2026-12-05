@@ -58,7 +58,7 @@ async function authorizeOrFail(
 import { enqueueGraphReconcileJob } from "../queue/graph-reconcile-queue.js";
 import { evaluateMemberAccess } from "../services/identity/access-policy.service.js";
 import { isMembershipDenial } from "../services/access/membership-denial.js";
-import { platformSessionVerifiedMfa } from "../middleware/require-platform-admin.js";
+import { platformSessionCurrentlyVerified } from "../middleware/require-platform-admin.js";
 import { resolvePlatformAdmin } from "../services/platform-admin.service.js";
 import { resolveGraphReach } from "../services/graph/graph-reach.js";
 import {
@@ -1517,7 +1517,7 @@ export async function graphRoutes(app: FastifyInstance) {
       // MFA-verified platform admin (the AUD-0021 investigation-diagnostics rule).
       const platformVisible =
         (await resolvePlatformAdmin(actor.userId).catch(() => ({ allowed: false }))).allowed &&
-        platformSessionVerifiedMfa(req);
+        (await platformSessionCurrentlyVerified(req));
       const diagnostics = await buildGraphDiagnostics(q.teamId, actor.userId, { platformVisible });
       // Wave 1: counter for diagnostics reads is reserved for the
       // next metrics-catalog update wave.
