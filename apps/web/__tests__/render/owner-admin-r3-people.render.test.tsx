@@ -391,3 +391,29 @@ describe("OA-06 — account lifecycle requests", () => {
     expect(document.querySelector("[data-admin-read-failure]")).toBeNull();
   });
 });
+
+describe("OA-24 — the roster shows effective platform authority and where it comes from", () => {
+  it("badges an administrator granted by deployment configuration (no database role), names each source, and leaves an ordinary account unbadged", async () => {
+    usersReply = () =>
+      usersPage([
+        person({ id: "u-env", email: "env@example.test", platformRole: null, platformAuthority: { effective: true, sources: ["environment"] } }),
+        person({ id: "u-db", email: "db@example.test", platformRole: "admin", platformAuthority: { effective: true, sources: ["database"] } }),
+        person({ id: "u-both", email: "both@example.test", platformRole: "admin", platformAuthority: { effective: true, sources: ["database", "environment"] } }),
+        person({ id: "u-none", email: "none@example.test", platformRole: null, platformAuthority: { effective: false, sources: [] } }),
+        // An API older than the field: read through the database role.
+        person({ id: "u-old", email: "old@example.test", platformRole: "admin", platformAuthority: null }),
+      ]);
+    await mountPeople();
+    await waitFor(() => expect(document.querySelectorAll("[data-people-platform-authority]").length).toBe(4));
+    const badges = Array.from(document.querySelectorAll("[data-people-platform-authority]")).map((el) => [
+      el.getAttribute("data-people-platform-authority"),
+      el.textContent,
+    ]);
+    expect(badges).toEqual([
+      ["environment", "Admin Source: deployment configuration"],
+      ["database", "Admin Source: database role"],
+      ["database+environment", "Admin Source: database role and deployment configuration"],
+      ["database", "Admin Source: database role"],
+    ]);
+  });
+});
