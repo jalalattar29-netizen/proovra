@@ -67,7 +67,7 @@ async function mountPage() {
 
 /** The fixture with its matrix rows set to the given statuses. */
 function withRows(statuses: Record<string, string>, extra: (clone: Json) => void = () => undefined): Json {
-  const clone = structuredClone(base) as Json & { verificationMatrix: { rows: Row[]; tone?: string } };
+  const clone = structuredClone(base) as Json & { verificationMatrix: { rows: Row[]; tone?: string; summary?: unknown } };
   clone.verificationMatrix.rows = clone.verificationMatrix.rows.map((r) =>
     statuses[r.key] ? { ...r, status: statuses[r.key]! } : r,
   );
