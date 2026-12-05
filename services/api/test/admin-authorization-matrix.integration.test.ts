@@ -59,6 +59,8 @@ const PLATFORM_ADMIN_READS: ReadonlyArray<{ method: "GET"; url: string }> = [
   { method: "GET", url: "/v1/admin/incidents" },
   { method: "GET", url: "/v1/admin/security-events" },
   { method: "GET", url: "/v1/admin/platform-health" },
+  // OA-11 — monitoring readiness (metrics endpoint, watchdog, alert delivery).
+  { method: "GET", url: "/v1/admin/platform/monitoring" },
   { method: "GET", url: "/v1/admin/alerts" },
   { method: "GET", url: "/v1/admin/timeline" },
   { method: "GET", url: "/v1/admin/adoption" },

@@ -242,22 +242,22 @@ function cardTone(row: Pick<ServiceStatusRow, "status" | "semantic">): "verified
  */
 type HealthGroup = "attention" | "probed" | "unprobed";
 
+/*
+ * OA-08 / OA-12 — A PROBE THAT EXISTS AND COULD NOT BE READ NEEDS LOOKING AT.
+ *
+ * `unavailable` used to sit with the unprobed inventory, on the reasoning that
+ * it is not an outage of the service. But it IS a failure of the measurement,
+ * it changes between page loads, and it is what a hung dependency looks like
+ * from here: with Redis not answering, the rows that mattered most were filed
+ * under "no probe exists". A partial failure is shown as one.
+ */
 function groupFor(row: Pick<ServiceStatusRow, "status" | "semantic">): HealthGroup {
   switch (rowSemantic(row)) {
-    // A live reading that is bad, old, or stopped. Somebody has to look.
+    // A live reading that is bad, old or stopped — or a probe that could not
+    // be read. Somebody has to look.
     case "failed":
     case "degraded":
     case "stale":
-    /*
-     * OA-08 / OA-12 — A PROBE THAT EXISTS AND COULD NOT BE READ NEEDS LOOKING AT.
-     *
-     * `unavailable` used to sit with the unprobed inventory, on the reasoning
-     * that it is not an outage of the service. But it IS a failure of the
-     * measurement, it changes between page loads, and it is what a hung
-     * dependency looks like from here: with Redis not answering, the rows that
-     * mattered most were filed under "no probe exists". A partial failure is
-     * shown as one.
-     */
     case "unavailable":
       return "attention";
     case "healthy":

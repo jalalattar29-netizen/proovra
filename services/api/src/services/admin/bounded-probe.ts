@@ -37,7 +37,10 @@ export async function boundedProbe<T>(
   let timer: NodeJS.Timeout | undefined;
   let running: Promise<T>;
   try {
-    running = work();
+    // Adopted ONCE into a native promise. A lazy thenable (a Prisma query
+    // starts when it is first awaited) must be started exactly once, however
+    // many times this function then observes it.
+    running = Promise.resolve(work());
   } catch (err) {
     onFailure?.(err);
     return { outcome: "failed", value: null, elapsedMs: Date.now() - startedAt };

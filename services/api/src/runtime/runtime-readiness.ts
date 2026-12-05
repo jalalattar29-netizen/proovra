@@ -161,11 +161,18 @@ async function withTimeout<T>(
   timeoutMs = CHECK_TIMEOUT_MS,
 ): Promise<T> {
   let timer: NodeJS.Timeout | null = null;
+  // OA-12 — when the deadline wins, the losing promise is abandoned. If it
+  // later rejects (a client disconnected in the caller's `finally`), that must
+  // not surface as an unhandled rejection in the API process. The work is
+  // adopted ONCE into a native promise first, so a lazy thenable (a Prisma
+  // query runs when it is first awaited) is started exactly once.
+  const work = Promise.resolve(promise);
+  work.catch(() => undefined);
   const timeoutPromise = new Promise<T>((resolve) => {
     timer = setTimeout(() => resolve(fallback), timeoutMs);
   });
   try {
-    return await Promise.race([promise, timeoutPromise]);
+    return await Promise.race([work, timeoutPromise]);
   } finally {
     if (timer) clearTimeout(timer);
   }
@@ -199,10 +206,11 @@ async function withDeadlineOrThrow<T>(
   let timer: NodeJS.Timeout | null = null;
   // The losing promise may reject later (the client is disconnected in the
   // caller's `finally`); it must not become an unhandled rejection.
-  promise.catch(() => undefined);
+  const work = Promise.resolve(promise);
+  work.catch(() => undefined);
   try {
     return await Promise.race([
-      promise,
+      work,
       new Promise<never>((_resolve, reject) => {
         timer = setTimeout(
           () => reject(new ProbeDeadlineExceeded(operation, timeoutMs)),
@@ -214,6 +222,11 @@ async function withDeadlineOrThrow<T>(
   } finally {
     if (timer) clearTimeout(timer);
   }
+}
+
+/** The trimmed length of an environment value — never the value itself. */
+function envLength(name: string): number {
+  return (process.env[name] ?? "").trim().length;
 }
 
 function envPresent(name: string): boolean {
@@ -786,12 +799,16 @@ export async function checkRedis(): Promise<SubsystemReadiness> {
     // race. If the connect fails, the catch arm below handles it
     // exactly the same way as before (CRITICAL with bounded
     // metadata).
-    // OA-12 — each step REJECTS on its deadline. They used to resolve with a
-    // fallback that nobody read, so a Redis that accepted the socket and never
-    // replied fell through to the HEALTHY return below.
+    // OA-12 — THE TIMEOUT RESULT IS NOW READ. Both calls resolve `null` when
+    // the deadline wins, and nobody looked: a Redis that accepted the socket
+    // and never replied fell through to the HEALTHY return below after one
+    // second. `connect()` resolves undefined and `ping()` resolves "PONG", so
+    // null can only mean "did not answer", and that now takes the failure arm.
     pingClient.on("error", () => undefined);
-    await withDeadlineOrThrow("Redis connect", pingClient.connect(), 1000);
-    await withDeadlineOrThrow("Redis ping", pingClient.ping(), 1000);
+    const connected = await withTimeout(pingClient.connect(), null, 1000);
+    if (connected === null) throw new ProbeDeadlineExceeded("Redis connect", 1000);
+    const pong = await withTimeout(pingClient.ping(), null, 1000);
+    if (pong === null) throw new ProbeDeadlineExceeded("Redis ping", 1000);
     const latencyMs = Date.now() - startedAt;
     return {
       id: "redis",
@@ -1292,9 +1309,32 @@ async function checkJobWorker(): Promise<SubsystemReadiness> {
   }
 }
 
-function checkMetrics(): SubsystemReadiness {
+/** The minimum the canonical machine-secret authority accepts (see GET /metrics). */
+const METRICS_SCRAPE_TOKEN_MIN_LENGTH = 16;
+
+export function checkMetrics(): SubsystemReadiness {
   const hasToken = envPresent("METRICS_SCRAPE_TOKEN");
   const closedWithoutToken = !developmentSurfacesAllowed();
+  /*
+   * OA-11 — A TOKEN THE ENDPOINT REFUSES IS NOT "TOKEN-GATED".
+   *
+   * GET /metrics answers 503 METRICS_SCRAPE_TOKEN_TOO_WEAK for a token under
+   * sixteen characters — to every caller, including one presenting it. This
+   * probe only asked whether the variable was set, so that deployment read
+   * HEALTHY "Metrics endpoint is token-gated" while nothing could scrape it.
+   * The length is compared; the token itself is never read into the report.
+   */
+  const tokenLength = envLength("METRICS_SCRAPE_TOKEN");
+  if (hasToken && tokenLength < METRICS_SCRAPE_TOKEN_MIN_LENGTH) {
+    return {
+      id: "metrics",
+      status: "DEGRADED",
+      reasonCode: "token_too_weak",
+      detail: `METRICS_SCRAPE_TOKEN is set but shorter than ${METRICS_SCRAPE_TOKEN_MIN_LENGTH} characters, so the metrics endpoint answers 503 to every request and nothing can scrape it.`,
+      remediationHint: `Set METRICS_SCRAPE_TOKEN to ${METRICS_SCRAPE_TOKEN_MIN_LENGTH} characters or more and give Prometheus the same value.`,
+      metadata: { tokenGated: false },
+    };
+  }
   if (!hasToken && closedWithoutToken) {
     return {
       id: "metrics",
