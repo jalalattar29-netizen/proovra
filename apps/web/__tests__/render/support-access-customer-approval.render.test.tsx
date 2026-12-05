@@ -13,6 +13,42 @@ import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
+const CURRENT_TEAM = "11111111-1111-4111-8111-111111111111";
+const STEP_UP_TEAM = "55555555-5555-4555-8555-555555555555";
+const CHALLENGE = "66666666-6666-4666-8666-666666666666";
+
+/**
+ * The step-up primitive is replaced by a spy with the real one's contract: it
+ * records the workspace the challenge is bound to and runs the action ONCE
+ * with the verified challenge header (the real primitive sends the request,
+ * is answered STEP_UP_REQUIRED, and retries it once after the challenge). A
+ * test can make it behave as a cancelled challenge instead.
+ */
+const stepUpCalls: Array<{ teamId: string | null | undefined }> = [];
+let stepUpCancels = false;
+vi.mock("../../components/identity-security/StepUpModal", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../components/identity-security/StepUpModal")>()),
+  useStepUpAction: () => ({
+    runStepUpAction: async (
+      action: (h?: Record<string, string>) => Promise<unknown>,
+      options?: { teamId?: string | null },
+    ) => {
+      stepUpCalls.push({ teamId: options?.teamId });
+      if (stepUpCancels) {
+        const err = new Error("cancelled") as Error & { code: string };
+        err.code = "STEP_UP_CANCEL";
+        throw err;
+      }
+      return action({ "x-proovra-step-up-challenge-id": CHALLENGE });
+    },
+  }),
+  StepUpModal: () => <div data-step-up-modal-stub />,
+}));
+vi.mock("../../lib/platform-context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/platform-context")>()),
+  useTeamId: () => CURRENT_TEAM,
+}));
+
 import {
   SupportAccessRequestsPanel,
   type CustomerSupportAccessItem,
@@ -44,6 +80,7 @@ function item(over: Partial<CustomerSupportAccessItem> = {}): CustomerSupportAcc
     endedAtUtc: null,
     endedBySide: null,
     supportStaffRef: STAFF.slice(-6),
+    stepUpTeamId: STEP_UP_TEAM,
     ...over,
   };
 }
@@ -59,6 +96,7 @@ const requests = () =>
   fetchMock.mock.calls.map(([url, init]) => ({
     url: String(url),
     method: (init as RequestInit | undefined)?.method ?? "GET",
+    headers: new Headers((init as RequestInit | undefined)?.headers),
     body: (init as RequestInit | undefined)?.body ? JSON.parse(String((init as RequestInit).body)) : undefined,
   }));
 const writes = () => requests().filter((r) => r.method === "POST");
@@ -68,6 +106,8 @@ const orgs = [{ id: ORG, name: "Northwind Legal", kind: "ORGANIZATION" }];
 const q = (selector: string) => document.querySelector(selector);
 
 beforeEach(() => {
+  stepUpCalls.length = 0;
+  stepUpCancels = false;
   list = () => json({ items: [], organizations: [] });
   onWrite = () => json({ status: "ACTIVE" });
   fetchMock.mockReset();
@@ -195,8 +235,12 @@ describe("customer support-access panel — approve", () => {
     fireEvent.click(screen.getByRole("button", { name: "Approve for 1 hour" }));
 
     await waitFor(() => expect(q('[data-support-access-outcome="done"]')).not.toBeNull());
+    // One confirm: the step-up primitive is asked once, in the workspace the
+    // list named, and its one run of the action is the only write.
+    expect(stepUpCalls).toEqual([{ teamId: STEP_UP_TEAM }]);
     expect(writes()).toHaveLength(1);
     expect(writes()[0]!.url).toContain(`/v1/support-access/customer/requests/${REQ}/approve`);
+    expect(writes()[0]!.headers.get("x-proovra-step-up-challenge-id")).toBe(CHALLENGE);
     expect(writes()[0]!.body).toEqual({
       organizationId: ORG,
       teamId: null,
@@ -208,6 +252,76 @@ describe("customer support-access panel — approve", () => {
     await waitFor(() => expect(q(`[data-support-request="${REQ}"][data-support-request-status="ACTIVE"]`)).not.toBeNull());
     expect(q(`[data-support-request="${REQ}"]`)!.textContent).toContain("Approved by Dana Owner");
     expect(screen.getByRole("button", { name: "Revoke" })).toBeTruthy();
+  });
+
+  it("a second press while the approval is in flight sends nothing more", async () => {
+    let release!: (r: Response) => void;
+    onWrite = () => new Promise<Response>((res) => (release = res)) as unknown as Response;
+    await mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
+    const confirm = screen.getByRole("button", { name: "Approve for 1 hour" });
+    fireEvent.click(confirm);
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    // In flight: every decision control is disabled, and pressing again is inert.
+    expect((confirm as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+    expect(stepUpCalls).toHaveLength(1);
+    expect(writes()).toHaveLength(1);
+    release(json({ status: "ACTIVE" }));
+    await waitFor(() => expect(q('[data-support-access-outcome="done"]')).not.toBeNull());
+    expect(writes()).toHaveLength(1);
+  });
+
+  it("the identity confirmation is one dialog, a sibling of the card and inside no form", async () => {
+    await mount();
+    await screen.findByRole("button", { name: "Approve" });
+    const section = q('[data-support-access-customer="approver"]')!;
+    const modal = section.querySelector("[data-step-up-modal-stub]")!;
+    expect(section.querySelectorAll("[data-step-up-modal-stub]")).toHaveLength(1);
+    // Directly under the section: not inside the card, a row or a confirmation group.
+    expect(modal.parentElement).toBe(section);
+    expect(modal.closest("form")).toBeNull();
+    expect(section.querySelector("form")).toBeNull();
+    // Opening the confirmation mounts no second dialog.
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    expect(section.querySelectorAll("[data-step-up-modal-stub]")).toHaveLength(1);
+  });
+
+  it("closing the identity confirmation approves nothing and reports no failure", async () => {
+    stepUpCancels = true;
+    await mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
+    fireEvent.click(screen.getByRole("button", { name: "Approve for 1 hour" }));
+    await waitFor(() => expect(stepUpCalls).toHaveLength(1));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Approve" })).toBeTruthy());
+    expect(writes()).toHaveLength(0);
+    expect(q("[data-support-access-outcome]")).toBeNull();
+    expect(q(`[data-support-request="${REQ}"][data-support-request-status="PENDING"]`)).not.toBeNull();
+  });
+
+  it("with no workspace to confirm in, Approve is unavailable and says why; Deny still works without a step-up", async () => {
+    list = () => json({ items: [item({ stepUpTeamId: null })], organizations: orgs });
+    onWrite = () => json({ status: "DENIED" });
+    await mount();
+    const approve = await screen.findByRole("button", { name: "Approve" });
+    expect((approve as HTMLButtonElement).disabled).toBe(true);
+    expect(q(`[data-support-approve-unavailable="${REQ}"]`)!.textContent).toContain("Join a workspace of this organization");
+    fireEvent.click(screen.getByRole("button", { name: "Deny" }));
+    fireEvent.click(screen.getByRole("button", { name: "Deny request" }));
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(writes()[0]!.url).toContain("/deny");
+    expect(writes()[0]!.headers.get("x-proovra-step-up-challenge-id")).toBeNull();
+    expect(stepUpCalls).toHaveLength(0);
+  });
+
+  it("too many answers in a minute is said in words", async () => {
+    onWrite = () => json({ error: { code: "rate_limited" } }, 429);
+    await mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
+    fireEvent.click(screen.getByRole("button", { name: "Approve for 1 hour" }));
+    await waitFor(() => expect(q('[data-support-access-outcome="failed"]')).not.toBeNull());
+    expect(q('[data-support-access-outcome="failed"]')!.textContent).toContain("Wait a minute, then try again");
   });
 
   it("a request that changed is not approved: the refusal is explained and the list reloaded", async () => {
@@ -252,6 +366,7 @@ describe("customer support-access panel — deny and revoke", () => {
     expect(writes()).toHaveLength(1);
     expect(writes()[0]!.url).toContain(`/v1/support-access/customer/requests/${REQ}/deny`);
     expect(writes()[0]!.body).toEqual({});
+    expect(stepUpCalls, "denying is the containment direction and asks for no step-up").toHaveLength(0);
     expect(q('[data-support-access-outcome="done"]')!.textContent).toContain("Denied. Nothing was disclosed.");
     await waitFor(() => expect(q("[data-support-access-none-pending]")).not.toBeNull());
     expect(q("[data-support-access-history]")!.textContent).toContain("Denied; nothing was disclosed.");
@@ -272,6 +387,8 @@ describe("customer support-access panel — deny and revoke", () => {
     fireEvent.click(screen.getByRole("button", { name: "Revoke access" }));
     await waitFor(() => expect(q('[data-support-access-outcome="done"]')).not.toBeNull());
     expect(writes()[0]!.url).toContain(`/v1/support-access/customer/requests/${REQ}/revoke`);
+    expect(writes()).toHaveLength(1);
+    expect(stepUpCalls, "revoking is the containment direction and asks for no step-up").toHaveLength(0);
     await waitFor(() => expect(q("[data-support-access-none-active]")).not.toBeNull());
     expect(q("[data-support-access-history]")!.textContent).toContain("Revoked by your organization");
   });

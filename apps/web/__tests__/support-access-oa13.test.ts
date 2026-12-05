@@ -126,3 +126,30 @@ test("OA-13 — the banner no longer says the operator is acting inside the cust
   assert.doesNotMatch(banner, /You are acting as/);
   assert.match(banner, /gives no access to the customer&apos;s workspace/);
 });
+
+test("OA-13 — approval is confirmed by a step-up whose dialog is inside no form; deny and revoke are not gated", () => {
+  const panel = code(readFileSync(join(WEB, "components/identity-security/SupportAccessRequestsPanel.tsx"), "utf8"));
+  assert.doesNotMatch(panel, /<form\b/, "the panel must not wrap its controls or the step-up dialog in a form (OA-01)");
+  assert.equal(panel.split("<StepUpModal ").length - 1, 1, "exactly one step-up dialog");
+  assert.match(panel, /if \(action === "approve"\) \{[\s\S]{0,400}stepUp\.runStepUpAction\(send, \{ teamId: item\.stepUpTeamId \?\? null \}\)/);
+  assert.match(panel, /\} else \{\s*await send\(\);/, "deny and revoke are sent directly");
+
+  const routes = code(readFileSync(join(REPO, "services/api/src/routes/enterprise-security.routes.ts"), "utf8"));
+  const handler = (name: string) => {
+    const start = routes.indexOf(`"/v1/support-access/customer/requests/:grantId/${name}"`);
+    assert.ok(start > 0, `no ${name} route`);
+    const next = routes.indexOf("app.post(", start + 10);
+    return routes.slice(start, next > 0 ? next : undefined);
+  };
+  for (const name of ["approve", "deny", "revoke"]) {
+    assert.match(handler(name), /supportDecisionLimited\(req, reply\)/, `${name} is not rate limited`);
+  }
+  const approve = handler("approve");
+  assert.match(approve, /requireStepUpForSensitiveAction\(/);
+  assert.match(approve, /resourceKind: "support_access_grant"/);
+  // Authority and terms are decided before the challenge is asked for, the write after it.
+  assert.ok(approve.indexOf("preflightSupportApproval(") < approve.indexOf("requireStepUpForSensitiveAction("));
+  assert.ok(approve.indexOf("requireStepUpForSensitiveAction(") < approve.indexOf("approveSupportAccessRequest("));
+  assert.doesNotMatch(handler("deny"), /requireStepUpForSensitiveAction/);
+  assert.doesNotMatch(handler("revoke"), /requireStepUpForSensitiveAction/);
+});
