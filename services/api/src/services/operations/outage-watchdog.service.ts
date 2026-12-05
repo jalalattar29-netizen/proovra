@@ -925,3 +925,169 @@ export function redisWatchdogState(redis: WatchdogRedis | null): Pick<OutageWatc
     },
   };
 }
+
+// -----------------------------------------------------------------------------
+// OA-11 — the watchdog's own state, readable by the owner console
+// -----------------------------------------------------------------------------
+//
+// The watchdog's signals went only to the alert webhook, and the webhook
+// silently drops everything when it is unset. Its state (`ops:watchdog:state`)
+// had exactly one reader: the watchdog. So "is the watchdog running, and what
+// does it currently see?" could not be answered from the console.
+//
+// The state key alone cannot answer "is it running": an empty state is what a
+// healthy platform AND a watchdog that never ran both look like. Each
+// evaluation therefore records when it finished (`ops:watchdog:last_run`).
+// That marker is bookkeeping: nothing in the detection or dispatch path reads it.
+
+export const OUTAGE_WATCHDOG_LAST_RUN_KEY = "ops:watchdog:last_run";
+
+/** The maintenance sweep ticks every 5 minutes; three missed ticks is stale. */
+export const OUTAGE_WATCHDOG_RUN_MAX_AGE_SECONDS = 15 * 60;
+
+export type WatchdogLastRun = {
+  atUtc: string;
+  active: number;
+  carried: number;
+  undelivered: number;
+};
+
+/** Record one finished evaluation. Never throws; a failed write changes nothing else. */
+export async function recordWatchdogRun(
+  redis: WatchdogRedis | null,
+  summary: OutageWatchdogSummary,
+  nowMs: number = Date.now(),
+): Promise<void> {
+  if (!redis) return;
+  const marker: WatchdogLastRun = {
+    atUtc: new Date(nowMs).toISOString(),
+    active: summary.active.length,
+    carried: summary.carried.length,
+    undelivered: summary.undelivered,
+  };
+  try {
+    await redis.set(OUTAGE_WATCHDOG_LAST_RUN_KEY, JSON.stringify(marker), "EX", 7 * 24 * 3600);
+  } catch {
+    /* the console then reports "no evaluation recorded", which is true */
+  }
+}
+
+export type WatchdogSignalView = {
+  fingerprint: string;
+  category: string;
+  title: string;
+  firstSeenAtUtc: string;
+  /** null: seen, and no alert for it has been accepted by a receiver yet. */
+  lastAlertAcceptedAtUtc: string | null;
+};
+
+export type WatchdogStateView = {
+  /**
+   * `read`         the store answered. `signals` and `lastRun` are what it holds.
+   * `unavailable`  the store did not answer (error, or no answer inside the bound).
+   * `no_store`     no shared store is configured for this process.
+   */
+  outcome: "read" | "unavailable" | "no_store";
+  observedAtUtc: string;
+  signals: ReadonlyArray<WatchdogSignalView>;
+  lastRun: WatchdogLastRun | null;
+  reason: string | null;
+};
+
+/** Default bound for the console's read of the watchdog state. */
+export const WATCHDOG_STATE_READ_TIMEOUT_MS = 2000;
+
+/**
+ * Read the watchdog's stored state for display. READ-ONLY: two GETs, no write,
+ * no dispatch, no detector run.
+ *
+ * EVERY await is bounded. The Redis client BullMQ shares is built with
+ * `maxRetriesPerRequest: null`, so a command against a Redis that accepts the
+ * connection and never answers does not reject — it never settles. Without the
+ * bound a hung Redis would hang the page that exists to say Redis is hung.
+ */
+export async function readWatchdogStateView(input: {
+  getRedis: () => Promise<Pick<WatchdogRedis, "get"> | null>;
+  timeoutMs?: number;
+  nowMs?: number;
+}): Promise<WatchdogStateView> {
+  const observedAtUtc = new Date(input.nowMs ?? Date.now()).toISOString();
+  const timeoutMs = Math.max(1, input.timeoutMs ?? WATCHDOG_STATE_READ_TIMEOUT_MS);
+  let timer: NodeJS.Timeout | undefined;
+  const deadline = new Promise<"timeout">((resolve) => {
+    timer = setTimeout(() => resolve("timeout"), timeoutMs);
+    timer.unref?.();
+  });
+  const work = (async () => {
+    const redis = await input.getRedis();
+    if (!redis) return null;
+    const [rawState, rawRun] = await Promise.all([
+      redis.get(OUTAGE_WATCHDOG_STATE_KEY),
+      redis.get(OUTAGE_WATCHDOG_LAST_RUN_KEY),
+    ]);
+    return { rawState, rawRun };
+  })();
+  // A read that loses the race is abandoned, not awaited: its eventual
+  // rejection must not surface as an unhandled rejection.
+  work.catch(() => undefined);
+  try {
+    const result = await Promise.race([work, deadline]);
+    if (result === "timeout") {
+      return {
+        outcome: "unavailable",
+        observedAtUtc,
+        signals: [],
+        lastRun: null,
+        reason: `The watchdog state store did not answer within ${timeoutMs} ms.`,
+      };
+    }
+    if (result === null) {
+      return {
+        outcome: "no_store",
+        observedAtUtc,
+        signals: [],
+        lastRun: null,
+        reason: "No shared store (REDIS_URL) is configured for this process, so the watchdog state cannot be read here.",
+      };
+    }
+    const signals: WatchdogSignalView[] = [];
+    if (result.rawState) {
+      const parsed = JSON.parse(result.rawState) as WatchdogState;
+      for (const [fingerprint, entry] of Object.entries(parsed)) {
+        if (!entry || typeof entry.firstSeenMs !== "number") continue;
+        signals.push({
+          fingerprint: fingerprint.slice(0, 200),
+          category: String(entry.category),
+          title: String(entry.title ?? "").slice(0, 180),
+          firstSeenAtUtc: new Date(entry.firstSeenMs).toISOString(),
+          lastAlertAcceptedAtUtc:
+            typeof entry.lastAlertMs === "number" ? new Date(entry.lastAlertMs).toISOString() : null,
+        });
+      }
+      signals.sort((a, b) => (a.firstSeenAtUtc < b.firstSeenAtUtc ? -1 : 1));
+    }
+    let lastRun: WatchdogLastRun | null = null;
+    if (result.rawRun) {
+      const r = JSON.parse(result.rawRun) as Partial<WatchdogLastRun>;
+      if (typeof r.atUtc === "string" && Number.isFinite(Date.parse(r.atUtc))) {
+        lastRun = {
+          atUtc: r.atUtc,
+          active: Number(r.active ?? 0),
+          carried: Number(r.carried ?? 0),
+          undelivered: Number(r.undelivered ?? 0),
+        };
+      }
+    }
+    return { outcome: "read", observedAtUtc, signals, lastRun, reason: null };
+  } catch {
+    return {
+      outcome: "unavailable",
+      observedAtUtc,
+      signals: [],
+      lastRun: null,
+      reason: "The watchdog state store could not be read.",
+    };
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}

@@ -20,6 +20,7 @@ import {
   readDiskUsage,
   readOutageFacts,
   readOutageWatchdogConfig,
+  recordWatchdogRun,
   redisWatchdogState,
   runOutageWatchdog,
   type OutageWatchdogSummary,
@@ -44,7 +45,7 @@ async function sharedRedis(): Promise<WatchdogRedis | null> {
 export async function runOutageWatchdogNow(logger?: Logger): Promise<OutageWatchdogSummary> {
   const config = readOutageWatchdogConfig();
   const redis = await sharedRedis();
-  return runOutageWatchdog({
+  const summary = await runOutageWatchdog({
     config,
     logger,
     dispatch: dispatchOpsAlert,
@@ -81,4 +82,13 @@ export async function runOutageWatchdogNow(logger?: Logger): Promise<OutageWatch
           }),
       }),
   });
+  // OA-11 — so the console can tell a watchdog that ran and saw nothing from
+  // one that never ran. Bookkeeping only; a failed write is swallowed.
+  await recordWatchdogRun(redis, summary);
+  return summary;
+}
+
+/** The shared Redis the watchdog state lives in, for the console's read-only view. */
+export function watchdogSharedRedis(): Promise<WatchdogRedis | null> {
+  return sharedRedis();
 }

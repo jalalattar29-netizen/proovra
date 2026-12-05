@@ -16,7 +16,7 @@
 
 import type { AlertCategory } from "@proovra/shared";
 
-import { bump } from "../ops/metrics.service.js";
+import { bump, readCounter } from "../ops/metrics.service.js";
 
 import { NoopAlertProvider } from "./noop-provider.js";
 import type {
@@ -24,7 +24,7 @@ import type {
   AlertInput,
   AlertProvider,
 } from "./provider.js";
-import { WebhookAlertProvider } from "./webhook-provider.js";
+import { WebhookAlertProvider, detectWebhookFormat, type WebhookFormat } from "./webhook-provider.js";
 
 // -----------------------------------------------------------------------------
 // Provider resolution
@@ -102,7 +102,15 @@ function recordSent(category: AlertCategory, fingerprint: string, now: number): 
 export function __resetAlertThrottleForTests(): void {
   recentByFingerprint.clear();
   recentGlobalTimestamps.length = 0;
+  lastAttempt = null;
 }
+
+/**
+ * OA-11 — the last dispatch THIS process attempted, and what the receiver said.
+ * Bookkeeping only: nothing reads it to decide whether to send. A status and a
+ * reason code, never the URL or the payload.
+ */
+let lastAttempt: { atMs: number; accepted: boolean; reason: string | null } | null = null;
 
 // -----------------------------------------------------------------------------
 // Dispatch
@@ -126,12 +134,15 @@ export async function dispatchOpsAlert(
     result = await provider.dispatch(input);
   } catch {
     bump("alert_provider_failed");
+    lastAttempt = { atMs: now, accepted: false, reason: "dispatch_exception" };
     return { ok: false, provider: provider.name, reason: "dispatch_exception" };
   }
   if (result.ok) {
     bump("alert_sent");
+    lastAttempt = { atMs: now, accepted: true, reason: null };
   } else {
     bump("alert_provider_failed");
+    lastAttempt = { atMs: now, accepted: false, reason: result.reason.slice(0, 80) };
   }
   return result;
 }
@@ -146,4 +157,82 @@ export function buildAlertHealth(): {
 } {
   const p = getAlertProvider();
   return { provider: p.name, ready: p.isReady() };
+}
+
+// -----------------------------------------------------------------------------
+// OA-11 — alert-delivery configuration and readiness, read-only and secret-free
+// -----------------------------------------------------------------------------
+
+export type AlertDeliveryReadiness = {
+  /** The provider dispatches go through right now. "noop" drops every alert. */
+  activeProvider: "noop" | "webhook" | "email";
+  channels: ReadonlyArray<{
+    channel: "webhook" | "email";
+    /** Whether this build can send through the channel at all. */
+    supported: boolean;
+    configured: boolean;
+    /** The receiver kind the body is shaped for. Never the URL. */
+    receiverFormat: WebhookFormat | null;
+    detail: string;
+  }>;
+  /**
+   * What THIS API process observed since it started. Another replica's sends
+   * are not visible here, and "accepted" is the receiver's HTTP answer — not
+   * proof that a person saw the alert.
+   */
+  thisProcess: {
+    sentAccepted: number;
+    failed: number;
+    suppressedByRateLimit: number;
+    lastAttemptAtUtc: string | null;
+    lastAttemptAccepted: boolean | null;
+    lastAttemptReason: string | null;
+  };
+};
+
+/**
+ * Reads configuration presence and this process's own counters. It never
+ * sends, never returns the webhook URL (which carries the receiver's token),
+ * and never reports a delivery that was not observed.
+ */
+export function readAlertDeliveryReadiness(): AlertDeliveryReadiness {
+  const active = getAlertProvider();
+  const rawUrl = (process.env.OPS_ALERT_WEBHOOK_URL ?? "").trim();
+  const webhookConfigured = new WebhookAlertProvider().isReady();
+  const emailDeclared = (process.env.OPS_ALERT_EMAIL ?? "").trim().length > 0;
+  return {
+    activeProvider: active.isReady() ? active.name : "noop",
+    channels: [
+      {
+        channel: "webhook",
+        supported: true,
+        configured: webhookConfigured,
+        receiverFormat: webhookConfigured
+          ? detectWebhookFormat(rawUrl, process.env.OPS_ALERT_WEBHOOK_FORMAT)
+          : null,
+        detail: webhookConfigured
+          ? "OPS_ALERT_WEBHOOK_URL is set to an http(s) address."
+          : rawUrl.length > 0
+            ? "OPS_ALERT_WEBHOOK_URL is set but is not a usable http(s) address, so nothing is sent."
+            : "OPS_ALERT_WEBHOOK_URL is not set. Every alert, including the outage watchdog's, is dropped without being sent.",
+      },
+      {
+        channel: "email",
+        supported: false,
+        configured: false,
+        receiverFormat: null,
+        detail: emailDeclared
+          ? "OPS_ALERT_EMAIL is set, but this build has no email alert provider: nothing is sent by email."
+          : "This build has no email alert provider.",
+      },
+    ],
+    thisProcess: {
+      sentAccepted: readCounter("alert_sent"),
+      failed: readCounter("alert_provider_failed"),
+      suppressedByRateLimit: readCounter("alert_suppressed_rate_limit"),
+      lastAttemptAtUtc: lastAttempt ? new Date(lastAttempt.atMs).toISOString() : null,
+      lastAttemptAccepted: lastAttempt ? lastAttempt.accepted : null,
+      lastAttemptReason: lastAttempt ? lastAttempt.reason : null,
+    },
+  };
 }

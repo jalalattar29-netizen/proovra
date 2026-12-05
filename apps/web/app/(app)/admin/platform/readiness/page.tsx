@@ -33,7 +33,11 @@
  * semantics so no positive is fabricated.
  */
 
-import { identifierLabel } from "@proovra/shared";
+import {
+  HEALTH_SEMANTIC_LABEL,
+  identifierLabel,
+  toHealthSemantic,
+} from "@proovra/shared";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
@@ -49,6 +53,7 @@ import { Card } from "../../../../../components/ui/Card";
 import { Badge, type BadgeTone } from "../../../../../components/ui/Badge";
 import { Button } from "../../../../../components/ui/Button";
 import { formatUserDateTime } from "../../../../../lib/date";
+import { badgeToneForHealth } from "../../../../../lib/healthTone";
 
 
 // ---------------------------------------------------------------------------
@@ -67,6 +72,16 @@ type ObjectLockStatus =
   | { mode: "claimed-but-unsupported"; bucket: string; reason: string; checkedAtUtc: string }
   | { mode: "disabled"; checkedAtUtc: string }
   | { mode: "skipped"; reason: string; checkedAtUtc: string };
+
+type BackupEvidenceFact = {
+  /** One of the six shared health states. */
+  state: string;
+  recordedAtUtc: string | null;
+  maxAgeHours: number;
+  source: "recorded_run";
+  proves: string;
+  detail: string;
+};
 
 type ReadinessPosture = {
   generatedAtUtc: string;
@@ -87,6 +102,24 @@ type ReadinessPosture = {
     databaseBackupLastVerifiedAtUtc: string | null;
     databaseRestoreTestedAtUtc: string | null;
     databaseBackupLaunchActionRequired: boolean;
+    /** OA-10 / OA-47 — absent only on an API older than this page. */
+    databaseBackupEvidence?: {
+      verifiedBackup: BackupEvidenceFact;
+      offHostCopy: BackupEvidenceFact;
+      restoreDrill: BackupEvidenceFact;
+      configurationAssertion: {
+        provider: string | null;
+        backupLastVerifiedAtUtc: string | null;
+        restoreTestedAtUtc: string | null;
+        note: string;
+      };
+      provider: {
+        known: boolean;
+        name: string | null;
+        source: "recorded_runs" | "operator_declaration" | "none";
+        detail: string;
+      };
+    };
     artifactRegeneration: { reportRegenAvailable: true; note: string };
   };
   mfaThrottle: {
@@ -334,8 +367,11 @@ function BackupSection({ backup }: { backup: ReadinessPosture["backup"] }) {
         <div style={{ marginTop: 16 }}>
           <Row label="Database backup">
             {backup.databaseBackup === "restore_verified" ? (
-              <PostureBadge tone={NEUTRAL} testId="db-backup-restore-verified">
-                Backed up and restore tested
+              // OA-10 — this label is reached only while a recorded backup and
+              // off-host copy are inside 48 hours and a recorded restore drill
+              // is inside 35 days. It names the drill for what it is.
+              <PostureBadge tone={GREEN} testId="db-backup-restore-verified">
+                Backup, off-host copy and restore drill recorded and current
               </PostureBadge>
             ) : backup.databaseBackup === "backup_recorded" ? (
               <PostureBadge tone={AMBER} testId="db-backup-recorded">
@@ -361,17 +397,7 @@ function BackupSection({ backup }: { backup: ReadinessPosture["backup"] }) {
         </div>
 
         <div style={{ marginTop: 16 }}>
-          <Row label="Backup provider">
-            {backup.databaseBackupProvider ? (
-              <PostureBadge tone={NEUTRAL} testId="db-backup-provider">
-                {backup.databaseBackupProvider}
-              </PostureBadge>
-            ) : (
-              <PostureBadge tone={AMBER} testId="db-backup-provider-none">
-                Not declared
-              </PostureBadge>
-            )}
-          </Row>
+          <BackupProviderRow backup={backup} />
           {backup.databaseBackupPolicyUrl ? (
             <p style={{ fontSize: 12, marginTop: 6 }}>
               <a href={backup.databaseBackupPolicyUrl} data-testid="db-backup-policy-link">
@@ -379,46 +405,56 @@ function BackupSection({ backup }: { backup: ReadinessPosture["backup"] }) {
               </a>
             </p>
           ) : null}
-          {/* THREE LABEL-TO-VALUE TREATMENTS IN ONE CARD.
-              Every other posture fact in this card is a badge; these two were
-              bare 15px text, so "Unknown" and "Not run" read as HEADINGS
-              rather than as the states they are — the two states on the card
-              that most need to look like states. A verified date is a fact and
-              stays plain; the ABSENCE of one is a posture and takes the
-              neutral badge its peers use. */}
-          <Row label="Backups last verified">
-            {backup.databaseBackupLastVerifiedAtUtc ? (
-              <span data-testid="db-backup-last-verified">
-                {formatUserDateTime(backup.databaseBackupLastVerifiedAtUtc)}
-              </span>
-            ) : (
-              <PostureBadge tone={NEUTRAL} testId="db-backup-last-verified">
-                Unknown
-              </PostureBadge>
-            )}
-          </Row>
-          <Row label="Restore test">
-            {backup.databaseRestoreTestedAtUtc ? (
-              <span data-testid="db-restore-tested">
-                {formatUserDateTime(backup.databaseRestoreTestedAtUtc)}
-              </span>
-            ) : (
-              <PostureBadge tone={NEUTRAL} testId="db-restore-tested">
-                Not run
-              </PostureBadge>
-            )}
-          </Row>
-          <Row label="Launch readiness">
-            {backup.databaseBackupLaunchActionRequired ? (
-              <PostureBadge tone={RED} testId="db-backup-action-required">
-                Action required: verify backups + test restore
-              </PostureBadge>
-            ) : (
-              <PostureBadge tone={GREEN} testId="db-backup-verified">
-                Verified + restore tested
-              </PostureBadge>
-            )}
-          </Row>
+          {/* OA-10 / OA-47 — THREE RECORDED FACTS AND ONE DECLARATION, KEPT APART.
+              The card used to print "Backups last verified" and "Restore test"
+              from whichever of a recorded run or an env-supplied date existed,
+              at any age, and turn "Verified + restore tested" green from the
+              pair. Each fact now carries its own state from the shared
+              vocabulary, its recorded time, its freshness rule and what a
+              record of that kind does and does not prove. */}
+          {backup.databaseBackupEvidence ? (
+            <div
+              style={{ ...gridStyle, marginTop: 12 }}
+              data-testid="db-backup-evidence"
+            >
+              <EvidenceFact
+                label="Verified backup"
+                testId="db-backup-last-verified"
+                fact={backup.databaseBackupEvidence.verifiedBackup}
+              />
+              <EvidenceFact
+                label="Off-host copy"
+                testId="db-backup-offhost"
+                fact={backup.databaseBackupEvidence.offHostCopy}
+              />
+              <EvidenceFact
+                label="Restore drill"
+                testId="db-restore-tested"
+                fact={backup.databaseBackupEvidence.restoreDrill}
+              />
+            </div>
+          ) : (
+            <p className="adm-help" style={{ fontSize: 12, marginTop: 6 }} data-testid="db-backup-evidence-absent">
+              This API version does not report the recorded backup, off-host copy
+              and restore-drill facts separately, so they are not shown.
+            </p>
+          )}
+          {backup.databaseBackupEvidence ? (
+            <ConfigurationAssertion assertion={backup.databaseBackupEvidence.configurationAssertion} />
+          ) : null}
+          <div style={{ marginTop: 12 }}>
+            <Row label="Launch readiness">
+              {backup.databaseBackupLaunchActionRequired ? (
+                <PostureBadge tone={RED} testId="db-backup-action-required">
+                  Action required: a current backup, off-host copy and restore drill are not all recorded
+                </PostureBadge>
+              ) : (
+                <PostureBadge tone={GREEN} testId="db-backup-verified">
+                  Current backup, off-host copy and restore drill recorded
+                </PostureBadge>
+              )}
+            </Row>
+          </div>
         </div>
 
         <div style={{ marginTop: 16 }}>
@@ -433,6 +469,128 @@ function BackupSection({ backup }: { backup: ReadinessPosture["backup"] }) {
         </div>
       </Card>
     </PageSection>
+  );
+}
+
+function windowText(maxAgeHours: number): string {
+  return maxAgeHours % 24 === 0 && maxAgeHours > 48
+    ? `${maxAgeHours / 24} days`
+    : `${maxAgeHours} hours`;
+}
+
+/** One recorded fact: state (shared vocabulary), when, the rule, what it proves. */
+function EvidenceFact({
+  label,
+  testId,
+  fact,
+}: {
+  label: string;
+  testId: string;
+  fact: BackupEvidenceFact;
+}) {
+  const state = toHealthSemantic(fact.state);
+  const stateLabel =
+    state === "healthy"
+      ? "Recorded, current"
+      : state === "not_measured"
+        ? "None recorded"
+        : HEALTH_SEMANTIC_LABEL[state];
+  return (
+    <div data-testid={testId} data-state={state}>
+      <div className="adm-help">{label}</div>
+      <div style={{ marginTop: 4 }}>
+        <PostureBadge tone={badgeToneForHealth(state)} testId={`${testId}-state`}>
+          {stateLabel}
+        </PostureBadge>
+      </div>
+      <p style={{ fontSize: 12, marginTop: 6 }}>
+        {fact.recordedAtUtc ? (
+          <>
+            Recorded run: <span data-testid={`${testId}-at`}>{formatUserDateTime(fact.recordedAtUtc)}</span>
+          </>
+        ) : (
+          <span data-testid={`${testId}-at`}>No recorded run</span>
+        )}
+        {" · "}counts for {windowText(fact.maxAgeHours)}
+      </p>
+      <p className="adm-help" style={{ fontSize: 12, marginTop: 4 }}>
+        {fact.detail} {fact.proves}
+      </p>
+    </div>
+  );
+}
+
+function BackupProviderRow({ backup }: { backup: ReadinessPosture["backup"] }) {
+  const provider = backup.databaseBackupEvidence?.provider;
+  if (!provider) {
+    // An older API: only the declared label exists.
+    return (
+      <Row label="Backup provider">
+        {backup.databaseBackupProvider ? (
+          <PostureBadge tone={NEUTRAL} testId="db-backup-provider">
+            {backup.databaseBackupProvider} (declared)
+          </PostureBadge>
+        ) : (
+          <PostureBadge tone={NEUTRAL} testId="db-backup-provider-none">
+            Unknown
+          </PostureBadge>
+        )}
+      </Row>
+    );
+  }
+  return (
+    <>
+      <Row label="Backup provider">
+        {provider.known ? (
+          <PostureBadge tone={NEUTRAL} testId="db-backup-provider">
+            {provider.name}
+            {provider.source === "operator_declaration" ? " (declared, not observed)" : ""}
+          </PostureBadge>
+        ) : (
+          <PostureBadge tone={NEUTRAL} testId="db-backup-provider-none">
+            Unknown
+          </PostureBadge>
+        )}
+      </Row>
+      <p className="adm-help" style={{ fontSize: 12, marginTop: 6 }} data-testid="db-backup-provider-detail">
+        {provider.detail}
+      </p>
+    </>
+  );
+}
+
+/** The operator's configured declaration — shown as one, never as evidence. */
+function ConfigurationAssertion({
+  assertion,
+}: {
+  assertion: NonNullable<ReadinessPosture["backup"]["databaseBackupEvidence"]>["configurationAssertion"];
+}) {
+  // A free-text name the operator typed (DATABASE_BACKUP_PROVIDER), not a stored enum.
+  const declaredProviderName = assertion.provider;
+  const declared =
+    declaredProviderName || assertion.backupLastVerifiedAtUtc || assertion.restoreTestedAtUtc;
+  return (
+    <div style={{ marginTop: 12 }} data-testid="db-backup-assertion">
+      <Row label="Configuration assertion (not evidence)">
+        <PostureBadge tone={NEUTRAL} testId="db-backup-assertion-state">
+          {declared ? "Declared by the operator" : "Nothing declared"}
+        </PostureBadge>
+      </Row>
+      {declared ? (
+        <p style={{ fontSize: 12, marginTop: 6 }}>
+          {declaredProviderName ? <>Provider: {declaredProviderName}. </> : null}
+          {assertion.backupLastVerifiedAtUtc ? (
+            <>Backups declared verified: {formatUserDateTime(assertion.backupLastVerifiedAtUtc)}. </>
+          ) : null}
+          {assertion.restoreTestedAtUtc ? (
+            <>Restore declared tested: {formatUserDateTime(assertion.restoreTestedAtUtc)}. </>
+          ) : null}
+        </p>
+      ) : null}
+      <p className="adm-help" style={{ fontSize: 12, marginTop: 4 }}>
+        {assertion.note}
+      </p>
+    </div>
   );
 }
 
@@ -514,12 +672,9 @@ function KeySection({ keys }: { keys: ReadinessPosture["keys"] }) {
   );
 }
 
+/** OA-37 — tone from the shared state, so an unknown word is never green. */
 function statusTone(status: string): BadgeTone {
-  const s = status.toUpperCase();
-  if (s === "HEALTHY") return GREEN;
-  if (s === "DEGRADED") return AMBER;
-  if (s === "CRITICAL") return RED;
-  return NEUTRAL;
+  return badgeToneForHealth(toHealthSemantic(status));
 }
 
 function ResiliencySection({

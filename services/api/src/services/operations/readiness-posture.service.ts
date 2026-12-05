@@ -50,16 +50,17 @@ import {
   type ReadinessStatus,
 } from "../../runtime/runtime-readiness.js";
 import { runSchemaValidation } from "../../runtime/schema-validation.js";
+import { currentHealth, type HealthSemantic } from "@proovra/shared";
 
 // -----------------------------------------------------------------------------
 // Types — every field is operator-safe (no secrets).
 // -----------------------------------------------------------------------------
 
 /**
- * Database backup posture. Deliberately does NOT include a
- * "configured" / "backed_up" positive: the repo carries no automated
- * DB backup scripts, so we can only honestly report the
- * managed-platform assumption or that nothing is configured.
+ * Database backup posture, read from the recorded runs of the repository's
+ * backup services (scripts/ops/pg-backup-cycle.sh). `restore_verified` is the
+ * only positive, and it requires a backup and an off-host copy inside 48 hours
+ * and a restore drill inside 35 days.
  */
 export type DatabaseBackupPosture =
   /** Recent backup, off-host copy and restore drill, all recorded. */
@@ -70,6 +71,58 @@ export type DatabaseBackupPosture =
   | "provider_declared_unverified"
   | "no_backup_recorded"
   | "not_configured";
+
+/**
+ * OA-10 / OA-47 — ONE RECORDED FACT, WITH ITS EVIDENCE AND ITS AGE.
+ *
+ * A row in `platform_backup_records` written by a run that happened. `state`
+ * is the shared health vocabulary: `healthy` only while the newest successful
+ * record is inside its window, `stale` once it has aged out, `not_measured`
+ * when none was ever recorded, `unavailable` when the records could not be
+ * read. Nothing here is ever taken from configuration.
+ */
+export type BackupEvidenceFact = {
+  state: HealthSemantic;
+  /** The newest SUCCEEDED record of this kind. null when none (or unreadable). */
+  recordedAtUtc: string | null;
+  /** The freshness rule this fact is judged by. */
+  maxAgeHours: number;
+  source: "recorded_run";
+  /** What a record of this kind proves — and therefore what it does not. */
+  proves: string;
+  detail: string;
+};
+
+/**
+ * What the operator DECLARED through configuration. An assertion is shown as
+ * an assertion: it never makes a backup verified or a restore tested.
+ */
+export type BackupConfigurationAssertion = {
+  /** DATABASE_BACKUP_PROVIDER label, when declared. */
+  provider: string | null;
+  /** DATABASE_BACKUP_LAST_VERIFIED_AT, when declared and a valid date. */
+  backupLastVerifiedAtUtc: string | null;
+  /** DATABASE_RESTORE_TESTED_AT, when declared and a valid date. */
+  restoreTestedAtUtc: string | null;
+  note: string;
+};
+
+export type BackupProviderKnowledge = {
+  known: boolean;
+  /** A name only. Never a URL, bucket, key or credential. */
+  name: string | null;
+  /** Where the name comes from. */
+  source: "recorded_runs" | "operator_declaration" | "none";
+  detail: string;
+};
+
+export type DatabaseBackupEvidence = {
+  verifiedBackup: BackupEvidenceFact;
+  offHostCopy: BackupEvidenceFact;
+  restoreDrill: BackupEvidenceFact;
+  configurationAssertion: BackupConfigurationAssertion;
+  provider: BackupProviderKnowledge;
+};
 
 export type BackupPosture = {
   objectLockEnabled: boolean;
@@ -94,16 +147,23 @@ export type BackupPosture = {
   databaseBackupProvider: string | null;
   /** Link to the operator's backup policy/runbook (DATABASE_BACKUP_POLICY_URL). null when unset. */
   databaseBackupPolicyUrl: string | null;
-  /** When the operator last VERIFIED backups exist (DATABASE_BACKUP_LAST_VERIFIED_AT, ISO). null = unknown. */
+  /**
+   * The newest RECORDED successful backup run, of any age. null = none recorded.
+   * Never an env-supplied date (OA-10): the operator's declared dates are in
+   * `databaseBackupEvidence.configurationAssertion`.
+   */
   databaseBackupLastVerifiedAtUtc: string | null;
-  /** When a RESTORE was last successfully tested (DATABASE_RESTORE_TESTED_AT, ISO). null = not run. */
+  /** The newest RECORDED successful restore drill, of any age. null = none recorded. */
   databaseRestoreTestedAtUtc: string | null;
   /**
-   * Honest launch gate: true when backups are NOT independently verified
-   * (no last-verified timestamp) OR a restore has never been tested. This
-   * is the "required launch action" signal — never suppressed to look green.
+   * Honest launch gate. False ONLY when a recorded backup and off-host copy are
+   * inside 48 hours AND a recorded restore drill is inside 35 days — the same
+   * rule as `databaseBackup === "restore_verified"`. An old record, a missing
+   * one, or a date supplied through configuration all leave it true.
    */
   databaseBackupLaunchActionRequired: boolean;
+  /** The three recorded facts, the configuration assertion and the provider, kept apart. */
+  databaseBackupEvidence: DatabaseBackupEvidence;
   artifactRegeneration: {
     /**
      * Report / verification-package regeneration is available from
@@ -187,8 +247,10 @@ export const KNOWN_LIMITATIONS: ReadonlyArray<string> = [
   // when REDIS_URL is configured; without it the limiter falls back to a
   // per-instance in-memory store. See mfaThrottle for the live posture.
   "MFA/login attempt throttling runs on the shared rate limiter. It is multi-instance-safe only when a shared store (REDIS_URL) is configured; otherwise it falls back to a per-instance in-memory store. Configure Redis before running more than one API instance in production (see mfaThrottle.productionReady).",
-  // Real posture limitation: no repo-level automated DB backup.
-  "No repository-level automated database backup (no pg_dump / snapshot scripts in the repo). Point-in-time recovery relies on the managed database platform's backup facility, which must be configured and verified out-of-band by the operator.",
+  // OA-47 — this used to say the repository carries no backup scripts. It does
+  // (scripts/ops/pg-backup-cycle.sh, pg-backup-offhost.sh, pg-restore-drill-local.sh,
+  // run by the compose "backup" services). What remains true is stated instead.
+  "Automated database backup, the off-host copy and the restore drill are run by the repository's backup services (scripts/ops, started separately from a deploy). This page reports only the runs they recorded: a backup older than 48 hours or a restore drill older than 35 days no longer counts. The restore drill restores the newest dump into a scratch database and compares table and row counts; it does not replace production. Point-in-time recovery finer than the backup interval relies on the managed database provider and cannot be seen from this process.",
   // Real posture limitation: full DR rehearsal / cross-region failover
   // is not exercised by the application layer.
   "Full disaster-recovery rehearsals and cross-region failover are infrastructure-layer concerns exercised through the hosting provider's tooling — the application layer validates only what it can prove (Object Lock configuration, artifact regeneration, schema/runtime readiness).",
@@ -260,25 +322,93 @@ function readSignerProvider():
 }
 
 /**
- * Database backup posture. There are NO repo-level automated backup
- * scripts (verified: no pg_dump / snapshot scripts under
- * services/api/scripts or infra). We therefore report an honest
- * managed-platform assumption rather than a fabricated positive.
- *
- * If a future operator wires an explicit managed-backup acknowledgement
- * env, this is where the honest signal would be read. Until then the
- * managed-platform assumption stands (databases in this stack are
- * expected to run on a managed platform that provides backups).
+ * The two freshness rules. They decide the posture label AND the launch gate
+ * AND each evidence fact, so the three cannot disagree (OA-10).
  */
-const BACKUP_FRESH_MS = 48 * 3600 * 1000;
-const DRILL_FRESH_MS = 35 * 24 * 3600 * 1000;
+export const BACKUP_MAX_AGE_HOURS = 48;
+export const RESTORE_DRILL_MAX_AGE_HOURS = 35 * 24;
+
+type BackupKind = "DATABASE_BACKUP" | "OFFHOST_COPY" | "RESTORE_DRILL";
 
 type BackupFacts = {
   posture: DatabaseBackupPosture;
   reason: string;
-  lastBackupAtUtc: string | null;
-  lastDrillAtUtc: string | null;
+  evidence: Pick<DatabaseBackupEvidence, "verifiedBackup" | "offHostCopy" | "restoreDrill">;
+  /** True when at least one successful backup record of any kind was read. */
+  anyRecorded: boolean;
 };
+
+const FACT_COPY: Record<
+  BackupKind,
+  { name: string; proves: string; maxAgeHours: number; window: string }
+> = {
+  DATABASE_BACKUP: {
+    name: "database backup",
+    maxAgeHours: BACKUP_MAX_AGE_HOURS,
+    window: "48 hours",
+    proves:
+      "A pg_dump of the database completed and its checksum and per-table row counts were recorded. It does not prove the dump can be restored.",
+  },
+  OFFHOST_COPY: {
+    name: "off-host copy",
+    maxAgeHours: BACKUP_MAX_AGE_HOURS,
+    window: "48 hours",
+    proves:
+      "The newest dump was uploaded to the off-host target and its checksum matched. It does not prove the copy can be restored.",
+  },
+  RESTORE_DRILL: {
+    name: "restore drill",
+    maxAgeHours: RESTORE_DRILL_MAX_AGE_HOURS,
+    window: "35 days",
+    proves:
+      "The newest dump was restored into a scratch database and its table and row counts matched the recorded ones. Production was not replaced; a restore from the off-host copy is a separate, manually run check.",
+  },
+};
+
+function evidenceFact(
+  kind: BackupKind,
+  read: { at: Date | null; readable: boolean },
+  nowMs: number,
+): BackupEvidenceFact {
+  const copy = FACT_COPY[kind];
+  const base = {
+    maxAgeHours: copy.maxAgeHours,
+    source: "recorded_run" as const,
+    proves: copy.proves,
+  };
+  if (!read.readable) {
+    return {
+      ...base,
+      state: "unavailable",
+      recordedAtUtc: null,
+      detail: `The ${copy.name} records could not be read. This is not a statement that none exists.`,
+    };
+  }
+  if (read.at === null) {
+    return {
+      ...base,
+      state: "not_measured",
+      recordedAtUtc: null,
+      detail: `No successful ${copy.name} is recorded.`,
+    };
+  }
+  const recordedAtUtc = read.at.toISOString();
+  const state = currentHealth({
+    state: "healthy",
+    observedAtUtc: recordedAtUtc,
+    maxAgeSeconds: copy.maxAgeHours * 3600,
+    nowMs,
+  });
+  return {
+    ...base,
+    state,
+    recordedAtUtc,
+    detail:
+      state === "healthy"
+        ? `A successful ${copy.name} is recorded inside the ${copy.window} window.`
+        : `The newest successful ${copy.name} is older than ${copy.window}, so it no longer counts.`,
+  };
+}
 
 /**
  * OPS-004 — this returned "managed platform" whenever DATABASE_URL was set, whatever
@@ -286,26 +416,32 @@ type BackupFacts = {
  * it. A schedule that stopped falls back as its records age.
  */
 async function readDatabaseBackupPosture(prisma: PrismaClient): Promise<BackupFacts> {
+  const now = Date.now();
   if (clean(process.env.DATABASE_URL).length === 0) {
+    const none = { at: null, readable: true };
     return {
       posture: "not_configured",
       reason:
         "DATABASE_URL is not set; no database is configured for this process, so no backup posture can be reported.",
-      lastBackupAtUtc: null,
-      lastDrillAtUtc: null,
+      evidence: {
+        verifiedBackup: evidenceFact("DATABASE_BACKUP", none, now),
+        offHostCopy: evidenceFact("OFFHOST_COPY", none, now),
+        restoreDrill: evidenceFact("RESTORE_DRILL", none, now),
+      },
+      anyRecorded: false,
     };
   }
-  const last = async (kind: string): Promise<Date | null> => {
+  const last = async (kind: BackupKind): Promise<{ at: Date | null; readable: boolean }> => {
     try {
       const row = await prisma.platformBackupRecord.findFirst({
         where: { kind, outcome: "SUCCEEDED" },
         orderBy: { recordedAtUtc: "desc" },
         select: { recordedAtUtc: true },
       });
-      return row?.recordedAtUtc ?? null;
+      return { at: row?.recordedAtUtc ?? null, readable: true };
     } catch {
       // Unreadable is not "backed up": the posture stays at what is provable.
-      return null;
+      return { at: null, readable: false };
     }
   };
   const [backup, offhost, drill] = await Promise.all([
@@ -313,41 +449,50 @@ async function readDatabaseBackupPosture(prisma: PrismaClient): Promise<BackupFa
     last("OFFHOST_COPY"),
     last("RESTORE_DRILL"),
   ]);
-  const now = Date.now();
-  const fresh = (d: Date | null, ms: number) => d !== null && now - d.getTime() <= ms;
-  const facts = { lastBackupAtUtc: backup?.toISOString() ?? null, lastDrillAtUtc: drill?.toISOString() ?? null };
-  if (fresh(backup, BACKUP_FRESH_MS) && fresh(offhost, BACKUP_FRESH_MS) && fresh(drill, DRILL_FRESH_MS)) {
+  const evidence = {
+    verifiedBackup: evidenceFact("DATABASE_BACKUP", backup, now),
+    offHostCopy: evidenceFact("OFFHOST_COPY", offhost, now),
+    restoreDrill: evidenceFact("RESTORE_DRILL", drill, now),
+  };
+  const anyRecorded = backup.at !== null || offhost.at !== null || drill.at !== null;
+  const fresh = (f: BackupEvidenceFact) => f.state === "healthy";
+  if (fresh(evidence.verifiedBackup) && fresh(evidence.offHostCopy) && fresh(evidence.restoreDrill)) {
     return {
-      ...facts,
+      evidence,
+      anyRecorded,
       posture: "restore_verified",
       reason: "A recent database backup, its off-host copy and a restore drill are all recorded.",
     };
   }
-  if (backup !== null) {
+  if (backup.at !== null) {
     const missing = [
-      fresh(backup, BACKUP_FRESH_MS) ? null : "a recent backup",
-      fresh(offhost, BACKUP_FRESH_MS) ? null : "a recent off-host copy",
-      fresh(drill, DRILL_FRESH_MS) ? null : "a recent restore drill",
+      fresh(evidence.verifiedBackup) ? null : "a recent backup",
+      fresh(evidence.offHostCopy) ? null : "a recent off-host copy",
+      fresh(evidence.restoreDrill) ? null : "a recent restore drill",
     ].filter(Boolean);
     return {
-      ...facts,
+      evidence,
+      anyRecorded,
       posture: "backup_recorded",
       reason: `A database backup is recorded. Still missing: ${missing.join(", ")}.`,
     };
   }
+  const unreadable = backup.readable
+    ? ""
+    : "The backup records could not be read, so no backup is established. ";
   if (readLabelEnv("DATABASE_BACKUP_PROVIDER")) {
     return {
-      ...facts,
+      evidence,
+      anyRecorded,
       posture: "provider_declared_unverified",
-      reason:
-        "The operator names a backup provider and no backup is recorded here. Provider backups cannot be seen from this process, so nothing is assumed: verify them with the provider and record the date.",
+      reason: `${unreadable}The operator names a backup provider and no backup is recorded here. Provider backups cannot be seen from this process, so nothing is assumed: verify them with the provider and record the date.`,
     };
   }
   return {
-    ...facts,
+    evidence,
+    anyRecorded,
     posture: "no_backup_recorded",
-    reason:
-      "No database backup is recorded and no provider is declared. Nothing is assumed: start the backup services or declare the provider.",
+    reason: `${unreadable}No database backup is recorded and no provider is declared. Nothing is assumed: start the backup services or declare the provider.`,
   };
 }
 
@@ -361,18 +506,57 @@ async function computeBackupPosture(prisma: PrismaClient): Promise<BackupPosture
   // Operator-declared honest backup metadata (labels/timestamps only).
   const databaseBackupProvider = readLabelEnv("DATABASE_BACKUP_PROVIDER");
   const databaseBackupPolicyUrl = readLabelEnv("DATABASE_BACKUP_POLICY_URL");
-  // A recorded run wins. The two env dates remain the operator's statement about
-  // backups this process cannot see, such as a provider's point-in-time recovery.
-  const databaseBackupLastVerifiedAtUtc =
-    db.lastBackupAtUtc ?? readIsoEnv("DATABASE_BACKUP_LAST_VERIFIED_AT");
-  const databaseRestoreTestedAtUtc =
-    db.lastDrillAtUtc ?? readIsoEnv("DATABASE_RESTORE_TESTED_AT");
-  // Launch gate is HONEST: green only when backups are independently
-  // verified AND a restore has actually been tested. Absence => action
-  // required (never silently "ready").
-  const databaseBackupLaunchActionRequired =
-    databaseBackupLastVerifiedAtUtc === null ||
-    databaseRestoreTestedAtUtc === null;
+  /*
+   * OA-10 — RECORDED RUNS ONLY, AND ONLY INSIDE THEIR WINDOWS.
+   *
+   * These two fields used to fall back to DATABASE_BACKUP_LAST_VERIFIED_AT and
+   * DATABASE_RESTORE_TESTED_AT, and the launch gate cleared whenever both were
+   * non-null. So two dates typed into the environment — or one backup and one
+   * drill recorded a year ago — read "Verified + restore tested", while the
+   * 48-hour and 35-day rules only fed the `databaseBackup` label. The gate now
+   * IS that label's rule, and the declared dates are reported as what they
+   * are: the operator's assertion.
+   */
+  const databaseBackupLastVerifiedAtUtc = db.evidence.verifiedBackup.recordedAtUtc;
+  const databaseRestoreTestedAtUtc = db.evidence.restoreDrill.recordedAtUtc;
+  const databaseBackupLaunchActionRequired = db.posture !== "restore_verified";
+
+  const assertedBackupAt = readIsoEnv("DATABASE_BACKUP_LAST_VERIFIED_AT");
+  const assertedRestoreAt = readIsoEnv("DATABASE_RESTORE_TESTED_AT");
+  const configurationAssertion: BackupConfigurationAssertion = {
+    provider: databaseBackupProvider,
+    backupLastVerifiedAtUtc: assertedBackupAt,
+    restoreTestedAtUtc: assertedRestoreAt,
+    note:
+      databaseBackupProvider || assertedBackupAt || assertedRestoreAt
+        ? "Declared by the operator through configuration. This process cannot see what it describes, so it is shown as a declaration and never counts as a verified backup or a tested restore."
+        : "Nothing is declared through configuration.",
+  };
+  const provider: BackupProviderKnowledge = db.anyRecorded
+    ? {
+        known: true,
+        name: "Repository backup services (pg_dump cycle)",
+        source: "recorded_runs",
+        detail:
+          "Known from the recorded runs, which only the repository's backup services write." +
+          (databaseBackupProvider
+            ? ` The operator additionally declares: ${databaseBackupProvider}.`
+            : ""),
+      }
+    : databaseBackupProvider
+      ? {
+          known: true,
+          name: databaseBackupProvider,
+          source: "operator_declaration",
+          detail:
+            "Named by the operator (DATABASE_BACKUP_PROVIDER). No run by it is recorded here.",
+        }
+      : {
+          known: false,
+          name: null,
+          source: "none",
+          detail: "Unknown: no backup run is recorded and no provider is declared.",
+        };
   return {
     objectLockEnabled: readObjectLockEnabled(),
     objectLockMode: readObjectLockMode(),
@@ -385,6 +569,7 @@ async function computeBackupPosture(prisma: PrismaClient): Promise<BackupPosture
     databaseBackupLastVerifiedAtUtc,
     databaseRestoreTestedAtUtc,
     databaseBackupLaunchActionRequired,
+    databaseBackupEvidence: { ...db.evidence, configurationAssertion, provider },
     artifactRegeneration: {
       reportRegenAvailable: true,
       note: "Signed reports and verification packages are deterministic artifacts re-derivable from immutable evidence and the stored manifest; they can be regenerated rather than restored from a backup.",

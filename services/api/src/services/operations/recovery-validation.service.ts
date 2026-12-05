@@ -1,12 +1,13 @@
 /**
  * Phase P2.5 — DR / Recovery validation services.
  *
- * Honest scope:
- *   PROOVRA does NOT run application-layer database backups or restore
- *   procedures. Those live in the managed Postgres provider + S3
- *   Object Lock + an out-of-band runbook. This service validates only
- *   what the application can actually verify from inside its own
- *   process:
+ * Honest scope (OA-38):
+ *   NOTHING in this service reads a database backup or restores a
+ *   database. The repository's backup services (scripts/ops) run the
+ *   backup, the off-host copy and the scratch restore drill, and record
+ *   them in platform_backup_records, which the readiness posture reports.
+ *   This service validates only what the API process can verify from
+ *   inside itself:
  *
  *     * database connectivity + replication-lag if accessible
  *     * Redis connectivity
@@ -272,7 +273,7 @@ async function validateBackupInner(
     label: "Infrastructure database backups",
     outcome: "unsupported",
     detail:
-      "PROOVRA does not run application-layer database backups. The managed Postgres provider's backup schedule is authoritative. Validate via the provider's console.",
+      "This validation does not read or verify a database backup. Recorded backup, off-host copy and restore-drill runs are reported on Production readiness; a managed provider's own backups can only be checked with that provider.",
     unsupported: true,
   });
 
@@ -465,7 +466,7 @@ async function validateRestoreInner(
     label: "Full disaster-recovery rehearsal",
     outcome: "unsupported",
     detail:
-      "PROOVRA does not run a scripted full-DR rehearsal. Restore drill must be run by the infrastructure provider in a quarantined environment.",
+      "This validation does not restore a database and is not a restore drill. The scheduled drill (the newest dump restored into a scratch database) is run by the backup services and reported on Production readiness. A full disaster-recovery rehearsal is not scripted.",
     unsupported: true,
   });
 

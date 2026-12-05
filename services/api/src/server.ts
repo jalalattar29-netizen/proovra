@@ -105,6 +105,7 @@ import {
 // Platform Admin Control Center — read-only admin aggregation APIs.
 import { adminOverviewRoutes } from "./routes/admin-overview.routes.js";
 import { adminPlatformHealthRoutes } from "./routes/admin-platform-health.routes.js";
+import { adminPlatformMonitoringRoutes } from "./routes/admin-platform-monitoring.routes.js";
 import { adminCostsRoutes } from "./routes/admin-costs.routes.js";
 import { adminAdoptionRoutes } from "./routes/admin-adoption.routes.js";
 import { adminSearchRoutes } from "./routes/admin-search.routes.js";
@@ -1458,6 +1459,7 @@ allowedHeaders: [
   // Platform Admin Control Center — read-only admin aggregation APIs.
   await app.register(adminOverviewRoutes);
   await app.register(adminPlatformHealthRoutes);
+  await app.register(adminPlatformMonitoringRoutes);
   await app.register(adminCostsRoutes);
   await app.register(adminAdoptionRoutes);
   await app.register(adminSearchRoutes);
