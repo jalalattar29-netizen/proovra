@@ -49,7 +49,7 @@ function reason(errorCode: string | null | undefined): string {
 export type LeadChannel = "ownerEmail" | "autoReply" | "webhook";
 
 const CHANNEL_NOUN: Record<LeadChannel, string> = {
-  ownerEmail: "The notification to the team",
+  ownerEmail: "The owner notification",
   autoReply: "The automatic reply to the requester",
   webhook: "The webhook",
 };

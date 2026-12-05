@@ -198,7 +198,7 @@ export default function AdminContactSalesPage() {
     initialStatus && initialStatus in STATUS_LABEL ? (initialStatus as Status) : "",
   );
   const [search, setSearchRaw] = useState(listParams.get("search") ?? "");
-  // OA-14 — leads whose team notification or webhook needs a look.
+  // OA-14 — leads whose owner notification or webhook needs a look.
   const [notificationFilter, setNotificationFilterRaw] = useState(
     listParams.get("notification") === "attention" ? "attention" : "",
   );
@@ -396,7 +396,7 @@ export default function AdminContactSalesPage() {
         <PageHeader
           eyebrow="Platform admin"
           title="Contact Sales"
-          subtitle="Submissions from the public /contact-sales form. An inquiry is saved even when the team notification fails; the Team notified column and the Notification problems list show which ones nobody was told about."
+          subtitle="Submissions from the public /contact-sales form. An inquiry is saved even when the owner notification fails; the Owner notified column and the Notification problems list show which ones nobody was told about."
         />
       }
       >
@@ -619,7 +619,7 @@ export default function AdminContactSalesPage() {
             },
             {
               key: "emailSentAt",
-              header: "Team notified",
+              header: "Owner notified",
               nowrap: true,
               /* OA-14 — this column read "Sent" from a timestamp that was
                  written whatever the email provider answered. It now shows the
@@ -890,7 +890,7 @@ export default function AdminContactSalesPage() {
                     timestamp that was written whatever it answered. */}
                 {(
                   [
-                    ["Team notification", ownerNotificationOf(details), details.emailSentAt],
+                    ["Owner notification", ownerNotificationOf(details), details.emailSentAt],
                     ["Auto reply", autoReplyOf(details), null],
                     ["Webhook", webhookOf(details), details.webhookSentAt],
                   ] as const

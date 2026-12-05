@@ -61,15 +61,15 @@
       "reviewedAtUtc": "2026-08-15"
     },
     {
-      "site": "services/api/src/services/contact-sales.service.ts:215",
+      "site": "services/api/src/services/contact-sales.service.ts:225",
       "class": "EXTERNAL_DESTINATION",
-      "evidence": "sendWebhookIfConfigured — outbound lead notification to an operator-configured CRM endpoint. | Re-anchored :209 -> :215 on 2026-11-19 (remediation integration: the merged tree of all workstreams moved the line). Verified BY READING: the same call.",
+      "evidence": "sendWebhookIfConfigured — outbound lead notification to an operator-configured CRM endpoint. | Re-anchored :209 -> :215 on 2026-11-19 (remediation integration: the merged tree of all workstreams moved the line). Verified BY READING: the same call. | Re-anchored :215 -> :225 on 2026-12-05 (owner administration remediation R3): the OA-14 notification-outcome imports and comments above it moved the line. Verified BY READING: the same call.",
       "reviewedAtUtc": "2026-08-15"
     },
     {
-      "site": "services/api/src/services/demo-request.service.ts:271",
+      "site": "services/api/src/services/demo-request.service.ts:281",
       "class": "EXTERNAL_DESTINATION",
-      "evidence": "sendWebhookIfConfigured — outbound demo-request notification to an operator-configured endpoint. | Re-anchored :266 -> :271 on 2026-11-19 (remediation integration: the merged tree of all workstreams moved the line). Verified BY READING: the same call.",
+      "evidence": "sendWebhookIfConfigured — outbound demo-request notification to an operator-configured endpoint. | Re-anchored :266 -> :271 on 2026-11-19 (remediation integration: the merged tree of all workstreams moved the line). Verified BY READING: the same call. | Re-anchored :271 -> :281 on 2026-12-05 (owner administration remediation R3): the OA-14 notification-outcome imports above it moved the line. Verified BY READING: the same call.",
       "reviewedAtUtc": "2026-08-15"
     },
     {
@@ -85,33 +85,33 @@
       "reviewedAtUtc": "2026-08-15"
     },
     {
-      "site": "services/api/src/services/access-control/sso.service.ts:772",
+      "site": "services/api/src/services/access-control/sso.service.ts:773",
       "class": "EXTERNAL_DESTINATION",
-      "evidence": "fetchOidcDiscovery(conn.issuerUrl) — the customer's OIDC identity provider discovery document. | Re-anchored :760 -> :771 on 2026-11-16 (Free-user audit 0ea0 High remediation): B5B-F-302 added the existing-account consent refusal and the SSO fail-closed MFA gate above these calls. Verified BY READING: the same call at the new line. | Re-anchored :771 -> :772 on 2026-11-19 (remediation integration: the merged tree of all workstreams moved the line). Verified BY READING: the same call.",
+      "evidence": "fetchOidcDiscovery(conn.issuerUrl) — the customer's OIDC identity provider discovery document. | Re-anchored :760 -> :771 on 2026-11-16 (Free-user audit 0ea0 High remediation): B5B-F-302 added the existing-account consent refusal and the SSO fail-closed MFA gate above these calls. Verified BY READING: the same call at the new line. | Re-anchored :771 -> :772 on 2026-11-19 (remediation integration: the merged tree of all workstreams moved the line). Verified BY READING: the same call. | Re-anchored :772 -> :773 on 2026-12-05 (owner administration remediation R3): one import (registration channel, OA-02) above it moved the line. Verified BY READING: the same call.",
       "reviewedAtUtc": "2026-08-15"
     },
     {
-      "site": "services/api/src/services/access-control/sso.service.ts:952",
+      "site": "services/api/src/services/access-control/sso.service.ts:953",
       "class": "EXTERNAL_DESTINATION",
-      "evidence": "fetchOidcDiscovery(conn.issuerUrl) on the callback path. | Re-anchored :940 -> :951 on 2026-11-16 (Free-user audit 0ea0 High remediation): B5B-F-302 added the existing-account consent refusal and the SSO fail-closed MFA gate above these calls. Verified BY READING: the same call at the new line. | Re-anchored :951 -> :952 on 2026-11-19 (remediation integration: the merged tree of all workstreams moved the line). Verified BY READING: the same call.",
+      "evidence": "fetchOidcDiscovery(conn.issuerUrl) on the callback path. | Re-anchored :940 -> :951 on 2026-11-16 (Free-user audit 0ea0 High remediation): B5B-F-302 added the existing-account consent refusal and the SSO fail-closed MFA gate above these calls. Verified BY READING: the same call at the new line. | Re-anchored :951 -> :952 on 2026-11-19 (remediation integration: the merged tree of all workstreams moved the line). Verified BY READING: the same call. | Re-anchored :952 -> :953 on 2026-12-05 (owner administration remediation R3): one import (registration channel, OA-02) above it moved the line. Verified BY READING: the same call.",
       "reviewedAtUtc": "2026-08-15"
     },
     {
-      "site": "services/api/src/services/access-control/sso.service.ts:816",
+      "site": "services/api/src/services/access-control/sso.service.ts:817",
       "class": "EXTERNAL_DESTINATION",
-      "evidence": "fetchOidcDiscovery(conn.issuerUrl) — building the forced-reauthentication authorize URL for an IDP_REAUTH step-up (prompt=login, max_age=0). | Re-anchored :804 -> :815 on 2026-11-16 (Free-user audit 0ea0 High remediation): B5B-F-302 added the existing-account consent refusal and the SSO fail-closed MFA gate above these calls. Verified BY READING: the same call at the new line. | Re-anchored :815 -> :816 on 2026-11-19 (remediation integration: the merged tree of all workstreams moved the line). Verified BY READING: the same call.",
+      "evidence": "fetchOidcDiscovery(conn.issuerUrl) — building the forced-reauthentication authorize URL for an IDP_REAUTH step-up (prompt=login, max_age=0). | Re-anchored :804 -> :815 on 2026-11-16 (Free-user audit 0ea0 High remediation): B5B-F-302 added the existing-account consent refusal and the SSO fail-closed MFA gate above these calls. Verified BY READING: the same call at the new line. | Re-anchored :815 -> :816 on 2026-11-19 (remediation integration: the merged tree of all workstreams moved the line). Verified BY READING: the same call. | Re-anchored :816 -> :817 on 2026-12-05 (owner administration remediation R3): one import (registration channel, OA-02) above it moved the line. Verified BY READING: the same call.",
       "reviewedAtUtc": "2026-10-28"
     },
     {
-      "site": "services/api/src/services/access-control/sso.service.ts:979",
+      "site": "services/api/src/services/access-control/sso.service.ts:980",
       "class": "EXTERNAL_DESTINATION",
-      "evidence": "fetch(discovery.token_endpoint) — the IdP's token endpoint. | Re-anchored :967 -> :978 on 2026-11-16 (Free-user audit 0ea0 High remediation): B5B-F-302 added the existing-account consent refusal and the SSO fail-closed MFA gate above these calls. Verified BY READING: the same call at the new line. | Re-anchored :978 -> :979 on 2026-11-19 (remediation integration: the merged tree of all workstreams moved the line). Verified BY READING: the same call.",
+      "evidence": "fetch(discovery.token_endpoint) — the IdP's token endpoint. | Re-anchored :967 -> :978 on 2026-11-16 (Free-user audit 0ea0 High remediation): B5B-F-302 added the existing-account consent refusal and the SSO fail-closed MFA gate above these calls. Verified BY READING: the same call at the new line. | Re-anchored :978 -> :979 on 2026-11-19 (remediation integration: the merged tree of all workstreams moved the line). Verified BY READING: the same call. | Re-anchored :979 -> :980 on 2026-12-05 (owner administration remediation R3): one import (registration channel, OA-02) above it moved the line. Verified BY READING: the same call.",
       "reviewedAtUtc": "2026-08-15"
     },
     {
-      "site": "services/api/src/services/access-control/sso.service.ts:1153",
+      "site": "services/api/src/services/access-control/sso.service.ts:1159",
       "class": "EXTERNAL_DESTINATION",
-      "evidence": "fetch(discovery.userinfo_endpoint) — the IdP's userinfo endpoint. | Re-anchored :1141 -> :1152 on 2026-11-16 (Free-user audit 0ea0 High remediation): B5B-F-302 added the existing-account consent refusal and the SSO fail-closed MFA gate above these calls. Verified BY READING: the same call at the new line. | Re-anchored :1152 -> :1153 on 2026-11-19 (remediation integration: the merged tree of all workstreams moved the line). Verified BY READING: the same call.",
+      "evidence": "fetch(discovery.userinfo_endpoint) — the IdP's userinfo endpoint. | Re-anchored :1141 -> :1152 on 2026-11-16 (Free-user audit 0ea0 High remediation): B5B-F-302 added the existing-account consent refusal and the SSO fail-closed MFA gate above these calls. Verified BY READING: the same call at the new line. | Re-anchored :1152 -> :1153 on 2026-11-19 (remediation integration: the merged tree of all workstreams moved the line). Verified BY READING: the same call. | Re-anchored :1153 -> :1159 on 2026-12-05 (owner administration remediation R3): one import and the registrationChannel field of handleOidcCallback input (OA-02) above it moved the line. Verified BY READING: the same call.",
       "reviewedAtUtc": "2026-08-15"
     },
     {

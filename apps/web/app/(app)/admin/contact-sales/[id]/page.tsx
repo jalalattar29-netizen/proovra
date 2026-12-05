@@ -623,7 +623,7 @@ export default function AdminContactSalesDetailPage({
                     `${v.label}${v.label.startsWith("Accepted") && at ? ` at ${formatTimestamp(at)}` : ""}. ${v.detail}`;
                   return (
                     <>
-                      <Field label="Team notification" value={line(team, state.details.emailSentAt)} />
+                      <Field label="Owner notification" value={line(team, state.details.emailSentAt)} />
                       <Field label="Auto reply" value={line(reply, null)} />
                       <Field label="Webhook" value={line(hook, state.details.webhookSentAt)} />
                     </>

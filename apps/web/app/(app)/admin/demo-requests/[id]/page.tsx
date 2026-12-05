@@ -476,7 +476,7 @@ export default function AdminDemoRequestDetailPage({
                     `${v.label}${v.label.startsWith("Accepted") && at ? ` at ${formatTimestamp(at)}` : ""}. ${v.detail}`;
                   return (
                     <>
-                      <Row label="Team notification" value={line(team, state.details.emailSentAt)} />
+                      <Row label="Owner notification" value={line(team, state.details.emailSentAt)} />
                       <Row label="Auto reply" value={line(reply, state.details.autoReplySentAt)} />
                       <Row label="Webhook" value={line(hook, state.details.webhookSentAt)} />
                     </>

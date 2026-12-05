@@ -344,7 +344,7 @@ function LeadNotificationLines({
   lead: Parameters<typeof ownerNotificationOf>[0];
 }) {
   const rows = [
-    { name: "Team notification", view: ownerNotificationOf(lead), at: lead.emailSentAt },
+    { name: "Owner notification", view: ownerNotificationOf(lead), at: lead.emailSentAt },
     { name: "Auto reply", view: autoReplyOf(lead), at: lead.autoReplySentAt },
     { name: "Webhook", view: webhookOf(lead), at: lead.webhookSentAt },
   ];
@@ -409,7 +409,7 @@ export default function AdminDemoRequestsPage() {
   const [followUpStatusFilter, setFollowUpStatusFilterRaw] = useState(
     params.get("followUpStatus") ?? "",
   );
-  // OA-14 — leads whose team notification or webhook needs a look.
+  // OA-14 — leads whose owner notification or webhook needs a look.
   const [notificationFilter, setNotificationFilterRaw] = useState(
     params.get("notification") === "attention" ? "attention" : "",
   );
@@ -822,7 +822,7 @@ export default function AdminDemoRequestsPage() {
         {
           label: "Notification problems",
           value: totals ? totals.notificationAttention : null,
-          note: "Saved, but the team notification or webhook failed or got no answer",
+          note: "Saved, but the owner notification or webhook failed or got no answer",
           tone: totals && totals.notificationAttention > 0 ? "risk" : undefined,
         },
       ];
@@ -1195,7 +1195,7 @@ export default function AdminDemoRequestsPage() {
                           const worst = n.needsAttention ? n : w.needsAttention ? w : null;
                           return worst ? (
                             <Badge tone="risk" dot title={worst.detail}>
-                              {n.needsAttention ? "Team not notified" : "Webhook failed"} · {worst.label}
+                              {n.needsAttention ? "Owner not notified" : "Webhook failed"} · {worst.label}
                             </Badge>
                           ) : null;
                         })()}

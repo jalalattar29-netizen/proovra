@@ -426,10 +426,10 @@ describe("OA-16 / OA-14 — demo requests: server totals, pages, and the notific
       }
       return "";
     };
-    expect(card("Refused Lead")).toMatch(/Team not notified · Failed/);
-    expect(card("Accepted Lead")).not.toMatch(/Team not notified/);
+    expect(card("Refused Lead")).toMatch(/Owner not notified · Failed/);
+    expect(card("Accepted Lead")).not.toMatch(/Owner not notified/);
     // A legacy row is unknown — not a failure, and not flagged as one.
-    expect(card("Legacy Lead")).not.toMatch(/Team not notified/);
+    expect(card("Legacy Lead")).not.toMatch(/Owner not notified/);
   });
 });
 
@@ -498,7 +498,7 @@ describe("OA-16 / OA-14 — contact sales: pages past the first, and the notific
     expect(row("Accepted 1")).toMatch(/Accepted by provider/);
     // A legacy row has a sent time and no recorded answer: unknown, said so.
     expect(row("Legacy 1")).toMatch(/Unknown \(older record\)/);
-    expect(Array.from(document.querySelectorAll("th")).some((th) => /Team notified/.test(th.textContent ?? ""))).toBe(true);
+    expect(Array.from(document.querySelectorAll("th")).some((th) => /Owner notified/.test(th.textContent ?? ""))).toBe(true);
     expect(screen.getByTestId("contact-sales-notification-problems").textContent).toMatch(/2/);
   });
 

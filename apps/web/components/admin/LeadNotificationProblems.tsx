@@ -66,7 +66,7 @@ const SOURCE_LABEL: Record<Problem["source"], string> = {
 };
 
 const CHANNEL_LABEL: Record<Problem["channel"], string> = {
-  OWNER_EMAIL: "Team notification email",
+  OWNER_EMAIL: "Owner notification email",
   WEBHOOK: "Webhook",
   DEMO_FOLLOW_UP: "Follow-up email",
 };
