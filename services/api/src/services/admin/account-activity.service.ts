@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 
 import { prisma as defaultPrisma } from "../../db.js";
 import {
@@ -50,6 +50,16 @@ export type AccountActivityFigures = {
   /** Of those, the ones with a qualifying signed-in action in the window. */
   actedAccounts: number;
   /**
+   * The same active accounts, by the record that shows it. An account can be
+   * in several; the parts overlap and must not be added.
+   */
+  bySource: {
+    signIns: number;
+    activityEvents: number;
+    evidenceCaptured: number;
+    reportsRequested: number;
+  };
+  /**
    * Accounts CREATED in the window (provider other than guest), by
    * `users.created_at`. Counts each account once, at its creation: a repeated
    * registration of the same address and a linked sign-in method create no
@@ -75,6 +85,11 @@ export type AccountActivityFigures = {
      * the active figure is then a floor for the covered part of the window.
      */
     windowFullyCovered: boolean;
+    /**
+     * Every record source the figure is built from, with its first record.
+     * A source with no record yet has `startAtUtc: null`.
+     */
+    sources: ReadonlyArray<{ source: ActivitySource; label: string; startAtUtc: string | null }>;
     /** What the records cannot see, in words the page shows as they are. */
     limitations: ReadonlyArray<string>;
   };
@@ -85,9 +100,48 @@ export type AccountActivityFigures = {
  * complete; signed-in ACTIONS are not, and the page says why.
  */
 export const ACTIVITY_COVERAGE_LIMITATIONS = [
-  "Sign-ins are recorded for every account. Page views are recorded only in browsers that accepted analytics, so an account that stays signed in for the whole period without accepting analytics can be missing from the active count.",
-  "Evidence creation writes no activity event; it is reported under Evidence, not counted here.",
+  "Sign-ins, evidence captured and reports requested are recorded for every account. Page views are recorded only in browsers that accepted analytics, so an account whose only action in the period was opening pages on an earlier sign-in, without accepting analytics, can be missing from the active count.",
 ] as const;
+
+/**
+ * THE RECORD SOURCES OF "ACTIVE" (owner decision 2A: a successful interactive
+ * sign-in OR a qualifying authenticated user action in the period).
+ *
+ * Analytics events alone under-counted: evidence creation writes no analytics
+ * event, so someone who captured evidence on a session from last month was
+ * not active. The durable records already hold that fact with its actor, so
+ * they are read directly — no new event store and nothing added to a request:
+ *
+ *   EVIDENCE_CAPTURED  `evidence.created_by_user_id` + `created_at`, for
+ *                      records the account itself brought in. Records that
+ *                      arrived through an external intake link
+ *                      (`SECURE_INTAKE_LINK`) were submitted by an outside
+ *                      party and are not the member's action.
+ *   REPORT_REQUESTED   `report_generation_requests.requested_by_user_id` +
+ *                      `created_at_utc`, when a person asked. Rows a machine
+ *                      asked for (`requested_by_machine_id`, e.g. the anchoring
+ *                      worker) and rows with no requester are service activity.
+ */
+export type ActivitySource = "SIGN_IN" | "ACTIVITY_EVENT" | "EVIDENCE_CAPTURED" | "REPORT_REQUESTED";
+
+const SOURCE_LABEL: Record<ActivitySource, string> = {
+  SIGN_IN: "Interactive sign-ins",
+  ACTIVITY_EVENT: "Signed-in activity events (page views need analytics consent)",
+  EVIDENCE_CAPTURED: "Evidence captured by the account",
+  REPORT_REQUESTED: "Reports requested by the account",
+};
+
+/** Evidence the account itself brought in (not an external intake submission). */
+const ownEvidenceWhere: Prisma.EvidenceWhereInput = {
+  createdByUserId: { not: null },
+  OR: [{ acquisitionMode: null }, { acquisitionMode: { not: "SECURE_INTAKE_LINK" } }],
+};
+
+/** A report generation a PERSON asked for (never a machine, never unattributed). */
+const personRequestedReportWhere: Prisma.ReportGenerationRequestWhereInput = {
+  requestedByUserId: { not: null },
+  requestedByMachineId: null,
+};
 
 async function registeredAmong(
   client: PrismaClient,
@@ -119,6 +173,10 @@ export async function readAccountActivity(
     firstSession,
     firstEvent,
     firstChannelled,
+    evidenceUsers,
+    reportUsers,
+    firstEvidence,
+    firstReportRequest,
   ] = await Promise.all([
     client.authenticatedSession.groupBy({
       by: ["userId"],
@@ -152,6 +210,25 @@ export async function readAccountActivity(
       orderBy: { createdAt: "asc" },
       select: { createdAt: true },
     }),
+    // Durable records of a qualifying action (see ActivitySource).
+    client.evidence.groupBy({
+      by: ["createdByUserId"],
+      where: { ...ownEvidenceWhere, createdAt: range },
+    }),
+    client.reportGenerationRequest.groupBy({
+      by: ["requestedByUserId"],
+      where: { ...personRequestedReportWhere, createdAtUtc: range },
+    }),
+    client.evidence.findFirst({
+      where: ownEvidenceWhere,
+      orderBy: { createdAt: "asc" },
+      select: { createdAt: true },
+    }),
+    client.reportGenerationRequest.findFirst({
+      where: personRequestedReportWhere,
+      orderBy: { createdAtUtc: "asc" },
+      select: { createdAtUtc: true },
+    }),
   ]);
 
   const sessionIds = sessionUsers.map((r) => r.userId);
@@ -159,10 +236,20 @@ export async function readAccountActivity(
     .map((r) => r.userId)
     .filter((v): v is string => typeof v === "string" && v.length > 0);
 
-  const [signedIn, acted] = await Promise.all([
+  const idsOf = (rows: ReadonlyArray<Record<string, unknown>>, key: string) =>
+    rows.map((r) => r[key]).filter((v): v is string => typeof v === "string" && v.length > 0);
+  const evidenceIds = idsOf(evidenceUsers, "createdByUserId");
+  const reportIds = idsOf(reportUsers, "requestedByUserId");
+
+  // Every source is narrowed to registered, non-closed accounts: a guest
+  // identity, a closed account and an id that is no account at all drop out.
+  const [signedIn, byEvent, byEvidence, byReport] = await Promise.all([
     registeredAmong(client, sessionIds),
     registeredAmong(client, eventIds),
+    registeredAmong(client, evidenceIds),
+    registeredAmong(client, reportIds),
   ]);
+  const acted = new Set<string>([...byEvent, ...byEvidence, ...byReport]);
   const active = new Set<string>([...signedIn, ...acted]);
 
   const byChannel = Object.fromEntries(REGISTRATION_CHANNELS.map((c) => [c, 0])) as Record<
@@ -181,8 +268,24 @@ export async function readAccountActivity(
 
   const signInStart = firstSession?.issuedAtUtc ?? null;
   const activityStart = firstEvent?.createdAt ?? null;
+  const sources: Array<{ source: ActivitySource; label: string; startAtUtc: string | null }> = [
+    { source: "SIGN_IN", label: SOURCE_LABEL.SIGN_IN, startAtUtc: signInStart?.toISOString() ?? null },
+    { source: "ACTIVITY_EVENT", label: SOURCE_LABEL.ACTIVITY_EVENT, startAtUtc: activityStart?.toISOString() ?? null },
+    {
+      source: "EVIDENCE_CAPTURED",
+      label: SOURCE_LABEL.EVIDENCE_CAPTURED,
+      startAtUtc: firstEvidence?.createdAt.toISOString() ?? null,
+    },
+    {
+      source: "REPORT_REQUESTED",
+      label: SOURCE_LABEL.REPORT_REQUESTED,
+      startAtUtc: firstReportRequest?.createdAtUtc.toISOString() ?? null,
+    },
+  ];
+  // Covered when the two sources every account produces — sign-ins and
+  // activity events — already had a record at the window's start. Evidence and
+  // report requests begin when somebody first does them, which is not a gap.
   const starts = [signInStart, activityStart].filter((d): d is Date => d instanceof Date);
-  // Covered when BOTH sources already had a record at the window's start.
   const windowFullyCovered =
     starts.length === 2 && starts.every((d) => d.getTime() <= window.start.getTime());
 
@@ -191,6 +294,12 @@ export async function readAccountActivity(
     activeRegisteredAccounts: active.size,
     signedInAccounts: signedIn.size,
     actedAccounts: acted.size,
+    bySource: {
+      signIns: signedIn.size,
+      activityEvents: byEvent.size,
+      evidenceCaptured: byEvidence.size,
+      reportsRequested: byReport.size,
+    },
     newRegistrations,
     newRegistrationsByChannel: byChannel,
     definition: ACTIVE_USER_DEFINITION,
@@ -201,6 +310,7 @@ export async function readAccountActivity(
       activityEventsStartAtUtc: activityStart?.toISOString() ?? null,
       registrationChannelStartAtUtc: firstChannelled?.createdAt.toISOString() ?? null,
       windowFullyCovered,
+      sources,
       limitations: ACTIVITY_COVERAGE_LIMITATIONS,
     },
   };

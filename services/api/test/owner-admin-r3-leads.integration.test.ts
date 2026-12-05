@@ -142,9 +142,9 @@ describe("OWNER ADMIN R3 — lead inboxes: notification truth, totals and paging
     const row = await demoRow(res.data.id);
     expect(row.fullName).toBe("Dana refused");
     // … and the console no longer says "Email sent".
+    expect(row.emailSentAt, "a refused notification must not read as sent").toBeNull();
     expect(row.notificationEmailStatus).toBe("FAILED");
     expect(row.notificationEmailErrorCode).toBe("invalid_recipient");
-    expect(row.emailSentAt, "a refused notification must not read as sent").toBeNull();
     // The auto-reply is a separate message with its own answer.
     expect(row.autoReplyStatus).toBe("PROVIDER_ACCEPTED");
   });

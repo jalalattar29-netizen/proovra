@@ -268,6 +268,23 @@ describe("OWNER ADMIN R3 — people, registration channel, sign-in and activity 
   // OA-03, OA-04, OA-43
   // ===========================================================================
 
+  it("OA-04: the email-verification link signs the person in, and that sign-in is the account's last sign-in", async () => {
+    // Uses only fields the roster had before this change (`lastLoginAt`), so
+    // it states the defect on its own: the person holds a live session and the
+    // roster said they had never signed in.
+    const email = address("oa04");
+    expect((await post("/v1/auth/email/register", { email, password: PASSWORD })).statusCode).toBe(201);
+    const verify = await post("/v1/auth/email/verify", { token: tokenFor(email), password: PASSWORD });
+    expect(verify.statusCode, verify.body).toBe(200);
+    await harness.handlersSettled();
+    const userId = (await prisma.user.findFirstOrThrow({ where: { email }, select: { id: true } })).id;
+    // The session exists …
+    expect(await prisma.authenticatedSession.count({ where: { userId } })).toBe(1);
+    // … and the roster shows the sign-in.
+    const row = await person(email);
+    expect(row?.lastLoginAt, "Last sign-in after signing in through the verification link").not.toBeNull();
+  });
+
   it("journey: registration alone is not activity; verification signs in; a page view is activity; all three windows follow", async () => {
     const email = address("journey");
     const before = await dashboard("24h");
@@ -436,6 +453,103 @@ describe("OWNER ADMIN R3 — people, registration channel, sign-in and activity 
     await prisma.authenticatedSession.deleteMany({ where: { userId: { in: [guest.id, closed.id] } } });
     await prisma.analyticsEvent.deleteMany({ where: { userId: { in: [guest.id, closed.id] } } });
     expect((await dashboard("7d")).activeUsers).toBe(d7.activeUsers);
+  });
+
+  it("OA-03 (owner decision 2A): a qualifying action counts without a sign-in in the period — and only a person's own action does", async () => {
+    const daysAgo = (d: number) => new Date(Date.now() - d * 24 * 60 * 60 * 1000);
+    const team = harness.fixtures.teamA;
+    const org = (await prisma.team.findUniqueOrThrow({ where: { id: team.teamId }, select: { organizationId: true } })).organizationId;
+    const account = async (label: string, data: Record<string, unknown> = {}) => {
+      const email = address(`act-${label}`);
+      const u = await prisma.user.create({
+        data: { email, provider: "EMAIL", providerUserId: email, emailVerifiedAt: daysAgo(60), createdAt: daysAgo(60), ...data } as never,
+        select: { id: true },
+      });
+      // Its only sign-in was 40 days ago: outside every window.
+      await prisma.authenticatedSession.create({
+        data: { userId: u.id, sessionIdHash: `a-${randomUUID()}`.slice(0, 64), authMethod: "PASSWORD", issuedAtUtc: daysAgo(40), expiresAtUtc: daysAgo(10) },
+      });
+      return u.id;
+    };
+    const evidence = (createdByUserId: string | null, ownerUserId: string, mode: string, at: Date) =>
+      prisma.evidence.create({
+        data: {
+          ownerUserId,
+          teamId: team.teamId,
+          organizationId: org,
+          type: "DOCUMENT",
+          status: "SIGNED",
+          createdByUserId,
+          acquisitionMode: mode,
+          acquisitionModeSource: "RECORDED_AT_CREATION",
+          createdAt: at,
+        } as never,
+        select: { id: true },
+      });
+    const reportRequest = (data: Record<string, unknown>, evidenceId: string, at: Date) =>
+      prisma.reportGenerationRequest.create({
+        data: { teamId: team.teamId, evidenceId, idempotencyKey: `r3-${randomUUID()}`, createdAtUtc: at, ...data } as never,
+      });
+
+    const before7 = await dashboard("7d");
+    const before1 = await dashboard("24h");
+
+    // 1. CAPTURE-ONLY: no sign-in in the period, captured evidence 2 days ago on a still-valid session.
+    const capturer = await account("capture-only");
+    const captured = await evidence(capturer, capturer, "PROOVRA_WEB_UPLOAD", daysAgo(2));
+    // 2. REPORT-ONLY: asked for a report 3 days ago.
+    const reporter = await account("report-only");
+    await reportRequest({ requestedByUserId: reporter }, captured.id, daysAgo(3));
+    // 3. REGISTRATION ONLY (inside the period): not active.
+    const registrant = address("act-registered-only");
+    await prisma.user.create({ data: { email: registrant, provider: "EMAIL", providerUserId: registrant, createdAt: daysAgo(1) } });
+    // 4. TOKEN REFRESH / POLLING: an old session whose last-seen and heartbeat are now.
+    const poller = await account("polling");
+    await prisma.authenticatedSession.updateMany({ where: { userId: poller }, data: { lastSeenAtUtc: new Date(), lastHeartbeatAtUtc: new Date(), expiresAtUtc: daysAgo(-20) } });
+    // 5. SERVICE-ATTRIBUTED ROWS on a member who did nothing:
+    //    an outside party's intake submission recorded under the member, a
+    //    report the anchoring worker asked for, and a request with no requester.
+    const bystander = await account("service-rows");
+    const intake = await evidence(bystander, bystander, "SECURE_INTAKE_LINK", daysAgo(1));
+    await reportRequest({ requestedByUserId: bystander, requestedByMachineId: "ots-anchored-version" }, intake.id, daysAgo(1));
+    await reportRequest({ requestedByUserId: null }, intake.id, daysAgo(1));
+    // 6. GUEST identity that "captured": not an account.
+    const guest = await prisma.user.create({ data: { email: address("act-guest"), provider: "GUEST", providerUserId: `guest-${randomUUID()}` }, select: { id: true } });
+    await evidence(guest.id, guest.id, "PROOVRA_WEB_UPLOAD", daysAgo(1));
+    // 7. CLOSED account that captured before it closed: not an account any more.
+    const closed = await account("closed");
+    await evidence(closed, closed, "PROOVRA_WEB_UPLOAD", daysAgo(1));
+    await prisma.user.update({ where: { id: closed }, data: { providerUserId: `closed:${closed}`, email: null } });
+
+    const after7 = await dashboard("7d");
+    const after1 = await dashboard("24h");
+    const by = (d: Awaited<ReturnType<typeof dashboard>>) =>
+      (d.activity as unknown as { bySource: Record<string, number>; coverage: { sources: Array<{ source: string; startAtUtc: string | null }> } });
+
+    // Exactly the capture-only and report-only accounts became active in 7 days.
+    expect(after7.activeUsers - before7.activeUsers).toBe(2);
+    expect(by(after7).bySource.evidenceCaptured - by(before7).bySource.evidenceCaptured).toBe(1);
+    expect(by(after7).bySource.reportsRequested - by(before7).bySource.reportsRequested).toBe(1);
+    expect(by(after7).bySource.signIns).toBe(by(before7).bySource.signIns); // nobody signed in
+    expect(after7.activity.actedAccounts - before7.activity.actedAccounts).toBe(2);
+    // Windowed: their actions were 2 and 3 days ago, so 24 hours does not move.
+    expect(after1.activeUsers).toBe(before1.activeUsers);
+    // The registration is a registration, not activity.
+    expect(after7.activity.newRegistrations - before7.activity.newRegistrations).toBe(1);
+
+    // Distinct: the capture-only account also signs in and requests a report — still one account.
+    await prisma.authenticatedSession.create({
+      data: { userId: capturer, sessionIdHash: `a-${randomUUID()}`.slice(0, 64), authMethod: "PASSWORD", issuedAtUtc: daysAgo(2), expiresAtUtc: daysAgo(-28) },
+    });
+    await reportRequest({ requestedByUserId: capturer }, captured.id, daysAgo(2));
+    const again = await dashboard("7d");
+    expect(again.activeUsers).toBe(after7.activeUsers);
+    expect(by(again).bySource.signIns - by(after7).bySource.signIns).toBe(1);
+
+    // Each source states where its records begin.
+    const sources = by(again).coverage.sources;
+    expect(sources.map((x) => x.source)).toEqual(["SIGN_IN", "ACTIVITY_EVENT", "EVIDENCE_CAPTURED", "REPORT_REQUESTED"]);
+    for (const src of sources) expect(src.startAtUtc, src.source).not.toBeNull();
   });
 
   // ===========================================================================

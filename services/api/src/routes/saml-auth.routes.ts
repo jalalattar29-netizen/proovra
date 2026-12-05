@@ -120,6 +120,8 @@ import {
   clearSsoBrowserBinding,
   setSsoBrowserBinding,
   ssoBrowserBindingMatches,
+  readSsoAttemptChannel,
+  setSsoAttemptChannel,
 } from "../services/access-control/sso-browser-binding.js";
 import { trustedClientIpKey } from "../middleware/client-ip.js";
 import { enforceRateLimit } from "../services/rate-limit.js";
@@ -437,6 +439,10 @@ export async function samlAuthRoutes(app: FastifyInstance): Promise<void> {
       const q = z
         .object({
           redirectAfter: z.string().max(400).optional(),
+          // OA-02 — where the client says this attempt started (web |
+          // extension). Attribution of an account the attempt may create;
+          // typed loosely so a malformed value is "unknown", never a refusal.
+          clientChannel: z.unknown().optional(),
           // MOBILE-002 — the native app's sign-in: its PKCE challenge (S256).
           native: z.literal("1").optional(),
           codeChallenge: z.string().max(64).optional(),
@@ -543,6 +549,7 @@ export async function samlAuthRoutes(app: FastifyInstance): Promise<void> {
           await recordNativeSsoChallenge(prisma, { stateRaw: relayState, codeChallenge: q.codeChallenge });
         }
         setSsoBrowserBinding(req, reply, relayState);
+        setSsoAttemptChannel(req, reply, relayState, q.clientChannel);
 
         bump("saml_login_initiated_total");
         safeEmitSecurityEvent({
@@ -856,9 +863,10 @@ export async function samlAuthRoutes(app: FastifyInstance): Promise<void> {
             attributeMapping,
             // R8.2.1 — SCIM-managed JIT gate
             scimManaged: conn.samlScimManaged,
-            // OA-02 — from the attempt's own state: the app's hand-off row
-            // (native) or this browser's bound sign-in (web). Attribution only.
-            registrationChannel: native ? "native" : "web",
+            // OA-02 — what the attempt itself says: the app's hand-off row
+            // (native), else the channel the client reported when it started
+            // this attempt (web | extension), else unknown. Never a guess.
+            registrationChannel: native ? "native" : readSsoAttemptChannel(req, relayStateRaw),
           },
           prisma,
         );

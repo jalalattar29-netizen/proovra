@@ -371,4 +371,99 @@ describe("MOBILE-002 — native SSO sign-in through a single-use, PKCE-bound han
     const me = await harness.app.inject({ method: "GET", url: "/v1/auth/me", headers: { authorization: `Bearer ${token}` } });
     expect(me.statusCode, me.body).toBe(200);
   });
+
+  // ===========================================================================
+  // OA-02 — REGISTRATION CHANNEL THROUGH OIDC JIT (owner administration, 2026-12-06)
+  //
+  // A first OIDC sign-in creates the account. The channel recorded on it is
+  // what the ATTEMPT says: the app's hand-off row (native), or the channel the
+  // browser client reported when it started the attempt (web | extension).
+  // Nothing reported is "unknown" — never a guess — and a later sign-in never
+  // rewrites it. Driven through the real initiate and callback routes against
+  // the stand-in IdP.
+  // ===========================================================================
+
+  /** A browser attempt: initiate (optionally reporting a channel), IdP, callback. */
+  async function browserSignIn(connectionId: string, query = "", cookieOverride?: (own: string) => string) {
+    const res = await harness.app.inject({ method: "GET", url: `/v1/auth/sso/${connectionId}/initiate${query}` });
+    expect(res.statusCode, res.body).toBe(302);
+    const target = new URL(String(res.headers.location));
+    idp.pending = { nonce: target.searchParams.get("nonce")!, challenge: target.searchParams.get("code_challenge")! };
+    const own = cookies(res);
+    const done = await callback(target.searchParams.get("state")!, cookieOverride ? cookieOverride(own) : own);
+    expect(done.statusCode, done.body).toBe(302);
+    expect(String(done.headers.location).startsWith("proovra://"), String(done.headers.location)).toBe(false);
+    return { setCookies: own };
+  }
+  const channelOf = async (email: string) =>
+    (await prisma.user.findFirstOrThrow({ where: { email }, select: { registrationChannel: true, provider: true } }));
+
+  it("OA-02 OIDC JIT: a browser attempt that reports web creates the account as web; a later native sign-in never rewrites it", async () => {
+    const org = await seedOrganizationTenant(deps, {});
+    const id = await activeConnection(org);
+    const email = idp.email;
+    await browserSignIn(id, "?clientChannel=web");
+    expect(await channelOf(email)).toEqual({ registrationChannel: "web", provider: "EMAIL" });
+    const created = await prisma.user.findFirstOrThrow({ where: { email }, select: { id: true, createdAt: true } });
+
+    // The same person signs in again from the app.
+    const { verifier, challenge } = pkce();
+    const code = await nativeCode(id, challenge);
+    expect((await exchange({ code, codeVerifier: verifier })).statusCode).toBe(200);
+    expect(await prisma.user.count({ where: { email } })).toBe(1);
+    expect((await channelOf(email)).registrationChannel).toBe("web");
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: created.id }, select: { createdAt: true } })).createdAt.getTime()).toBe(created.createdAt.getTime());
+  });
+
+  it("OA-02 OIDC JIT: a native attempt creates the account as native; a later browser sign-in reporting web never rewrites it", async () => {
+    const org = await seedOrganizationTenant(deps, {});
+    const id = await activeConnection(org);
+    const email = idp.email;
+    const { challenge } = pkce();
+    await nativeCode(id, challenge); // JIT happens at the callback, before the exchange
+    expect((await channelOf(email)).registrationChannel).toBe("native");
+
+    await browserSignIn(id, "?clientChannel=web");
+    expect(await prisma.user.count({ where: { email } })).toBe(1);
+    expect((await channelOf(email)).registrationChannel).toBe("native");
+  });
+
+  it("OA-02 OIDC JIT: a sign-up started by the extension's connect flow is recorded as extension", async () => {
+    const org = await seedOrganizationTenant(deps, {});
+    const id = await activeConnection(org);
+    await browserSignIn(id, "?clientChannel=extension");
+    expect((await channelOf(idp.email)).registrationChannel).toBe("extension");
+  });
+
+  it("OA-02 OIDC JIT: an attempt that reports nothing, or something unrecognised, stores unknown — and another attempt's cookie cannot speak for it", async () => {
+    // Nothing reported.
+    const orgA = await seedOrganizationTenant(deps, {});
+    const idA = await activeConnection(orgA);
+    const emailA = idp.email;
+    await browserSignIn(idA);
+    expect((await channelOf(emailA)).registrationChannel).toBe("unknown");
+
+    // Something the API does not recognise (including a client claiming "native" without the hand-off).
+    for (const claimed of ["admin", "native", "WEB%20", ""]) {
+      const org = await seedOrganizationTenant(deps, {});
+      const id = await activeConnection(org);
+      idp.subject = `subject-${randomUUID()}`;
+      const email = idp.email;
+      await browserSignIn(id, `?clientChannel=${claimed}`);
+      const expected = claimed === "WEB%20" ? "web" : "unknown"; // trimmed and lower-cased is still "web"
+      expect((await channelOf(email)).registrationChannel, claimed).toBe(expected);
+    }
+
+    // A channel cookie minted for ANOTHER attempt is presented with an attempt that reported nothing.
+    const orgB = await seedOrganizationTenant(deps, {});
+    const idB = await activeConnection(orgB);
+    const other = await harness.app.inject({ method: "GET", url: `/v1/auth/sso/${idB}/initiate?clientChannel=web` });
+    const stale = cookies(other).split("; ").find((c) => c.startsWith("proovra_sso_channel="))!;
+    expect(stale).toMatch(/^proovra_sso_channel=web\./);
+    idp.subject = `subject-${randomUUID()}`;
+    const emailB = idp.email;
+    await browserSignIn(idB, "", (own) => `${own}; ${stale}`);
+    expect((await channelOf(emailB)).registrationChannel).toBe("unknown");
+  });
+
 });
