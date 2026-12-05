@@ -147,7 +147,9 @@ const STATUS_TONE: Record<string, BadgeTone> = {
   ACTIVE: "verified",
   TRIALING: "info",
   PAST_DUE: "pending",
-  CANCELED: "risk",
+  // OA-37 — an ended subscription is not a failure. Neutral, as on Overview:
+  // one status, one tone, on every page.
+  CANCELED: "neutral",
   SUCCEEDED: "verified",
   FAILED: "risk",
   REFUNDED: "neutral",
