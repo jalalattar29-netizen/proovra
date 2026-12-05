@@ -1395,6 +1395,8 @@ export async function authRoutes(app: FastifyInstance) {
         verificationDelivery: dispatch.delivery,
         // F-22 — an unfinished signup by the same registrant, finished now.
         resumed,
+        // OA-02 — the channel recorded on the account (attribution only).
+        registrationChannel: user.registrationChannel,
       },
     });
 

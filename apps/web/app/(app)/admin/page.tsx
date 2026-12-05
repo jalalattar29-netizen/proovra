@@ -99,6 +99,10 @@ type PlatformOverview = {
   people: {
     total: OverviewFigure;
     registered: OverviewFigure;
+    /** OA-05 — counted beside the accounts, never inside them. Absent from an older API. */
+    guests?: OverviewFigure;
+    closed?: OverviewFigure;
+    unverified?: OverviewFigure;
     accountsByTier: Array<{ tier: string; count: number; drillDown: string }>;
   };
   evidenceVolume: {
@@ -695,7 +699,11 @@ export default function AdminOverviewPage() {
                   { label: "Enterprise contracts", value: <FigureText f={ov.customers.enterpriseContracts} suffix="Contracts in ACTIVE status — not a workspace plan string" /> },
                   { label: "Live workspaces", value: <FigureText f={ov.workspaces.live} suffix={`${metricText(ov.workspaces.personal.metric)} personal · ${metricText(ov.workspaces.organization.metric)} organization · ${metricText(ov.workspaces.owned.metric)} owned`} /> },
                   { label: "Closed workspaces", value: <FigureText f={ov.workspaces.closed} suffix="History. Access already revoked." /> },
-                  { label: "People", value: <FigureText f={ov.people.total} suffix={`${metricText(ov.people.registered.metric)} registered, excluding guest identities`} /> },
+                  // OA-05 — the headline is ACCOUNTS (registered, not closed): the list People opens by default.
+                  // Guest identities and closed accounts are different things and are counted beside it.
+                  { label: "Accounts", value: <FigureText f={ov.people.registered} suffix={ov.people.unverified ? `Registered, not closed · ${metricText(ov.people.unverified.metric)} not yet verified` : "Registered, not closed"} /> },
+                  ...(ov.people.guests ? [{ label: "Guest identities", value: <FigureText f={ov.people.guests} suffix="Historical guest sign-ins. Not accounts." /> }] : []),
+                  ...(ov.people.closed ? [{ label: "Closed accounts", value: <FigureText f={ov.people.closed} suffix="History. Access already ended." /> }] : []),
                 ]}
               />
             </AdmCard>

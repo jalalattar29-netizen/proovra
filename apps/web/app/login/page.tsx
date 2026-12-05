@@ -30,6 +30,7 @@ import { MarketingHeader } from "../../components/marketing/MarketingHeader";
 import { ForgotPasswordModal } from "../../components/marketing/ForgotPasswordModal";
 import { ssoSignInFailureMessage } from "../../lib/identity/ssoSignIn";
 import { DEFAULT_RETURN_PATH, safeReturnPath } from "../../lib/navigation/safe-return-path";
+import { withClientChannel } from "../../lib/registration-channel";
 
 const DEBUG_AUTH = process.env.NEXT_PUBLIC_DEBUG_AUTH === "1";
 
@@ -361,7 +362,9 @@ function LoginPageContent() {
     try {
       setReturnUrl(currentNextUrl);
 
-      const payload = extraBody ?? (idToken ? { idToken } : code ? { code } : {});
+      // OA-02 — a first Google/Apple sign-in creates an account; the body says
+      // where (web, or the extension's connect flow). Attribution only.
+      const payload = withClientChannel(extraBody ?? (idToken ? { idToken } : code ? { code } : {}));
       authLogger.log(
         "TOKEN_EXCHANGE",
         "request_payload",

@@ -99,6 +99,17 @@ export interface RegisterResult {
   email: string;
 }
 
+/**
+ * OA-02 — where an account is being CREATED, as this client reports it. The
+ * API records it once, when it inserts the account, for the owner's reporting
+ * (web / native / extension / unknown). It is attribution only: the API never
+ * authorizes anything with it, an older API ignores the field, and an account
+ * that already exists is never re-attributed. Sent with every request that can
+ * create an account: email registration, the Google/Apple nonce and the
+ * Google/Apple sign-in itself.
+ */
+export const REGISTRATION_CLIENT_CHANNEL = "native" as const;
+
 export async function registerAccount(input: {
   email: string;
   password: string;
@@ -106,7 +117,7 @@ export async function registerAccount(input: {
 }): Promise<RegisterResult> {
   const data = await apiFetch("/v1/auth/email/register", {
     method: "POST",
-    body: JSON.stringify(input),
+    body: JSON.stringify({ ...input, clientChannel: REGISTRATION_CLIENT_CHANNEL }),
   });
   const raw = data["verificationDelivery"];
   const verificationDelivery: RegisterResult["verificationDelivery"] =
@@ -299,7 +310,8 @@ export const OAUTH_NONCE_PATH = "/v1/auth/oauth/nonce";
 export async function fetchOAuthNonce(provider: "google" | "apple"): Promise<string> {
   const data = (await publicFetch(OAUTH_NONCE_PATH, {
     method: "POST",
-    body: JSON.stringify({ provider }),
+    // OA-02 — the attempt carries its channel on the nonce the API keeps.
+    body: JSON.stringify({ provider, clientChannel: REGISTRATION_CLIENT_CHANNEL }),
   })) as Record<string, unknown> | null;
   const nonce = data?.["nonce"];
   if (typeof nonce !== "string" || nonce.length === 0) throw new Error("oauth_nonce_unavailable");
@@ -307,11 +319,17 @@ export async function fetchOAuthNonce(provider: "google" | "apple"): Promise<str
 }
 
 export async function oauthGoogle(idToken: string): Promise<LoginResult> {
-  return signInExchange("/v1/auth/google", { method: "POST", body: JSON.stringify({ idToken }) });
+  return signInExchange("/v1/auth/google", {
+    method: "POST",
+    body: JSON.stringify({ idToken, clientChannel: REGISTRATION_CLIENT_CHANNEL }),
+  });
 }
 
 export async function oauthApple(idToken: string): Promise<LoginResult> {
-  return signInExchange("/v1/auth/apple", { method: "POST", body: JSON.stringify({ idToken }) });
+  return signInExchange("/v1/auth/apple", {
+    method: "POST",
+    body: JSON.stringify({ idToken, clientChannel: REGISTRATION_CLIENT_CHANNEL }),
+  });
 }
 
 /* ------------------------------------------------------- Enterprise SSO */

@@ -20,9 +20,26 @@
  * The security posture is unchanged: the API's column allow-list still excludes
  * every password hash, MFA secret and token, and `riskStatus` stays honestly
  * null because no per-user risk model exists.
+ *
+ * OWNER ADMINISTRATION REMEDIATION (OA-05, OA-02, OA-04, OA-29, OA-35)
+ * ---------------------------------------------------------------------------
+ * "People" listed every row of the users table as a person: 223 for 19
+ * registered accounts and 204 historical guest identities, with unverified
+ * sign-ups, closed accounts and SSO-managed accounts indistinguishable.
+ *   • The DEFAULT list is accounts: registered and not closed. Guest
+ *     identities, closed accounts and "all identities" are explicit tabs, each
+ *     with its own platform total.
+ *   • Every row says what it is (active, not verified, guest identity,
+ *     closed), how it signs in, who manages it, where it was created, whether
+ *     a second factor is actually enrolled, when it last signed in and when it
+ *     was last active — two different facts.
+ *   • The page number lives in the URL with the filters, so opening a row and
+ *     pressing Back returns to the same page.
+ *   • A failed load shows the failure and nothing else: no "No people", no
+ *     "Page 1 of 0".
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import {
@@ -40,6 +57,7 @@ import { EmptyState } from "../../../../components/ui/EmptyState";
 import { LifecycleRequestQueue } from "./_sections/LifecycleRequestQueue";
 import { apiFetch } from "../../../../lib/api";
 import { formatUserDate, formatUserDateTime } from "../../../../lib/date";
+import { resolveViewerTimeZone } from "@proovra/shared";
 import { toSafeUserError } from "../../../../lib/feedback/toSafeUserError";
 import { identifierLabel } from "@proovra/shared";
 import { billingProviderLabel, planLabel } from "../../../../lib/labels/adminPlatformLabels";
@@ -57,13 +75,30 @@ import { AdmReadFailure } from "../../../../components/admin/AdminSurfaces";
 import { detailHrefWithReturn } from "../../../../lib/navigation/adminReturnState";
 import { useUrlFilterSync } from "../../../../lib/use-url-filter-sync";
 
+type AccountStatus = "ACTIVE" | "UNVERIFIED" | "GUEST" | "CLOSED";
+type Population = "registered" | "guest" | "closed" | "all";
+
 type PersonRow = {
   id: string;
   email: string | null;
   name: string | null;
   createdAt: string;
   provider: string;
+  /** OA-05 — absent only from an API older than this page. */
+  accountStatus?: AccountStatus;
+  emailVerifiedAt?: string | null;
+  authentication?: {
+    methods: string[];
+    managed: boolean;
+    managedSource: string | null;
+    managingOrganizationId: string | null;
+    provisionedBy: string | null;
+  };
+  /** OA-02 — web | native | extension | unknown. */
+  registrationChannel?: string;
   platformRole: string | null;
+  /** Effective platform authority; resolved on the detail view, null here. */
+  platformAuthority?: { effective: boolean; sources: string[] } | null;
   accountTier: string | null;
   subscriptions: Array<{
     id: string;
@@ -80,11 +115,28 @@ type PersonRow = {
   workspaceMembershipsCount: number;
   orgMembershipsCount: number;
   mfaEnrolled: boolean;
+  mfaEnrollmentPending?: boolean;
+  /** OA-04 — last successful interactive sign-in. */
+  lastSignInAt?: string | null;
   lastLoginAt: string | null;
+  /** OA-04 — last qualifying signed-in action. A different fact. */
+  lastActivityAt?: string | null;
   memberships: { active: number; suspended: number; revoked: number };
   country: string | null;
   timezone: string | null;
   riskStatus: null;
+};
+
+type PopulationTotals = {
+  registeredAccounts: number;
+  unverifiedAccounts: number;
+  guestIdentities: number;
+  closedAccounts: number;
+  allIdentities: number;
+  managedAccounts: number;
+  workspaceMemberships: number;
+  organizationMemberships: number;
+  liveWorkspaces: number;
 };
 
 type Response = {
@@ -93,6 +145,99 @@ type Response = {
   pageSize: number;
   total: number;
   totalPages: number;
+  population?: Population;
+  populations?: PopulationTotals | null;
+};
+
+const POPULATIONS: ReadonlyArray<{
+  value: Population;
+  label: string;
+  total: (t: PopulationTotals) => number;
+  explain: string;
+  noun: string;
+  pluralNoun: string;
+  empty: string;
+}> = [
+  {
+    value: "registered",
+    label: "Accounts",
+    total: (t) => t.registeredAccounts,
+    explain: "Registered accounts that are not closed.",
+    noun: "account",
+    pluralNoun: "accounts",
+    empty: "No account matches the current filters.",
+  },
+  {
+    value: "guest",
+    label: "Guest identities",
+    total: (t) => t.guestIdentities,
+    explain: "Historical guest sign-ins. Kept because evidence is attributed to them; they are not accounts and cannot sign in.",
+    noun: "guest identity",
+    pluralNoun: "guest identities",
+    empty: "No guest identity matches the current filters.",
+  },
+  {
+    value: "closed",
+    label: "Closed accounts",
+    total: (t) => t.closedAccounts,
+    explain: "Accounts their owner closed. Access has ended and personal details are removed; the row is kept for attribution.",
+    noun: "closed account",
+    pluralNoun: "closed accounts",
+    empty: "No closed account matches the current filters.",
+  },
+  {
+    value: "all",
+    label: "All identities",
+    total: (t) => t.allIdentities,
+    explain: "Every identity row: accounts, guest identities and closed accounts together. Not a number of people.",
+    noun: "identity",
+    pluralNoun: "identities",
+    empty: "No identity matches the current filters.",
+  },
+];
+
+function parsePopulation(raw: string | null): Population {
+  return raw === "guest" || raw === "closed" || raw === "all" ? raw : "registered";
+}
+
+function parsePage(raw: string | null): number {
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 1 ? n : 1;
+}
+
+const STATUS_LABEL: Record<AccountStatus, { label: string; tone: BadgeTone; title: string }> = {
+  ACTIVE: { label: "Active", tone: "verified", title: "A registered account that can sign in." },
+  UNVERIFIED: {
+    label: "Not verified",
+    tone: "pending",
+    title: "Registered, but the email address was never verified.",
+  },
+  GUEST: {
+    label: "Guest identity",
+    tone: "neutral",
+    title: "A historical guest sign-in. Not an account.",
+  },
+  CLOSED: {
+    label: "Closed",
+    tone: "neutral",
+    title: "The owner closed this account. Access has ended.",
+  },
+};
+
+const METHOD_LABEL: Record<string, string> = {
+  PASSWORD: "Password",
+  GOOGLE: "Google",
+  APPLE: "Apple",
+  SSO_OIDC: "SSO (OIDC)",
+  SSO_SAML: "SSO (SAML)",
+  SSO: "SSO",
+};
+
+const CHANNEL_LABEL: Record<string, string> = {
+  web: "Web",
+  native: "Mobile app",
+  extension: "Browser extension",
+  unknown: "Unknown",
 };
 
 const PAGE_SIZE = 25;
@@ -126,6 +271,17 @@ export default function AdminPeoplePage() {
     params.get("pendingCancellation") === "true",
   );
   const [platformRole, setPlatformRole] = useState(params.get("platformRole") ?? "");
+  // OA-05 — the population (tab) and the account-state filters.
+  const [population, setPopulation] = useState<Population>(() =>
+    parsePopulation(params.get("population")),
+  );
+  const [verification, setVerification] = useState(params.get("verification") ?? "");
+  const [management, setManagement] = useState(params.get("management") ?? "");
+  const [mfa, setMfa] = useState(params.get("mfa") ?? "");
+  // OA-02 — where the account was created.
+  const [registrationChannel, setRegistrationChannel] = useState(
+    params.get("registrationChannel") ?? "",
+  );
 
   const [loading, setLoading] = useState(true);
   /**
@@ -134,7 +290,14 @@ export default function AdminPeoplePage() {
    */
   const [failure, setFailure] = useState<AdminReadFailure | null>(null);
   const [data, setData] = useState<Response | null>(null);
-  const [page, setPage] = useState(1);
+  // OA-35 — the page is part of the address, like the filters: it is seeded
+  // from the URL so Back from a person, a reload and a shared link all land on
+  // the page that was open.
+  const [page, setPage] = useState(() => parsePage(params.get("page")));
+  // The platform totals behind the tabs survive a failed page load: they were
+  // true when read, and a tab should not lose its number because one page
+  // request failed. They are replaced on every successful load.
+  const [populations, setPopulations] = useState<PopulationTotals | null>(null);
 
   const load = useCallback(
     async (targetPage: number) => {
@@ -149,10 +312,28 @@ export default function AdminPeoplePage() {
         if (subscriptionStatus) qs.set("subscriptionStatus", subscriptionStatus);
         if (pendingCancellation) qs.set("pendingCancellation", "true");
         if (platformRole) qs.set("platformRole", platformRole);
+        qs.set("population", population);
+        if (verification) qs.set("verification", verification);
+        if (management) qs.set("management", management);
+        if (mfa) qs.set("mfa", mfa);
+        if (registrationChannel) qs.set("registrationChannel", registrationChannel);
 
         const res = (await apiFetch(`/v1/admin/users?${qs.toString()}`)) as Response;
+        // A deep link (or a list that shrank) can name a page past the end.
+        // Walk back to the last real page instead of showing an empty one.
+        if (res && res.items.length === 0 && res.total > 0 && res.totalPages > 0 && targetPage > res.totalPages) {
+          setPage(res.totalPages);
+          const again = new URLSearchParams(qs);
+          again.set("page", String(res.totalPages));
+          const last = (await apiFetch(`/v1/admin/users?${again.toString()}`)) as Response;
+          setData(last ?? null);
+          setFailure(null);
+          if (last?.populations) setPopulations(last.populations);
+          return;
+        }
         setData(res ?? null);
         setFailure(null);
+        if (res?.populations) setPopulations(res.populations);
         setPage(res?.page ?? targetPage);
       } catch (err) {
         const classified = classifyAdminReadFailure(
@@ -175,6 +356,11 @@ export default function AdminPeoplePage() {
       subscriptionStatus,
       pendingCancellation,
       platformRole,
+      population,
+      verification,
+      management,
+      mfa,
+      registrationChannel,
     ],
   );
 
@@ -187,12 +373,63 @@ export default function AdminPeoplePage() {
     subscriptionStatus,
     pendingCancellation,
     platformRole,
+    // The default population and page one are the bare address.
+    population: population === "registered" ? "" : population,
+    verification,
+    management,
+    mfa,
+    registrationChannel,
+    page: page > 1 ? page : "",
   });
 
+  // OA-35 — the first load opens the page the URL names; a later filter change
+  // starts again from page one (the old page number means nothing under a new
+  // filter).
+  //
+  // Keyed on the filter VALUES rather than on "is this the first run": an
+  // effect that runs twice for the same filters (development double-invoke)
+  // must load the same page twice, not fall through to page one.
+  const filterKey = JSON.stringify([
+    applied,
+    tier,
+    provider,
+    subscriptionStatus,
+    pendingCancellation,
+    platformRole,
+    population,
+    verification,
+    management,
+    mfa,
+    registrationChannel,
+  ]);
+  const loadedFilterKey = useRef(filterKey);
   useEffect(() => {
+    if (loadedFilterKey.current === filterKey) {
+      void load(page);
+      return;
+    }
+    loadedFilterKey.current = filterKey;
+    setPage(1);
     void load(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [applied, tier, provider, subscriptionStatus, pendingCancellation, platformRole]);
+  }, [
+    applied,
+    tier,
+    provider,
+    subscriptionStatus,
+    pendingCancellation,
+    platformRole,
+    population,
+    verification,
+    management,
+    mfa,
+    registrationChannel,
+  ]);
+
+  const goToPage = (target: number) => {
+    setPage(target);
+    void load(target);
+  };
 
   const columns: DataTableColumn<PersonRow>[] = [
     {
@@ -211,6 +448,81 @@ export default function AdminPeoplePage() {
           </div>
         </div>
       ),
+    },
+    {
+      key: "accountStatus",
+      header: "Status",
+      render: (r) => {
+        // OA-05 — what this row IS. An older API does not say; the page then
+        // says so instead of implying "active".
+        const s = r.accountStatus ? STATUS_LABEL[r.accountStatus] : null;
+        return s ? (
+          <Badge tone={s.tone} title={s.title} dot>
+            {s.label}
+          </Badge>
+        ) : (
+          <span style={{ color: "var(--ink-muted)" }} title="This API version does not report account status.">
+            Not reported
+          </span>
+        );
+      },
+    },
+    {
+      key: "authentication",
+      header: "Sign-in",
+      render: (r) => {
+        // OA-05 — how the account signs in and who manages it. `provider`
+        // alone read "Email" for every SSO- and SCIM-created account.
+        const a = r.authentication;
+        if (!a) return <span style={{ color: "var(--ink-muted)" }}>Not reported</span>;
+        return (
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            {a.methods.length === 0 ? (
+              <span style={{ color: "var(--ink-muted)" }} title="No sign-in method is active for this row.">
+                None
+              </span>
+            ) : (
+              a.methods.map((m) => (
+                <Badge key={m} tone="neutral" subtle>
+                  {METHOD_LABEL[m] ?? identifierLabel(m)}
+                </Badge>
+              ))
+            )}
+            {a.managed ? (
+              <Badge
+                tone="governance"
+                subtle
+                title="An organization controls this account's sign-in."
+              >
+                Managed{a.managedSource ? ` · ${a.managedSource}` : ""}
+              </Badge>
+            ) : null}
+            {a.provisionedBy === "SCIM" ? (
+              <Badge tone="info" subtle title="Created by the organization's directory (SCIM).">
+                SCIM-provisioned
+              </Badge>
+            ) : null}
+          </div>
+        );
+      },
+    },
+    {
+      key: "registrationChannel",
+      header: "Registered via",
+      render: (r) => {
+        // OA-02 — client-reported attribution, recorded from 2026-12-06 on.
+        const c = r.registrationChannel ?? "unknown";
+        return c === "unknown" ? (
+          <span
+            style={{ color: "var(--ink-muted)" }}
+            title="Not recorded: the account was created before the channel was recorded, or by an app version that does not report it."
+          >
+            Unknown
+          </span>
+        ) : (
+          <span>{CHANNEL_LABEL[c] ?? identifierLabel(c)}</span>
+        );
+      },
     },
     {
       key: "tier",
@@ -302,9 +614,15 @@ export default function AdminPeoplePage() {
       key: "mfa",
       header: "MFA",
       render: (r) =>
+        // OA-05 — "Enrolled" only when a factor is ACTIVE. An enrolment that
+        // was started and never completed protects nothing.
         r.mfaEnrolled ? (
           <Badge tone="verified" subtle>
             Enrolled
+          </Badge>
+        ) : r.mfaEnrollmentPending ? (
+          <Badge tone="pending" subtle title="Enrolment was started and never completed. No second factor is active.">
+            Not finished
           </Badge>
         ) : (
           <Badge tone="neutral" subtle>
@@ -314,9 +632,21 @@ export default function AdminPeoplePage() {
     },
     {
       key: "lastLoginAt",
-      header: "Last login",
+      header: "Last sign-in",
       nowrap: true,
-      render: (r) => (r.lastLoginAt ? formatUserDateTime(r.lastLoginAt) : "—"),
+      // OA-04 — every successful interactive sign-in counts: password, the
+      // verification link, Google/Apple, SSO. Never a background refresh.
+      render: (r) => {
+        const at = r.lastSignInAt ?? r.lastLoginAt;
+        return at ? formatUserDateTime(at) : "—";
+      },
+    },
+    {
+      key: "lastActivityAt",
+      header: "Last activity",
+      nowrap: true,
+      // OA-04 — the last signed-in action. Not the same thing as a sign-in.
+      render: (r) => (r.lastActivityAt ? formatUserDateTime(r.lastActivityAt) : "—"),
     },
   ];
 
@@ -328,11 +658,22 @@ export default function AdminPeoplePage() {
     setSubscriptionStatus("");
     setPendingCancellation(false);
     setPlatformRole("");
+    setVerification("");
+    setManagement("");
+    setMfa("");
+    setRegistrationChannel("");
   };
 
   const total = data?.total ?? 0;
+  const totalPages = data?.totalPages ?? 0;
   const rangeStart = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
   const rangeEnd = Math.min(page * PAGE_SIZE, total);
+  const activePopulation = POPULATIONS.find((p) => p.value === population) ?? POPULATIONS[0]!;
+  // OA-29 — the footer states a count and a page position. Both are facts
+  // about a response, so there is no footer without one: not while the read
+  // has failed, and not before the first one has answered.
+  const showFooter = !failure && data !== null;
+  const viewerZone = resolveViewerTimeZone();
 
   return (
     <PageShell
@@ -341,10 +682,62 @@ export default function AdminPeoplePage() {
         <PageHeader
           eyebrow="Platform control center"
           title="People"
-          subtitle="Every person on the platform, with the commercial context that answers 'what do they pay for?'. Membership states are shown as memberships — this platform models no account-level disable, so nothing here claims one."
+          subtitle="Registered accounts, with how each one signs in, where it was created and what it pays for. Guest identities and closed accounts are separate lists with their own totals. Membership states are shown as memberships — this platform models no account-level disable, so nothing here claims one."
         />
       }
       >
+
+      {/* OA-05 — the populations, each with its own platform total. */}
+      {/* A group of toggle buttons, not ARIA tabs: they filter one list, they
+          do not switch between panels. */}
+      <div
+        role="group"
+        aria-label="Population"
+        data-testid="people-populations"
+        style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}
+      >
+        {POPULATIONS.map((p) => {
+          const selected = p.value === population;
+          return (
+            <button
+              key={p.value}
+              type="button"
+              aria-pressed={selected}
+              data-population={p.value}
+              title={p.explain}
+              onClick={() => setPopulation(p.value)}
+              style={{
+                minHeight: 44,
+                padding: "8px 14px",
+                borderRadius: 10,
+                border: selected ? "1px solid var(--accent-500)" : "1px solid var(--border-default)",
+                background: selected ? "var(--surface-card)" : "transparent",
+                fontWeight: selected ? 650 : 500,
+                color: selected ? "var(--ink-primary)" : "var(--ink-secondary)",
+                cursor: "pointer",
+              }}
+            >
+              {p.label}
+              <span style={{ marginLeft: 8, color: "var(--ink-secondary)" }} data-population-total={p.value}>
+                {populations ? p.total(populations).toLocaleString("en-US") : "…"}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="adm-help" style={{ marginTop: 0, marginBottom: 12 }} data-testid="people-population-explain">
+        {activePopulation.explain}
+        {populations ? (
+          <>
+            {" "}
+            {populations.unverifiedAccounts.toLocaleString("en-US")} of the accounts are not verified and{" "}
+            {populations.managedAccounts.toLocaleString("en-US")} are managed by an organization. Separately — and not to be
+            added to accounts — there are {populations.workspaceMemberships.toLocaleString("en-US")} workspace memberships,{" "}
+            {populations.organizationMemberships.toLocaleString("en-US")} organization memberships and{" "}
+            {populations.liveWorkspaces.toLocaleString("en-US")} live workspaces: one account can hold several memberships.
+          </>
+        ) : null}
+      </p>
 
       <FilterBar
         actions={
@@ -412,15 +805,61 @@ export default function AdminPeoplePage() {
         />
 
         <FilterBar.Select
-          label="Provider"
+          label="Created with"
           value={provider}
           onChange={setProvider}
           options={[
-            { value: "", label: "All providers" },
-            { value: "EMAIL", label: "Email" },
+            { value: "", label: "Any provider" },
+            { value: "EMAIL", label: "Email (incl. SSO-created)" },
             { value: "GOOGLE", label: "Google" },
             { value: "APPLE", label: "Apple" },
             { value: "GUEST", label: "Guest" },
+          ]}
+        />
+
+        <FilterBar.Select
+          label="Verification"
+          value={verification}
+          onChange={setVerification}
+          options={[
+            { value: "", label: "Verified or not" },
+            { value: "unverified", label: "Not verified" },
+            { value: "verified", label: "Verified" },
+          ]}
+        />
+
+        <FilterBar.Select
+          label="Management"
+          value={management}
+          onChange={setManagement}
+          options={[
+            { value: "", label: "Managed or not" },
+            { value: "managed", label: "Managed by an organization" },
+            { value: "self", label: "Self-managed" },
+          ]}
+        />
+
+        <FilterBar.Select
+          label="MFA"
+          value={mfa}
+          onChange={setMfa}
+          options={[
+            { value: "", label: "Any MFA state" },
+            { value: "enrolled", label: "Enrolled" },
+            { value: "none", label: "Not enrolled" },
+          ]}
+        />
+
+        <FilterBar.Select
+          label="Registered via"
+          value={registrationChannel}
+          onChange={setRegistrationChannel}
+          options={[
+            { value: "", label: "Any channel" },
+            { value: "web", label: "Web" },
+            { value: "native", label: "Mobile app" },
+            { value: "extension", label: "Browser extension" },
+            { value: "unknown", label: "Unknown (not recorded)" },
           ]}
         />
 
@@ -455,7 +894,7 @@ export default function AdminPeoplePage() {
             ) : (
               <EmptyState variant="inline"
                 title={ADMIN_EMPTY_COPY["/admin/users"].title}
-                purpose={ADMIN_EMPTY_COPY["/admin/users"].body}
+                purpose={`${activePopulation.empty} Adjust the search or filters above, or open another population.`}
               />
             )
           }
@@ -473,35 +912,44 @@ export default function AdminPeoplePage() {
             marginTop: 16,
           }}
         >
-          <span>
-            {total === 0
-              ? "No people"
-              : `Showing ${rangeStart}–${rangeEnd} of ${total} person${total === 1 ? "" : "s"}`}
-          </span>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => void load(page - 1)}
-              disabled={loading || page <= 1}
-              disabledReason={page <= 1 ? "This is the first page." : undefined}
-            >
-              Previous
-            </Button>
-            <span style={{ minWidth: 90, textAlign: "center" }}>
-              Page {data?.totalPages === 0 ? 0 : page} of {data?.totalPages ?? 0}
-            </span>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => void load(page + 1)}
-              disabled={loading || page >= (data?.totalPages ?? 0)}
-              disabledReason={page >= (data?.totalPages ?? 0) ? "This is the last page." : undefined}
-            >
-              Next
-            </Button>
-          </div>
+          {showFooter ? (
+            <>
+              <span data-testid="people-result-count">
+                {total === 0
+                  ? `No ${activePopulation.pluralNoun} match`
+                  : `Showing ${rangeStart}–${rangeEnd} of ${total.toLocaleString("en-US")} ${total === 1 ? activePopulation.noun : activePopulation.pluralNoun}`}
+              </span>
+              {totalPages > 0 ? (
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }} data-testid="people-pager">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => goToPage(page - 1)}
+                    disabled={loading || page <= 1}
+                    disabledReason={page <= 1 ? "This is the first page." : undefined}
+                  >
+                    Previous
+                  </Button>
+                  <span style={{ minWidth: 90, textAlign: "center" }}>
+                    Page {page} of {totalPages}
+                  </span>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => goToPage(page + 1)}
+                    disabled={loading || page >= totalPages}
+                    disabledReason={page >= totalPages ? "This is the last page." : undefined}
+                  >
+                    Next
+                  </Button>
+                </div>
+              ) : null}
+            </>
+          ) : null}
         </div>
+        <p className="adm-help" style={{ marginTop: 10, marginBottom: 0 }} data-testid="people-timezone-note">
+          Every date and time on this page is shown in {viewerZone}. Sorted by registration date, newest first.
+        </p>
       </Card>
 
       <LifecycleRequestQueue />

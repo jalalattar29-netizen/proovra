@@ -71,7 +71,12 @@ test("Apple is offered when not linked; connecting posts the ID token and is NOT
     "the token was exchanged for a session instead of linked",
   );
   // PRO-034 — the attempt asked for its nonce before Apple was prompted.
-  assert.deepEqual(requests.find((q) => q.path === "/v1/auth/oauth/nonce")?.body, { provider: "apple" });
+  // OA-02 — the nonce request also states the client channel (attribution of an
+  // account the attempt might create; a link creates none and the API ignores it).
+  assert.deepEqual(requests.find((q) => q.path === "/v1/auth/oauth/nonce")?.body, {
+    provider: "apple",
+    clientChannel: "native",
+  });
   assert.ok(r.hasText("Apple connected."));
 });
 
