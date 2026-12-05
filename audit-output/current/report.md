@@ -10,7 +10,7 @@ Every number below is produced by an analyzer executed at generation time and re
 
 | dimension            | status  | basis                                                                 |
 | -------------------- | ------- | --------------------------------------------------------------------- |
-| AuditEngineIntegrity | FAIL    | instrument counters, conservation identities, single-authority checks |
+| AuditEngineIntegrity | PASS    | instrument counters, conservation identities, single-authority checks |
 | ProductClosure       | OPEN    | release-blocking measured facts + undisposed routes                   |
 | ExternalClosure      | NOT RUN | requires a real environment; never asserted from source analysis      |
 
@@ -21,20 +21,20 @@ Every number below is produced by an analyzer executed at generation time and re
 | field         | value                                                            |
 | ------------- | ---------------------------------------------------------------- |
 | engineVersion | audit-engine@1.0.0                                               |
-| engineHash    | 8abccc4560add43d1eb76ff83c0313c8d17b662fa266d7a687ad601f68e0cea0 |
+| engineHash    | 730cc00e6202030056429280fdea77f83da62022a3c02cc8a91423018a58743a |
 | schemaVersion | architecture-facts@1                                             |
 
 ## Measured surface
 
 | counter                       | value |
 | ----------------------------- | ----- |
-| registeredRoutes              | 1282  |
+| registeredRoutes              | 1290  |
 | developmentOnlyRoutes         | 1     |
-| productConsumerRoutes         | 1065  |
+| productConsumerRoutes         | 1072  |
 | machineOnlyConsumerRoutes     | 7     |
-| noConsumerRoutes              | 210   |
+| noConsumerRoutes              | 211   |
 | dispositionedNonProductRoutes | 190   |
-| undisposedRoutes              | 26    |
+| undisposedRoutes              | 27    |
 | authorizationUnresolved       | 0     |
 | publicUnguardedRoutes         | 43    |
 
@@ -165,9 +165,9 @@ Referenced, never transcribed. Each is measured by its own producer; this report
 
 ### Engine
 
-- REACHABILITY VERIFIER RED: 2 problems
+_(none — the instrument is sound)_
 
 ### Product closure
 
 - UNWIRED EXECUTABLE WRITERS: 17 terminal writers have zero entrypoints (PRESERVED_PLANNED_WRITER + DEAD_UNREACHABLE)
-- ArchitectureBacklog: UndisposedRoutes = 26 — registered routes with no reviewed product disposition (NON-BLOCKING, no security or completeness credit)
+- ArchitectureBacklog: UndisposedRoutes = 27 — registered routes with no reviewed product disposition (NON-BLOCKING, no security or completeness credit)

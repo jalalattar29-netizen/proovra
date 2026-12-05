@@ -5,12 +5,12 @@
   "supersedes": "audit-output/phase12-final-remediation/route-consumers/route-consumers.json",
   "schemaVersion": "test-caller-diagnostic@1",
   "analyzerHash": "20982627ed761fe269f015163b836b3b9fe3fbf295d59b936be52fcf3494ab2c",
-  "capabilityRouteInventoryHash": "c958bea6d49c533686505914b159cc0366772c00b40f32d8b00fe6eb4fa79c6c",
+  "capabilityRouteInventoryHash": "831233daef214c4d3fef668dc17d8559910b9812921db11efe4ff7511d0e8d6c",
   "totals": {
-    "routes": 1282,
+    "routes": 1290,
     "routesWithAnyTestCaller": 60,
     "testOnlyRoutes": 8,
-    "testCallSites": 159,
+    "testCallSites": 160,
     "testOnlyIsDisjointFromConsumedRoutes": true
   },
   "rows": [
@@ -540,6 +540,12 @@
       "testCallerFiles": []
     },
     {
+      "routeId": "GET /v1/admin/lead-notifications",
+      "testCallerCount": 0,
+      "testOnly": false,
+      "testCallerFiles": []
+    },
+    {
       "routeId": "GET /v1/admin/lifecycle-requests",
       "testCallerCount": 0,
       "testOnly": false,
@@ -585,6 +591,12 @@
     },
     {
       "routeId": "GET /v1/admin/platform/metrics",
+      "testCallerCount": 0,
+      "testOnly": false,
+      "testCallerFiles": []
+    },
+    {
+      "routeId": "GET /v1/admin/platform/monitoring",
       "testCallerCount": 0,
       "testOnly": false,
       "testCallerFiles": []
@@ -3352,6 +3364,12 @@
       "testCallerFiles": []
     },
     {
+      "routeId": "GET /v1/support-access/customer/requests",
+      "testCallerCount": 0,
+      "testOnly": false,
+      "testCallerFiles": []
+    },
+    {
       "routeId": "GET /v1/support-access/grants",
       "testCallerCount": 0,
       "testOnly": false,
@@ -3967,9 +3985,10 @@
     },
     {
       "routeId": "POST /v1/_test/rate-limit/reset",
-      "testCallerCount": 2,
+      "testCallerCount": 3,
       "testOnly": true,
       "testCallerFiles": [
+        "e2e/acceptance/zz-audit/common.ts",
         "e2e/helpers/api-client.ts",
         "e2e/point7/_harness.ts"
       ]
@@ -7419,7 +7438,37 @@
       "testCallerFiles": []
     },
     {
+      "routeId": "POST /v1/support-access/customer/requests/:grantId/approve",
+      "testCallerCount": 0,
+      "testOnly": false,
+      "testCallerFiles": []
+    },
+    {
+      "routeId": "POST /v1/support-access/customer/requests/:grantId/deny",
+      "testCallerCount": 0,
+      "testOnly": false,
+      "testCallerFiles": []
+    },
+    {
+      "routeId": "POST /v1/support-access/customer/requests/:grantId/revoke",
+      "testCallerCount": 0,
+      "testOnly": false,
+      "testCallerFiles": []
+    },
+    {
       "routeId": "POST /v1/support-access/enter",
+      "testCallerCount": 0,
+      "testOnly": false,
+      "testCallerFiles": []
+    },
+    {
+      "routeId": "POST /v1/support-access/requests",
+      "testCallerCount": 0,
+      "testOnly": false,
+      "testCallerFiles": []
+    },
+    {
+      "routeId": "POST /v1/support-access/requests/:grantId/withdraw",
       "testCallerCount": 0,
       "testOnly": false,
       "testCallerFiles": []
@@ -7841,5 +7890,5 @@
       "testCallerFiles": []
     }
   ],
-  "contentHash": "ad9ea2447525be2bf61fa9c5cc85d971efd7ad6956cb7a92c1d3105ee385a51d"
+  "contentHash": "8fc46e2258ed9ed1a756874d97a7eec762346be6d8fff051ac50b528be520a31"
 }
