@@ -1338,6 +1338,58 @@ describe("Support access — the emergency start, POST /v1/support-access/start"
   });
 });
 
+describe("Support access — a refusal that says why is shown as that reason (OA-13)", () => {
+  /**
+   * Found in the browser: the emergency start on a personal account is refused
+   * 403 SUPPORT_ACCESS_ACCOUNT_HOLDER_APPROVAL_REQUIRED, and the page showed
+   * "This surface requires platform-staff access" — to a platform administrator.
+   */
+  function refusal(statusCode: number, code?: string): Error {
+    const err = new Error("request failed") as Error & { statusCode: number; code?: string };
+    err.statusCode = statusCode;
+    if (code) err.code = code;
+    return err;
+  }
+  async function startEmergency() {
+    await mountSupportAccess();
+    await type(q('[data-testid="mint-organization-id"]'), ORG);
+    await type(q('[data-testid="mint-reason"]'), "Customer export incident 4821");
+    await type(q('[data-testid="mint-approval-exception"]'), "holder not reachable, synthetic");
+    await click(screen.getByRole("button", { name: "Start emergency support access" }));
+    await confirmDialog("support-access-start");
+  }
+
+  it("the emergency start on a personal account says the holder must allow it, not that the operator is not staff", async () => {
+    supportMutationReply = () => refusal(403, "SUPPORT_ACCESS_ACCOUNT_HOLDER_APPROVAL_REQUIRED");
+    await startEmergency();
+    const card = q("[data-support-access-mutation-failure]");
+    expect(card?.getAttribute("data-support-access-mutation-failure")).toBe("error");
+    expect(card?.textContent).toContain("A personal account cannot be entered by the emergency start");
+    expect(card?.textContent).not.toContain("requires platform-staff access");
+    expect(q("[data-support-access-notice]")).toBeNull();
+  });
+
+  it("a second request for a scope that is already waiting says so", async () => {
+    supportMutationReply = () => refusal(409, "SUPPORT_REQUEST_ALREADY_PENDING");
+    await mountSupportAccess();
+    await type(q('[data-testid="mint-organization-id"]'), ORG);
+    await type(q('[data-testid="mint-reason"]'), "Customer export incident 4821");
+    await click(screen.getByRole("button", { name: "Send request to the customer" }));
+    await confirmDialog("support-access-request");
+    expect(q("[data-support-access-mutation-failure]")?.textContent).toContain(
+      "already waiting for the customer",
+    );
+  });
+
+  it("control: a refusal with no reason of its own is still the staff gate", async () => {
+    supportMutationReply = () => refusal(403);
+    await startEmergency();
+    const card = q("[data-support-access-mutation-failure]");
+    expect(card?.getAttribute("data-support-access-mutation-failure")).toBe("denied");
+    expect(card?.textContent).toContain("requires platform-staff access");
+  });
+});
+
 describe("Support access — no \"Enter support context\" control (OA-13)", () => {
   /**
    * The Enter control minted a token that no request ever carried, under copy

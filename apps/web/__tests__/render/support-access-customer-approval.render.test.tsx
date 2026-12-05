@@ -24,16 +24,16 @@ const CHALLENGE = "66666666-6666-4666-8666-666666666666";
  * is answered STEP_UP_REQUIRED, and retries it once after the challenge). A
  * test can make it behave as a cancelled challenge instead.
  */
-const stepUpCalls: Array<{ teamId: string | null | undefined }> = [];
+const stepUpCalls: Array<{ teamId: string | null | undefined; title?: string }> = [];
 let stepUpCancels = false;
 vi.mock("../../components/identity-security/StepUpModal", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../components/identity-security/StepUpModal")>()),
   useStepUpAction: () => ({
     runStepUpAction: async (
       action: (h?: Record<string, string>) => Promise<unknown>,
-      options?: { teamId?: string | null },
+      options?: { teamId?: string | null; title?: string },
     ) => {
-      stepUpCalls.push({ teamId: options?.teamId });
+      stepUpCalls.push({ teamId: options?.teamId, title: options?.title });
       if (stepUpCancels) {
         const err = new Error("cancelled") as Error & { code: string };
         err.code = "STEP_UP_CANCEL";
@@ -237,7 +237,9 @@ describe("customer support-access panel — approve", () => {
     await waitFor(() => expect(q('[data-support-access-outcome="done"]')).not.toBeNull());
     // One confirm: the step-up primitive is asked once, in the workspace the
     // list named, and its one run of the action is the only write.
-    expect(stepUpCalls).toEqual([{ teamId: STEP_UP_TEAM }]);
+    // …and the dialog is told what is being confirmed: on the full stack it
+    // read "Change the organization security policy" for this approval.
+    expect(stepUpCalls).toEqual([{ teamId: STEP_UP_TEAM, title: "Approve PROOVRA support access" }]);
     expect(writes()).toHaveLength(1);
     expect(writes()[0]!.url).toContain(`/v1/support-access/customer/requests/${REQ}/approve`);
     expect(writes()[0]!.headers.get("x-proovra-step-up-challenge-id")).toBe(CHALLENGE);
@@ -445,5 +447,57 @@ describe("customer support-access panel — deny and revoke", () => {
       });
     render(<SupportAccessRequestsPanel />);
     await screen.findByText("Access to your account's workspace for 1 hour");
+  });
+});
+
+describe("customer support-access panel — keyboard focus is never dropped (found in the browser)", () => {
+  beforeEach(() => {
+    list = () => json({ items: [item()], organizations: orgs });
+  });
+
+  it("opening a confirmation moves focus to it; Cancel returns focus to the button that opened it", async () => {
+    await mount();
+    const approve = await screen.findByRole("button", { name: "Approve" });
+    approve.focus();
+    fireEvent.click(approve);
+    const group = q('[data-support-confirm="approve"]') as HTMLElement;
+    expect(group.getAttribute("role")).toBe("group");
+    expect(group.getAttribute("aria-label")).toBe("Confirm approval");
+    await waitFor(() => expect(document.activeElement).toBe(group));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(document.activeElement).toBe(q(`[data-support-approve="${REQ}"]`)));
+    expect(document.activeElement).not.toBe(document.body);
+
+    fireEvent.click(screen.getByRole("button", { name: "Deny" }));
+    await waitFor(() => expect(document.activeElement).toBe(q('[data-support-confirm="deny"]')));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(document.activeElement).toBe(q(`[data-support-deny="${REQ}"]`)));
+  });
+
+  it("after an answer, focus is on the outcome message", async () => {
+    await mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
+    list = () => json({ items: [item({ status: "ACTIVE", approvalBasis: "CUSTOMER_APPROVED", expiresAtUtc: "2026-12-06T10:05:00.000Z" })], organizations: orgs });
+    fireEvent.click(screen.getByRole("button", { name: "Approve for 1 hour" }));
+    await waitFor(() => expect(q('[data-support-access-outcome="done"]')).not.toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(q("[data-support-access-outcome]")));
+  });
+
+  it("after a refusal, focus is on the message that explains it", async () => {
+    onWrite = () => json({ error: { code: "SUPPORT_REQUEST_EXPIRED", message: "x" } }, 409);
+    await mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
+    fireEvent.click(screen.getByRole("button", { name: "Approve for 1 hour" }));
+    await waitFor(() => expect(q('[data-support-access-outcome="failed"]')).not.toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(q("[data-support-access-outcome]")));
+  });
+
+  it("closing the identity confirmation returns focus to Approve", async () => {
+    stepUpCancels = true;
+    await mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
+    fireEvent.click(screen.getByRole("button", { name: "Approve for 1 hour" }));
+    await waitFor(() => expect(stepUpCalls).toHaveLength(1));
+    await waitFor(() => expect(document.activeElement).toBe(q(`[data-support-approve="${REQ}"]`)));
   });
 });
