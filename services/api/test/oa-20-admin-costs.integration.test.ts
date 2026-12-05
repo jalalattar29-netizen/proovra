@@ -30,7 +30,7 @@ type Dashboard = {
     operationCount: number;
     unpricedOperationCount: number;
   }>;
-  topOperations: Array<{ provider: string; operation: string; execution: string }>;
+  topOperations: Array<{ provider: string; operation: string; execution: string; costUsdMicros: number | null; costUsd: number | null; unpricedCount: number }>;
   aiAssistant: {
     connected: boolean;
     operations: { total: number; completed: number; inFlight: number; failed: number };
@@ -231,6 +231,22 @@ describe("OA-20 — the cost dashboard's ledgers, basis and unknowns", () => {
     // refused (BLOCK, zero-unit) row is not unpriced work.
     expect(row(MIXED)).toMatchObject({ costUsdMicros: 4_000, operationCount: 3, unpricedOperationCount: 1 });
     expect(delta("unpricedOperationCount")).toBe(3);
+  });
+
+  it("top operations follow the same rules: unknown is null, local is marked and sorted after provider spend", () => {
+    const op = (provider: string) => after.topOperations.find((o) => o.provider === provider);
+    // Found in the browser: this table printed "$0.00" for an operation with no
+    // price on record, and a plain dollar figure for one that ran locally.
+    expect(op(UNPRICED)).toMatchObject({ execution: "PROVIDER", costUsdMicros: null, costUsd: null, unpricedCount: 2 });
+    expect(op(PAID)).toMatchObject({ execution: "PROVIDER", costUsdMicros: 30_000, unpricedCount: 0 });
+    expect(op(MIXED)).toMatchObject({ execution: "PROVIDER", costUsdMicros: 4_000, unpricedCount: 1 });
+    expect(op(LOCAL)).toMatchObject({ execution: "LOCAL", costUsdMicros: 9_000, unpricedCount: 0 });
+    // Order: priced provider operations, then unknown-priced, then local.
+    const rank = (o: { execution: string; costUsdMicros: number | null }) => (o.execution === "LOCAL" ? 2 : o.costUsdMicros === null ? 1 : 0);
+    const ranks = after.topOperations.map(rank);
+    expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
+    const priced = after.topOperations.filter((o) => rank(o) === 0).map((o) => o.costUsdMicros as number);
+    expect(priced).toEqual([...priced].sort((a, b) => b - a));
   });
 
   it("the assistant is no longer silently absent: it is neither missing nor listed as unmetered", () => {

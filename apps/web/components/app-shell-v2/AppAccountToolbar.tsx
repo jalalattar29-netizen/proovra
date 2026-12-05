@@ -880,20 +880,26 @@ export function AppAccountToolbar({
                           aria-label={note ? `${label}, ${note}` : undefined}
                         >
                           <AccountMenuIcon iconKey={item.iconKey} />
-                          {label}
                           {note ? (
-                            <span
-                              aria-hidden="true"
-                              data-account-menu-item-note
-                              style={{
-                                marginInlineStart: "auto",
-                                fontSize: 11,
-                                color: "var(--app-ink-secondary, #667085)",
-                              }}
-                            >
-                              {note}
+                            /* The state sits UNDER the label. Beside it, in a
+                               menu this narrow, both wrapped onto two lines. */
+                            <span style={{ display: "grid", minWidth: 0 }}>
+                              <span style={{ whiteSpace: "nowrap" }}>{label}</span>
+                              <span
+                                aria-hidden="true"
+                                data-account-menu-item-note
+                                style={{
+                                  fontSize: 11,
+                                  whiteSpace: "nowrap",
+                                  color: "var(--app-ink-secondary, #667085)",
+                                }}
+                              >
+                                {note}
+                              </span>
                             </span>
-                          ) : null}
+                          ) : (
+                            label
+                          )}
                         </Link>
                       );
                     })}

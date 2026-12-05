@@ -127,10 +127,13 @@ export type AiAssistantCost = {
 export type TopOperation = {
   provider: string;
   operation: string;
-  costUsdMicros: number;
-  costUsd: number;
+  /** `null` = this operation did work and none of it carries a price. */
+  costUsdMicros: number | null;
+  costUsd: number | null;
   units: number;
   count: number;
+  /** Events of this operation with no price on record (0 for LOCAL). */
+  unpricedCount: number;
   /** OA-20 — LOCAL = ran in-process; the amount is not a provider charge. */
   execution: CostExecution;
 };
@@ -375,8 +378,11 @@ export async function getCostDashboard(
       select: { key: true, consumed: true, periodStartUtc: true },
     }),
     // OA-20 — allowed work that consumed units and carries no price.
+    // Grouped by provider AND operation, so the top-operations rows can say
+    // "unknown" exactly as the provider rows do; the per-provider figure is
+    // the sum of its operations.
     prisma.providerUsageEvent.groupBy({
-      by: ["provider"],
+      by: ["provider", "operation"],
       where: {
         occurredAtUtc: { gte: windowStart },
         decision: { not: "BLOCK" },
@@ -421,9 +427,12 @@ export async function getCostDashboard(
   ]);
 
   // ---- Per-provider breakdown (real) ------------------------------------
-  const unpricedByProvider = new Map(
-    unpricedGroups.map((g) => [g.provider, g._count._all] as const),
-  );
+  const unpricedByProvider = new Map<string, number>();
+  const unpricedByOperation = new Map<string, number>();
+  for (const g of unpricedGroups) {
+    unpricedByProvider.set(g.provider, (unpricedByProvider.get(g.provider) ?? 0) + g._count._all);
+    unpricedByOperation.set(`${g.provider}\u0000${g.operation}`, g._count._all);
+  }
   const perProvider: ProviderCost[] = providerGroups
     .map((g) => {
       const micros = bigToNumber(g._sum.estimatedCostUsdMicros);
@@ -534,17 +543,31 @@ export async function getCostDashboard(
   const topOperations: TopOperation[] = operationGroups
     .map((g) => {
       const micros = bigToNumber(g._sum.estimatedCostUsdMicros);
+      const execution = costExecutionOf(g.provider);
+      // The same two rules the provider rows follow: a LOCAL operation's zero
+      // is the truth; a PROVIDER operation that did work with no price on
+      // record is UNKNOWN (null), never 0. This table printed "$0.00" for the
+      // second and a dollar "estimated cost" for the first.
+      const unpriced =
+        execution === "LOCAL" ? 0 : unpricedByOperation.get(`${g.provider}\u0000${g.operation}`) ?? 0;
+      const unknown = execution === "PROVIDER" && micros === 0 && unpriced > 0;
       return {
         provider: g.provider,
         operation: g.operation,
-        execution: costExecutionOf(g.provider),
-        costUsdMicros: micros,
-        costUsd: microsToUsd(micros),
+        execution,
+        costUsdMicros: unknown ? null : micros,
+        costUsd: unknown ? null : microsToUsd(micros),
         units: g._sum.units ?? 0,
         count: g._count._all,
+        unpricedCount: unpriced,
       };
     })
-    .sort((a, b) => b.costUsdMicros - a.costUsdMicros)
+    // Provider spend first, by cost; then operations whose price is unknown;
+    // local execution last — it is not spend, whatever was recorded against it.
+    .sort((a, b) => {
+      const rank = (r: TopOperation) => (r.execution === "LOCAL" ? 2 : r.costUsdMicros === null ? 1 : 0);
+      return rank(a) - rank(b) || (b.costUsdMicros ?? 0) - (a.costUsdMicros ?? 0);
+    })
     .slice(0, 25);
 
   // ---- Budget posture (real) --------------------------------------------

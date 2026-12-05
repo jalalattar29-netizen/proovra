@@ -447,9 +447,16 @@ export default function AdminOrganizationDetailPage({
     }
   };
 
-  const load = useCallback(async () => {
+  /**
+   * `silent` re-reads the record WITHOUT swapping the page for its loading
+   * state. The contract panel refreshes the record after every change; the
+   * loading swap unmounted the panel, and with it what the panel had just
+   * been told — the reissued owner-invitation link, which the server returns
+   * exactly once, was never visible to the operator who asked for it.
+   */
+  const load = useCallback(async (opts?: { silent?: boolean }) => {
     try {
-      setLoading(true);
+      if (!opts?.silent) setLoading(true);
       setNotFound(false);
       const data: Detail = await apiFetch(
         `/v1/admin/customers/${encodeURIComponent(id)}`,
@@ -641,7 +648,7 @@ export default function AdminOrganizationDetailPage({
             lifecycleState={detail.lifecycleState ?? "ACTIVE"}
             pendingOwnerInvite={detail.pendingOwnerInvite ?? null}
             workspaces={detail.overview.workspaces.map((w) => ({ id: w.id, name: w.name }))}
-            onChanged={load}
+            onChanged={() => load({ silent: true })}
           />
           {/* Overview */}
           {/* ADM-015 — contract terms were entirely unreadable from admin.

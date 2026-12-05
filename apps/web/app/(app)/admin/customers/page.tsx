@@ -240,6 +240,10 @@ export default function AdminOrganizationsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [planFilter, statusFilter, healthFilter, enterpriseFilter, onboardingFilter]);
 
+  const filtersApplied = Boolean(
+    search.trim() || planFilter || statusFilter || healthFilter || enterpriseFilter || onboardingFilter,
+  );
+
   const columns = useMemo<DataTableColumn<OrgListItem>[]>(
     () => [
       {
@@ -546,8 +550,15 @@ export default function AdminOrganizationsPage() {
             <AdmReadFailure failure={failure} onRetry={() => void load(page)} />
           ) : (
             <EmptyState variant="inline"
-              title={ADMIN_EMPTY_COPY["/admin/customers"].title}
-              purpose={ADMIN_EMPTY_COPY["/admin/customers"].body}
+              /* A roster emptied by a FILTER is not an empty platform: "No
+                 customers yet" under an applied filter said there were none. */
+              title={filtersApplied ? "No customers match these filters" : ADMIN_EMPTY_COPY["/admin/customers"].title}
+              purpose={
+                filtersApplied
+                  ? "Customers exist; none matches the filters applied above. Clear the filters to see every enterprise customer."
+                  : ADMIN_EMPTY_COPY["/admin/customers"].body
+              }
+              data-testid={filtersApplied ? "admin-customers-filtered-empty" : "admin-customers-empty"}
             />
           )
         }

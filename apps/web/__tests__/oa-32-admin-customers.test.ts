@@ -74,6 +74,20 @@ test("OA-32 — list, filters and detail read workspaces through one predicate",
   assert.doesNotMatch(service, /client\.organization\.findUnique\(\{\s*where: \{ id: orgId \}/);
 });
 
+test("OA-32 — a roster emptied by a filter does not say there are no customers", () => {
+  // Found in the browser: /admin/customers?health=UNKNOWN printed "No customers yet".
+  assert.ok(page.includes("search.trim() || planFilter || statusFilter || healthFilter || enterpriseFilter || onboardingFilter,"));
+  assert.ok(page.includes('title={filtersApplied ? "No customers match these filters" : ADMIN_EMPTY_COPY["/admin/customers"].title}'));
+});
+
+test("OA-33 — the customer record refreshes in place, so the reissued owner link stays on screen", () => {
+  // Found in the browser: the panel's refresh swapped the page for its loading
+  // state, unmounting the panel and the once-only link it had just been given.
+  assert.ok(detail.includes("const load = useCallback(async (opts?: { silent?: boolean }) => {"));
+  assert.ok(detail.includes("if (!opts?.silent) setLoading(true);"));
+  assert.ok(detail.includes("onChanged={() => load({ silent: true })}"));
+});
+
 test("OA-32 — a non-customer id is explained, with the place to look", () => {
   assert.match(detail, /No enterprise customer organization has this id\./);
   assert.match(detail, /<Link href="\/admin\/workspaces">Workspaces<\/Link>/);
