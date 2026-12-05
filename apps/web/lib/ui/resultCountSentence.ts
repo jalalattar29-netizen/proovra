@@ -62,6 +62,15 @@ export type ResultCountFacts = {
    * `rows.length` with a confident label on it.
    */
   complete?: boolean;
+  /**
+   * The 1-based position of the first row shown, for a PAGED list.
+   *
+   * With it (and a server total) the sentence names the range — "Showing
+   * 51–100 of 120 inquiries" — instead of "Showing 50 of 120", which is true
+   * on every page and tells the reader nothing about which rows they are
+   * looking at. Omit it for a list that is not paged.
+   */
+  rangeStart?: number;
 };
 
 export function resultCountSentence({
@@ -75,6 +84,7 @@ export function resultCountSentence({
   loading,
   failed,
   complete,
+  rangeStart,
 }: ResultCountFacts): string {
   const plural = pluralNoun ?? `${noun}s`;
   const word = shown === 1 ? noun : plural;
@@ -106,6 +116,9 @@ export function resultCountSentence({
 
   if (total !== undefined) {
     // The only wording that states a fact rather than a bound.
+    if (truncated && rangeStart !== undefined && rangeStart >= 1 && shown > 0) {
+      return `Showing ${rangeStart}–${rangeStart + shown - 1} of ${total} ${totalWord}`;
+    }
     return truncated
       ? `Showing ${shown} of ${total} ${totalWord}`
       : `${total} ${totalWord}`;
