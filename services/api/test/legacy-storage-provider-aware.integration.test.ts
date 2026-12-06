@@ -398,6 +398,79 @@ describe("PRA-D-03 legacy storage: provider-aware, read-only (live PostgreSQL 16
     expect(JSON.stringify(up)).not.toContain(`u-${tag}`);
   });
 
+
+  it("redaction reads the pinned legacy version and keeps the workspace boundary", async () => {
+    configureLegacy();
+    const { fetchEvidenceBytes } = await import(
+      "../src/services/redaction/evidence-bytes.service.js"
+    );
+    const result = await fetchEvidenceBytes({
+      prisma,
+      teamId: harness.fixtures.teamA.teamId,
+      evidenceId: ids.sealed,
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw Error(result.reason);
+    expect(sha(Buffer.from(result.bytes))).toBe(sha(original));
+    expect(sha(Buffer.from(result.bytes))).not.toBe(sha(originalV2));
+
+    const denied = await fetchEvidenceBytes({
+      prisma,
+      teamId: harness.fixtures.teamB.teamId,
+      evidenceId: ids.sealed,
+    });
+    expect(denied).toMatchObject({
+      ok: false,
+      reason: "evidence_not_found_for_team",
+    });
+  });
+
+  it("redaction does not fall back to primary when legacy credentials are absent", async () => {
+    const { fetchEvidenceBytes } = await import(
+      "../src/services/redaction/evidence-bytes.service.js"
+    );
+    unconfigureLegacy();
+    try {
+      expect(await fetchEvidenceBytes({
+        prisma,
+        teamId: harness.fixtures.teamA.teamId,
+        evidenceId: ids.sealed,
+      })).toMatchObject({ ok: false, denial: "ARTIFACT_NOT_REDACTABLE" });
+    } finally {
+      configureLegacy();
+    }
+  });
+
+  it("redaction refuses legacy bytes that differ from the sealed digest", async () => {
+    configureLegacy();
+    const { fetchEvidenceBytes } = await import(
+      "../src/services/redaction/evidence-bytes.service.js"
+    );
+    const previous = await prisma.evidence.findUniqueOrThrow({
+      where: { id: ids.sealed },
+      select: { fileSha256: true },
+    });
+    try {
+      await prisma.evidence.update({
+        where: { id: ids.sealed },
+        data: { fileSha256: "0".repeat(64) },
+      });
+      expect(await fetchEvidenceBytes({
+        prisma,
+        teamId: harness.fixtures.teamA.teamId,
+        evidenceId: ids.sealed,
+      })).toMatchObject({
+        ok: false,
+        reason: "stored_bytes_differ_from_sealed_digest",
+      });
+    } finally {
+      await prisma.evidence.update({
+        where: { id: ids.sealed },
+        data: { fileSha256: previous.fileSha256 },
+      });
+    }
+  });
+
   it("the primary path is unchanged: write, read, probe and presign on the primary bucket", async () => {
     const key = `evidence/primary-${tag}/original`;
     const body = randomBytes(1_000);

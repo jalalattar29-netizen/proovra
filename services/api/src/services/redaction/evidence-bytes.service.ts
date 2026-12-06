@@ -17,7 +17,7 @@
  */
 
 import { createHash } from "node:crypto";
-import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { GetObjectCommand, type S3Client } from "@aws-sdk/client-s3";
 
 import type { PrismaClient } from "@prisma/client";
 
@@ -25,16 +25,16 @@ import { REDACTION_SOURCE_BYTE_BUDGET, type RedactionDenialReason } from "@proov
 
 import { prisma as defaultPrisma } from "../../db.js";
 import { captureException } from "../../observability/sentry.js";
+import { s3 as primaryS3 } from "../../storage.js";
+import { readClientFor } from "../../storage-locations.js";
 
 // PRO-W2C2-04 — the one budget the worker's render read also uses.
 const MAX_BYTES = REDACTION_SOURCE_BYTE_BUDGET;
 
 let cachedS3: S3Client | null = null;
 
-function s3Client(): S3Client {
-  if (cachedS3) return cachedS3;
-  cachedS3 = new S3Client({});
-  return cachedS3;
+function s3Client(bucket: string): S3Client {
+  return readClientFor(bucket, cachedS3 ?? primaryS3, "GetObjectCommand");
 }
 
 export type FetchEvidenceBytesInput = {
@@ -95,7 +95,7 @@ export async function fetchEvidenceBytes(
     };
   }
   try {
-    const client = s3Client();
+    const client = s3Client(evidence.storageBucket);
     const res = await client.send(
       new GetObjectCommand({
         Bucket: evidence.storageBucket,
