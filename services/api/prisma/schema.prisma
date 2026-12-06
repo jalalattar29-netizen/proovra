@@ -6923,6 +6923,15 @@ model SupportAccessGrant {
   // from which side: CUSTOMER | OPERATOR.
   endedByUserId            String?   @map("ended_by_user_id") @db.Uuid
   endedBySide              String?   @map("ended_by_side") @db.VarChar(16)
+  // W5 (PRA-C-03, 2026-12-07) — a containment transition (revoke, withdraw,
+  // deny, expiry) commits even when an audit sink fails; the audit rows it
+  // still owes are kept here and appended by the maintenance sweep. NULL =
+  // owes nothing.
+  owedAudits               Json?     @map("owed_audits")
+  auditOwedSinceUtc        DateTime? @map("audit_owed_since_utc") @db.Timestamptz(6)
+  // W5 (PRA-C-02) — the second administrator's co-signature an emergency start
+  // during a cool-down was made under (support_access_escalations.id).
+  escalationId             String?   @map("escalation_id") @db.Uuid
 
   supportUser  User         @relation("SupportAccessActor", fields: [supportUserId], references: [id], onDelete: Cascade)
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -6930,6 +6939,25 @@ model SupportAccessGrant {
   @@index([organizationId, status])
   @@index([supportUserId, status])
   @@map("support_access_grants")
+}
+
+// W5 (PRA-C-02, 2026-12-07) — a second platform administrator's co-signature
+// that lets ONE named operator start ONE emergency grant over ONE organization
+// during the cool-down after a customer revoked or denied support access.
+// Single use, short-lived. No relations: the row outlives the people and the
+// organization it names, like the audit trails.
+model SupportAccessEscalation {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String    @map("organization_id") @db.Uuid
+  operatorUserId  String    @map("operator_user_id") @db.Uuid
+  approverUserId  String    @map("approver_user_id") @db.Uuid
+  reason          String    @db.VarChar(600)
+  createdAtUtc    DateTime  @default(now()) @map("created_at_utc") @db.Timestamptz(6)
+  expiresAtUtc    DateTime  @map("expires_at_utc") @db.Timestamptz(6)
+  consumedAtUtc   DateTime? @map("consumed_at_utc") @db.Timestamptz(6)
+  consumedGrantId String?   @map("consumed_grant_id") @db.Uuid
+
+  @@map("support_access_escalations")
 }
 
 // AccessReview — single row in the access-review queue. Kind drives

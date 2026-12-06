@@ -1034,6 +1034,32 @@ export const RUNTIME_SCHEMA_REQUIREMENTS = Object.freeze([
     "a Google / Apple attempt carries its registration channel on the nonce row it already keeps",
     "20281206030000_user_registration_channel",
   ),
+  // Post-release remediation W5 (2026-12-07) — support access: the emergency
+  // start's two-person escalation and the audit rows a containment transition
+  // still owes. Every default select of a grant names the columns.
+  newTable(
+    "support_access_escalations",
+    "an emergency start during the cool-down after a customer revocation needs a second administrator's co-signature",
+    "20281207050000_support_access_emergency_policy",
+  ),
+  newColumn(
+    "support_access_grants",
+    "owed_audits",
+    "a revocation, withdrawal, denial or expiry commits even when an audit sink fails; the owed rows are kept here for the sweep",
+    "20281207050000_support_access_emergency_policy",
+  ),
+  newColumn(
+    "support_access_grants",
+    "audit_owed_since_utc",
+    "the maintenance sweep finds the grants that still owe an audit row",
+    "20281207050000_support_access_emergency_policy",
+  ),
+  newColumn(
+    "support_access_grants",
+    "escalation_id",
+    "an emergency grant names the co-signature it was started under",
+    "20281207050000_support_access_emergency_policy",
+  ),
   ...["demo_requests", "contact_sales_requests"].flatMap((table) =>
     [
       "notification_email_status",

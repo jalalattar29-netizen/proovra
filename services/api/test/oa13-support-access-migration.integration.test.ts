@@ -53,6 +53,19 @@ const COLUMNS = [
   "ended_by_user_id",
   "ended_by_side",
 ];
+/**
+ * Migrations merged AFTER this one, and how to take a copy back from each, so
+ * the baseline is "everything before this migration" whatever follows it. The
+ * deploy under test then re-applies them in order. A later migration that is
+ * not listed fails the baseline with its name, rather than with a wrong head.
+ */
+const LATER_MIGRATION_UNDO: Record<string, readonly string[]> = {
+  // W5 (2026-12-07) — the emergency start's co-signature and owed audits.
+  "20281207050000_support_access_emergency_policy": [
+    `DROP TABLE IF EXISTS "support_access_escalations"`,
+    `ALTER TABLE "support_access_grants" DROP COLUMN IF EXISTS "owed_audits", DROP COLUMN IF EXISTS "audit_owed_since_utc", DROP COLUMN IF EXISTS "escalation_id"`,
+  ],
+};
 let db: IntegrationDatabase;
 const scratch: string[] = [];
 
@@ -78,6 +91,16 @@ async function baselineDatabase(): Promise<string> {
   await withClient(urlFor("postgres"), (c) => c.query(`CREATE DATABASE ${name} TEMPLATE ${source}`));
   scratch.push(name);
   await withClient(urlFor(name), async (c) => {
+    const later = await c.query(
+      `SELECT migration_name FROM _prisma_migrations WHERE migration_name > $1 AND migration_name ~ '^[0-9]{14}_' ORDER BY migration_name DESC`,
+      [MIGRATION],
+    );
+    for (const { migration_name: laterName } of later.rows as Array<{ migration_name: string }>) {
+      const undo = LATER_MIGRATION_UNDO[laterName];
+      expect(undo, `no undo is listed for the later migration ${laterName}`).toBeDefined();
+      for (const statement of undo!) await c.query(statement);
+      await c.query(`DELETE FROM _prisma_migrations WHERE migration_name = $1`, [laterName]);
+    }
     for (const column of COLUMNS) await c.query(`ALTER TABLE support_access_grants DROP COLUMN "${column}"`);
     await c.query(`DELETE FROM _prisma_migrations WHERE migration_name = $1`, [MIGRATION]);
     const head = await c.query(

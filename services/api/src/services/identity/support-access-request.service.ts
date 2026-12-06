@@ -35,19 +35,25 @@
  * Metadata carries ids, terms and timestamps; never a token or record content.
  */
 
-import type { Prisma, PrismaClient } from "@prisma/client";
-import { absoluteInternalUrl, internalNavPath } from "@proovra/shared";
+import type { PrismaClient } from "@prisma/client";
 
 import { prisma as defaultPrisma } from "../../db.js";
-import { emitTenantAudit } from "../audit/tenant-audit.service.js";
-import { dispatchEnqueuedEmailNotifications, enqueueEmailNotificationTx } from "../notifications/index.js";
-import { getEmailWebBaseUrl } from "../notifications/templates.js";
 import { checkOrgAccess } from "../organization/org-access.js";
-import { emitOrgAuditEvent } from "../organization/org-audit.service.js";
 import {
+  SUPPORT_TX_OPTIONS,
   applySupportGrantTransition,
+  commitSupportContainment,
   createSupportAccessRequestRow,
+  supportCustomerAudit,
+  supportPlatformAudit,
+  writeSupportAudits,
 } from "./support-access.service.js";
+import {
+  dispatchSupportNotices,
+  enqueueSupportNoticesTx,
+  type QueuedSupportNotices,
+  type SupportNoticeOutcome,
+} from "./support-access-notice.service.js";
 
 /** An unanswered request lapses after this long. */
 export const SUPPORT_REQUEST_PENDING_TTL_MS = 72 * 60 * 60 * 1000;
@@ -117,155 +123,46 @@ export async function customerSupportAuthority(
   return access.kind;
 }
 
-/** The customer-side people who can decide a request (and are told about it). */
-async function customerApprovers(
-  client: Prisma.TransactionClient | PrismaClient,
-  organizationId: string,
-  kind: string,
-): Promise<Array<{ userId: string }>> {
-  const now = new Date();
-  return client.organizationMembership.findMany({
-    where: {
-      organizationId,
-      status: "ACTIVE",
-      role: { in: kind === "SYSTEM" ? ["ORG_OWNER"] : ["ORG_OWNER", "ORG_ADMIN"] },
-      OR: [{ validUntilUtc: null }, { validUntilUtc: { gt: now } }],
-    },
-    select: { userId: true },
-  });
-}
-
-export type SupportNoticeOutcome = {
-  /** Owners/administrators of the customer who can decide. */
-  approvers: number;
-  /** Notices written to the notification outbox for them. */
-  enqueued: number;
-  /** True when the notice could not be written; the request itself stands. */
-  failed: boolean;
-};
+export type { SupportNoticeOutcome } from "./support-access-notice.service.js";
 
 /**
- * Tell the customer's owners and administrators. Written through the
- * notification outbox; a failure here never undoes the request or the grant —
- * it is reported to the operator instead, who then knows the customer has not
- * been told by email and that the request is still visible in the customer's
- * own page.
+ * A request's notices. Queued in the request's own transaction (see
+ * `requestSupportAccess`) and dispatched after it; this is the dispatch.
  */
-async function notifyCustomer(
-  client: PrismaClient,
-  input: {
-    eventType: "SUPPORT_ACCESS_REQUESTED" | "SUPPORT_ACCESS_STARTED_WITHOUT_APPROVAL";
-    organizationId: string;
-    organizationName: string;
-    organizationKind: string;
-    supportUserId: string;
-  },
-): Promise<SupportNoticeOutcome> {
-  let approvers: Array<{ userId: string }> = [];
-  try {
-    approvers = (await customerApprovers(client, input.organizationId, input.organizationKind)).filter(
-      (a) => a.userId !== input.supportUserId,
-    );
-    if (approvers.length === 0) return { approvers: 0, enqueued: 0, failed: false };
-    const path =
-      input.organizationKind === "SYSTEM"
-        ? "/settings#security"
-        : `/organizations/${input.organizationId}/admin/security`;
-    const actionUrl = absoluteInternalUrl(getEmailWebBaseUrl(), internalNavPath(path));
-    const ids = await client.$transaction(async (tx) => {
-      const out: Array<string | null> = [];
-      for (const { userId } of approvers) {
-        const user = await tx.user.findUnique({
-          where: { id: userId },
-          select: { email: true, displayName: true },
-        });
-        if (!user?.email) continue;
-        out.push(
-          await enqueueEmailNotificationTx(tx, {
-            eventType: input.eventType,
-            teamId: null,
-            recipientEmail: user.email,
-            recipientName: user.displayName ?? null,
-            recipientUserId: userId,
-            initiatedByUserId: input.supportUserId,
-            template: {
-              kind: "MembershipLifecycle",
-              data: { workspaceName: input.organizationName, roleLabel: null, actionUrl },
-            },
-          }),
-        );
-      }
-      return out;
-    });
-    await dispatchEnqueuedEmailNotifications(ids, client);
-    return { approvers: approvers.length, enqueued: ids.filter(Boolean).length, failed: false };
-  } catch {
-    return { approvers: approvers.length, enqueued: 0, failed: true };
-  }
+async function sendQueuedNotices(client: PrismaClient, queued: QueuedSupportNotices): Promise<SupportNoticeOutcome> {
+  return dispatchSupportNotices(queued, client);
 }
 
-/** Emergency start: the same notice path, exported for `/v1/support-access/start`. */
+/**
+ * Emergency start: the customer's notices were queued in the grant's own
+ * transaction (`startSupportAccess` → `notices`); this sends them and says
+ * what happened. A caller with no queued notices (a grant minted outside that
+ * transaction) gets the former best-effort path, reported as such.
+ */
 export async function notifyCustomerOfEmergencySupportAccess(
-  input: { organizationId: string; supportUserId: string },
+  input: { organizationId: string; supportUserId: string; queued?: QueuedSupportNotices | null },
   client: PrismaClient = defaultPrisma,
 ): Promise<SupportNoticeOutcome> {
-  const org = await client.organization.findUnique({
-    where: { id: input.organizationId },
-    select: { name: true, kind: true },
-  });
-  if (!org) return { approvers: 0, enqueued: 0, failed: true };
-  return notifyCustomer(client, {
-    eventType: "SUPPORT_ACCESS_STARTED_WITHOUT_APPROVAL",
-    organizationId: input.organizationId,
-    organizationName: org.name,
-    organizationKind: org.kind,
-    supportUserId: input.supportUserId,
-  });
-}
-
-async function platformAudit(
-  client: PrismaClient,
-  input: {
-    action: string;
-    actorUserId: string;
-    grant: Pick<GrantRecord, "id" | "organizationId" | "teamId" | "supportUserId">;
-    metadata: Record<string, unknown>;
-  },
-): Promise<void> {
-  await emitTenantAudit(
-    {
-      action: input.action,
-      outcome: "success",
-      sourceApp: "API",
-      actorUserId: input.actorUserId,
-      supportActorUserId: input.grant.supportUserId,
-      organizationId: input.grant.organizationId,
-      workspaceId: input.grant.teamId,
-      resourceType: "support_access_grant",
-      resourceId: input.grant.id,
-      metadata: { grantId: input.grant.id, ...input.metadata },
-    },
-    client,
-  ).catch(() => null);
-}
-
-async function customerAudit(
-  client: PrismaClient,
-  input: {
-    eventType: string;
-    actorUserId: string | null;
-    grant: Pick<GrantRecord, "id" | "organizationId">;
-    metadata: Record<string, string | number | null>;
-  },
-): Promise<void> {
-  await emitOrgAuditEvent(client as never, {
-    organizationId: input.grant.organizationId,
-    actorUserId: input.actorUserId,
-    eventType: input.eventType as never,
-    targetType: "support_access_grant",
-    targetId: input.grant.id,
-    metadata: input.metadata,
-  }).catch(() => null);
+  if (input.queued) return sendQueuedNotices(client, input.queued);
+  try {
+    const org = await client.organization.findUnique({
+      where: { id: input.organizationId },
+      select: { name: true, kind: true },
+    });
+    if (!org) return { approvers: 0, enqueued: 0, failed: true };
+    const queued = await client.$transaction((tx) =>
+      enqueueSupportNoticesTx(tx, {
+        eventType: "SUPPORT_ACCESS_STARTED_WITHOUT_APPROVAL",
+        organizationId: input.organizationId,
+        organizationName: org.name,
+        organizationKind: org.kind,
+        supportUserId: input.supportUserId,
+      }),
+    );
+    return sendQueuedNotices(client, queued);
+  } catch {
+    return { approvers: 0, enqueued: 0, failed: true };
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -334,45 +231,54 @@ export async function requestSupportAccess(
     );
   }
   const requestExpiresAtUtc = new Date(now + SUPPORT_REQUEST_PENDING_TTL_MS);
-  const grant = await createSupportAccessRequestRow(client, {
-    supportUserId: input.supportUserId,
-    organizationId: input.organizationId,
-    teamId: input.teamId ?? null,
-    reason,
-    durationSeconds: input.durationSeconds,
-    requestExpiresAtUtc,
-    now: new Date(now),
-  });
-  await platformAudit(client, {
-    action: "identity.support_access.requested",
-    actorUserId: input.supportUserId,
-    grant,
-    metadata: {
-      accessLevel: grant.accessLevel,
-      requestedDurationSeconds: input.durationSeconds,
-      requestExpiresAtUtc: requestExpiresAtUtc.toISOString(),
-      anchorTeamId: input.anchorTeamId ?? null,
-    },
-  });
-  await customerAudit(client, {
-    eventType: "ORG_SUPPORT_ACCESS_REQUESTED",
-    actorUserId: input.supportUserId,
-    grant,
-    metadata: {
-      teamId: grant.teamId,
-      reason: grant.reason,
-      accessLevel: grant.accessLevel,
-      requestedDurationSeconds: input.durationSeconds,
-      requestExpiresAtUtc: requestExpiresAtUtc.toISOString(),
-    },
-  });
-  const notification = await notifyCustomer(client, {
-    eventType: "SUPPORT_ACCESS_REQUESTED",
-    organizationId: org.id,
-    organizationName: org.name,
-    organizationKind: org.kind,
-    supportUserId: input.supportUserId,
-  });
+  // W5 — the PENDING row, both trails and the customer's queued notices
+  // commit together. A request grants nothing, so failing closed costs only a
+  // retry; a request the customer cannot see on their trail is not sent.
+  const { grant, queued } = await client.$transaction(async (tx) => {
+    const created = await createSupportAccessRequestRow(tx as unknown as PrismaClient, {
+      supportUserId: input.supportUserId,
+      organizationId: input.organizationId,
+      teamId: input.teamId ?? null,
+      reason,
+      durationSeconds: input.durationSeconds,
+      requestExpiresAtUtc,
+      now: new Date(now),
+    });
+    await writeSupportAudits(tx, [
+      supportCustomerAudit({
+        eventType: "ORG_SUPPORT_ACCESS_REQUESTED",
+        actorUserId: input.supportUserId,
+        grant: created,
+        metadata: {
+          teamId: created.teamId,
+          reason: created.reason,
+          accessLevel: created.accessLevel,
+          requestedDurationSeconds: input.durationSeconds,
+          requestExpiresAtUtc: requestExpiresAtUtc.toISOString(),
+        },
+      }),
+      supportPlatformAudit({
+        action: "identity.support_access.requested",
+        actorUserId: input.supportUserId,
+        grant: created,
+        metadata: {
+          accessLevel: created.accessLevel,
+          requestedDurationSeconds: input.durationSeconds,
+          requestExpiresAtUtc: requestExpiresAtUtc.toISOString(),
+          anchorTeamId: input.anchorTeamId ?? null,
+        },
+      }),
+    ]);
+    const notices = await enqueueSupportNoticesTx(tx, {
+      eventType: "SUPPORT_ACCESS_REQUESTED",
+      organizationId: org.id,
+      organizationName: org.name,
+      organizationKind: org.kind,
+      supportUserId: input.supportUserId,
+    });
+    return { grant: created, queued: notices };
+  }, SUPPORT_TX_OPTIONS);
+  const notification = await sendQueuedNotices(client, queued);
   return { grant, notification };
 }
 
@@ -384,21 +290,19 @@ export async function withdrawSupportAccessRequest(
   const grant = await client.supportAccessGrant.findUnique({ where: { id: input.grantId } });
   if (!grant) throw fail(404, "NOT_FOUND", "No such request.");
   const now = new Date(input.nowMs ?? Date.now());
-  if (!(await applySupportGrantTransition(client, grant.id, { kind: "WITHDRAW", byUserId: input.actorUserId, now }))) {
+  const outcome = await commitSupportContainment(client, {
+    grantId: grant.id,
+    now,
+    transition: (tx) =>
+      applySupportGrantTransition(tx as unknown as PrismaClient, grant.id, { kind: "WITHDRAW", byUserId: input.actorUserId, now }),
+    audits: [
+      supportCustomerAudit({ eventType: "ORG_SUPPORT_ACCESS_REQUEST_WITHDRAWN", actorUserId: input.actorUserId, grant, metadata: {} }),
+      supportPlatformAudit({ action: "identity.support_access.request_withdrawn", actorUserId: input.actorUserId, grant, metadata: {} }),
+    ],
+  });
+  if (!outcome.applied) {
     throw fail(409, "SUPPORT_REQUEST_NOT_PENDING", "This request has already been answered or has lapsed.");
   }
-  await platformAudit(client, {
-    action: "identity.support_access.request_withdrawn",
-    actorUserId: input.actorUserId,
-    grant,
-    metadata: {},
-  });
-  await customerAudit(client, {
-    eventType: "ORG_SUPPORT_ACCESS_REQUEST_WITHDRAWN",
-    actorUserId: input.actorUserId,
-    grant,
-    metadata: {},
-  });
   return (await client.supportAccessGrant.findUnique({ where: { id: grant.id } })) as GrantRecord;
 }
 
@@ -508,45 +412,53 @@ export async function approveSupportAccessRequest(
   const nowMs = input.nowMs ?? Date.now();
   const now = new Date(nowMs);
   const expiresAtUtc = new Date(nowMs + duration * 1000);
-  // Guarded on the terms as well as the status: the approval is of exactly
-  // this organization, scope, level and duration, or it is of nothing.
-  const approved = await applySupportGrantTransition(client, grant.id, {
-    kind: "APPROVE",
-    approverUserId: input.approverUserId,
-    terms: {
-      organizationId: input.terms.organizationId,
-      teamId: input.terms.teamId ?? null,
-      accessLevel: input.terms.accessLevel,
-      durationSeconds: input.terms.durationSeconds,
-    },
-    now,
-  });
+  // W5 — approval GRANTS access, so it fails closed: the transition and both
+  // trails commit together, or the request stays PENDING.
+  const approved = await client.$transaction(async (tx) => {
+    // Guarded on the terms as well as the status: the approval is of exactly
+    // this organization, scope, level and duration, or it is of nothing.
+    const won = await applySupportGrantTransition(tx as unknown as PrismaClient, grant.id, {
+      kind: "APPROVE",
+      approverUserId: input.approverUserId,
+      terms: {
+        organizationId: input.terms.organizationId,
+        teamId: input.terms.teamId ?? null,
+        accessLevel: input.terms.accessLevel,
+        durationSeconds: input.terms.durationSeconds,
+      },
+      now,
+    });
+    if (!won) return false;
+    await writeSupportAudits(tx, [
+      supportCustomerAudit({
+        eventType: "ORG_SUPPORT_ACCESS_APPROVED",
+        actorUserId: input.approverUserId,
+        grant,
+        metadata: {
+          teamId: grant.teamId,
+          accessLevel: grant.accessLevel,
+          durationSeconds: duration,
+          expiresAtUtc: expiresAtUtc.toISOString(),
+        },
+      }),
+      supportPlatformAudit({
+        action: "identity.support_access.approved",
+        actorUserId: input.approverUserId,
+        grant,
+        metadata: {
+          approvedByUserId: input.approverUserId,
+          approvalBasis: "CUSTOMER_APPROVED",
+          accessLevel: grant.accessLevel,
+          durationSeconds: duration,
+          expiresAtUtc: expiresAtUtc.toISOString(),
+        },
+      }),
+    ]);
+    return true;
+  }, SUPPORT_TX_OPTIONS);
   if (!approved) {
     throw fail(409, "SUPPORT_REQUEST_NOT_PENDING", "This request has already been answered or withdrawn.");
   }
-  await platformAudit(client, {
-    action: "identity.support_access.approved",
-    actorUserId: input.approverUserId,
-    grant,
-    metadata: {
-      approvedByUserId: input.approverUserId,
-      approvalBasis: "CUSTOMER_APPROVED",
-      accessLevel: grant.accessLevel,
-      durationSeconds: duration,
-      expiresAtUtc: expiresAtUtc.toISOString(),
-    },
-  });
-  await customerAudit(client, {
-    eventType: "ORG_SUPPORT_ACCESS_APPROVED",
-    actorUserId: input.approverUserId,
-    grant,
-    metadata: {
-      teamId: grant.teamId,
-      accessLevel: grant.accessLevel,
-      durationSeconds: duration,
-      expiresAtUtc: expiresAtUtc.toISOString(),
-    },
-  });
   return (await client.supportAccessGrant.findUnique({ where: { id: grant.id } })) as GrantRecord;
 }
 
@@ -556,28 +468,33 @@ export async function denySupportAccessRequest(
 ): Promise<GrantRecord> {
   const grant = await loadForCustomer(client, { grantId: input.grantId, userId: input.deniedByUserId });
   const now = new Date(input.nowMs ?? Date.now());
-  if (!(await applySupportGrantTransition(client, grant.id, { kind: "DENY", byUserId: input.deniedByUserId, now }))) {
+  // W5 — a denial is containment: it stands even if an audit sink fails.
+  const outcome = await commitSupportContainment(client, {
+    grantId: grant.id,
+    now,
+    transition: (tx) =>
+      applySupportGrantTransition(tx as unknown as PrismaClient, grant.id, { kind: "DENY", byUserId: input.deniedByUserId, now }),
+    audits: [
+      supportCustomerAudit({ eventType: "ORG_SUPPORT_ACCESS_DENIED", actorUserId: input.deniedByUserId, grant, metadata: {} }),
+      supportPlatformAudit({
+        action: "identity.support_access.denied",
+        actorUserId: input.deniedByUserId,
+        grant,
+        metadata: { deniedByUserId: input.deniedByUserId },
+      }),
+    ],
+  });
+  if (!outcome.applied) {
     throw fail(409, "SUPPORT_REQUEST_NOT_PENDING", "This request has already been answered or withdrawn.");
   }
-  await platformAudit(client, {
-    action: "identity.support_access.denied",
-    actorUserId: input.deniedByUserId,
-    grant,
-    metadata: { deniedByUserId: input.deniedByUserId },
-  });
-  await customerAudit(client, {
-    eventType: "ORG_SUPPORT_ACCESS_DENIED",
-    actorUserId: input.deniedByUserId,
-    grant,
-    metadata: {},
-  });
   return (await client.supportAccessGrant.findUnique({ where: { id: grant.id } })) as GrantRecord;
 }
 
 /**
  * The customer ends access it no longer wants, whatever its basis (approved,
  * emergency, or recorded before this lifecycle). Effective on the next request:
- * every reader re-reads the row.
+ * every reader re-reads the row. W5 — effective even when an audit sink fails:
+ * the revocation commits and the audit rows are owed to the sweep.
  */
 export async function revokeSupportAccessAsCustomer(
   input: { grantId: string; revokedByUserId: string; nowMs?: number },
@@ -585,21 +502,33 @@ export async function revokeSupportAccessAsCustomer(
 ): Promise<GrantRecord> {
   const grant = await loadForCustomer(client, { grantId: input.grantId, userId: input.revokedByUserId });
   const now = new Date(input.nowMs ?? Date.now());
-  if (!(await applySupportGrantTransition(client, grant.id, { kind: "CUSTOMER_REVOKE", byUserId: input.revokedByUserId, now }))) {
+  const outcome = await commitSupportContainment(client, {
+    grantId: grant.id,
+    now,
+    transition: (tx) =>
+      applySupportGrantTransition(tx as unknown as PrismaClient, grant.id, {
+        kind: "CUSTOMER_REVOKE",
+        byUserId: input.revokedByUserId,
+        now,
+      }),
+    audits: [
+      supportCustomerAudit({
+        eventType: "ORG_SUPPORT_ACCESS_REVOKED",
+        actorUserId: input.revokedByUserId,
+        grant,
+        metadata: { revokedBySide: "CUSTOMER" },
+      }),
+      supportPlatformAudit({
+        action: "identity.support_access.revoked",
+        actorUserId: input.revokedByUserId,
+        grant,
+        metadata: { revokedBySide: "CUSTOMER" },
+      }),
+    ],
+  });
+  if (!outcome.applied) {
     throw fail(409, "SUPPORT_GRANT_NOT_ACTIVE", "This access is not active.");
   }
-  await platformAudit(client, {
-    action: "identity.support_access.revoked",
-    actorUserId: input.revokedByUserId,
-    grant,
-    metadata: { revokedBySide: "CUSTOMER" },
-  });
-  await customerAudit(client, {
-    eventType: "ORG_SUPPORT_ACCESS_REVOKED",
-    actorUserId: input.revokedByUserId,
-    grant,
-    metadata: { revokedBySide: "CUSTOMER" },
-  });
   return (await client.supportAccessGrant.findUnique({ where: { id: grant.id } })) as GrantRecord;
 }
 
@@ -615,6 +544,11 @@ export async function revokeSupportAccessAsCustomer(
  * platform maintenance sweep (jobs/platform-maintenance-reconciliation.job.ts),
  * and still from the list reads and a late approval as a backstop. Idempotent:
  * each row is claimed by a guarded update, so concurrent callers write once.
+ *
+ * W5 — the claim and BOTH trails commit together (the platform trail appends
+ * on the same transaction). If an audit sink fails, the claim commits alone
+ * with the rows it owes (`commitSupportContainment`), and the step reports the
+ * deferral: the status never waits on an audit, and no trail row is lost.
  */
 export async function sweepExpiredSupportAccess(
   input: {
@@ -652,57 +586,45 @@ export async function sweepExpiredSupportAccess(
   for (const grant of lapsed) {
     const wasRequest = grant.status === "PENDING";
     const metadata = { endedBy: "CLOCK", expiredAtUtc: grant.expiresAtUtc.toISOString() };
-    // The claim and the customer's trail commit together: whoever wins the
-    // guarded update (this sweep, another replica, a list read) writes the one
-    // row, and a lost race writes nothing. Never a status without its row.
-    let claimed = false;
     try {
-      claimed = await client.$transaction(async (tx) => {
-        const won = await applySupportGrantTransition(tx as unknown as PrismaClient, grant.id, {
-          kind: "EXPIRE",
-          from: wasRequest ? "PENDING" : "ACTIVE",
-          now,
-        });
-        if (!won) return false;
-        await emitOrgAuditEvent(tx, {
-          organizationId: grant.organizationId,
-          actorUserId: null,
-          eventType: wasRequest ? "ORG_SUPPORT_ACCESS_REQUEST_EXPIRED" : "ORG_SUPPORT_ACCESS_EXPIRED",
-          targetType: "support_access_grant",
-          targetId: grant.id,
-          metadata,
-        });
-        return true;
+      // Whoever wins the guarded update (this sweep, another replica, a list
+      // read) writes the one row on each trail; a lost race writes nothing.
+      const outcome = await commitSupportContainment(client, {
+        grantId: grant.id,
+        now,
+        transition: (tx) =>
+          applySupportGrantTransition(tx as unknown as PrismaClient, grant.id, {
+            kind: "EXPIRE",
+            from: wasRequest ? "PENDING" : "ACTIVE",
+            now,
+          }),
+        audits: [
+          supportCustomerAudit({
+            eventType: wasRequest ? "ORG_SUPPORT_ACCESS_REQUEST_EXPIRED" : "ORG_SUPPORT_ACCESS_EXPIRED",
+            actorUserId: null,
+            grant,
+            metadata,
+          }),
+          supportPlatformAudit({
+            action: wasRequest ? "identity.support_access.request_expired" : "identity.support_access.expired",
+            // The grant's holder is the subject; nobody acted, the clock did.
+            // New rows SAY so in their sealed actor columns (the read side
+            // presents older rows the same way without rewriting them).
+            actorType: "SYSTEM",
+            actorDisplay: "System — expiry",
+            actorUserId: grant.supportUserId,
+            grant,
+            metadata,
+          }),
+        ],
       });
-    } catch (err) {
-      firstFailure ??= err;
-      claimed = false;
-    }
-    if (!claimed) continue;
-    recorded += 1;
-    // The platform trail is hash-chained and appends on its own connection, so
-    // it follows the commit. A failure here is reported by the scheduled step.
-    try {
-      await emitTenantAudit(
-        {
-          action: wasRequest ? "identity.support_access.request_expired" : "identity.support_access.expired",
-          outcome: "success",
-          sourceApp: "API",
-          // The grant's holder is the subject; nobody acted, the clock did.
-          // New rows SAY so in their sealed actor columns (the read side
-          // presents older rows the same way without rewriting them).
-          actorType: "SYSTEM",
-          actorDisplay: "System — expiry",
-          actorUserId: grant.supportUserId,
-          supportActorUserId: grant.supportUserId,
-          organizationId: grant.organizationId,
-          workspaceId: grant.teamId,
-          resourceType: "support_access_grant",
-          resourceId: grant.id,
-          metadata: { grantId: grant.id, ...metadata },
-        },
-        client,
-      );
+      if (!outcome.applied) continue;
+      recorded += 1;
+      if (outcome.auditDeferred) {
+        firstFailure ??= Object.assign(new Error("support access expiry audit deferred"), {
+          code: "SUPPORT_ACCESS_AUDIT_DEFERRED",
+        });
+      }
     } catch (err) {
       firstFailure ??= err;
     }

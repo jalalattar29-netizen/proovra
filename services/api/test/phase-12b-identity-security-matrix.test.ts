@@ -852,7 +852,7 @@ const BG_CHALLENGE = "22222222-aaaa-4aaa-8aaa-222222222222";
  * gate (challenge row + risk signals + security-event sink), so the gate is
  * genuinely exercised rather than stubbed.
  */
-function installSupportTransport(opts: { seedApprovedChallenge: boolean }) {
+function installSupportTransport(opts: { seedApprovedChallenge: boolean; resource?: { kind: string; id: string } }) {
   const challenges: Array<Record<string, unknown>> = opts.seedApprovedChallenge
     ? [
         {
@@ -863,8 +863,10 @@ function installSupportTransport(opts: { seedApprovedChallenge: boolean }) {
           initiatedByUserId: S.actorUserId,
           status: "APPROVED",
           purpose: "ORG_SECURITY_POLICY_UPDATE",
-          resourceKind: null,
-          resourceId: null,
+          // W5 (PRA-C-02) — the emergency start spends only a challenge bound
+          // to that action and the target organization.
+          resourceKind: opts.resource?.kind ?? null,
+          resourceId: opts.resource?.id ?? null,
           expiresAtUtc: new Date(Date.now() + 10 * 60_000),
           // OA-23 — an APPROVED challenge always records when it was approved,
           // and a platform-context spend now requires that to be recent.
@@ -1024,7 +1026,7 @@ describe("PHASE 12B C10 — support access + break-glass are platform-staff only
   }
 
   it("a staff caller can start support access", async () => {
-    installSupportTransport({ seedApprovedChallenge: true });
+    installSupportTransport({ seedApprovedChallenge: true, resource: { kind: "support_access_emergency_start", id: ORG } });
     const res = await app.inject({
       method: "POST",
       url: "/v1/support-access/start",

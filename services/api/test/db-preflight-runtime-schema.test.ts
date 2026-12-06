@@ -148,6 +148,17 @@ const CLOSURE_OBJECTS: ReadonlyArray<readonly [string, string, RegExp]> = [
         new RegExp(`table_name = 'security_events'\\s+AND column_name = '${column}'`),
       ] as const,
   ),
+  // W5 (2026-12-07) — the emergency start's co-signature table and the owed-audit
+  // columns of a containment transition.
+  ["support_access_escalations.table", "20281207050000_support_access_emergency_policy", /information_schema\.tables[\s\S]*table_name = 'support_access_escalations'/],
+  ...["owed_audits", "audit_owed_since_utc", "escalation_id"].map(
+    (column) =>
+      [
+        `support_access_grants.${column}`,
+        "20281207050000_support_access_emergency_policy",
+        new RegExp(`table_name = 'support_access_grants'\\s+AND column_name = '${column}'`),
+      ] as const,
+  ),
 ];
 const CLOSURE_IDS = CLOSURE_OBJECTS.map(([id]) => id);
 

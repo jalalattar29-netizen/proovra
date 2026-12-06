@@ -84,23 +84,43 @@ export const OUTAGE_WATCHDOG_LEASE_KEY = "cron:ops-outage-watchdog";
 export const SUPPORT_ACCESS_EXPIRY_LEASE_KEY = "cron:support-access-expiry";
 /** Pages of 200 per tick: a backlog (first run after a release) drains over a few ticks. */
 export const SUPPORT_ACCESS_EXPIRY_MAX_PAGES = 5;
-export type SupportAccessExpirySummary = { recorded: number };
+export type SupportAccessExpirySummary = { recorded: number; owedAuditsSettled?: number };
 /**
  * The step itself: bounded pages of the one recorder, strict so a failed read
  * or a failed audit append fails the step (and is captured) instead of reading
  * as "nothing lapsed". Exported so the integration suite drives exactly what
  * the scheduler runs.
+ *
+ * W5 (PRA-C-03) — then the audit rows support-access containment transitions
+ * still owe (a revocation, denial, withdrawal or expiry that committed while an
+ * audit sink was failing) are appended. Both halves always run; the first
+ * failure fails the step after both were attempted.
  */
 export async function recordSupportAccessExpiry(
   sweep: (input: { strict: true }) => Promise<number>,
+  settleOwedAudits?: (input: { strict: true }) => Promise<{ settled: number; failed: number }>,
 ): Promise<SupportAccessExpirySummary> {
   let recorded = 0;
-  for (let page = 0; page < SUPPORT_ACCESS_EXPIRY_MAX_PAGES; page += 1) {
-    const n = await sweep({ strict: true });
-    recorded += n;
-    if (n === 0) break;
+  let firstFailure: unknown = null;
+  try {
+    for (let page = 0; page < SUPPORT_ACCESS_EXPIRY_MAX_PAGES; page += 1) {
+      const n = await sweep({ strict: true });
+      recorded += n;
+      if (n === 0) break;
+    }
+  } catch (err) {
+    firstFailure = err;
   }
-  return { recorded };
+  let owedAuditsSettled: number | undefined;
+  if (settleOwedAudits) {
+    try {
+      owedAuditsSettled = (await settleOwedAudits({ strict: true })).settled;
+    } catch (err) {
+      firstFailure ??= err;
+    }
+  }
+  if (firstFailure) throw firstFailure;
+  return owedAuditsSettled === undefined ? { recorded } : { recorded, owedAuditsSettled };
 }
 type KeyCompromiseNoticeSweepSummary = { materials: number; noticesWritten: number; deferred: number; failed: number };
 
@@ -169,6 +189,7 @@ async function defaultDeps(): Promise<PlatformMaintenanceDeps> {
     { runOutageWatchdogNow },
     { isBackgroundShutdown },
     { sweepExpiredSupportAccess },
+    { settleOwedSupportAccessAudits },
   ] = await Promise.all([
     import("../routes/ops.routes.js"),
     import("../services/reliability/upload-reconciliation.service.js"),
@@ -180,6 +201,7 @@ async function defaultDeps(): Promise<PlatformMaintenanceDeps> {
     import("../services/operations/outage-watchdog.runtime.js"),
     import("../runtime/background-work.js"),
     import("../services/identity/support-access-request.service.js"),
+    import("../services/identity/support-access.service.js"),
   ]);
   return {
     runMasterReconcile,
@@ -190,7 +212,7 @@ async function defaultDeps(): Promise<PlatformMaintenanceDeps> {
     // OPS closure — on unless OPS_WATCHDOG_ENABLED=false: a detector that has to
     // be switched on is off in exactly the deployment that needed it.
     ...(process.env.OPS_WATCHDOG_ENABLED === "false" ? {} : { runOutageWatchdog: (logger?: SweepLogger) => runOutageWatchdogNow(logger) }),
-    recordSupportAccessExpiry: () => recordSupportAccessExpiry(sweepExpiredSupportAccess),
+    recordSupportAccessExpiry: () => recordSupportAccessExpiry(sweepExpiredSupportAccess, settleOwedSupportAccessAudits),
     withLease,
     captureException,
     shouldStop: isBackgroundShutdown,

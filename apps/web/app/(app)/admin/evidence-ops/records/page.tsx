@@ -93,6 +93,11 @@ type RecordRow = {
    */
   recordDetailWithheld?: boolean;
   /**
+   * W5 (PRA-C-05) — the title is shown under an EMERGENCY support grant (no
+   * customer approval) and the owner's email is withheld by that policy.
+   */
+  ownerEmailWithheld?: boolean;
+  /**
    * ADM-013 — the row's OWN cohort, from its own columns rather than from the
    * filter it arrived through. In the "All affected" list the two halves need
    * opposite handling, so a row that does not say which half it is in is a row
@@ -373,7 +378,16 @@ export default function AdminEvidenceRecordsPage() {
               Withheld
             </span>
           ) : (
-            <span style={{ fontSize: 12.5 }}>{r.ownerEmail ?? "—"}</span>
+            r.ownerEmailWithheld ? (
+              <span
+                style={{ fontSize: 12.5, color: "var(--ink-muted)" }}
+                title="Withheld: an emergency start without the customer's approval shows record titles only, never owners' email addresses."
+              >
+                Withheld (emergency access)
+              </span>
+            ) : (
+              <span style={{ fontSize: 12.5 }}>{r.ownerEmail ?? "—"}</span>
+            )
           )
         ),
       },

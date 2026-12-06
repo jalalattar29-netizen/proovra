@@ -41,9 +41,17 @@ import {
   revokeBreakGlass,
 } from "../services/identity/break-glass.service.js";
 import {
+  recordEmergencyEscalation,
   startSupportAccess,
   revokeSupportAccess,
 } from "../services/identity/support-access.service.js";
+import {
+  EMERGENCY_ESCALATION_REASON_MIN,
+  EMERGENCY_ESCALATION_STEP_UP_RESOURCE,
+  EMERGENCY_MAX_DURATION_MS,
+  EMERGENCY_MIN_DURATION_MS,
+  EMERGENCY_START_STEP_UP_RESOURCE,
+} from "../services/identity/support-access-emergency-policy.js";
 import { emergencyOrgRevoke } from "../services/access-control/session-quarantine.service.js";
 import { liveWorkspaceWhere } from "@proovra/shared-runtime";
 // PHASE 10 CLOSURE FIX 1 (2026-07-23) — server-authoritative support-context
@@ -207,6 +215,8 @@ function projectSupportGrant(row: {
   emergencyReason?: string | null;
   deniedAtUtc?: Date | null;
   endedBySide?: string | null;
+  escalationId?: string | null;
+  auditOwedSinceUtc?: Date | null;
 }) {
   return {
     id: row.id,
@@ -252,6 +262,12 @@ function projectSupportGrant(row: {
     requestExpiresAtUtc: row.requestExpiresAtUtc?.toISOString() ?? null,
     deniedAtUtc: row.deniedAtUtc?.toISOString() ?? null,
     endedBySide: row.endedBySide ?? null,
+    // W5 — an emergency start co-signed by a second administrator during the
+    // cool-down names the co-signature; null otherwise.
+    escalationId: row.escalationId ?? null,
+    // W5 — true while a containment step (revoke, withdraw, deny, expiry)
+    // still owes an audit row the maintenance sweep has not yet appended.
+    auditPending: row.auditOwedSinceUtc != null,
   };
 }
 
@@ -720,6 +736,19 @@ export async function enterpriseSecurityRoutes(app: FastifyInstance) {
       .max(600)
       .nullable()
       .optional(),
+    /*
+     * W5 (PRA-C-02) — the emergency window. Optional: 2 hours by default, at
+     * most 4 (support-access-emergency-policy.ts). A customer-approved request
+     * keeps its own duration, up to 8 hours, which the customer agrees to.
+     */
+    durationMinutes: z
+      .number()
+      .int()
+      .min(EMERGENCY_MIN_DURATION_MS / 60_000)
+      .max(EMERGENCY_MAX_DURATION_MS / 60_000)
+      .optional(),
+    /** W5 — a second administrator's co-signature, required during the cool-down. */
+    escalationId: z.string().uuid().nullable().optional(),
   });
   app.post("/v1/support-access/start", { preHandler: requireAuth }, async (req: FastifyRequest, reply: FastifyReply) => {
     /*
@@ -737,7 +766,7 @@ export async function enterpriseSecurityRoutes(app: FastifyInstance) {
         error: {
           code: "INVALID_BODY",
           message:
-            "Check the request: a reason must be at least eight characters, and ids must be uuids.",
+            "Check the request: a reason must be at least eight characters, ids must be uuids, and an emergency duration is 15 to 240 minutes.",
           requestId: req.id,
         },
       });
@@ -775,21 +804,9 @@ export async function enterpriseSecurityRoutes(app: FastifyInstance) {
     if (!scopeOrganization || (body.scopeTeamId && scopeWorkspace?.organizationId !== body.organizationId)) {
       return reply.code(400).send({ error: { code: "SUPPORT_ACCESS_SCOPE_INVALID" } });
     }
-    /*
-     * OWN-2 — STEP-UP, BECAUSE ENTERING A CUSTOMER TENANT IS AT LEAST AS
-     * CONSEQUENTIAL AS ACTIVATING BREAK-GLASS.
-     *
-     * `/v1/break-glass/activate` twenty lines above requires step-up. This
-     * route mints standing access into a customer organization's data and
-     * required only the platform-staff gate and a capability — the weakest gate
-     * of the three on the highest-consequence operator action in the product.
-     * Same purpose and same anchor as break-glass, so an operator meets one
-     * ceremony rather than two spellings of one.
-     */
-    {
-      const gate = await requireStepUpForSensitiveAction({ req, reply, teamId: body.teamId, userId: auth.actorUserId, purpose: "ORG_SECURITY_POLICY_UPDATE" });
-      if (gate.sent) return;
-    }
+    // W5 — the body's own refusals come BEFORE the step-up, as on the
+    // customer approval: a request that could never be granted is refused as
+    // such and does not spend the operator's confirmation.
     /*
      * OWN-2 — A CUSTOMER APPROVER IS THE DEFAULT, NOT AN OPTION.
      *
@@ -817,7 +834,8 @@ export async function enterpriseSecurityRoutes(app: FastifyInstance) {
      * route refuses the field outright rather than ignore it.
      *
      * What remains here is the EMERGENCY start: no customer in the loop, a
-     * recorded reason, read-only, the customer told at once and able to revoke.
+     * recorded reason, read-only, a notice queued to the customer's owners and
+     * administrators with the grant, and any of them able to revoke.
      * It is labelled as such on the row (EMERGENCY_NO_APPROVER) and on both
      * trails; it is never presented as approval.
      */
@@ -847,15 +865,88 @@ export async function enterpriseSecurityRoutes(app: FastifyInstance) {
         },
       });
     }
+    /*
+     * OWN-2 — STEP-UP, BECAUSE ENTERING A CUSTOMER TENANT IS AT LEAST AS
+     * CONSEQUENTIAL AS ACTIVATING BREAK-GLASS.
+     *
+     * `/v1/break-glass/activate` twenty lines above requires step-up. This
+     * route mints standing access into a customer organization's data and
+     * required only the platform-staff gate and a capability — the weakest gate
+     * of the three on the highest-consequence operator action in the product.
+     * Same purpose and same anchor as break-glass, so an operator meets one
+     * ceremony rather than two spellings of one.
+     */
+    /*
+     * W5 (PRA-C-02) — THE STEP-UP IS FOR THIS ACTION ON THIS CUSTOMER.
+     *
+     * The challenge was bound to the operator's anchor workspace and the
+     * purpose only, so an approval taken while looking at one customer could
+     * be spent starting emergency access into another. It is now bound to the
+     * action (resource kind "support_access_emergency_start") and to the
+     * target organization (resource id): a challenge minted for another
+     * organization, or for another action, is refused as not found. It stays
+     * single use, session-bound, and at most five minutes old (the platform
+     * admin context, OA-23).
+     */
+    {
+      const gate = await requireStepUpForSensitiveAction({
+        req,
+        reply,
+        teamId: body.teamId,
+        userId: auth.actorUserId,
+        purpose: "ORG_SECURITY_POLICY_UPDATE",
+        resourceKind: EMERGENCY_START_STEP_UP_RESOURCE,
+        resourceId: body.organizationId,
+      });
+      if (gate.sent) return;
+    }
     try {
-      const grant = await startSupportAccess({ supportUserId: auth.actorUserId, organizationId: body.organizationId, teamId: body.scopeTeamId ?? null, reason: body.reason, accessLevel: "READ_ONLY", approvedByUserId: null, customerApprovalUnavailableReason: body.customerApprovalUnavailableReason, anchorTeamId: body.teamId });
-      // The grant stands whether or not the notice could be written; the
-      // operator is told which, so "the customer was informed" is never assumed.
-      const notification = await notifyCustomerOfEmergencySupportAccess({ organizationId: body.organizationId, supportUserId: auth.actorUserId });
-      return reply.send({ grant: { id: grant.id, accessLevel: grant.accessLevel, expiresAtUtc: grant.expiresAtUtc, approvalBasis: "EMERGENCY_NO_APPROVER" }, notification });
+      // W5 — the grant, both trails and the customer's queued notices commit in
+      // one transaction, under the emergency policy (caps, durable rate,
+      // cool-down, co-signature). No trail, no grant.
+      const grant = await startSupportAccess({
+        supportUserId: auth.actorUserId,
+        organizationId: body.organizationId,
+        teamId: body.scopeTeamId ?? null,
+        reason: body.reason,
+        accessLevel: "READ_ONLY",
+        approvedByUserId: null,
+        customerApprovalUnavailableReason: body.customerApprovalUnavailableReason,
+        anchorTeamId: body.teamId,
+        escalationId: body.escalationId ?? null,
+        ...(body.durationMinutes ? { durationMs: body.durationMinutes * 60_000 } : {}),
+      });
+      // The notices were queued with the grant; this sends them and reports
+      // what happened (sent, retrying, or undeliverable) — never "informed"
+      // when they were not. A notice is information, not an approval.
+      const notification = await notifyCustomerOfEmergencySupportAccess({
+        organizationId: body.organizationId,
+        supportUserId: auth.actorUserId,
+        queued: (grant as { notices?: Parameters<typeof notifyCustomerOfEmergencySupportAccess>[0]["queued"] }).notices ?? null,
+      });
+      return reply.send({
+        grant: {
+          id: grant.id,
+          accessLevel: grant.accessLevel,
+          expiresAtUtc: grant.expiresAtUtc,
+          approvalBasis: "EMERGENCY_NO_APPROVER",
+          escalationId: (grant as { escalationId?: string | null }).escalationId ?? null,
+        },
+        notification,
+      });
     } catch (err) {
       const e = err as { statusCode?: number; code?: string; message?: string };
-      return reply.code(e.statusCode ?? 500).send({ error: { code: e.code ?? "SUPPORT_ACCESS_FAILED", message: e.message } });
+      if (!e?.statusCode) {
+        // The transaction rolled back: no grant, no trail row, no notice. The
+        // driver's message is not the operator's business.
+        return reply.code(503).send({
+          error: {
+            code: "SUPPORT_ACCESS_FAILED",
+            message: "Emergency access could not be started with its audit record. Nothing was granted; try again.",
+          },
+        });
+      }
+      return reply.code(e.statusCode).send({ error: { code: e.code ?? "SUPPORT_ACCESS_FAILED", message: e.message } });
     }
   });
   app.post("/v1/support-access/revoke", { preHandler: requireAuth }, async (req: FastifyRequest, reply: FastifyReply) => {
@@ -880,6 +971,103 @@ export async function enterpriseSecurityRoutes(app: FastifyInstance) {
     const found = await revokeSupportAccess({ grantId: body.grantId, revokedByUserId: staff.actorUserId });
     if (found === false) return reply.code(404).send({ error: { code: "NOT_FOUND" } });
     return reply.send({ ok: true });
+  });
+
+  /*
+   * W5 (PRA-C-02) — THE CO-SIGNATURE FOR AN EMERGENCY START DURING THE COOL-DOWN.
+   *
+   * For 24 hours after a customer revoked support access or denied a request,
+   * an emergency start over that customer is refused unless a SECOND platform
+   * administrator co-signs it here: their own verified session, their own
+   * step-up bound to this action and this organization, their own reason. The
+   * co-signature names the one operator who may use it, is valid for fifteen
+   * minutes, and is spent by exactly one start. It lifts the cool-down only;
+   * the caps and the 24-hour start limit still apply. It is on the platform
+   * trail when given, and on both trails (in the start's rows) when used.
+   */
+  const EscalationBody = z.object({
+    teamId: z.string().uuid(),
+    organizationId: z.string().uuid(),
+    operatorUserId: z.string().uuid(),
+    reason: z.string().min(EMERGENCY_ESCALATION_REASON_MIN).max(600),
+  });
+  app.post("/v1/support-access/emergency/escalations", { preHandler: requireAuth }, async (req: FastifyRequest, reply: FastifyReply) => {
+    const parsed = EscalationBody.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      return reply.code(400).send({
+        error: {
+          code: "INVALID_BODY",
+          message: `Name the customer organization and the operator, and give an escalation reason of at least ${EMERGENCY_ESCALATION_REASON_MIN} characters.`,
+        },
+      });
+    }
+    const body = parsed.data;
+    if (!(await requirePlatformStaff(req, reply))) return;
+    const auth = await authorizeOrFail(req, reply, { teamId: body.teamId, permission: "identity.org_policy.manage" });
+    if (!auth) return;
+    if (body.operatorUserId === auth.actorUserId) {
+      return reply.code(403).send({
+        error: {
+          code: "SUPPORT_ACCESS_ESCALATION_SELF",
+          message: "A co-signature is a second administrator's. You cannot co-sign your own emergency start.",
+        },
+      });
+    }
+    const organization = await prisma.organization.findUnique({
+      where: { id: body.organizationId },
+      select: { id: true, kind: true },
+    });
+    if (!organization) return reply.code(400).send({ error: { code: "SUPPORT_ACCESS_SCOPE_INVALID" } });
+    if (organization.kind === "SYSTEM") {
+      return reply.code(403).send({
+        error: {
+          code: "SUPPORT_ACCESS_ACCOUNT_HOLDER_APPROVAL_REQUIRED",
+          message: "A personal account cannot be entered by the emergency start, co-signed or not.",
+        },
+      });
+    }
+    // The operator must be platform staff now; a co-signature for someone who
+    // could never start the access is refused rather than stored.
+    if (!(await isPlatformAdmin(body.operatorUserId, null))) {
+      return reply.code(400).send({
+        error: { code: "SUPPORT_ACCESS_ESCALATION_OPERATOR_INVALID", message: "That operator is not platform staff." },
+      });
+    }
+    const gate = await requireStepUpForSensitiveAction({
+      req,
+      reply,
+      teamId: body.teamId,
+      userId: auth.actorUserId,
+      purpose: "ORG_SECURITY_POLICY_UPDATE",
+      resourceKind: EMERGENCY_ESCALATION_STEP_UP_RESOURCE,
+      resourceId: body.organizationId,
+    });
+    if (gate.sent) return;
+    try {
+      // The co-signature and its platform audit row commit together.
+      const escalation = await recordEmergencyEscalation({
+        organizationId: body.organizationId,
+        operatorUserId: body.operatorUserId,
+        approverUserId: auth.actorUserId,
+        reason: body.reason,
+        anchorTeamId: body.teamId,
+      });
+      return reply.code(201).send({
+        escalation: {
+          id: escalation.id,
+          organizationId: body.organizationId,
+          operatorUserId: body.operatorUserId,
+          expiresAtUtc: escalation.expiresAtUtc.toISOString(),
+        },
+      });
+    } catch {
+      return reply.code(503).send({
+        error: {
+          code: "SUPPORT_ACCESS_ESCALATION_UNAVAILABLE",
+          message: "The co-signature could not be recorded with its audit row. Nothing was stored; try again.",
+        },
+      });
+    }
   });
 
   // ── PHASE 12B C10 — support-access grant LIFECYCLE read (staff console) ──
@@ -1284,15 +1472,26 @@ export async function enterpriseSecurityRoutes(app: FastifyInstance) {
       });
       // D32 — entry is audited in its own right, on every outcome that
       // reached the grant decision.
-      await recordSupportContextEntry({
-        actorUserId: auth.actorUserId,
-        grantId: body.grantId,
-        anchorTeamId: body.teamId,
-        outcome: validated.valid ? "success" : "denied",
-        reason: validated.valid ? null : validated.reason,
-        ipAddress: ip(req),
-        userAgent: (req.headers["user-agent"] as string) ?? null,
-      });
+      // W5 (PRA-C-03) — a successful entry is written to both trails before the
+      // token exists; if it cannot be, no token is minted.
+      try {
+        await recordSupportContextEntry({
+          actorUserId: auth.actorUserId,
+          grantId: body.grantId,
+          anchorTeamId: body.teamId,
+          outcome: validated.valid ? "success" : "denied",
+          reason: validated.valid ? null : validated.reason,
+          ipAddress: ip(req),
+          userAgent: (req.headers["user-agent"] as string) ?? null,
+        });
+      } catch {
+        return reply.code(503).send({
+          error: {
+            code: "SUPPORT_CONTEXT_AUDIT_UNAVAILABLE",
+            message: "Support context entry must be audited, and the audit could not be written. Nothing was minted; try again.",
+          },
+        });
+      }
       if (!validated.valid) {
         return reply.code(403).send({
           error: { code: "SUPPORT_CONTEXT_ENTRY_DENIED", reason: validated.reason },
