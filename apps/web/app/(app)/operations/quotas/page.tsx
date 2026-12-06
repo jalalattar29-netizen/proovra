@@ -1,12 +1,13 @@
 "use client";
-import { toSafeUserError } from "../../../../lib/feedback/toSafeUserError";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "../../../providers";
 import { apiFetch } from "../../../../lib/api";
 import { formatUserDate } from "../../../../lib/date";
-import { useToast, Skeleton } from "../../../../components/ui";
+import { Skeleton } from "../../../../components/ui";
+import { Button } from "../../../../components/ui/Button";
 import { Card } from "../../../../components/ui/Card";
+import { EmptyState } from "../../../../components/ui/EmptyState";
 import DashboardShell from "../../../../components/dashboard/DashboardShell";
 import { dashboardStyles } from "../../../../components/dashboard/styles";
 import { PageRouteGate } from "../../../../components/navigation/PageRouteGate";
@@ -48,6 +49,35 @@ function quotaCard(q: { limit: number | null; used: number; remaining: number | 
     : { value: `${q.used} / ${q.limit}`, sub: `${q.remaining ?? 0} remaining` };
 }
 
+type LoadState = "ok" | "failed" | "not_included" | "forbidden";
+
+/**
+ * PRA-B-12 — `apiFetch` raises an ApiError carrying `.code` for the API's
+ * nested `{error:{code}}` refusal (enterprise.routes.ts PROFESSIONAL_SURFACES_REFUSAL).
+ */
+function classifyLoadFailure(err: unknown): Exclude<LoadState, "ok"> {
+  const code = err && typeof err === "object" ? (err as { code?: unknown }).code : undefined;
+  if (code === "ENTITLEMENT_REQUIRED") return "not_included";
+  if (code === "FORBIDDEN") return "forbidden";
+  return "failed";
+}
+
+/**
+ * The page-level state. A plan or role refusal on EITHER read decides the page
+ * (both reads sit behind the same guard, so a refusal is never partial in
+ * truth). Both reads failing is a page failure; one failing is "partial".
+ */
+function combinedPageState(
+  quotasState: LoadState,
+  statsState: LoadState,
+): "ok" | "partial" | "failed" | "not_included" | "forbidden" {
+  if (quotasState === "not_included" || statsState === "not_included") return "not_included";
+  if (quotasState === "forbidden" || statsState === "forbidden") return "forbidden";
+  if (quotasState === "failed" && statsState === "failed") return "failed";
+  if (quotasState === "failed" || statsState === "failed") return "partial";
+  return "ok";
+}
+
 function safePercent(used: number, limit: number): number {
   if (!Number.isFinite(used) || !Number.isFinite(limit) || limit <= 0) return 0;
   return Math.max(0, Math.min(100, Math.round((used / limit) * 100)));
@@ -68,45 +98,62 @@ export default function QuotasPage() {
 
 function QuotasPageInner() {
   const { user } = useAuth();
-  const { addToast } = useToast();
 
   const [quotas, setQuotas] = useState<Quotas | null>(null);
   const [stats, setStats] = useState<UsageStats | null>(null);
   const [loading, setLoading] = useState(true);
+  /**
+   * PRA-B-12 — each of the two reads has its own outcome, stated on the page
+   * (never only in a transient toast):
+   *   - not_included: the API refused with ENTITLEMENT_REQUIRED — this
+   *     workspace's plan lacks the surface. No retry can change that, so none
+   *     is offered. A platform admin gets this too: the API grants admins no
+   *     paid entitlement, and the page shows the plan's truth.
+   *   - forbidden: a role refusal (FORBIDDEN) — not a plan answer.
+   *   - failed: anything else (5xx, a lost answer) — with a working retry.
+   * When one read succeeds and the other fails, what loaded is shown and the
+   * part that did not is marked.
+   */
+  const [quotasState, setQuotasState] = useState<LoadState>("ok");
+  const [statsState, setStatsState] = useState<LoadState>("ok");
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
-  // Both endpoints are scoped to the authenticated user server-side, so the
-  // identity IS the query key: a signed-in identity change must refetch, and
-  // the previous identity's response must never land in the new one's view.
+  // The identity is part of the query key: a signed-in identity change must
+  // refetch, and the previous identity's response must never land in the new
+  // one's view.
   const userId = user?.id ?? null;
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      try {
-        setLoading(true);
-
-        const [quotasData, statsData] = await Promise.all([
-          apiFetch("/v1/quotas"),
-          apiFetch("/v1/usage-stats"),
-        ]);
-
-        if (cancelled) return;
-        setQuotas(quotasData?.data ?? null);
-        setStats(statsData?.data ?? null);
-      } catch (err) {
-        if (cancelled) return;
-        const message =
-          toSafeUserError(err, { message: "Failed to load usage and quota data" }).message;
-        addToast(message, "error");
+      setLoading(true);
+      const [quotasResult, statsResult] = await Promise.allSettled([
+        apiFetch("/v1/quotas"),
+        apiFetch("/v1/usage-stats"),
+      ]);
+      if (cancelled) return;
+      if (quotasResult.status === "fulfilled") {
+        setQuotas(quotasResult.value?.data ?? null);
+        setQuotasState("ok");
+      } else {
         setQuotas(null);
-        setStats(null);
-      } finally {
-        if (!cancelled) setLoading(false);
+        setQuotasState(classifyLoadFailure(quotasResult.reason));
       }
+      if (statsResult.status === "fulfilled") {
+        setStats(statsResult.value?.data ?? null);
+        setStatsState("ok");
+      } else {
+        setStats(null);
+        setStatsState(classifyLoadFailure(statsResult.reason));
+      }
+      setLoading(false);
     })();
     return () => {
       cancelled = true;
     };
-  }, [userId, addToast]);
+  }, [userId, attempt]);
+
+  const pageState = combinedPageState(quotasState, statsState);
 
   const quotaCards = useMemo(() => {
     if (!quotas) return [];
@@ -118,7 +165,8 @@ function QuotasPageInner() {
         color: "var(--app-ink-heading)",
       },
       {
-        label: "Batch Jobs",
+        // PRA-B-13 — the one per-person figure: the caller's own jobs in this workspace.
+        label: "Your Batch Jobs",
         ...quotaCard(quotas.batchJobs),
         color: "var(--app-ink-heading)",
       },
@@ -230,17 +278,21 @@ function QuotasPageInner() {
     <DashboardShell
       eyebrow="Usage & Quotas"
       /*
-        OA-26 — this page reads `/v1/quotas` and `/v1/usage-stats`, which answer
-        for the signed-in account only. "Monitor platform usage" promised a
-        platform-wide view to whoever opened it; the title now says whose
-        usage it is.
+        PRA-B-13 — `/v1/quotas` and `/v1/usage-stats` answer for the WORKSPACE
+        this request proved (enterprise.routes.ts getRealQuotas /
+        getRealUsageStats): AI operations, record types, API keys and seats are
+        the workspace's, everyone's activity in it included. Only the batch-job
+        figures are the signed-in person's own jobs in this workspace. The copy
+        said "your own … this account", which a Team member read as their own
+        usage. It is still not a platform-wide view.
       */
-      title="Monitor your usage and"
+      title="Monitor this workspace's usage and"
       highlight="current limits."
       description={
         <>
-          Your own analysis activity, illustrative cost estimates and quota consumption for
-          this account. It does not show other people&apos;s usage or platform-wide totals.
+          Analysis activity, illustrative cost estimates and limits for the workspace you are
+          working in, counting everyone&apos;s activity in it. Batch job figures are your own
+          jobs in this workspace. It is not a platform-wide view.
         </>
       }
     >
@@ -377,8 +429,54 @@ function QuotasPageInner() {
               <Skeleton width="100%" height="280px" />
             </div>
           </Card>
+        ) : pageState === "not_included" || pageState === "forbidden" || pageState === "failed" ? (
+          <Card padding="none">
+            <div className="p-6" data-quotas-load-state={pageState}>
+              {pageState === "not_included" ? (
+                <EmptyState
+                  title="Quotas & usage is not included"
+                  purpose="Quotas & usage is not part of this workspace's plan."
+                />
+              ) : pageState === "forbidden" ? (
+                <EmptyState
+                  title="Quotas & usage is not available to your role"
+                  purpose="Your role in this workspace cannot open quotas and usage. Ask a workspace admin if you need it."
+                />
+              ) : (
+                <EmptyState
+                  title="Usage could not be loaded"
+                  purpose="This is not an empty page — the figures could not be read just now."
+                  action={
+                    <Button variant="secondary" onClick={retry}>
+                      Try again
+                    </Button>
+                  }
+                />
+              )}
+            </div>
+          </Card>
         ) : (
           <>
+            {pageState === "partial" ? (
+              <Card padding="none">
+                <div className="p-6" data-quotas-load-state="partial" data-quotas-failed-part={quotasState === "failed" ? "quotas" : "usage"}>
+                  <EmptyState
+                    variant="inline"
+                    title={quotasState === "failed" ? "Limits could not be loaded" : "Usage activity could not be loaded"}
+                    purpose={
+                      quotasState === "failed"
+                        ? "The usage activity below loaded; the limits and quota figures could not be read just now."
+                        : "The limits below loaded; the usage activity, cost estimate and record types could not be read just now."
+                    }
+                    action={
+                      <Button variant="secondary" onClick={retry}>
+                        Try again
+                      </Button>
+                    }
+                  />
+                </div>
+              </Card>
+            ) : null}
             {usageCards.length > 0 && (
               <div className="dashboard-quotas-grid">
                 {usageCards.map((item) => (
@@ -447,7 +545,7 @@ function QuotasPageInner() {
                     )}
 
                     {quotas.batchJobs.limit === null ? null : renderQuotaBar(
-                      "Batch Jobs",
+                      "Your Batch Jobs",
                       quotas.batchJobs.used,
                       quotas.batchJobs.limit,
                       quotas.batchJobs.remaining ?? 0
@@ -573,7 +671,7 @@ function QuotasPageInner() {
                         <div
                           style={{ fontSize: 12, color: "var(--app-ink-secondary)" }}
                         >
-                          Active Batch Jobs
+                          Your Active Batch Jobs
                         </div>
                         <div
                           className="dashboard-quotas-metric-value-lg"
