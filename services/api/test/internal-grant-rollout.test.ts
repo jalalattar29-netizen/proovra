@@ -257,6 +257,25 @@ describe("internal-grant rollout — migration state", () => {
       "20281206050000_support_access_request_lifecycle",
       // PRA-A-09 (post-release W2): security-event actor / subject / producer. EXPAND.
       "20281207020000_security_event_attribution",
+      // PRA-D-06 (post-release W6): operational incident last-confirmed time. EXPAND.
+      "20281207060000_operational_incident_last_confirmed",
+      // PRA-D-03 (post-release W7): capture reaper skip state for read-only storage locations. EXPAND.
+      "20281207070000_evidence_released_objects_skip",
+      // W8 production schema drift (2026-12-07): insert blockers, missing indexes / unique keys / foreign keys. REPAIR.
+      "20281207080000_drift_unmapped_not_null_relax",
+      "20281207080100_drift_uuid_id_defaults",
+      "20281207080200_drift_incident_varchar_widen",
+      "20281207080300_drift_collaboration_indexes",
+      "20281207080310_drift_intelligence_indexes",
+      "20281207080320_drift_search_indexes",
+      "20281207080330_drift_workflow_indexes",
+      "20281207080340_drift_operations_indexes",
+      "20281207080400_drift_discussion_participant_uniques",
+      "20281207080410_drift_semantic_chunk_unique",
+      "20281207080420_drift_similarity_unique",
+      "20281207080430_drift_workflow_uniques",
+      "20281207080500_drift_foreign_keys_not_valid",
+      "20281207080510_drift_foreign_keys_validate",
     ];
     expect(timestamped.slice(end + 1)).toEqual(LATER_RELEASES);
   });

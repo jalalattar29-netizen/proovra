@@ -1035,7 +1035,36 @@ describe("runtime schema requirements — the 0376721d9 release (20281121*)", ()
  * came to pass an unmigrated database twice (20281028000000, then 20281121*).
  */
 const GUARD_FROM = "20281121000000";
-const NOT_A_RUNTIME_REQUIREMENT: Readonly<Record<string, string>> = {};
+const NOT_A_RUNTIME_REQUIREMENT: Readonly<Record<string, string>> = {
+  "20281207080000_drift_unmapped_not_null_relax":
+    "W8 production-drift REPAIR: relaxes NOT NULL on production-only legacy columns no model maps; the image names none of them and a database built from the migrations never has them.",
+  "20281207080100_drift_uuid_id_defaults":
+    "W8 production-drift REPAIR: restores a database id default every database built from the migrations already has; the image maps no new object.",
+  "20281207080200_drift_incident_varchar_widen":
+    "W8 production-drift REPAIR: widens three production columns to the length every database built from the migrations already has.",
+  "20281207080300_drift_collaboration_indexes":
+    "W8 production-drift REPAIR: creates committed indexes / keys that production lacks (W8 drift repair); the image reads no new object and a database built from the migrations already has them.",
+  "20281207080310_drift_intelligence_indexes":
+    "W8 production-drift REPAIR: creates committed indexes / keys that production lacks (W8 drift repair); the image reads no new object and a database built from the migrations already has them.",
+  "20281207080320_drift_search_indexes":
+    "W8 production-drift REPAIR: creates committed indexes / keys that production lacks (W8 drift repair); the image reads no new object and a database built from the migrations already has them.",
+  "20281207080330_drift_workflow_indexes":
+    "W8 production-drift REPAIR: creates committed indexes / keys that production lacks (W8 drift repair); the image reads no new object and a database built from the migrations already has them.",
+  "20281207080340_drift_operations_indexes":
+    "W8 production-drift REPAIR: creates committed indexes / keys that production lacks (W8 drift repair); the image reads no new object and a database built from the migrations already has them.",
+  "20281207080400_drift_discussion_participant_uniques":
+    "W8 production-drift REPAIR: creates committed indexes / keys that production lacks (W8 drift repair); the image reads no new object and a database built from the migrations already has them.",
+  "20281207080410_drift_semantic_chunk_unique":
+    "W8 production-drift REPAIR: creates committed indexes / keys that production lacks (W8 drift repair); the image reads no new object and a database built from the migrations already has them.",
+  "20281207080420_drift_similarity_unique":
+    "W8 production-drift REPAIR: creates committed indexes / keys that production lacks (W8 drift repair); the image reads no new object and a database built from the migrations already has them.",
+  "20281207080430_drift_workflow_uniques":
+    "W8 production-drift REPAIR: creates committed indexes / keys that production lacks (W8 drift repair); the image reads no new object and a database built from the migrations already has them.",
+  "20281207080500_drift_foreign_keys_not_valid":
+    "W8 production-drift REPAIR: creates committed indexes / keys that production lacks (W8 drift repair); the image reads no new object and a database built from the migrations already has them.",
+  "20281207080510_drift_foreign_keys_validate":
+    "W8 production-drift REPAIR: creates committed indexes / keys that production lacks (W8 drift repair); the image reads no new object and a database built from the migrations already has them.",
+};
 
 describe("runtime schema requirements — every new migration is declared", () => {
   it(`every migration from ${GUARD_FROM} on is supplied to a requirement or exempted with a reason`, () => {

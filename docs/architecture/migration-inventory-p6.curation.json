@@ -4202,6 +4202,170 @@
       "evidence": "Owner-administration remediation OA-13 (2026-12-06). Ten nullable columns on support_access_grants (requested_at_utc / request_expires_at_utc / approved_at_utc / denied_at_utc TIMESTAMPTZ, requested_duration_seconds INTEGER, approval_basis VARCHAR(32), emergency_reason VARCHAR(600), denied_by_user_id / ended_by_user_id UUID, ended_by_side VARCHAR(16)). No index, no constraint, no backfill (metadata-only on PostgreSQL 11+). status is VARCHAR(24) with no CHECK, so the new values PENDING / DENIED / WITHDRAWN need no DDL; an older image grants only on status = 'ACTIVE' and ignores them. Existing rows keep NULL = recorded before the lifecycle: a named approver there was stated by the operator and is never shown as a customer approval. Both Prisma clients map the columns and the runtime schema gate requires them; the worker's schema head names this migration.",
       "rollbackDisposition": "ROLL_FORWARD — leave the columns; an older image neither reads nor writes them and treats a PENDING / DENIED / WITHDRAWN row as not active.",
       "ownerAction": "Apply with safe-migrate from the release image BEFORE the worker and the API image (backend-release refuses until the columns exist)."
+    },
+    "20281207080000_drift_unmapped_not_null_relax": {
+      "classification": "REPAIR",
+      "releaseWave": "SAFE_TO_APPLY_NOW",
+      "safeBeforeCodeDeployment": true,
+      "requiresBackfill": false,
+      "rollbackDisposition": "ROLL_FORWARD — nothing is dropped or rewritten; an older image neither needs nor notices the repaired objects. Take a backup first (safe-migrate requires MIGRATE_BACKUP_ID).",
+      "ownerAction": "Run docs/operations/production-schema-drift-2026-12-06/prod-queries.sql (read-only) first; then apply with safe-migrate from the release image (the worker schema head names 20281207080510).",
+      "readinessCommand": "psql \"$P6_TARGET\" -Atc \"SELECT count(*) = 0 FROM information_schema.columns WHERE table_schema='public' AND is_nullable='NO' AND (table_name, column_name) IN (('evidence_saved_views','userId'),('evidence_saved_views','teamId'),('evidence_saved_views','filtersJson'),('discussion_mentions','user_id'),('evidence_semantic_chunks','text'),('reviewer_ops_reminders','reminder_type'),('integration_webhook_endpoints','secret_hash'));\"",
+      "evidence": "W8 production schema drift (2026-12-07), from a read-only catalog of production (2026-12-06) diffed against a database built from the committed migrations. One DO block, idempotent, no-op on a database built from the migrations; proven on a fresh database and on a database carrying the production differences (applied through safe-migrate, then re-run: no change). Relaxes NOT NULL on seven production-only columns the models do not map (NOT NULL, no default), which refuse every insert through the model (P2011): evidence_saved_views.\"userId\"/\"teamId\"/\"filtersJson\", discussion_mentions.user_id, evidence_semantic_chunks.text, reviewer_ops_reminders.reminder_type, integration_webhook_endpoints.secret_hash — only when the mapped twin exists (else RAISE). Nothing removed; removal is a later CONTRACT_DROP."
+    },
+    "20281207080100_drift_uuid_id_defaults": {
+      "classification": "REPAIR",
+      "releaseWave": "SAFE_TO_APPLY_NOW",
+      "safeBeforeCodeDeployment": true,
+      "requiresBackfill": false,
+      "rollbackDisposition": "ROLL_FORWARD — nothing is dropped or rewritten; an older image neither needs nor notices the repaired objects. Take a backup first (safe-migrate requires MIGRATE_BACKUP_ID).",
+      "ownerAction": "Run docs/operations/production-schema-drift-2026-12-06/prod-queries.sql (read-only) first; then apply with safe-migrate from the release image (the worker schema head names 20281207080510).",
+      "readinessCommand": "psql \"$P6_TARGET\" -Atc \"SELECT count(*) = 0 FROM information_schema.columns WHERE table_schema='public' AND column_name='id' AND column_default IS NULL AND table_name IN ('evidence_saved_views','reviewer_ops_reminders');\"",
+      "evidence": "W8 production schema drift (2026-12-07), from a read-only catalog of production (2026-12-06) diffed against a database built from the committed migrations. One DO block, idempotent, no-op on a database built from the migrations; proven on a fresh database and on a database carrying the production differences (applied through safe-migrate, then re-run: no change). SET DEFAULT gen_random_uuid() on evidence_saved_views.id and reviewer_ops_reminders.id (both @default(dbgenerated) in the schema; production has no default, so every insert is refused). Values untouched."
+    },
+    "20281207080200_drift_incident_varchar_widen": {
+      "classification": "REPAIR",
+      "releaseWave": "SAFE_TO_APPLY_NOW",
+      "safeBeforeCodeDeployment": true,
+      "requiresBackfill": false,
+      "rollbackDisposition": "ROLL_FORWARD — nothing is dropped or rewritten; an older image neither needs nor notices the repaired objects. Take a backup first (safe-migrate requires MIGRATE_BACKUP_ID).",
+      "ownerAction": "Run docs/operations/production-schema-drift-2026-12-06/prod-queries.sql (read-only) first; then apply with safe-migrate from the release image (the worker schema head names 20281207080510).",
+      "readinessCommand": "psql \"$P6_TARGET\" -Atc \"SELECT count(*) = 0 FROM information_schema.columns WHERE table_schema='public' AND table_name='operational_incidents' AND column_name IN ('request_id','trace_id','related_job_id') AND character_maximum_length < 128;\"",
+      "evidence": "W8 production schema drift (2026-12-07), from a read-only catalog of production (2026-12-06) diffed against a database built from the committed migrations. One DO block, idempotent, no-op on a database built from the migrations; proven on a fresh database and on a database carrying the production differences (applied through safe-migrate, then re-run: no change). Widens operational_incidents.request_id / trace_id / related_job_id from varchar(120) (production) to the declared varchar(128). Widening only; no rewrite."
+    },
+    "20281207080300_drift_collaboration_indexes": {
+      "classification": "EXPAND",
+      "releaseWave": "SAFE_TO_APPLY_NOW",
+      "safeBeforeCodeDeployment": true,
+      "requiresBackfill": false,
+      "rollbackDisposition": "ROLL_FORWARD — nothing is dropped or rewritten; an older image neither needs nor notices the repaired objects. Take a backup first (safe-migrate requires MIGRATE_BACKUP_ID).",
+      "ownerAction": "Run docs/operations/production-schema-drift-2026-12-06/prod-queries.sql (read-only) first; then apply with safe-migrate from the release image (the worker schema head names 20281207080510).",
+      "readinessCommand": "psql \"$P6_TARGET\" -Atc \"SELECT count(*) = 25 FROM pg_indexes WHERE schemaname='public' AND indexname IN ('discussion_messages_author_idx','discussion_messages_team_created_idx','discussion_messages_thread_created_idx','discussion_participants_user_idx','discussion_threads_assigned_status_idx','discussion_threads_evidence_status_idx','discussion_threads_visibility_status_idx','discussion_threads_team_status_updated_idx','evidence_ai_categorizations_evidence_id_created_at_idx','evidence_ai_categorizations_requested_by_user_id_created_at_idx','evidence_ai_categorizations_status_idx','evidence_annotations_author_user_id_idx','evidence_annotations_deleted_at_idx','evidence_annotations_evidence_id_created_at_idx','evidence_annotations_evidence_part_id_idx','evidence_legal_notes_author_user_id_idx','evidence_legal_notes_deleted_at_idx','evidence_legal_notes_evidence_id_created_at_idx','evidence_reviewer_comments_author_user_id_idx','evidence_reviewer_comments_deleted_at_idx','evidence_reviewer_comments_evidence_id_created_at_idx','evidence_saved_views_owner_user_id_created_at_idx','evidence_saved_views_owner_user_id_is_default_idx','evidence_saved_views_team_created_idx','evidence_saved_views_team_id_created_at_idx');\"",
+      "evidence": "W8 production schema drift (2026-12-07), from a read-only catalog of production (2026-12-06) diffed against a database built from the committed migrations. One DO block, idempotent, no-op on a database built from the migrations; proven on a fresh database and on a database carrying the production differences (applied through safe-migrate, then re-run: no change). Creates 25 committed non-unique indexes production lacks (non-concurrent, lock_timeout 5s); an index of the same name over a legacy column is renamed <name>_legacy (kept). An operator may pre-build any of them CONCURRENTLY under the same name."
+    },
+    "20281207080310_drift_intelligence_indexes": {
+      "classification": "EXPAND",
+      "releaseWave": "SAFE_TO_APPLY_NOW",
+      "safeBeforeCodeDeployment": true,
+      "requiresBackfill": false,
+      "rollbackDisposition": "ROLL_FORWARD — nothing is dropped or rewritten; an older image neither needs nor notices the repaired objects. Take a backup first (safe-migrate requires MIGRATE_BACKUP_ID).",
+      "ownerAction": "Run docs/operations/production-schema-drift-2026-12-06/prod-queries.sql (read-only) first; then apply with safe-migrate from the release image (the worker schema head names 20281207080510).",
+      "readinessCommand": "psql \"$P6_TARGET\" -Atc \"SELECT count(*) = 8 FROM pg_indexes WHERE schemaname='public' AND indexname IN ('evidence_entities_ev_kind_idx','evidence_entities_team_kind_norm_idx','evidence_extracted_texts_team_status_idx','evidence_intelligence_jobs_status_scheduled_idx','evidence_semantic_chunks_team_idx','evidence_similarities_source_kind_idx','evidence_similarities_target_kind_idx','evidence_similarities_team_kind_score_idx');\"",
+      "evidence": "W8 production schema drift (2026-12-07), from a read-only catalog of production (2026-12-06) diffed against a database built from the committed migrations. One DO block, idempotent, no-op on a database built from the migrations; proven on a fresh database and on a database carrying the production differences (applied through safe-migrate, then re-run: no change). Creates 8 committed non-unique indexes production lacks (non-concurrent, lock_timeout 5s); an index of the same name over a legacy column is renamed <name>_legacy (kept). An operator may pre-build any of them CONCURRENTLY under the same name."
+    },
+    "20281207080320_drift_search_indexes": {
+      "classification": "EXPAND",
+      "releaseWave": "SAFE_TO_APPLY_NOW",
+      "safeBeforeCodeDeployment": true,
+      "requiresBackfill": false,
+      "rollbackDisposition": "ROLL_FORWARD — nothing is dropped or rewritten; an older image neither needs nor notices the repaired objects. Take a backup first (safe-migrate requires MIGRATE_BACKUP_ID).",
+      "ownerAction": "Run docs/operations/production-schema-drift-2026-12-06/prod-queries.sql (read-only) first; then apply with safe-migrate from the release image (the worker schema head names 20281207080510).",
+      "readinessCommand": "psql \"$P6_TARGET\" -Atc \"SELECT count(*) = 15 FROM pg_indexes WHERE schemaname='public' AND indexname IN ('evidence_search_documents_case_id_idx','evidence_search_documents_evidence_id_idx','evidence_search_documents_team_contributor_scoped_idx','evidence_search_documents_team_document_type_idx','evidence_search_documents_team_export_state_idx','evidence_search_documents_team_legal_hold_state_idx','evidence_search_documents_team_review_state_idx','evidence_search_documents_team_reviewer_restricted_idx','evidence_search_documents_team_source_updated_at_idx','evidence_search_documents_team_workflow_state_idx','evidence_search_documents_workflow_instance_id_idx','evidence_search_documents_searchable_text_trgm_idx','saved_search_views_created_by_updated_at_idx','saved_search_views_team_pinned_idx','saved_search_views_team_visibility_idx');\"",
+      "evidence": "W8 production schema drift (2026-12-07), from a read-only catalog of production (2026-12-06) diffed against a database built from the committed migrations. One DO block, idempotent, no-op on a database built from the migrations; proven on a fresh database and on a database carrying the production differences (applied through safe-migrate, then re-run: no change). Creates 15 committed non-unique indexes production lacks (non-concurrent, lock_timeout 5s); an index of the same name over a legacy column is renamed <name>_legacy (kept). An operator may pre-build any of them CONCURRENTLY under the same name."
+    },
+    "20281207080330_drift_workflow_indexes": {
+      "classification": "EXPAND",
+      "releaseWave": "SAFE_TO_APPLY_NOW",
+      "safeBeforeCodeDeployment": true,
+      "requiresBackfill": false,
+      "rollbackDisposition": "ROLL_FORWARD — nothing is dropped or rewritten; an older image neither needs nor notices the repaired objects. Take a backup first (safe-migrate requires MIGRATE_BACKUP_ID).",
+      "ownerAction": "Run docs/operations/production-schema-drift-2026-12-06/prod-queries.sql (read-only) first; then apply with safe-migrate from the release image (the worker schema head names 20281207080510).",
+      "readinessCommand": "psql \"$P6_TARGET\" -Atc \"SELECT count(*) = 12 FROM pg_indexes WHERE schemaname='public' AND indexname IN ('evidence_workflow_instances_evidence_request_id_idx','evidence_workflow_instances_external_contact_hash_idx','evidence_workflow_instances_intake_session_id_idx','evidence_workflow_instances_team_created_at_idx','evidence_workflow_instances_team_intake_mode_idx','evidence_workflow_instances_template_id_idx','evidence_workflow_instances_team_status_idx','evidence_workflow_step_instances_mapped_evidence_id_idx','evidence_workflow_step_instances_workflow_order_idx','evidence_workflow_step_instances_workflow_status_idx','evidence_workflow_visibility_decisions_evidence_idx','evidence_workflow_visibility_decisions_workflow_idx');\"",
+      "evidence": "W8 production schema drift (2026-12-07), from a read-only catalog of production (2026-12-06) diffed against a database built from the committed migrations. One DO block, idempotent, no-op on a database built from the migrations; proven on a fresh database and on a database carrying the production differences (applied through safe-migrate, then re-run: no change). Creates 12 committed non-unique indexes production lacks (non-concurrent, lock_timeout 5s); an index of the same name over a legacy column is renamed <name>_legacy (kept). An operator may pre-build any of them CONCURRENTLY under the same name."
+    },
+    "20281207080340_drift_operations_indexes": {
+      "classification": "EXPAND",
+      "releaseWave": "SAFE_TO_APPLY_NOW",
+      "safeBeforeCodeDeployment": true,
+      "requiresBackfill": false,
+      "rollbackDisposition": "ROLL_FORWARD — nothing is dropped or rewritten; an older image neither needs nor notices the repaired objects. Take a backup first (safe-migrate requires MIGRATE_BACKUP_ID).",
+      "ownerAction": "Run docs/operations/production-schema-drift-2026-12-06/prod-queries.sql (read-only) first; then apply with safe-migrate from the release image (the worker schema head names 20281207080510).",
+      "readinessCommand": "psql \"$P6_TARGET\" -Atc \"SELECT count(*) = 11 FROM pg_indexes WHERE schemaname='public' AND indexname IN ('notification_deliveries_event_created_idx','notification_deliveries_evidence_idx','notification_deliveries_evidence_request_idx','notification_deliveries_intake_link_idx','notification_deliveries_next_attempt_idx','notification_deliveries_status_idx','notification_deliveries_team_created_idx','operational_incidents_status_idx','operational_incidents_team_category_idx','operational_incidents_team_severity_idx','operational_incidents_team_status_idx');\"",
+      "evidence": "W8 production schema drift (2026-12-07), from a read-only catalog of production (2026-12-06) diffed against a database built from the committed migrations. One DO block, idempotent, no-op on a database built from the migrations; proven on a fresh database and on a database carrying the production differences (applied through safe-migrate, then re-run: no change). Creates 11 committed non-unique indexes production lacks (non-concurrent, lock_timeout 5s); an index of the same name over a legacy column is renamed <name>_legacy (kept). An operator may pre-build any of them CONCURRENTLY under the same name."
+    },
+    "20281207080400_drift_discussion_participant_uniques": {
+      "classification": "EXPAND",
+      "releaseWave": "SAFE_TO_APPLY_NOW",
+      "safeBeforeCodeDeployment": true,
+      "requiresBackfill": false,
+      "rollbackDisposition": "ROLL_FORWARD — nothing is dropped or rewritten; an older image neither needs nor notices the repaired objects. Take a backup first (safe-migrate requires MIGRATE_BACKUP_ID).",
+      "ownerAction": "Run docs/operations/production-schema-drift-2026-12-06/prod-queries.sql (read-only) first; then apply with safe-migrate from the release image (the worker schema head names 20281207080510).",
+      "readinessCommand": "psql \"$P6_TARGET\" -Atc \"SELECT count(*) = 2 FROM pg_indexes WHERE schemaname='public' AND indexname IN ('discussion_participants_thread_user_unique','discussion_participants_thread_session_unique');\"",
+      "evidence": "W8 production schema drift (2026-12-07), from a read-only catalog of production (2026-12-06) diffed against a database built from the committed migrations. One DO block, idempotent, no-op on a database built from the migrations; proven on a fresh database and on a database carrying the production differences (applied through safe-migrate, then re-run: no change). Creates 2 committed unique index(es) production lacks. With duplicate keys an index is NOT created (WARNING; the readiness command then answers f) and no row is changed; Q3 of the prod queries predicts it."
+    },
+    "20281207080410_drift_semantic_chunk_unique": {
+      "classification": "EXPAND",
+      "releaseWave": "SAFE_TO_APPLY_NOW",
+      "safeBeforeCodeDeployment": true,
+      "requiresBackfill": false,
+      "rollbackDisposition": "ROLL_FORWARD — nothing is dropped or rewritten; an older image neither needs nor notices the repaired objects. Take a backup first (safe-migrate requires MIGRATE_BACKUP_ID).",
+      "ownerAction": "Run docs/operations/production-schema-drift-2026-12-06/prod-queries.sql (read-only) first; then apply with safe-migrate from the release image (the worker schema head names 20281207080510).",
+      "readinessCommand": "psql \"$P6_TARGET\" -Atc \"SELECT count(*) = 1 FROM pg_indexes WHERE schemaname='public' AND indexname IN ('evidence_semantic_chunks_ev_chunk_unique');\"",
+      "evidence": "W8 production schema drift (2026-12-07), from a read-only catalog of production (2026-12-06) diffed against a database built from the committed migrations. One DO block, idempotent, no-op on a database built from the migrations; proven on a fresh database and on a database carrying the production differences (applied through safe-migrate, then re-run: no change). Creates 1 committed unique index(es) production lacks. With duplicate keys an index is NOT created (WARNING; the readiness command then answers f) and no row is changed; Q3 of the prod queries predicts it."
+    },
+    "20281207080420_drift_similarity_unique": {
+      "classification": "EXPAND",
+      "releaseWave": "SAFE_TO_APPLY_NOW",
+      "safeBeforeCodeDeployment": true,
+      "requiresBackfill": false,
+      "rollbackDisposition": "ROLL_FORWARD — nothing is dropped or rewritten; an older image neither needs nor notices the repaired objects. Take a backup first (safe-migrate requires MIGRATE_BACKUP_ID).",
+      "ownerAction": "Run docs/operations/production-schema-drift-2026-12-06/prod-queries.sql (read-only) first; then apply with safe-migrate from the release image (the worker schema head names 20281207080510).",
+      "readinessCommand": "psql \"$P6_TARGET\" -Atc \"SELECT count(*) = 1 FROM pg_indexes WHERE schemaname='public' AND indexname IN ('evidence_similarities_pair_kind_unique');\"",
+      "evidence": "W8 production schema drift (2026-12-07), from a read-only catalog of production (2026-12-06) diffed against a database built from the committed migrations. One DO block, idempotent, no-op on a database built from the migrations; proven on a fresh database and on a database carrying the production differences (applied through safe-migrate, then re-run: no change). Creates 1 committed unique index(es) production lacks. With duplicate keys an index is NOT created (WARNING; the readiness command then answers f) and no row is changed; Q3 of the prod queries predicts it."
+    },
+    "20281207080430_drift_workflow_uniques": {
+      "classification": "EXPAND",
+      "releaseWave": "SAFE_TO_APPLY_NOW",
+      "safeBeforeCodeDeployment": true,
+      "requiresBackfill": false,
+      "rollbackDisposition": "ROLL_FORWARD — nothing is dropped or rewritten; an older image neither needs nor notices the repaired objects. Take a backup first (safe-migrate requires MIGRATE_BACKUP_ID).",
+      "ownerAction": "Run docs/operations/production-schema-drift-2026-12-06/prod-queries.sql (read-only) first; then apply with safe-migrate from the release image (the worker schema head names 20281207080510).",
+      "readinessCommand": "psql \"$P6_TARGET\" -Atc \"SELECT count(*) = 3 FROM pg_indexes WHERE schemaname='public' AND indexname IN ('evidence_workflow_instance_evidence_uk','evidence_workflow_step_instances_workflow_step_uk','evidence_workflow_visibility_decisions_uk');\"",
+      "evidence": "W8 production schema drift (2026-12-07), from a read-only catalog of production (2026-12-06) diffed against a database built from the committed migrations. One DO block, idempotent, no-op on a database built from the migrations; proven on a fresh database and on a database carrying the production differences (applied through safe-migrate, then re-run: no change). Creates 3 committed unique index(es) production lacks. With duplicate keys an index is NOT created (WARNING; the readiness command then answers f) and no row is changed; Q3 of the prod queries predicts it."
+    },
+    "20281207080500_drift_foreign_keys_not_valid": {
+      "classification": "REPAIR",
+      "releaseWave": "SAFE_TO_APPLY_NOW",
+      "safeBeforeCodeDeployment": true,
+      "requiresBackfill": false,
+      "rollbackDisposition": "ROLL_FORWARD — nothing is dropped or rewritten; an older image neither needs nor notices the repaired objects. Take a backup first (safe-migrate requires MIGRATE_BACKUP_ID).",
+      "ownerAction": "Run docs/operations/production-schema-drift-2026-12-06/prod-queries.sql (read-only) first; then apply with safe-migrate from the release image (the worker schema head names 20281207080510).",
+      "readinessCommand": "psql \"$P6_TARGET\" -Atc \"SELECT count(*) = 36 FROM pg_constraint WHERE contype='f' AND conname IN ('discussion_mentions_message_id_fkey','discussion_messages_thread_id_fkey','discussion_participants_thread_id_fkey','discussion_threads_evidence_id_fkey','evidence_ai_categorizations_evidence_id_fkey','evidence_ai_categorizations_requested_by_user_id_fkey','evidence_annotations_author_user_id_fkey','evidence_annotations_evidence_id_fkey','evidence_annotations_evidence_part_id_fkey','evidence_legal_holds_evidence_id_fkey','evidence_legal_holds_placed_by_user_id_fkey','evidence_legal_holds_released_by_user_id_fkey','evidence_legal_notes_author_user_id_fkey','evidence_legal_notes_evidence_id_fkey','evidence_reviewer_comments_author_user_id_fkey','evidence_reviewer_comments_evidence_id_fkey','evidence_saved_views_owner_user_id_fkey','evidence_search_documents_team_id_fkey','evidence_similarities_source_evidence_id_fkey','evidence_similarities_target_evidence_id_fkey','evidence_workflow_instance_evidence_workflow_instance_id_fkey','evidence_workflow_instances_assigned_reviewer_user_id_fkey','evidence_workflow_instances_created_by_user_id_fkey','evidence_workflow_instances_evidence_request_id_fkey','evidence_workflow_instances_intake_session_id_fkey','evidence_workflow_instances_team_id_fkey','evidence_workflow_instances_template_id_fkey','evidence_workflow_step_instances_completed_by_user_id_fkey','evidence_workflow_step_instances_mapped_evidence_id_fkey','evidence_workflow_step_instances_workflow_instance_id_fkey','evidence_workflow_visibility_decisions_evidence_id_fkey','evidence_workflow_visibility_decisions_workflow_instance_i_fkey','notification_deliveries_evidence_request_id_fkey','notification_deliveries_initiated_by_user_id_fkey','notification_deliveries_recipient_user_id_fkey','upload_sessions_evidence_id_fkey');\"",
+      "evidence": "W8 production schema drift (2026-12-07), from a read-only catalog of production (2026-12-06) diffed against a database built from the committed migrations. One DO block, idempotent, no-op on a database built from the migrations; proven on a fresh database and on a database carrying the production differences (applied through safe-migrate, then re-run: no change). Adds the 36 committed foreign keys production lacks, NOT VALID (no scan; enforced for new and changed rows). Behaviour converges on the committed ON DELETE actions."
+    },
+    "20281207080510_drift_foreign_keys_validate": {
+      "classification": "REPAIR",
+      "releaseWave": "SAFE_TO_APPLY_NOW",
+      "safeBeforeCodeDeployment": true,
+      "requiresBackfill": false,
+      "rollbackDisposition": "ROLL_FORWARD — nothing is dropped or rewritten; an older image neither needs nor notices the repaired objects. Take a backup first (safe-migrate requires MIGRATE_BACKUP_ID).",
+      "ownerAction": "Run docs/operations/production-schema-drift-2026-12-06/prod-queries.sql (read-only) first; then apply with safe-migrate from the release image (the worker schema head names 20281207080510).",
+      "readinessCommand": "psql \"$P6_TARGET\" -Atc \"SELECT count(*) = 36 FROM pg_constraint WHERE contype='f' AND convalidated AND conname IN ('discussion_mentions_message_id_fkey','discussion_messages_thread_id_fkey','discussion_participants_thread_id_fkey','discussion_threads_evidence_id_fkey','evidence_ai_categorizations_evidence_id_fkey','evidence_ai_categorizations_requested_by_user_id_fkey','evidence_annotations_author_user_id_fkey','evidence_annotations_evidence_id_fkey','evidence_annotations_evidence_part_id_fkey','evidence_legal_holds_evidence_id_fkey','evidence_legal_holds_placed_by_user_id_fkey','evidence_legal_holds_released_by_user_id_fkey','evidence_legal_notes_author_user_id_fkey','evidence_legal_notes_evidence_id_fkey','evidence_reviewer_comments_author_user_id_fkey','evidence_reviewer_comments_evidence_id_fkey','evidence_saved_views_owner_user_id_fkey','evidence_search_documents_team_id_fkey','evidence_similarities_source_evidence_id_fkey','evidence_similarities_target_evidence_id_fkey','evidence_workflow_instance_evidence_workflow_instance_id_fkey','evidence_workflow_instances_assigned_reviewer_user_id_fkey','evidence_workflow_instances_created_by_user_id_fkey','evidence_workflow_instances_evidence_request_id_fkey','evidence_workflow_instances_intake_session_id_fkey','evidence_workflow_instances_team_id_fkey','evidence_workflow_instances_template_id_fkey','evidence_workflow_step_instances_completed_by_user_id_fkey','evidence_workflow_step_instances_mapped_evidence_id_fkey','evidence_workflow_step_instances_workflow_instance_id_fkey','evidence_workflow_visibility_decisions_evidence_id_fkey','evidence_workflow_visibility_decisions_workflow_instance_i_fkey','notification_deliveries_evidence_request_id_fkey','notification_deliveries_initiated_by_user_id_fkey','notification_deliveries_recipient_user_id_fkey','upload_sessions_evidence_id_fkey');\"",
+      "evidence": "W8 production schema drift (2026-12-07), from a read-only catalog of production (2026-12-06) diffed against a database built from the committed migrations. One DO block, idempotent, no-op on a database built from the migrations; proven on a fresh database and on a database carrying the production differences (applied through safe-migrate, then re-run: no change). Validates each of the 36 keys whose existing rows all have a parent; a key with orphans stays NOT VALID (NOTICE) and the readiness command answers f. Orphans are never deleted or rewritten. Q2 of the prod queries predicts it."
+    },
+    "20281207020000_security_event_attribution": {
+      "classification": "EXPAND",
+      "releaseWave": "SAFE_TO_APPLY_NOW",
+      "safeBeforeCodeDeployment": true,
+      "requiresBackfill": false,
+      "readinessCommand": "psql \"$P6_TARGET\" -Atc \"SELECT count(*) = 4 FROM information_schema.columns WHERE table_schema='public' AND table_name='security_events' AND column_name IN ('actorKind','actorUserId','subjectUserId','producer');\"",
+      "evidence": "Post-release remediation PRA-A-09 (2026-12-06). Four nullable columns on security_events separating the actor (taken only from the verified request principal), the subject and the system producer. No default, no index, no backfill: existing rows keep NULL and are shown as Unknown (not recorded); the legacy userId column is untouched. An older image never reads or writes them. One statement. Order: migration, then worker and API. Rollback: leave the columns."
+    },
+    "20281207060000_operational_incident_last_confirmed": {
+      "classification": "EXPAND",
+      "releaseWave": "SAFE_TO_APPLY_NOW",
+      "safeBeforeCodeDeployment": true,
+      "requiresBackfill": false,
+      "readinessCommand": "psql \"$P6_TARGET\" -Atc \"SELECT count(*) = 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='operational_incidents' AND column_name IN ('last_confirmed_at_utc');\"",
+      "evidence": "Post-release remediation PRA-D-06 (2026-12-06). One nullable timestamp on operational_incidents, stamped only when a record probe confirms the condition still holds (never by a failed or skipped probe). lastSeenAtUtc keeps its meaning. No backfill: existing incidents read as not yet confirmed. Older images ignore it. One statement, IF NOT EXISTS. Rollback: leave the column."
+    },
+    "20281207070000_evidence_released_objects_skip": {
+      "classification": "EXPAND",
+      "releaseWave": "SAFE_TO_APPLY_NOW",
+      "safeBeforeCodeDeployment": true,
+      "requiresBackfill": false,
+      "readinessCommand": "psql \"$P6_TARGET\" -Atc \"SELECT count(*) = 2 FROM information_schema.columns WHERE table_schema='public' AND table_name='evidence' AND column_name IN ('released_objects_skipped_at_utc','released_objects_skip_reason');\"",
+      "evidence": "Post-release remediation PRA-D-03 (2026-12-06). Two nullable columns on evidence recording that the capture reaper skipped a released draft whose objects live in a read-only or unregistered storage location (the legacy Cloudflare R2 bucket); such a draft is never marked removed and never deleted. No backfill. Older images ignore them. One statement, IF NOT EXISTS. Rollback: leave the columns."
     }
   }
 }

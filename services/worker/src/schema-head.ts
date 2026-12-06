@@ -16,7 +16,7 @@
  */
 
 /** The newest migration this worker build was written against. */
-export const EXPECTED_MIGRATION_HEAD = "20281206050000_support_access_request_lifecycle";
+export const EXPECTED_MIGRATION_HEAD = "20281207080510_drift_foreign_keys_validate";
 
 export type MigrationRow = {
   migration_name: string;
