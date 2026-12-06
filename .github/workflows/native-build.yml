@@ -373,3 +373,17 @@ jobs:
           path: ${{ runner.temp }}/capture-module-proof
           if-no-files-found: warn
           retention-days: 14
+
+      # An INSTALLABLE TEST build of exactly this commit, so a device or emulator
+      # journey does not depend on a local Android toolchain. DEBUG-signed with
+      # the Android debug key: it is not a release, is never distributed from
+      # here, and cannot be confused with a store build (those come only from
+      # mobile-release.yml). Its sha256 is in the proof artifact above.
+      - name: Upload the installable debug APK (test build, not a release)
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-debug-apk-${{ github.sha }}
+          path: apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
