@@ -111,11 +111,12 @@ groups:
           severity: warning
 
       - uid: proovra-export-failure-spike
-        # A counter has no series until its first increment, so "nothing has
-        # gone wrong yet" arrives as NoData. Left at the default, every rule
-        # below pages on an empty database — measured 2026-09-24: a fresh
-        # stack delivered 21 DatasourceNoData alerts before scraping anything.
-        noDataState: OK
+        # W4 (PRA-B-03) — nothing in the scraped API process writes this rule's
+        # counter(s) (packages/shared-runtime/src/ops/unwritten-counters.ts), so
+        # /metrics omits them and the rule has no data. That is "not evaluated",
+        # not "quiet": NoData is reported as NoData instead of OK. Wire a real
+        # writer (and remove the name from that list) to make the rule evaluate.
+        noDataState: NoData
         execErrState: Error
         title: Export failure spike
         condition: export_failure_spike
@@ -144,11 +145,12 @@ groups:
           severity: critical
 
       - uid: proovra-package-generation-failure
-        # A counter has no series until its first increment, so "nothing has
-        # gone wrong yet" arrives as NoData. Left at the default, every rule
-        # below pages on an empty database — measured 2026-09-24: a fresh
-        # stack delivered 21 DatasourceNoData alerts before scraping anything.
-        noDataState: OK
+        # W4 (PRA-B-03) — nothing in the scraped API process writes this rule's
+        # counter(s) (packages/shared-runtime/src/ops/unwritten-counters.ts), so
+        # /metrics omits them and the rule has no data. That is "not evaluated",
+        # not "quiet": NoData is reported as NoData instead of OK. Wire a real
+        # writer (and remove the name from that list) to make the rule evaluate.
+        noDataState: NoData
         execErrState: Error
         title: Verification Package generation failure
         condition: package_gen_fail
@@ -176,11 +178,12 @@ groups:
           severity: critical
 
       - uid: proovra-recovery-validation-failure
-        # A counter has no series until its first increment, so "nothing has
-        # gone wrong yet" arrives as NoData. Left at the default, every rule
-        # below pages on an empty database — measured 2026-09-24: a fresh
-        # stack delivered 21 DatasourceNoData alerts before scraping anything.
-        noDataState: OK
+        # W4 (PRA-B-03) — nothing in the scraped API process writes this rule's
+        # counter(s) (packages/shared-runtime/src/ops/unwritten-counters.ts), so
+        # /metrics omits them and the rule has no data. That is "not evaluated",
+        # not "quiet": NoData is reported as NoData instead of OK. Wire a real
+        # writer (and remove the name from that list) to make the rule evaluate.
+        noDataState: NoData
         execErrState: Error
         title: Recovery validation failure
         condition: recovery_fail
@@ -208,11 +211,12 @@ groups:
           severity: warning
 
       - uid: proovra-siu-export-upload-failure
-        # A counter has no series until its first increment, so "nothing has
-        # gone wrong yet" arrives as NoData. Left at the default, every rule
-        # below pages on an empty database — measured 2026-09-24: a fresh
-        # stack delivered 21 DatasourceNoData alerts before scraping anything.
-        noDataState: OK
+        # W4 (PRA-B-03) — nothing in the scraped API process writes this rule's
+        # counter(s) (packages/shared-runtime/src/ops/unwritten-counters.ts), so
+        # /metrics omits them and the rule has no data. That is "not evaluated",
+        # not "quiet": NoData is reported as NoData instead of OK. Wire a real
+        # writer (and remove the name from that list) to make the rule evaluate.
+        noDataState: NoData
         execErrState: Error
         title: SIU export upload failure
         condition: siu_upload_fail
@@ -304,11 +308,12 @@ groups:
           severity: warning
 
       - uid: proovra-pii-reveal-spike
-        # A counter has no series until its first increment, so "nothing has
-        # gone wrong yet" arrives as NoData. Left at the default, every rule
-        # below pages on an empty database — measured 2026-09-24: a fresh
-        # stack delivered 21 DatasourceNoData alerts before scraping anything.
-        noDataState: OK
+        # W4 (PRA-B-03) — nothing in the scraped API process writes this rule's
+        # counter(s) (packages/shared-runtime/src/ops/unwritten-counters.ts), so
+        # /metrics omits them and the rule has no data. That is "not evaluated",
+        # not "quiet": NoData is reported as NoData instead of OK. Wire a real
+        # writer (and remove the name from that list) to make the rule evaluate.
+        noDataState: NoData
         execErrState: Error
         title: SIU PII reveal spike
         condition: pii_reveal_spike
@@ -386,6 +391,9 @@ groups:
           severity: critical
 
       - uid: proovra-queue-backlog-spike
+        # W4 (PRA-B-03) — queue_job_stalled_total has no writer in the scraped
+        # API process and is not exported; added to worker_stalled_total it
+        # made the whole expression empty. The rule reads the measured term.
         # A counter has no series until its first increment, so "nothing has
         # gone wrong yet" arrives as NoData. Left at the default, every rule
         # below pages on an empty database — measured 2026-09-24: a fresh
@@ -410,8 +418,7 @@ groups:
                 type: prometheus
                 uid: prometheus
               expr: |
-                sum(rate(worker_stalled_total[10m]))
-                  + sum(rate(queue_job_stalled_total[10m])) > 0.05
+                sum(rate(worker_stalled_total[10m])) > 0.05
         annotations:
           summary: Worker BullMQ stalled-job rate above threshold.
           runbook_url: docs/operations/observability-runbooks.md#queue-backlog-spike
@@ -685,11 +692,12 @@ groups:
           severity: critical
 
       - uid: proovra-package-attestation-degraded
-        # A counter has no series until its first increment, so "nothing has
-        # gone wrong yet" arrives as NoData. Left at the default, every rule
-        # below pages on an empty database — measured 2026-09-24: a fresh
-        # stack delivered 21 DatasourceNoData alerts before scraping anything.
-        noDataState: OK
+        # W4 (PRA-B-03) — nothing in the scraped API process writes this rule's
+        # counter(s) (packages/shared-runtime/src/ops/unwritten-counters.ts), so
+        # /metrics omits them and the rule has no data. That is "not evaluated",
+        # not "quiet": NoData is reported as NoData instead of OK. Wire a real
+        # writer (and remove the name from that list) to make the rule evaluate.
+        noDataState: NoData
         execErrState: Error
         title: Package attestation degraded
         condition: package_attestation_degraded
@@ -756,11 +764,12 @@ groups:
           severity: warning
 
       - uid: proovra-reviewer-assignment-backlog
-        # A counter has no series until its first increment, so "nothing has
-        # gone wrong yet" arrives as NoData. Left at the default, every rule
-        # below pages on an empty database — measured 2026-09-24: a fresh
-        # stack delivered 21 DatasourceNoData alerts before scraping anything.
-        noDataState: OK
+        # W4 (PRA-B-03) — nothing in the scraped API process writes this rule's
+        # counter(s) (packages/shared-runtime/src/ops/unwritten-counters.ts), so
+        # /metrics omits them and the rule has no data. That is "not evaluated",
+        # not "quiet": NoData is reported as NoData instead of OK. Wire a real
+        # writer (and remove the name from that list) to make the rule evaluate.
+        noDataState: NoData
         execErrState: Error
         title: Reviewer assignment backlog spike
         condition: reviewer_assignment_backlog

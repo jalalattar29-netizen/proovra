@@ -29,6 +29,11 @@ import {
   type AlertDeliveryReadiness,
 } from "../alerts/alert.service.js";
 import {
+  readAlertDeliveryHistory,
+  type AlertDeliveryAttemptView,
+  type AlertDeliveryHistory,
+} from "../alerts/alert-delivery-log.js";
+import {
   OUTAGE_WATCHDOG_RUN_MAX_AGE_SECONDS,
   readWatchdogStateView,
   type WatchdogRedis,
@@ -77,6 +82,12 @@ export type AlertDeliveryReadinessView = AlertDeliveryReadiness & {
   state: HealthSemantic;
   detail: string;
   prerequisite: string | null;
+  /**
+   * W4 (PRA-B-04) — the durable delivery record (every process, surviving
+   * restarts). null when it could not be read; the state then falls back to
+   * this process's own observations and the detail says so.
+   */
+  history: AlertDeliveryHistory | null;
 };
 
 export type MonitoringReadiness = {
@@ -234,6 +245,71 @@ export async function readWatchdogReadiness(input: {
 }
 
 export function readAlertDeliveryView(nowMs: number = Date.now()): AlertDeliveryReadinessView {
+  return { ...readProcessAlertDeliveryView(nowMs), history: null };
+}
+
+/**
+ * W4 (PRA-B-04) — the delivery state from the DURABLE record: the newest
+ * attempt that reached a verdict (accepted, or failed for any reason other
+ * than this process's own throttle), whichever process made it and whenever.
+ */
+export function readAlertDeliveryViewFromHistory(
+  history: AlertDeliveryHistory | null,
+  nowMs: number = Date.now(),
+): AlertDeliveryReadinessView {
+  const fallback = readProcessAlertDeliveryView(nowMs);
+  if (history === null) {
+    return {
+      ...fallback,
+      history: null,
+      detail: `${fallback.detail} The durable delivery record could not be read, so only this API process's own attempts since it started are reflected.`,
+    };
+  }
+  const webhook = fallback.channels.find((c) => c.channel === "webhook");
+  if (!webhook?.configured) return { ...fallback, history };
+  const at = (v: AlertDeliveryAttemptView | null) => (v ? Date.parse(v.attemptedAtUtc) : -Infinity);
+  const accepted = history.lastAccepted;
+  const failed = history.lastFailed;
+  if (!accepted && !failed) {
+    return {
+      ...fallback,
+      history,
+      state: "not_measured",
+      detail:
+        "A webhook is configured and no alert delivery has been recorded, so delivery is not proven. The delivery test (services/api/src/scripts/ops-alert-delivery-test.ts) sends a synthetic alert through the same transport and reads it back.",
+      prerequisite: null,
+    };
+  }
+  if (failed && at(failed) > at(accepted)) {
+    return {
+      ...fallback,
+      history,
+      state: "failed",
+      detail:
+        `The most recent recorded alert delivery, at ${failed.attemptedAtUtc}, was not accepted (${failed.outcome}${failed.reason ? `, ${failed.reason}` : ""}).` +
+        (accepted ? ` The receiver last accepted an alert at ${accepted.attemptedAtUtc}.` : " No accepted delivery is recorded."),
+      prerequisite: null,
+    };
+  }
+  const state = currentHealth({
+    state: "healthy",
+    observedAtUtc: accepted!.attemptedAtUtc,
+    maxAgeSeconds: ALERT_ACCEPTANCE_MAX_AGE_SECONDS,
+    nowMs,
+  });
+  return {
+    ...fallback,
+    history,
+    state,
+    detail:
+      state === "healthy"
+        ? `The receiver accepted the most recent recorded alert, at ${accepted!.attemptedAtUtc}. Acceptance by the receiver is not proof that anyone read it.`
+        : `The receiver last accepted an alert at ${accepted!.attemptedAtUtc}, more than 24 hours ago, which no longer shows the channel works now.`,
+    prerequisite: null,
+  };
+}
+
+function readProcessAlertDeliveryView(nowMs: number): Omit<AlertDeliveryReadinessView, "history"> {
   const readiness = readAlertDeliveryReadiness();
   const webhook = readiness.channels.find((c) => c.channel === "webhook");
   if (!webhook?.configured) {
@@ -286,10 +362,16 @@ export async function buildMonitoringReadiness(input: {
   env?: NodeJS.ProcessEnv;
   timeoutMs?: number;
   nowMs?: number;
+  /** W4 — the durable delivery record. Default: the database, bounded. */
+  readDeliveryHistory?: () => Promise<AlertDeliveryHistory>;
 }): Promise<MonitoringReadiness> {
   const nowMs = input.nowMs ?? Date.now();
   const metricsEndpoint = readMetricsEndpointReadiness(input.env ?? process.env);
-  const alertDelivery = readAlertDeliveryView(nowMs);
+  const history = await boundedRead(
+    input.readDeliveryHistory ?? (() => readAlertDeliveryHistory(undefined, { nowMs })),
+    input.timeoutMs ?? 2000,
+  );
+  const alertDelivery = readAlertDeliveryViewFromHistory(history, nowMs);
   const watchdog = await readWatchdogReadiness({ ...input, nowMs });
   return {
     generatedAtUtc: new Date(nowMs).toISOString(),
@@ -300,4 +382,21 @@ export async function buildMonitoringReadiness(input: {
       (p): p is string => typeof p === "string",
     ),
   };
+}
+
+/** A read that fails or does not answer in time is null, never an empty answer. */
+async function boundedRead<T>(read: () => Promise<T>, timeoutMs: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      read(),
+      new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), timeoutMs);
+      }),
+    ]);
+  } catch {
+    return null;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }

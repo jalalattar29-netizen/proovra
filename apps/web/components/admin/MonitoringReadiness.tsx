@@ -69,8 +69,31 @@ type AlertChannel = {
   detail: string;
 };
 
+/** W4 (PRA-B-04) — one recorded delivery attempt (closed codes only). */
+type DeliveryAttempt = {
+  attemptedAtUtc: string;
+  notice: string;
+  category: string;
+  severity: string;
+  fingerprint: string;
+  attempt: number;
+  outcome: string;
+  httpStatus: number | null;
+  reason: string | null;
+  willRetry: boolean;
+};
+
+type DeliveryHistory = {
+  recent: ReadonlyArray<DeliveryAttempt>;
+  lastAccepted: DeliveryAttempt | null;
+  lastFailed: DeliveryAttempt | null;
+  last24h: Record<string, number>;
+};
+
 type AlertDelivery = {
   state: string;
+  /** Absent from an older API; null when the durable record could not be read. */
+  history?: DeliveryHistory | null;
   activeProvider: string;
   channels: ReadonlyArray<AlertChannel>;
   thisProcess: {
@@ -329,6 +352,7 @@ export function MonitoringReadiness() {
           <p className="adm-help" style={{ fontSize: 12.5, marginTop: 8 }}>
             {delivery.detail}
           </p>
+          <DeliveryHistoryList history={delivery.history} />
         </AdmCard>
       </AdmCardGrid>
 
@@ -336,6 +360,56 @@ export function MonitoringReadiness() {
         Read {formatUserDateTime(data.generatedAtUtc)} · read-only · no token, address or
         payload is shown.
       </p>
+    </div>
+  );
+}
+
+/**
+ * W4 (PRA-B-04) — the recorded delivery attempts, newest first, read-only.
+ * They survive restarts and cover every API process. Not drawn at all when
+ * the record was not read: an absent list is not "nothing was sent".
+ */
+function DeliveryHistoryList({ history }: { history: DeliveryHistory | null | undefined }) {
+  if (history === undefined) return null;
+  if (history === null) {
+    return (
+      <p className="adm-help" style={{ fontSize: 12.5, marginTop: 8 }} data-testid="monitoring-delivery-history-unread">
+        The recorded delivery history could not be read.
+      </p>
+    );
+  }
+  const counts = Object.entries(history.last24h);
+  return (
+    <div data-testid="monitoring-delivery-history" style={{ marginTop: 8 }}>
+      <div style={{ fontSize: 12.5, fontWeight: 600 }}>Recorded deliveries</div>
+      <p className="adm-help" style={{ fontSize: 12.5, margin: "4px 0" }} data-testid="monitoring-delivery-history-24h">
+        Last 24 hours:{" "}
+        {counts.length === 0
+          ? "no attempt recorded"
+          : counts.map(([outcome, n]) => `${n} ${identifierLabel(outcome).toLowerCase()}`).join(" · ")}
+      </p>
+      {history.recent.length === 0 ? (
+        <p className="adm-help" style={{ fontSize: 12.5, margin: 0 }} data-testid="monitoring-delivery-history-empty">
+          No delivery attempt has been recorded.
+        </p>
+      ) : (
+        <ul style={{ margin: 0, paddingInlineStart: 18, fontSize: 12.5 }}>
+          {history.recent.map((a, i) => (
+            <li
+              key={`${a.attemptedAtUtc}-${a.fingerprint}-${a.attempt}-${i}`}
+              data-testid="monitoring-delivery-attempt"
+              data-outcome={a.outcome}
+              style={{ marginBottom: 2 }}
+            >
+              {formatUserDateTime(a.attemptedAtUtc)} — {a.notice} notice, {identifierLabel(a.category)}:{" "}
+              <strong>{a.outcome === "ACCEPTED" ? "accepted" : identifierLabel(a.outcome).toLowerCase()}</strong>
+              {a.httpStatus !== null ? ` (HTTP ${a.httpStatus})` : a.reason && a.outcome !== "ACCEPTED" ? ` (${a.reason})` : ""}
+              {a.attempt > 1 ? `, attempt ${a.attempt}` : ""}
+              {a.willRetry ? ", retried" : ""}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

@@ -300,9 +300,9 @@ export const AUDIT_CHAIN_VERIFICATION_MAX_AGE_HOURS = 24;
 const IMMUTABLE_DRIFT_RECORD_CAP = 5000;
 
 const IMMUTABLE_DRIFT_SOURCE =
-  "Immutable-storage checks recorded by the worker reconciler: the newest conclusive verdict per record in the last 24 hours.";
+  "Immutable-storage checks recorded by the worker reconciler: the newest conclusive verdict per record (a drift stays open until the same record is checked OK), evaluated when a conclusive check was recorded in the last 24 hours.";
 const AUDIT_CHAIN_SOURCE =
-  "The newest recorded admin audit-chain verification (admin.audit_log_verify).";
+  "Recorded audit-chain verifications (audit_chain_verifications): a break any verification found, until a later FULL verification covering it finds the chain valid; otherwise the newest FULL verification.";
 
 /** Verdicts in which the reconciler actually compared the database with storage. */
 const DRIFT_OUTCOMES = [
@@ -312,22 +312,50 @@ const DRIFT_OUTCOMES = [
   "COMPLIANCE_MODE_MISMATCH",
 ] as const;
 const CONCLUSIVE_OUTCOMES = ["OK", ...DRIFT_OUTCOMES] as const;
+const INCONCLUSIVE_OUTCOMES = ["STORAGE_UNAVAILABLE", "EVIDENCE_NOT_FOUND"] as const;
+
+/**
+ * The recorded causes of the inconclusive checks in the window, most frequent
+ * first — e.g. "object_lock_disabled" (the worker runs with Object Lock off),
+ * "no_sealed_version", or the storage error the probe met. Bounded.
+ */
+async function topInconclusiveCauses(db: PrismaClient, since: Date): Promise<string | null> {
+  const groups = await db.immutableStorageCheck.groupBy({
+    by: ["outcome", "driftSummary"],
+    where: { checkedAtUtc: { gte: since }, outcome: { in: [...INCONCLUSIVE_OUTCOMES] } },
+    _count: { _all: true },
+    orderBy: { _count: { id: "desc" } },
+    take: 3,
+  });
+  if (groups.length === 0) return null;
+  return groups
+    .map((g) => `${g.outcome}${g.driftSummary ? ` (${g.driftSummary.replace(/\s+/g, " ").slice(0, 80)})` : ""} × ${g._count._all}`)
+    .join("; ");
+}
 
 /**
  * immutable_storage_drift_open — from `immutable_storage_checks`.
  *
- * The worker's reconciler appends one row per record it checks. A row is a
- * READING only when the reconciler could read storage: STORAGE_UNAVAILABLE and
- * EVIDENCE_NOT_FOUND compare nothing. (In production the reconciler runs with
- * no storage probe, so every row is STORAGE_UNAVAILABLE — and this rule then
- * says so rather than reporting zero drift.)
+ * The worker's reconciler (immutable-storage-reconciliation.worker.ts, with the
+ * real sealed-version probe since WORKERS-02) appends one row per record it
+ * checks, hourly, in batches with a cursor. A row is a READING only when the
+ * probe could read storage: STORAGE_UNAVAILABLE and EVIDENCE_NOT_FOUND compare
+ * nothing, and their recorded cause says why (Object Lock off for the worker,
+ * no sealed version, a storage error).
+ *
+ * PRA-B-06 — OPEN DRIFT DOES NOT AGE OUT. A record whose newest conclusive
+ * verdict is a drift is open drift however long ago it was checked: the
+ * reconciler covers about 2,400 records a day, so a drifted record may not be
+ * re-checked inside any fixed window, and a window made it read green with no
+ * fix. Only a later conclusive OK of the same record closes it. The 24-hour
+ * window decides only whether the rule has CURRENT coverage.
  */
 async function readImmutableStorageDrift(
   db: PrismaClient,
   nowMs: number,
 ): Promise<AlertRuleReading> {
   const since = new Date(nowMs - IMMUTABLE_DRIFT_WINDOW_HOURS * HOUR_MS);
-  const [inWindow, conclusiveInWindow, newestEver] = await Promise.all([
+  const [inWindow, conclusiveInWindow, newestEver, driftedRecords] = await Promise.all([
     db.immutableStorageCheck.count({ where: { checkedAtUtc: { gte: since } } }),
     db.immutableStorageCheck.count({
       where: { checkedAtUtc: { gte: since }, outcome: { in: [...CONCLUSIVE_OUTCOMES] } },
@@ -336,102 +364,251 @@ async function readImmutableStorageDrift(
       orderBy: { checkedAtUtc: "desc" },
       select: { checkedAtUtc: true },
     }),
+    // Every record that has EVER had a drift verdict (drift rows are rare).
+    db.immutableStorageCheck.findMany({
+      where: { outcome: { in: [...DRIFT_OUTCOMES] } },
+      orderBy: [{ evidenceId: "asc" }],
+      distinct: ["evidenceId"],
+      select: { evidenceId: true },
+      take: IMMUTABLE_DRIFT_RECORD_CAP,
+    }),
   ]);
-  const needs =
-    "To evaluate this rule the worker's immutable-storage reconciler must run with a storage probe that reads each object's Object Lock retention and legal hold.";
+
+  // The newest conclusive verdict of each of those records, with no window.
+  const openDrift =
+    driftedRecords.length === 0
+      ? []
+      : (
+          await db.immutableStorageCheck.findMany({
+            where: {
+              evidenceId: { in: driftedRecords.map((r) => r.evidenceId) },
+              outcome: { in: [...CONCLUSIVE_OUTCOMES] },
+            },
+            orderBy: [{ evidenceId: "asc" }, { checkedAtUtc: "desc" }, { id: "desc" }],
+            distinct: ["evidenceId"],
+            select: { outcome: true, checkedAtUtc: true },
+          })
+        ).filter((r) => (DRIFT_OUTCOMES as ReadonlyArray<string>).includes(String(r.outcome)));
+
+  const coverage =
+    conclusiveInWindow > 0
+      ? `${conclusiveInWindow} conclusive check${conclusiveInWindow === 1 ? "" : "s"} recorded in the last ${IMMUTABLE_DRIFT_WINDOW_HOURS} hours, not every stored record.`
+      : `No conclusive check was recorded in the last ${IMMUTABLE_DRIFT_WINDOW_HOURS} hours, so a NEW drift would not be seen.`;
+  const capped = driftedRecords.length >= IMMUTABLE_DRIFT_RECORD_CAP ? " The read was capped, so the count is a floor." : "";
+
+  if (openDrift.length > 0) {
+    // A known, unresolved drift fires whatever the current coverage.
+    const newestDriftMs = Math.max(...openDrift.map((r) => r.checkedAtUtc.getTime()));
+    const oldestDriftMs = Math.min(...openDrift.map((r) => r.checkedAtUtc.getTime()));
+    return {
+      evaluated: true,
+      observedValue: openDrift.length,
+      source: IMMUTABLE_DRIFT_SOURCE,
+      observedAtUtc: new Date(newestDriftMs).toISOString(),
+      caveat:
+        `${openDrift.length} record${openDrift.length === 1 ? "'s" : "s'"} newest conclusive check found drift (the oldest from ${new Date(oldestDriftMs).toISOString()}); it stays open until the same record is checked OK. ${coverage}` +
+        capped,
+    };
+  }
+
   if (inWindow === 0) {
     return {
       evaluated: false,
       source: IMMUTABLE_DRIFT_SOURCE,
       reason:
-        `No immutable-storage check was recorded in the last ${IMMUTABLE_DRIFT_WINDOW_HOURS} hours` +
+        `Stale: no immutable-storage check was recorded in the last ${IMMUTABLE_DRIFT_WINDOW_HOURS} hours` +
         (newestEver ? ` (the newest is from ${newestEver.checkedAtUtc.toISOString()}).` : " (none has ever been recorded).") +
-        ` ${needs}`,
+        " The worker's reconciler runs hourly when IMMUTABLE_STORAGE_RECONCILIATION_ENABLED is not false; no recent check means it is switched off, not running, or failing before it records anything.",
     };
   }
   if (conclusiveInWindow === 0) {
+    const causes = await topInconclusiveCauses(db, since).catch(() => null);
     return {
       evaluated: false,
       source: IMMUTABLE_DRIFT_SOURCE,
-      reason: `${inWindow} check${inWindow === 1 ? "" : "s"} recorded in the last ${IMMUTABLE_DRIFT_WINDOW_HOURS} hours and none compared anything: every one is STORAGE_UNAVAILABLE or EVIDENCE_NOT_FOUND, so no drift can be detected. ${needs}`,
+      reason:
+        `Inconclusive: ${inWindow} check${inWindow === 1 ? "" : "s"} recorded in the last ${IMMUTABLE_DRIFT_WINDOW_HOURS} hours and none compared anything: every one is STORAGE_UNAVAILABLE or EVIDENCE_NOT_FOUND, so no drift can be detected.` +
+        (causes ? ` Recorded causes: ${causes}.` : "") +
+        " The reconciler and its storage probe exist; a conclusive check needs S3_OBJECT_LOCK_ENABLED=true on the worker, worker rights to read each sealed version's Object Lock retention and legal hold, and records with a sealed storage version.",
     };
   }
-  // The newest conclusive verdict per record: a record that drifted and was
-  // later checked OK is not open drift.
-  const newestPerRecord = await db.immutableStorageCheck.findMany({
-    where: { checkedAtUtc: { gte: since }, outcome: { in: [...CONCLUSIVE_OUTCOMES] } },
-    orderBy: [{ evidenceId: "asc" }, { checkedAtUtc: "desc" }, { id: "desc" }],
-    distinct: ["evidenceId"],
-    select: { outcome: true, checkedAtUtc: true },
-    take: IMMUTABLE_DRIFT_RECORD_CAP,
-  });
-  const drifted = newestPerRecord.filter((r) =>
-    (DRIFT_OUTCOMES as ReadonlyArray<string>).includes(String(r.outcome)),
-  ).length;
-  const newestConclusiveMs = Math.max(...newestPerRecord.map((r) => r.checkedAtUtc.getTime()));
   return {
     evaluated: true,
-    observedValue: drifted,
+    observedValue: 0,
     source: IMMUTABLE_DRIFT_SOURCE,
-    observedAtUtc: new Date(newestConclusiveMs).toISOString(),
+    observedAtUtc: newestEver ? newestEver.checkedAtUtc.toISOString() : new Date(nowMs).toISOString(),
     caveat:
-      `Covers the ${newestPerRecord.length} record${newestPerRecord.length === 1 ? "" : "s"} with a conclusive check in the last ${IMMUTABLE_DRIFT_WINDOW_HOURS} hours, not every stored record.` +
-      (newestPerRecord.length >= IMMUTABLE_DRIFT_RECORD_CAP ? " The read was capped, so the count is a floor." : "") +
+      `No record's newest conclusive check is a drift. Covers the ${coverage}` +
+      capped +
       (inWindow > conclusiveInWindow
         ? ` ${inWindow - conclusiveInWindow} further check${inWindow - conclusiveInWindow === 1 ? "" : "s"} in the window could not read storage.`
         : ""),
   };
 }
 
+type ChainRun = {
+  id: string;
+  coverage: string;
+  status: string;
+  rowsVerified: number;
+  boundaryHeadId: string | null;
+  boundaryHeadCreatedAt: Date | null;
+  breakPosition: number | null;
+  breakRowId: string | null;
+  breakCreatedAt: Date | null;
+  breakReason: string | null;
+  lastFailure: string | null;
+  startedAtUtc: Date;
+  finishedAtUtc: Date | null;
+};
+const CHAIN_RUN_SELECT = {
+  id: true,
+  coverage: true,
+  status: true,
+  rowsVerified: true,
+  boundaryHeadId: true,
+  boundaryHeadCreatedAt: true,
+  breakPosition: true,
+  breakRowId: true,
+  breakCreatedAt: true,
+  breakReason: true,
+  lastFailure: true,
+  startedAtUtc: true,
+  finishedAtUtc: true,
+} as const;
+
+/** (a.createdAt, a.id) >= (b.createdAt, b.id) in chain order. */
+function coversPosition(boundary: { createdAt: Date; id: string }, point: { createdAt: Date; id: string | null }): boolean {
+  const d = boundary.createdAt.getTime() - point.createdAt.getTime();
+  if (d !== 0) return d > 0;
+  return point.id === null || boundary.id >= point.id;
+}
+
 /**
- * audit_chain_drift — from the audit trail's own record of its verification.
+ * audit_chain_drift — from `audit_chain_verifications` (PRA-B-07/08/09).
  *
- * `GET /v1/admin/audit-log/verify` runs the chain verification and records the
- * result as an `admin.audit_log_verify` audit row (outcome success | error,
- * with whether the run was partial). That row is the durable reading. A break
- * that was found is reported however old the finding is — a broken chain does
- * not heal — while "valid" counts only when it is recent: an old all-clear is
- * not current evidence.
+ *   - A break found by ANY verification (full or tail) fires until a later
+ *     FULL verification finds the chain valid with a boundary at or past the
+ *     broken row: a FULL run walks from the first row, so a valid one through
+ *     that position establishes continuity across it. A partial pass never
+ *     clears a break. Breaks recorded before this table (an
+ *     `admin.audit_log_verify` audit row with outcome error) count too.
+ *   - With no open break, only a FULL verification can make the rule ok, and
+ *     only while it is younger than the window. A partial check is not
+ *     evidence of the whole chain; a newest FULL attempt that FAILED (the
+ *     verifier itself failed) leaves the rule not evaluated, with the reason.
  */
 async function readAuditChainVerification(
   db: PrismaClient,
   nowMs: number,
 ): Promise<AlertRuleReading> {
-  const latest = await db.adminAuditLog.findFirst({
-    where: { action: "admin.audit_log_verify", outcome: { in: ["success", "error"] } },
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    select: { createdAt: true, outcome: true, metadata: true },
-  });
-  const needs =
-    "The chain is verified on demand from Admin activity. For this rule to be evaluated continuously a scheduled verifier would have to run the same verification and record its result the same way.";
-  if (!latest) {
-    return {
-      evaluated: false,
-      source: AUDIT_CHAIN_SOURCE,
-      reason: `No audit-chain verification has been recorded. ${needs}`,
-    };
-  }
-  const at = latest.createdAt.toISOString();
-  const meta = (latest.metadata ?? {}) as { partial?: unknown; verifiedCount?: unknown };
-  const coverage =
-    meta.partial === true
-      ? `That run verified the newest ${typeof meta.verifiedCount === "number" ? meta.verifiedCount : "N"} rows only, not the whole chain.`
-      : null;
-  if (latest.outcome === "error") {
+  const [breaks, lastFullValid, lastFullAttempt, lastPartialValid, legacyBreak] = await Promise.all([
+    db.auditChainVerification.findMany({
+      where: { status: "BROKEN" },
+      orderBy: { finishedAtUtc: "desc" },
+      take: 20,
+      select: CHAIN_RUN_SELECT,
+    }) as Promise<ChainRun[]>,
+    db.auditChainVerification.findFirst({
+      where: { coverage: "FULL", status: "VALID" },
+      orderBy: { finishedAtUtc: "desc" },
+      select: CHAIN_RUN_SELECT,
+    }) as Promise<ChainRun | null>,
+    db.auditChainVerification.findFirst({
+      where: { coverage: "FULL", status: { in: ["VALID", "BROKEN", "FAILED"] } },
+      orderBy: { finishedAtUtc: "desc" },
+      select: CHAIN_RUN_SELECT,
+    }) as Promise<ChainRun | null>,
+    db.auditChainVerification.findFirst({
+      where: { coverage: "PARTIAL", status: "VALID" },
+      orderBy: { finishedAtUtc: "desc" },
+      select: CHAIN_RUN_SELECT,
+    }) as Promise<ChainRun | null>,
+    db.adminAuditLog.findFirst({
+      where: { action: "admin.audit_log_verify", outcome: "error" },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: { createdAt: true },
+    }),
+  ]);
+
+  const clears = (found: { finishedAt: Date; createdAt: Date; rowId: string | null }): boolean =>
+    lastFullValid !== null &&
+    lastFullValid.finishedAtUtc !== null &&
+    lastFullValid.boundaryHeadCreatedAt !== null &&
+    lastFullValid.boundaryHeadId !== null &&
+    lastFullValid.finishedAtUtc.getTime() > found.finishedAt.getTime() &&
+    coversPosition(
+      { createdAt: lastFullValid.boundaryHeadCreatedAt, id: lastFullValid.boundaryHeadId },
+      { createdAt: found.createdAt, id: found.rowId },
+    );
+
+  const openBreak = breaks.find(
+    (b) =>
+      !clears({
+        finishedAt: b.finishedAtUtc ?? b.startedAtUtc,
+        // A break with no recorded row is placed at the run's boundary.
+        createdAt: b.breakCreatedAt ?? b.boundaryHeadCreatedAt ?? b.startedAtUtc,
+        rowId: b.breakCreatedAt ? b.breakRowId : null,
+      }),
+  );
+  if (openBreak) {
+    const at = (openBreak.finishedAtUtc ?? openBreak.startedAtUtc).toISOString();
     return {
       evaluated: true,
       observedValue: 1,
       source: AUDIT_CHAIN_SOURCE,
       observedAtUtc: at,
-      caveat: "The newest recorded verification found the chain broken. It is reported until a later verification finds it valid.",
+      caveat:
+        `A ${openBreak.coverage === "FULL" ? "full" : "partial (tail)"} verification at ${at} found the chain broken` +
+        (openBreak.breakPosition !== null ? ` at position ${openBreak.breakPosition}` : "") +
+        (openBreak.breakRowId ? ` (row ${openBreak.breakRowId}${openBreak.breakReason ? `, ${openBreak.breakReason}` : ""})` : "") +
+        ". It is reported until a later FULL verification that covers that position finds the chain valid; a partial check never clears it.",
     };
   }
-  const ageHours = (nowMs - latest.createdAt.getTime()) / HOUR_MS;
+  if (legacyBreak && !clears({ finishedAt: legacyBreak.createdAt, createdAt: legacyBreak.createdAt, rowId: null })) {
+    const at = legacyBreak.createdAt.toISOString();
+    return {
+      evaluated: true,
+      observedValue: 1,
+      source: AUDIT_CHAIN_SOURCE,
+      observedAtUtc: at,
+      caveat: `A verification recorded in the audit trail at ${at} found the chain broken. It is reported until a later FULL verification covering it finds the chain valid.`,
+    };
+  }
+
+  const partialNote = lastPartialValid?.finishedAtUtc
+    ? ` A partial check at ${lastPartialValid.finishedAtUtc.toISOString()} found its newest ${lastPartialValid.rowsVerified} rows valid; a partial check does not establish the integrity of the whole chain.`
+    : "";
+  const schedule =
+    " The worker verifies the whole chain on a schedule (AUDIT_CHAIN_VERIFICATION_ENABLED, every AUDIT_CHAIN_VERIFICATION_EVERY_HOURS hours, default 12).";
+  if (!lastFullAttempt || !lastFullAttempt.finishedAtUtc) {
+    return {
+      evaluated: false,
+      source: AUDIT_CHAIN_SOURCE,
+      reason: `Not evaluated: no full audit-chain verification has been recorded.${partialNote}${schedule}`,
+    };
+  }
+  if (lastFullAttempt.status === "FAILED") {
+    return {
+      evaluated: false,
+      source: AUDIT_CHAIN_SOURCE,
+      reason:
+        `Not evaluated: the newest full verification failed at ${lastFullAttempt.finishedAtUtc.toISOString()} without reaching a verdict` +
+        (lastFullAttempt.lastFailure ? ` (${lastFullAttempt.lastFailure})` : "") +
+        "." +
+        (lastFullValid?.finishedAtUtc ? ` The last full verification that found the chain valid finished at ${lastFullValid.finishedAtUtc.toISOString()}.` : "") +
+        partialNote,
+    };
+  }
+  // The newest finished FULL attempt is VALID here (a BROKEN one is an open break above).
+  const valid = lastFullValid!;
+  const at = valid.finishedAtUtc!.toISOString();
+  const ageHours = (nowMs - valid.finishedAtUtc!.getTime()) / HOUR_MS;
   if (ageHours > AUDIT_CHAIN_VERIFICATION_MAX_AGE_HOURS) {
     return {
       evaluated: false,
       source: AUDIT_CHAIN_SOURCE,
-      reason: `The newest verification found the chain valid at ${at}, which is more than ${AUDIT_CHAIN_VERIFICATION_MAX_AGE_HOURS} hours ago and is not current evidence. ${needs}`,
+      reason: `Stale: the newest full verification found the chain valid at ${at}, which is more than ${AUDIT_CHAIN_VERIFICATION_MAX_AGE_HOURS} hours ago and is not current evidence.${partialNote}${schedule}`,
     };
   }
   return {
@@ -439,6 +616,6 @@ async function readAuditChainVerification(
     observedValue: 0,
     source: AUDIT_CHAIN_SOURCE,
     observedAtUtc: at,
-    caveat: coverage,
+    caveat: `A full verification of ${valid.rowsVerified} rows, from the first row to the head at ${valid.boundaryHeadCreatedAt?.toISOString() ?? "the start"}, found the chain valid. Rows appended after that head are checked by the next run.`,
   };
 }

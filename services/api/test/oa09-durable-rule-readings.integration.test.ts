@@ -7,8 +7,9 @@
  *                                  reconciler appends one row per check)
  *   ots_failure_rate               evidence.ots_status + ots_upgraded_at_utc
  *                                  (the worker stamps the failure time)
- *   audit_chain_drift              the admin.audit_log_verify audit row the
- *                                  verification endpoint itself writes
+ *   audit_chain_drift              audit_chain_verifications (W4): the
+ *                                  console's check records PARTIAL, a full
+ *                                  verification records FULL
  *   stale_session_backlog          authenticated_sessions
  *
  * The unit file proves the classification with doubles. This proves the
@@ -48,7 +49,11 @@ describe("OA-09 — durable readings behind four alert rules", () => {
     teamId = (await makeWorkspace(c, owner.id, { name: "oa09-ws" })).teamId;
   }, 300_000);
 
+  /** audit_chain_verifications rows this file created (CI shares one database). */
+  const verifications: string[] = [];
+
   afterAll(async () => {
+    await c?.prisma.auditChainVerification.deleteMany({ where: { id: { in: verifications } } });
     await c?.h?.cleanup();
   });
 
@@ -84,14 +89,19 @@ describe("OA-09 — durable readings behind four alert rules", () => {
 
     r = await rule("immutable_storage_drift_open");
     expect(r.status).toBe("firing");
-    // B only: A's newest conclusive verdict is OK, D's is outside the window.
-    expect(r.observedValue).toBe(1);
+    // B and D: A's newest conclusive verdict is OK. D drifted two days ago and
+    // was not checked since — PRA-B-06: open drift does not age out.
+    expect(r.observedValue).toBe(2);
     expect(r.observedAtUtc).toBe(newestDrift.checkedAtUtc.toISOString());
-    expect(r.caveat).toMatch(/Covers the 2 records with a conclusive check/);
-    expect(r.caveat).toMatch(/2 further checks in the window could not read storage/);
+    expect(r.caveat).toMatch(/stays open until the same record is checked OK/);
 
-    // The drift is corrected and re-checked: the rule is evaluated and quiet.
+    // B is corrected and re-checked: D is still open.
     await check(b.id, "OK", 1000);
+    r = await rule("immutable_storage_drift_open");
+    expect(r).toMatchObject({ status: "firing", observedValue: 1 });
+
+    // D is re-checked OK: the rule is evaluated and quiet.
+    await check(d.id, "OK", 500);
     r = await rule("immutable_storage_drift_open");
     expect(r).toMatchObject({ status: "ok", observedValue: 0 });
   });
@@ -115,37 +125,30 @@ describe("OA-09 — durable readings behind four alert rules", () => {
     expect(typeof r.observedAtUtc).toBe("string");
   });
 
-  it("audit chain: the reading is the row the REAL verification endpoint writes", async () => {
-    await c.prisma.adminAuditLog.deleteMany({ where: { action: "admin.audit_log_verify" } });
+  it("audit chain: the console's tail check is recorded PARTIAL; only a FULL verification is a reading", async () => {
+    // The operator verifies the chain from Admin activity (the console sends ?limit=…).
+    const tail = await c.inj("GET", "/v1/admin/audit-log/verify?limit=200", admin.token);
+    expect(tail.statusCode, tail.body).toBe(200);
+    const partial = tail.json() as { valid: boolean; coverage: string; verificationId: string };
+    expect(partial.coverage).toBe("PARTIAL");
+    const partialRow = await c.prisma.auditChainVerification.findUniqueOrThrow({ where: { id: partial.verificationId } });
+    expect(partialRow).toMatchObject({ coverage: "PARTIAL", trigger: "manual" });
     let r = await rule("audit_chain_drift");
-    expect(r.status).toBe("not_evaluated");
-    expect(r.notEvaluatedReason).toMatch(/No audit-chain verification has been recorded/);
+    // PRA-B-08 — a partial check never reads as the whole chain verified.
+    if (r.status === "ok") expect(r.caveat).toMatch(/full verification/);
 
-    // The operator verifies the chain from Admin activity.
-    const res = await c.inj("GET", "/v1/admin/audit-log/verify?limit=200", admin.token);
-    expect(res.statusCode, res.body).toBe(200);
-    const verdict = res.json() as { valid: boolean };
-
-    // The endpoint records its result without awaiting it; wait for the row.
-    let row: { createdAt: Date; outcome: string | null } | null = null;
-    for (let i = 0; i < 50 && !row; i += 1) {
-      row = await c.prisma.adminAuditLog.findFirst({
-        where: { action: "admin.audit_log_verify" },
-        orderBy: { createdAt: "desc" },
-        select: { createdAt: true, outcome: true },
-      });
-      if (!row) await new Promise((resolve) => setTimeout(resolve, 100));
-    }
-    expect(row, "the verification endpoint records an admin.audit_log_verify row").not.toBeNull();
-    expect(row!.outcome).toBe(verdict.valid ? "success" : "error");
-
+    // A full verification (no limit) walks the whole chain and is a reading.
+    const full = await c.inj("GET", "/v1/admin/audit-log/verify", admin.token);
+    expect(full.statusCode, full.body).toBe(200);
+    const verdict = full.json() as { valid: boolean; coverage: string; verificationId: string };
+    expect(verdict.coverage).toBe("FULL");
+    const fullRow = await c.prisma.auditChainVerification.findUniqueOrThrow({ where: { id: verdict.verificationId } });
     r = await rule("audit_chain_drift");
     expect(r.evaluated).toBe(true);
-    expect(r.observedAtUtc).toBe(row!.createdAt.toISOString());
     expect(r.observedValue).toBe(verdict.valid ? 0 : 1);
     expect(r.status).toBe(verdict.valid ? "ok" : "firing");
-    // A tail verification says how much it covered.
-    if (verdict.valid) expect(r.caveat).toMatch(/rows only, not the whole chain/);
+    if (verdict.valid) expect(r.observedAtUtc).toBe(fullRow.finishedAtUtc!.toISOString());
+    verifications.push(partial.verificationId, verdict.verificationId);
   });
 
   it("stale sessions: active sessions idle past the default threshold, across every workspace", async () => {

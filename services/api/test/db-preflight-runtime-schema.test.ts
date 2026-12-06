@@ -167,6 +167,9 @@ const CLOSURE_IDS = CLOSURE_OBJECTS.map(([id]) => id);
 const OWNER_ADMIN_R3_COLUMNS =
   /table_name = 'users'\s+AND column_name = 'registration_channel'|table_name = 'social_sign_in_nonces'\s+AND column_name = 'client_channel'|table_name = '(?:demo_requests|contact_sales_requests)'\s+AND column_name = '(?:notification_email_status|notification_email_error_code|notification_email_attempted_at|auto_reply_status|auto_reply_error_code|webhook_status|webhook_error_code)'/;
 
+/** W4 post-release remediation (2028120704*) — the two integrity-monitoring tables. */
+const W4_INTEGRITY_TABLES = /table_name = '(?:audit_chain_verifications|ops_alert_delivery_attempts)'/;
+
 /** Every column the commercial remediation migrations add. */
 const COMMERCIAL_REMEDIATION_COLUMNS =
   /'credential_proven_at_utc'|'pending_enterprise_workspace_name'|'external_contract_ref'|'status_before_termination'|'primary_interest'|'organization_type'/;
@@ -228,8 +231,11 @@ function databaseWith(present: {
   reviewInsertDriftRepair?: boolean;
   // 2028120603* — owner administration R3: registration channel + lead notification outcome.
   ownerAdminR3?: boolean;
+  // 2028120704* — W4 integrity monitoring: audit-chain verifications + alert delivery attempts.
+  w4IntegrityMonitoring?: boolean;
 }) {
   return async (sql: string): Promise<boolean> => {
+    if (W4_INTEGRITY_TABLES.test(sql)) return present.w4IntegrityMonitoring === true;
     if (OWNER_ADMIN_R3_COLUMNS.test(sql)) return present.ownerAdminR3 === true;
     if (sql.includes("'saved_search_views'") && sql.includes("NOT EXISTS")) return present.reviewInsertDriftRepair === true;
     if (sql.includes("'metadata_redaction_default'")) return present.reviewInsertDriftRepair === true;
@@ -468,6 +474,7 @@ const FULLY_MIGRATED = {
   closure: CLOSURE_IDS,
   reviewInsertDriftRepair: true,
   ownerAdminR3: true,
+  w4IntegrityMonitoring: true,
 };
 
 describe("runtime schema requirements", () => {
@@ -1159,5 +1166,26 @@ describe("runtime schema requirements — owner administration R3 (2028120603*)"
     const { checkRuntimeSchemaRequirements } = await load();
     const result = await checkRuntimeSchemaRequirements(databaseWith(FULLY_MIGRATED));
     expect(result.ok).toBe(true);
+  });
+});
+
+/**
+ * W4 post-release remediation — the worker's scheduled audit-chain verifier,
+ * the console's Verify and the alert-delivery recorder write these tables, and
+ * the audit_chain_drift rule and the monitoring console read them.
+ */
+describe("runtime schema requirements — W4 integrity monitoring (2028120704*)", () => {
+  it("a database without the two tables is refused, naming both and their migrations", async () => {
+    const { checkRuntimeSchemaRequirements, describeRuntimeSchemaFailure } = await load();
+    const result = await checkRuntimeSchemaRequirements(databaseWith({ ...FULLY_MIGRATED, w4IntegrityMonitoring: false }));
+    expect(result.ok).toBe(false);
+    expect(result.indeterminate).toEqual([]);
+    expect(result.missing.map((m) => m.id).sort()).toEqual([
+      "audit_chain_verifications.table",
+      "ops_alert_delivery_attempts.table",
+    ]);
+    const text = describeRuntimeSchemaFailure(result);
+    expect(text).toContain("20281207040000_audit_chain_verifications");
+    expect(text).toContain("20281207041000_ops_alert_delivery_attempts");
   });
 });

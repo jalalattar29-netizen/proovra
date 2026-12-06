@@ -12,7 +12,10 @@
 import { statfs } from "node:fs/promises";
 
 import { prisma } from "../../db.js";
+import { randomUUID } from "node:crypto";
+
 import { dispatchOpsAlert } from "../alerts/alert.service.js";
+import { pruneAlertDeliveryAttempts, recordAlertDeliveryAttempt } from "../alerts/alert-delivery-log.js";
 import { getQueueHandle, getQueueInventory } from "./queue-inventory.service.js";
 import { KNOWN_QUEUE_NAMES } from "./queue-replay-safety.service.js";
 import { getWorkerFleetHealth } from "./worker-liveness.service.js";
@@ -49,6 +52,23 @@ export async function runOutageWatchdogNow(logger?: Logger): Promise<OutageWatch
     config,
     logger,
     dispatch: dispatchOpsAlert,
+    // W4 — a recovery notice given up on is a delivery outcome, kept durably.
+    onAbandoned: (info) =>
+      recordAlertDeliveryAttempt({
+        dispatchId: randomUUID(),
+        attemptedAt: new Date(),
+        attempt: info.attempts,
+        notice: "resolved",
+        category: String(info.category),
+        severity: "INFO",
+        fingerprint: `${info.fingerprint}:resolved`.slice(0, 200),
+        provider: "watchdog",
+        outcome: "ABANDONED",
+        httpStatus: null,
+        reason: "resolve_retry_limit",
+        durationMs: null,
+        willRetry: false,
+      }),
     ...redisWatchdogState(redis),
     readFacts: () =>
       readOutageFacts({
@@ -85,7 +105,26 @@ export async function runOutageWatchdogNow(logger?: Logger): Promise<OutageWatch
   // OA-11 — so the console can tell a watchdog that ran and saw nothing from
   // one that never ran. Bookkeeping only; a failed write is swallowed.
   await recordWatchdogRun(redis, summary);
+  await pruneAlertDeliveriesHourly(logger);
   return summary;
+}
+
+/**
+ * W4 (PRA-B-04) — bounded retention of the delivery record, at most once an
+ * hour per process, under the watchdog step's lease. A failure is logged and
+ * changes nothing else.
+ */
+let lastPruneMs = 0;
+async function pruneAlertDeliveriesHourly(logger?: Logger): Promise<void> {
+  const now = Date.now();
+  if (now - lastPruneMs < 60 * 60 * 1000) return;
+  lastPruneMs = now;
+  try {
+    const r = await pruneAlertDeliveryAttempts(prisma);
+    if (r.deleted > 0 || r.moreRemaining) logger?.info({ ...r }, "ops_alert_delivery.retention_swept");
+  } catch (err) {
+    logger?.warn({ err: err instanceof Error ? err.message : String(err) }, "ops_alert_delivery.retention_failed");
+  }
 }
 
 /** The shared Redis the watchdog state lives in, for the console's read-only view. */

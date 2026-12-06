@@ -978,8 +978,10 @@ export async function opsRoutes(app: FastifyInstance) {
   // explicit development or test environment may read it without a token.
   //
   // Returns Prometheus exposition format with `text/plain;
-  // version=0.0.4` content type. Includes the entire COUNTER_NAMES +
-  // GAUGE_NAMES catalog plus a process uptime gauge.
+  // version=0.0.4` content type: the catalog counters this process writes
+  // (W4 / PRA-B-03: a counter with no writer here is omitted until written),
+  // the gauges this process has set (an unset gauge is not a measurement),
+  // plus a process uptime gauge. Authentication is unchanged.
   app.get("/metrics", async (req: FastifyRequest, reply: FastifyReply) => {
     // PHASE1-004 (2026-08-16) — a fifth machine-secret comparison, found by
     // searching for siblings of FINAL-003.

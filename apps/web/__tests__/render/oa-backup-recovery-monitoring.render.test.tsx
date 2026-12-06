@@ -495,4 +495,54 @@ describe("MonitoringReadiness — metrics, watchdog and alert delivery (OA-11)",
     await mount(<MonitoringReadiness />);
     expect(screen.getByTestId("monitoring-readiness").getAttribute("data-read")).toBe("failed");
   });
+
+  it("W4 (PRA-B-04) — the recorded delivery attempts are listed read-only, newest first", async () => {
+    const attempt = (outcome: string, extra: Record<string, unknown> = {}) => ({
+      attemptedAtUtc: ISO,
+      notice: "start",
+      category: "WORKER_NOT_LIVE",
+      severity: "HIGH",
+      fingerprint: "worker-not-live",
+      attempt: 1,
+      outcome,
+      httpStatus: null,
+      reason: null,
+      willRetry: false,
+      ...extra,
+    });
+    const base = monitoring();
+    getReply = () =>
+      monitoring({
+        alertDelivery: {
+          ...(base.alertDelivery as object),
+          state: "failed",
+          history: {
+            recent: [
+              attempt("REFUSED", { httpStatus: 503, reason: "webhook_http_503" }),
+              attempt("TIMEOUT", { reason: "webhook_timeout", willRetry: true }),
+              attempt("ACCEPTED", { notice: "resolved" }),
+            ],
+            lastAccepted: attempt("ACCEPTED"),
+            lastFailed: attempt("REFUSED"),
+            last24h: { REFUSED: 1, TIMEOUT: 1, ACCEPTED: 1 },
+          },
+        },
+      });
+    await mount(<MonitoringReadiness />);
+    const items = screen.getAllByTestId("monitoring-delivery-attempt");
+    expect(items.map((i) => i.getAttribute("data-outcome"))).toEqual(["REFUSED", "TIMEOUT", "ACCEPTED"]);
+    expect(items[0]!.textContent).toContain("(HTTP 503)");
+    expect(items[1]!.textContent).toContain("retried");
+    expect(items[2]!.textContent).toContain("resolved notice");
+    expect(screen.getByTestId("monitoring-delivery-history-24h").textContent).toMatch(/1 refused/i);
+    expect(screen.getByTestId("monitoring-delivery").querySelector("button")).toBeNull();
+  });
+
+  it("W4 — an unread delivery record is said, never drawn as an empty history", async () => {
+    const base = monitoring();
+    getReply = () => monitoring({ alertDelivery: { ...(base.alertDelivery as object), history: null } });
+    await mount(<MonitoringReadiness />);
+    expect(screen.getByTestId("monitoring-delivery-history-unread")).toBeTruthy();
+    expect(screen.queryByTestId("monitoring-delivery-history-empty")).toBeNull();
+  });
 });

@@ -8,6 +8,12 @@
  *   3. Applies a per-process global cap (default: 60 / hour).
  *   4. Dispatches via the provider; bumps metrics; never throws.
  *
+ * W4 (PRA-B-04) — every attempt is recorded durably
+ * (`ops_alert_delivery_attempts`, alert-delivery-log.ts); only an ACCEPTED
+ * send consumes the per-fingerprint window, so a refused or unanswered alert
+ * stays retryable on the next watchdog tick; an attempt that got no answer at
+ * all (timeout, transport error) is retried inside the dispatch with backoff.
+ *
  * Rate limiter is in-memory by design. The brief explicitly allows
  * per-instance dedup since the volume is bounded and the cost of
  * Redis is higher than the cost of a duplicate alert in a 2-instance
@@ -16,7 +22,11 @@
 
 import type { AlertCategory } from "@proovra/shared";
 
+import { randomUUID } from "node:crypto";
+
 import { bump, readCounter } from "../ops/metrics.service.js";
+
+import { classifyDispatchReason, recordAlertDeliveryAttempt } from "./alert-delivery-log.js";
 
 import { NoopAlertProvider } from "./noop-provider.js";
 import type {
@@ -81,9 +91,18 @@ function shouldThrottle(
   return false;
 }
 
-function recordSent(category: AlertCategory, fingerprint: string, now: number): void {
-  recentByFingerprint.set(`${category}:${fingerprint}`, now);
+/** Every attempt counts toward the global hourly cap (it bounds outbound volume). */
+function noteAttempt(now: number): void {
   recentGlobalTimestamps.push(now);
+}
+
+/**
+ * W4 (PRA-B-04) — only an ACCEPTED send opens the per-fingerprint window. It
+ * used to be recorded before the POST, so a refused alert used up the window
+ * and its retry on the next tick was refused as rate_limited.
+ */
+function recordAccepted(category: AlertCategory, fingerprint: string, now: number): void {
+  recentByFingerprint.set(`${category}:${fingerprint}`, now);
   // Bound the map: oldest entries are cleaned opportunistically when
   // the map exceeds 500 keys.
   if (recentByFingerprint.size > 500) {
@@ -106,6 +125,26 @@ export function __resetAlertThrottleForTests(): void {
 }
 
 /**
+ * Attempts after the first, for a dispatch that got NO answer (timeout or
+ * transport error): the backoff before each. A refusal (an HTTP answer) is not
+ * retried here — the watchdog's next tick retries it, five minutes later.
+ */
+const DEFAULT_NO_ANSWER_BACKOFF_MS: ReadonlyArray<number> = [1_000, 4_000];
+let noAnswerBackoffMs: ReadonlyArray<number> = DEFAULT_NO_ANSWER_BACKOFF_MS;
+let sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** Test seam: the in-dispatch retry backoff (null restores the default). */
+export function setAlertRetryBackoffForTests(backoffMs: ReadonlyArray<number> | null, sleeper?: (ms: number) => Promise<void>): void {
+  noAnswerBackoffMs = backoffMs ?? DEFAULT_NO_ANSWER_BACKOFF_MS;
+  if (sleeper) sleep = sleeper;
+  else if (backoffMs === null) sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+}
+
+function isNoAnswer(reason: string): boolean {
+  return reason === "webhook_timeout" || reason === "webhook_transport_error" || reason === "dispatch_exception";
+}
+
+/**
  * OA-11 — the last dispatch THIS process attempted, and what the receiver said.
  * Bookkeeping only: nothing reads it to decide whether to send. A status and a
  * reason code, never the URL or the payload.
@@ -120,31 +159,65 @@ export async function dispatchOpsAlert(
   input: AlertInput,
 ): Promise<AlertDispatchResult> {
   const provider = getAlertProvider();
+  const dispatchId = randomUUID();
+  const record = (
+    attempt: number,
+    ok: boolean,
+    reason: string | null,
+    startedMs: number,
+    willRetry: boolean,
+  ): void => {
+    const { outcome, httpStatus } = classifyDispatchReason(ok, reason);
+    recordAlertDeliveryAttempt({
+      dispatchId,
+      attemptedAt: new Date(startedMs),
+      attempt,
+      notice: input.notice ?? "alert",
+      category: String(input.category),
+      severity: input.severity,
+      fingerprint: input.fingerprint,
+      provider: provider.name,
+      outcome,
+      httpStatus,
+      reason: ok ? null : reason,
+      durationMs: Date.now() - startedMs,
+      willRetry,
+    });
+  };
   if (!provider.isReady()) {
+    record(1, false, "no_provider", Date.now(), false);
     return { ok: false, provider: provider.name, reason: "no_provider" };
   }
   const now = Date.now();
   if (shouldThrottle(input.category, input.fingerprint, now)) {
     bump("alert_suppressed_rate_limit");
+    record(1, false, "rate_limited", now, false);
     return { ok: false, provider: provider.name, reason: "rate_limited" };
   }
-  recordSent(input.category, input.fingerprint, now);
-  let result: AlertDispatchResult;
-  try {
-    result = await provider.dispatch(input);
-  } catch {
+  const maxAttempts = 1 + noAnswerBackoffMs.length;
+  for (let attempt = 1; ; attempt += 1) {
+    const startedMs = Date.now();
+    noteAttempt(startedMs);
+    let result: AlertDispatchResult;
+    try {
+      result = await provider.dispatch(input);
+    } catch {
+      result = { ok: false, provider: provider.name, reason: "dispatch_exception" };
+    }
+    if (result.ok) {
+      recordAccepted(input.category, input.fingerprint, Date.now());
+      bump("alert_sent");
+      lastAttempt = { atMs: startedMs, accepted: true, reason: null };
+      record(attempt, true, null, startedMs, false);
+      return result;
+    }
     bump("alert_provider_failed");
-    lastAttempt = { atMs: now, accepted: false, reason: "dispatch_exception" };
-    return { ok: false, provider: provider.name, reason: "dispatch_exception" };
+    lastAttempt = { atMs: startedMs, accepted: false, reason: result.reason.slice(0, 80) };
+    const retry = attempt < maxAttempts && isNoAnswer(result.reason);
+    record(attempt, false, result.reason, startedMs, retry);
+    if (!retry) return result;
+    await sleep(noAnswerBackoffMs[attempt - 1] ?? 0);
   }
-  if (result.ok) {
-    bump("alert_sent");
-    lastAttempt = { atMs: now, accepted: true, reason: null };
-  } else {
-    bump("alert_provider_failed");
-    lastAttempt = { atMs: now, accepted: false, reason: result.reason.slice(0, 80) };
-  }
-  return result;
 }
 
 // -----------------------------------------------------------------------------

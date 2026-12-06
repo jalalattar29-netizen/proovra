@@ -39,6 +39,11 @@ export type AlertInput = {
   /** Optional incident pointer for operator linkback. */
   incidentId?: string | null;
   runbookSlug?: string | null;
+  /**
+   * W4 — which notice this is, for the delivery record only (never sent,
+   * never part of the throttle key). Absent: "alert".
+   */
+  notice?: "start" | "reminder" | "resolved" | "alert" | "test";
 };
 
 export type AlertDispatchResult =

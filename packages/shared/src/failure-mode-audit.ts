@@ -241,7 +241,7 @@ export const FAILURE_MODE_AUDIT: ReadonlyArray<FailureModeEntry> = [
     mitigations: [
       "computeAuditLogChainHash hashes the canonical JSON of metadata + prev hash; verification walks the chain.",
       "PostgreSQL advisory lock ADMIN_AUDIT_ADVISORY_LOCK_KEY serializes inserts.",
-      "platform_audit_chain_drift_detected_total metric drives the audit_chain_drift CRITICAL alert.",
+      "The worker verifies the FULL chain on a schedule under a lease (audit_chain_verifications); the audit_chain_drift CRITICAL rule reads those records. The platform_audit_chain_drift_detected_total counter has no writer and is not exported.",
     ],
     validationStrategy: "pure_helper_test",
     runbookId: "RB-AUDIT-CHAIN-DRIFT",
