@@ -2453,8 +2453,8 @@
     "phase": "P11",
     "name": "the owed narrowing ignores the subject entitlement",
     "file": "services/api/src/services/billing/owed-output-population.service.ts",
-    "find": "      return scope.kind === \"NARROW\" ? { AND: [{ teamId }, scope.where] } : { teamId };",
-    "replace": "      return { teamId };",
+    "find": "      return scope.kind === \"NARROW\" ? { AND: [team, scope.where] } : team;",
+    "replace": "      return team;",
     "tests": [
       {
         "cwd": "services/api",
