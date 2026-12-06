@@ -109,6 +109,9 @@ export * from "./custody/custody-chain.js";
 // THE ONE platform audit chain library + append (was byte-identical copies in
 // the API and the Worker).
 export * from "./audit/admin-audit-chain.js";
+// W4 (PRA-B-07/08/09) — the one recorded chain verifier (scheduled FULL runs in
+// the worker, the console's on-demand check in the API).
+export * from "./audit/admin-audit-chain-verification.js";
 // THE evidence reservation authority: live window, counted records, expired
 // reservations, and the one release (API discard + Worker sweep).
 export * from "./evidence-reservation/reservation.js";

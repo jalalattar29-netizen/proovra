@@ -1088,6 +1088,9 @@ import {
   formatPrometheusExposition,
   type PromMetric,
 } from "@proovra/shared";
+import { COUNTERS_WITHOUT_API_WRITER } from "./unwritten-counters.js";
+
+const UNWRITTEN_COUNTERS = new Set<string>(COUNTERS_WITHOUT_API_WRITER);
 
 const EXPORTER_ENV = (process.env.NODE_ENV ?? "development").slice(0, 32);
 const EXPORTER_SERVICE = "proovra-api";
@@ -1106,7 +1109,13 @@ export function buildPrometheusExposition(): string {
     help: "Process uptime in seconds since this api instance started.",
     value: Math.floor((Date.now() - startedAtMs) / 1000),
   });
+  // W4 (PRA-B-03) — NO FABRICATED ZEROS. A counter that nothing in this
+  // process writes (COUNTERS_WITHOUT_API_WRITER) is omitted until something
+  // does; a counter with a writer here starts at a true 0. A gauge is a
+  // measurement only once it was set: an unset gauge (drift, backlog,
+  // in-flight executions…) is omitted rather than published as 0.
   for (const name of COUNTER_NAMES) {
+    if (UNWRITTEN_COUNTERS.has(name) && !counters.has(name)) continue;
     metrics.push({
       name,
       kind: "counter",
@@ -1114,10 +1123,11 @@ export function buildPrometheusExposition(): string {
     });
   }
   for (const name of GAUGE_NAMES) {
+    if (!gauges.has(name)) continue;
     metrics.push({
       name,
       kind: "gauge",
-      value: gauges.get(name) ?? 0,
+      value: gauges.get(name)!,
     });
   }
   return formatPrometheusExposition({

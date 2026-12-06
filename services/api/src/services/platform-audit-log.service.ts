@@ -11,6 +11,9 @@ import {
   canonicalJsonForAuditHash,
   computeAuditLogChainHash,
   METADATA_MAX_DEPTH_DEFAULT,
+  prismaAdminAuditPageReader,
+  readAdminAuditChainHead,
+  walkAdminAuditChain,
 } from "@proovra/shared-runtime";
 import { prisma } from "../db.js";
 import { DomainError } from "../errors.js";
@@ -579,12 +582,20 @@ export async function verifyAdminAuditChain(options?: {
   } as const;
 
   if (tailLimit == null) {
-    const rows = await db.adminAuditLog.findMany({
-      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-      select,
+    // W4 — the whole chain, in keyset pages up to the head read now (bounded
+    // memory; a concurrent append sorts after that head and is not a break).
+    const head = await readAdminAuditChainHead(db);
+    if (!head) return { valid: true };
+    const walk = await walkAdminAuditChain({
+      readPage: prismaAdminAuditPageReader(db),
+      boundary: head,
+      state: { cursor: null, first: null, rowsVerified: 0 },
+      pageSize: 500,
+      maxPages: Number.MAX_SAFE_INTEGER,
     });
-
-    return verifyOrderedRows(rows, null);
+    if (walk.outcome === "broken") return { valid: false, brokenAt: walk.break.rowId };
+    if (walk.state.cursor?.hash !== head.hash) return { valid: false, brokenAt: head.id };
+    return { valid: true };
   }
 
   const tailRowsDesc = await db.adminAuditLog.findMany({

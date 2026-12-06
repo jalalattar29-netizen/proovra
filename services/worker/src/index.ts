@@ -103,6 +103,7 @@ import {
   runTrashGraceReconciliation,
 } from "./governance/trash-grace-reconciler.js";
 import { runImmutableStorageReconciliation } from "./governance/immutable-storage-reconciliation.worker.js";
+import { runAuditChainVerificationTick } from "./governance/audit-chain-verification.worker.js";
 // Phase 4B Final Closure I7 — Archive tier auto-transition scheduler.
 import { runArchiveTierAutoTransitions } from "./governance/archive-tier-auto-transition.worker.js";
 // PRO-P3DZ-04 — a registered sweep: its executor is a static import, like
@@ -1415,6 +1416,55 @@ function stopImmutableStorageReconciliationScheduler() {
 }
 
 // -----------------------------------------------------------------------------
+// W4 (PRA-B-07) — scheduled FULL admin audit-chain verification.
+//
+// Ticks every AUDIT_CHAIN_VERIFICATION_INTERVAL_MS (default 15 min). A tick is
+// cheap unless a run is due (AUDIT_CHAIN_VERIFICATION_EVERY_HOURS, default 12)
+// or one is unfinished; then it verifies a bounded number of pages and
+// checkpoints. The cron lock TTL covers one tick's page budget and is renewed.
+// -----------------------------------------------------------------------------
+const auditChainVerificationEnabled = envBoolean("AUDIT_CHAIN_VERIFICATION_ENABLED", true);
+const auditChainVerificationIntervalMs = envNumber("AUDIT_CHAIN_VERIFICATION_INTERVAL_MS", 15 * 60 * 1000);
+let auditChainVerificationTimer: ReturnType<typeof setInterval> | null = null;
+let auditChainVerificationRunning = false;
+
+async function runAuditChainVerification(trigger: string) {
+  if (auditChainVerificationRunning) return;
+  auditChainVerificationRunning = true;
+  try {
+    const outcome = await withCronLock(
+      "audit-chain-verification",
+      () => runAuditChainVerificationTick(trigger),
+      30 * 60 * 1000,
+    );
+    if (!outcome.ran) logger.debug({ trigger }, "audit_chain_verification.skipped_locked");
+  } catch (err) {
+    logger.error({ err, trigger }, "audit_chain_verification.tick_failed");
+    captureException(err, { trigger });
+  } finally {
+    auditChainVerificationRunning = false;
+  }
+}
+
+function startAuditChainVerificationScheduler() {
+  if (!auditChainVerificationEnabled) {
+    logger.info({}, "audit_chain_verification.scheduler.disabled");
+    return;
+  }
+  auditChainVerificationTimer = setInterval(() => {
+    void runBackgroundOperation("audit_chain_verify", () => runAuditChainVerification("interval"));
+  }, auditChainVerificationIntervalMs);
+  logger.info({ intervalMs: auditChainVerificationIntervalMs }, "audit_chain_verification.scheduler.started");
+}
+
+function stopAuditChainVerificationScheduler() {
+  if (auditChainVerificationTimer) {
+    clearInterval(auditChainVerificationTimer);
+    auditChainVerificationTimer = null;
+  }
+}
+
+// -----------------------------------------------------------------------------
 // Phase 4B Final Closure I7 — Archive tier auto-transition scheduler.
 //
 // Walks every non-personal workspace and tiers down evidence past the
@@ -2598,6 +2648,7 @@ async function shutdown(exitCode: number) {
   stopRetentionReconciliationScheduler();
   stopDestructionOrchestratorScheduler();
   stopImmutableStorageReconciliationScheduler();
+  stopAuditChainVerificationScheduler();
   // Phase 4B Final Closure I7 — Archive tier auto-transition.
   stopArchiveAutoTransitionScheduler();
   // P5 — Webhook dispatcher + Evidence Exchange package builder.
@@ -2891,6 +2942,7 @@ initSecretsAuthority(logger)
     startRetentionReconciliationScheduler();
     startDestructionOrchestratorScheduler();
     startImmutableStorageReconciliationScheduler();
+    startAuditChainVerificationScheduler();
     // Phase 4B Final Closure I7 — Archive tier auto-transition (1h interval).
     startArchiveAutoTransitionScheduler();
     // P5 — Webhook dispatcher + Evidence Exchange package builder.

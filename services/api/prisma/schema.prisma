@@ -10628,6 +10628,68 @@ model ImmutableStorageCheck {
   @@map("immutable_storage_checks")
 }
 
+/// W4 (PRA-B-07/08/09) — one row per admin audit-chain verification
+/// (migration 20281207040000). FULL covers the chain from its first row to the
+/// boundary (the head snapshotted at start); PARTIAL is a tail check and never
+/// shows the whole chain valid. At most one leased RUNNING row exists: a raw
+/// partial unique index `audit_chain_verifications_one_leased_run`
+/// (status = 'RUNNING' AND lease_holder IS NOT NULL), not expressible here.
+model AuditChainVerification {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  coverage              String    @db.VarChar(8)
+  status                String    @db.VarChar(12)
+  trigger               String    @db.VarChar(16)
+  requestedByUserId     String?   @map("requested_by_user_id") @db.VarChar(64)
+  leaseHolder           String?   @map("lease_holder") @db.VarChar(160)
+  leaseExpiresAtUtc     DateTime? @map("lease_expires_at_utc") @db.Timestamptz(6)
+  boundaryHeadId        String?   @map("boundary_head_id") @db.VarChar(64)
+  boundaryHeadCreatedAt DateTime? @map("boundary_head_created_at") @db.Timestamptz(6)
+  boundaryHeadHash      String?   @map("boundary_head_hash") @db.VarChar(128)
+  firstRowId            String?   @map("first_row_id") @db.VarChar(64)
+  firstRowCreatedAt     DateTime? @map("first_row_created_at") @db.Timestamptz(6)
+  cursorRowId           String?   @map("cursor_row_id") @db.VarChar(64)
+  cursorCreatedAt       DateTime? @map("cursor_created_at") @db.Timestamptz(6)
+  cursorHash            String?   @map("cursor_hash") @db.VarChar(128)
+  rowsVerified          Int       @default(0) @map("rows_verified")
+  breakPosition         Int?      @map("break_position")
+  breakRowId            String?   @map("break_row_id") @db.VarChar(64)
+  breakCreatedAt        DateTime? @map("break_created_at") @db.Timestamptz(6)
+  breakReason           String?   @map("break_reason") @db.VarChar(32)
+  failureCount          Int       @default(0) @map("failure_count")
+  lastFailure           String?   @map("last_failure") @db.VarChar(200)
+  startedAtUtc          DateTime  @default(now()) @map("started_at_utc") @db.Timestamptz(6)
+  finishedAtUtc         DateTime? @map("finished_at_utc") @db.Timestamptz(6)
+  updatedAtUtc          DateTime  @default(now()) @map("updated_at_utc") @db.Timestamptz(6)
+
+  @@index([coverage, status, finishedAtUtc(sort: Desc)], map: "audit_chain_verifications_coverage_status_finished_idx")
+  @@index([status, finishedAtUtc(sort: Desc)], map: "audit_chain_verifications_status_finished_idx")
+  @@map("audit_chain_verifications")
+}
+
+/// W4 (PRA-B-04) — one row per operational alert delivery attempt (migration
+/// 20281207041000). Closed reason codes only: never a webhook URL, a response
+/// body or an alert payload.
+model OpsAlertDeliveryAttempt {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  dispatchId     String   @map("dispatch_id") @db.Uuid
+  attemptedAtUtc DateTime @default(now()) @map("attempted_at_utc") @db.Timestamptz(6)
+  attempt        Int
+  notice         String   @db.VarChar(16)
+  category       String   @db.VarChar(64)
+  severity       String   @db.VarChar(16)
+  fingerprint    String   @db.VarChar(200)
+  provider       String   @db.VarChar(16)
+  outcome        String   @db.VarChar(16)
+  httpStatus     Int?     @map("http_status")
+  reason         String?  @db.VarChar(80)
+  durationMs     Int?     @map("duration_ms")
+  willRetry      Boolean  @default(false) @map("will_retry")
+
+  @@index([attemptedAtUtc(sort: Desc)], map: "ops_alert_delivery_attempts_attempted_idx")
+  @@index([outcome, attemptedAtUtc(sort: Desc)], map: "ops_alert_delivery_attempts_outcome_attempted_idx")
+  @@map("ops_alert_delivery_attempts")
+}
+
 enum GovernanceNotificationKind {
   DESTRUCTION_PENDING
   DESTRUCTION_APPROVED

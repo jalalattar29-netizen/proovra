@@ -601,6 +601,8 @@ export type OutageWatchdogDeps = {
   dispatch: (input: AlertInput) => Promise<AlertDispatchResult>;
   loadState: () => Promise<WatchdogState>;
   saveState: (state: WatchdogState) => Promise<void>;
+  /** W4 — a resolved notice given up after RESOLVE_RETRY_LIMIT ticks (recorded durably). */
+  onAbandoned?: (info: { fingerprint: string; category: AlertCategory; title: string; attempts: number }) => void;
   config?: OutageWatchdogConfig;
   logger?: { warn: (obj: Record<string, unknown>, msg: string) => void; info: (obj: Record<string, unknown>, msg: string) => void };
 };
@@ -654,6 +656,7 @@ export async function runOutageWatchdog(deps: OutageWatchdogDeps): Promise<Outag
       safeSummary: s.summary.slice(0, 400),
       fingerprint: s.fingerprint,
       runbookSlug: "disaster-recovery",
+      notice: "start",
     };
     const entry: WatchdogStateEntry = prior ?? { category: s.category, title: s.title, firstSeenMs: now, lastAlertMs: null };
     state[s.fingerprint] = entry;
@@ -672,6 +675,7 @@ export async function runOutageWatchdog(deps: OutageWatchdogDeps): Promise<Outag
           title: `Still ongoing: ${s.title}`.slice(0, 180),
           safeSummary: `Ongoing for ${minutesAgo(now, entry.firstSeenMs)} min. ${s.summary}`.slice(0, 400),
           fingerprint: `${s.fingerprint}:reminder`.slice(0, 200),
+          notice: "reminder",
         },
         s.fingerprint,
       );
@@ -701,6 +705,7 @@ export async function runOutageWatchdog(deps: OutageWatchdogDeps): Promise<Outag
         safeSummary: `Cleared after ${minutesAgo(now, entry.firstSeenMs)} min.`,
         fingerprint: `${fingerprint}:resolved`.slice(0, 200),
         runbookSlug: "disaster-recovery",
+        notice: "resolved",
       },
       fingerprint,
     );
@@ -715,6 +720,11 @@ export async function runOutageWatchdog(deps: OutageWatchdogDeps): Promise<Outag
     if (entry.resolveAttempts >= RESOLVE_RETRY_LIMIT) {
       delete state[fingerprint];
       deps.logger?.warn({ signal: fingerprint, attempts: entry.resolveAttempts }, "ops_watchdog.resolve_abandoned");
+      try {
+        deps.onAbandoned?.({ fingerprint, category: entry.category, title: entry.title, attempts: entry.resolveAttempts });
+      } catch {
+        /* bookkeeping only */
+      }
     }
   }
 

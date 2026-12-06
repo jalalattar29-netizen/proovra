@@ -539,7 +539,7 @@ export const ALERT_RULE_MEASUREMENTS: Record<string, AlertRuleMeasurement> = {
   immutable_storage_drift_open: {
     kind: "measured",
     source:
-      "Immutable-storage checks recorded by the worker reconciler: the newest conclusive verdict per record in the last 24 hours.",
+      "Immutable-storage checks recorded by the worker reconciler: the newest conclusive verdict per record (a drift stays open until the same record is checked OK); evaluated when a conclusive check was recorded in the last 24 hours.",
   },
   stuck_destruction_executions: {
     kind: "measured",
@@ -553,7 +553,7 @@ export const ALERT_RULE_MEASUREMENTS: Record<string, AlertRuleMeasurement> = {
   audit_chain_drift: {
     kind: "measured",
     source:
-      "The newest recorded admin audit-chain verification (admin.audit_log_verify), no older than 24 hours when it found the chain valid.",
+      "Recorded audit-chain verifications (audit_chain_verifications): a break any verification found, until a later FULL verification covering it finds the chain valid; otherwise the newest FULL verification, no older than 24 hours. A partial (tail) check never reports the whole chain valid.",
   },
   governance_notification_delivery_failed: {
     kind: "measured",

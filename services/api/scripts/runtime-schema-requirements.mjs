@@ -1025,6 +1025,23 @@ export const RUNTIME_SCHEMA_REQUIREMENTS = Object.freeze([
       ),
     ),
   ),
+  // W4 post-release remediation (2026-12-07) — integrity monitoring. Additive.
+  {
+    id: "audit_chain_verifications.table",
+    kind: "table",
+    detail: 'table public."audit_chain_verifications" must exist',
+    requiredBy:
+      "the worker's scheduled FULL audit-chain verification records and resumes its runs in it, the console's Verify records its PARTIAL check in it, and the audit_chain_drift alert rule reads it; without it the scheduled verifier fails every tick and the rule reads 'could not be read'",
+    suppliedBy: "20281207040000_audit_chain_verifications",
+  },
+  {
+    id: "ops_alert_delivery_attempts.table",
+    kind: "table",
+    detail: 'table public."ops_alert_delivery_attempts" must exist',
+    requiredBy:
+      "every operational alert delivery attempt is recorded in it and the owner monitoring console reads recent outcomes from it; without it delivery history is lost again on every restart (the dispatch itself never waits on the write)",
+    suppliedBy: "20281207041000_ops_alert_delivery_attempts",
+  },
 ]);
 
 /**
@@ -1181,7 +1198,7 @@ function uniqueIndexProbe(table, index, partial = false) {
  * first), the closure migrations (20281123*, PRO-A2-02 first) and the team
  * remediation (20281124*, stage C first).
  */
-const DERIVED_PROBE_SUPPLIER = /^(?:2028112[12347]|20281206)\d{6}_/; // + the review remediation (20281127*), the owner-administration remediation (20281206*)
+const DERIVED_PROBE_SUPPLIER = /^(?:2028112[12347]|2028120[67])\d{6}_/; // + the review remediation (20281127*), the owner-administration remediation (20281206*), the post-release remediation (20281207*)
 
 /**
  * The catalog probes, one per requirement id.

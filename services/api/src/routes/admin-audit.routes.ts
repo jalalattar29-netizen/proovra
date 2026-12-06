@@ -6,13 +6,15 @@ import { createErrorResponse, ErrorCode } from "../errors.js";
 import { requirePlatformAdmin } from "../middleware/require-platform-admin.js";
 import { trustedClientIp } from "../middleware/client-ip.js";
 import { enforceRateLimit } from "../services/rate-limit.js";
-import {
-  listAdminAuditLogs,
-  verifyAdminAuditChain,
-} from "../services/platform-audit-log.service.js";
+import { listAdminAuditLogs } from "../services/platform-audit-log.service.js";
+import { verifyAdminAuditChainRecorded } from "@proovra/shared-runtime";
+
 import { emitPlatformAudit, emitAdminManualAudit } from "../services/audit/tenant-audit.service.js";
 import { envPlatformAdminIds } from "../services/platform-admin.service.js";
 import { prisma } from "../db.js";
+
+/** The longest tail the console may ask for (the service's own cap). */
+const ADMIN_AUDIT_VERIFY_TAIL_MAX = 50_000;
 
 const PostBodySchema = z.object({
   action: z.string().min(1).max(128),
@@ -687,9 +689,15 @@ export async function adminAuditRoutes(app: FastifyInstance) {
       const tailLimit =
         Number.isFinite(limitRaw) && limitRaw > 0 ? limitRaw : null;
 
-      const result = await verifyAdminAuditChain(
-        tailLimit != null ? { tailLimit } : undefined
-      );
+      // W4 (PRA-B-08) — the console's check is RECORDED with its coverage. A
+      // tail check (?limit=N, what the console sends) is PARTIAL: it can find
+      // a break, and it can never make the audit-chain rule report the whole
+      // chain valid. Without a limit the whole chain is walked in pages and
+      // recorded FULL. Both verify up to the head read at the start.
+      const result = await verifyAdminAuditChainRecorded(prisma, {
+        tailLimit: tailLimit != null ? Math.min(tailLimit, ADMIN_AUDIT_VERIFY_TAIL_MAX) : null,
+        requestedByUserId: req.user!.sub,
+      });
 
       auditAdminAuditAccess(req, {
         action: "admin.audit_log_verify",
@@ -698,13 +706,11 @@ export async function adminAuditRoutes(app: FastifyInstance) {
         metadata: {
           tailLimit,
           valid: result.valid,
-          ...(result.valid
-            ? {}
-            : { brokenAt: "brokenAt" in result ? result.brokenAt : null }),
-          ...(result.valid && "partial" in result ? { partial: result.partial } : {}),
-          ...(result.valid && "verifiedCount" in result
-            ? { verifiedCount: result.verifiedCount }
-            : {}),
+          coverage: result.coverage,
+          verificationId: result.verificationId,
+          ...(result.valid ? {} : { brokenAt: result.brokenAt, breakPosition: result.breakPosition }),
+          ...(result.valid && result.partial ? { partial: true } : {}),
+          ...(result.valid ? { verifiedCount: result.verifiedCount } : {}),
         },
       });
 

@@ -914,7 +914,7 @@ export default function AdminAuditPage() {
                 </div>
                 <div style={{ fontSize: 13, color: "var(--ink-secondary)", marginTop: 6, lineHeight: 1.6, overflowWrap: "anywhere" }}>
                   {verify.partial
-                    ? "Only the most recent rows were checked — earlier rows in the chain were not."
+                    ? "Only the most recent rows were checked — earlier rows in the chain were not. This is recorded as a partial check: it does not establish the integrity of the whole chain and does not clear the audit-chain alert, which follows the scheduled full verification."
                     : "Full verification across the whole chain."}
                   {typeof verify.verifiedCount === "number"
                     ? ` ${verify.verifiedCount} row(s) checked.`
