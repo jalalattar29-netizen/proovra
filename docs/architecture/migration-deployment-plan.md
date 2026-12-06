@@ -733,3 +733,14 @@ Specifically, do **NOT**, as part of a normal rollback:
 The backward steps are recorded in `20271223000000`'s own header for a genuine
 emergency — a schema-level recovery decision, taken deliberately, not a rollback
 step anyone runs on the way past.
+
+
+## Post-release W4/W5 migration release notes
+
+These migrations must precede the new application images. Apply through safe-migrate with a fresh verified backup. No production application is asserted by this document update.
+
+- `20281207040000_audit_chain_verifications`: Adds the audit-chain verification table, checks and indexes, including the partial unique index for a leased RUNNING verification.
+- `20281207041000_ops_alert_delivery_attempts`: Adds operational alert-delivery history and indexes. Record persistence is best-effort on database failure; pending writes are drained within the graceful-shutdown budget.
+- `20281207050000_support_access_emergency_policy`: Adds emergency co-signatures and three nullable support_access_grants columns: owed_audits, audit_owed_since_utc and escalation_id.
+
+Rollback: revert application code and leave these additive objects in place.

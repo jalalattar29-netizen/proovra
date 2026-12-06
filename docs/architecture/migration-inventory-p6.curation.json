@@ -4366,6 +4366,36 @@
       "requiresBackfill": false,
       "readinessCommand": "psql \"$P6_TARGET\" -Atc \"SELECT count(*) = 2 FROM information_schema.columns WHERE table_schema='public' AND table_name='evidence' AND column_name IN ('released_objects_skipped_at_utc','released_objects_skip_reason');\"",
       "evidence": "Post-release remediation PRA-D-03 (2026-12-06). Two nullable columns on evidence recording that the capture reaper skipped a released draft whose objects live in a read-only or unregistered storage location (the legacy Cloudflare R2 bucket); such a draft is never marked removed and never deleted. No backfill. Older images ignore them. One statement, IF NOT EXISTS. Rollback: leave the columns."
+    },
+    "20281207040000_audit_chain_verifications": {
+      "classification": "EXPAND",
+      "releaseWave": "SAFE_TO_APPLY_NOW",
+      "safeBeforeCodeDeployment": true,
+      "requiresBackfill": false,
+      "rollbackDisposition": "ROLL_FORWARD: revert application code if necessary; leave the additive schema.",
+      "ownerAction": "Use safe-migrate from the pinned release image after a fresh verified backup, before deploying the new code. Verify required schema objects afterwards.",
+      "readinessCommand": "psql \"$P6_TARGET\" -Atc \"SELECT to_regclass('public.audit_chain_verifications') IS NOT NULL;\"",
+      "evidence": "Adds the audit-chain verification table, checks and indexes, including the partial unique index for a leased RUNNING verification. No existing data is rewritten or backfilled. Relevant local W4/W5 integration tests passed. Production application is not asserted."
+    },
+    "20281207041000_ops_alert_delivery_attempts": {
+      "classification": "EXPAND",
+      "releaseWave": "SAFE_TO_APPLY_NOW",
+      "safeBeforeCodeDeployment": true,
+      "requiresBackfill": false,
+      "rollbackDisposition": "ROLL_FORWARD: revert application code if necessary; leave the additive schema.",
+      "ownerAction": "Use safe-migrate from the pinned release image after a fresh verified backup, before deploying the new code. Verify required schema objects afterwards.",
+      "readinessCommand": "psql \"$P6_TARGET\" -Atc \"SELECT to_regclass('public.ops_alert_delivery_attempts') IS NOT NULL;\"",
+      "evidence": "Adds operational alert-delivery history and indexes. Record persistence is best-effort on database failure; pending writes are drained within the graceful-shutdown budget. No existing data is rewritten or backfilled. Relevant local W4/W5 integration tests passed. Production application is not asserted."
+    },
+    "20281207050000_support_access_emergency_policy": {
+      "classification": "EXPAND",
+      "releaseWave": "SAFE_TO_APPLY_NOW",
+      "safeBeforeCodeDeployment": true,
+      "requiresBackfill": false,
+      "rollbackDisposition": "ROLL_FORWARD: revert application code if necessary; leave the additive schema.",
+      "ownerAction": "Use safe-migrate from the pinned release image after a fresh verified backup, before deploying the new code. Verify required schema objects afterwards.",
+      "readinessCommand": "psql \"$P6_TARGET\" -Atc \"SELECT to_regclass('public.support_access_escalations') IS NOT NULL AND (SELECT count(*) = 3 FROM information_schema.columns WHERE table_schema='public' AND table_name='support_access_grants' AND column_name IN ('owed_audits','audit_owed_since_utc','escalation_id'));\"",
+      "evidence": "Adds emergency co-signatures and three nullable support_access_grants columns: owed_audits, audit_owed_since_utc and escalation_id. No existing data is rewritten or backfilled. Relevant local W4/W5 integration tests passed. Production application is not asserted."
     }
   }
 }
