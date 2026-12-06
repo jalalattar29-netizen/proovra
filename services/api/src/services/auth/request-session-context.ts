@@ -37,6 +37,12 @@ export type WorkspaceGateDecision = { allowed: boolean; reason?: string };
 
 type RequestSessionScope = {
   session: RequestSessionFacts | null;
+  /**
+   * PRA-A-09 — set when the request was authenticated as a MACHINE caller (a
+   * cron secret, the internal service token): the name of that credential's
+   * process. A security event written under it is a system event.
+   */
+  machineCaller?: string | null;
   /** One evaluation per workspace per request. */
   decisions: Map<string, Promise<WorkspaceGateDecision>>;
 };
@@ -82,6 +88,36 @@ export function bindRequestSession(facts: RequestSessionFacts): void {
 
 export function currentRequestSession(): RequestSessionFacts | null {
   return storage.getStore()?.session ?? null;
+}
+
+/**
+ * PRA-A-09 — mark the request in progress as a machine caller. Called only by
+ * the credential checks that admit machines (cron secrets, the internal
+ * service token), and only after the credential matched.
+ */
+export function markRequestMachineCaller(producer: string): void {
+  const scope = storage.getStore();
+  if (scope) scope.machineCaller = producer.slice(0, 64);
+}
+
+/**
+ * PRA-A-09 — who is behind the code running now, from TRUSTED state only:
+ *   inRequest      an HTTP request scope is open;
+ *   sessionUserId  the principal requireAuth verified for it (never a claim);
+ *   machineCaller  the machine credential that admitted it, if any.
+ * Outside any request (a timer, a queue consumer, boot) all three are empty.
+ */
+export function currentRequestAttribution(): {
+  inRequest: boolean;
+  sessionUserId: string | null;
+  machineCaller: string | null;
+} {
+  const scope = storage.getStore();
+  return {
+    inRequest: scope !== undefined,
+    sessionUserId: scope?.session?.userId ?? null,
+    machineCaller: scope?.machineCaller ?? null,
+  };
 }
 
 /** The evaluation for one workspace, computed at most once per request. */

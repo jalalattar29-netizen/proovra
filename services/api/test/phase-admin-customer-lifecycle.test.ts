@@ -358,6 +358,38 @@ describe("getAdminOrganizationDetail — customerSuccess + workspaces + lifecycl
     expect(d.customerSuccess.domainVerified).toBe(true);
   });
 
+  it("PRA-A-19 (W2): last login is the latest interactive session row; a later login_completed never wins", async () => {
+    const client = makeDetailClient() as ReturnType<typeof makeDetailClient> & Record<string, unknown>;
+    const sessionWhere: unknown[] = [];
+    client.authenticatedSession = {
+      findFirst: vi.fn(async (args: { where: unknown }) => {
+        sessionWhere.push(args.where);
+        return { issuedAtUtc: new Date("2026-03-01T00:00:00Z") };
+      }),
+    };
+    // A login_completed after the session (e.g. a refused sign-in, PRA-A-04).
+    client.analyticsEvent = { findFirst: vi.fn(async () => ({ createdAt: new Date("2026-03-11T00:00:00Z") })) };
+    const d = await getAdminOrganizationDetail("org-a", asPrismaDouble(client));
+    expect(d.customerSuccess.lastLoginAt).toBe("2026-03-01T00:00:00.000Z");
+    // The interactive predicate: no extension-derived rows.
+    expect(JSON.stringify(sessionWhere[0])).toContain('"parentSessionIdHash":null');
+  });
+
+  it("PRA-A-19 (W2): with no session row, only a login_completed BEFORE the inventory began counts", async () => {
+    const client = makeDetailClient() as ReturnType<typeof makeDetailClient> & Record<string, unknown>;
+    const findFirst = vi
+      .fn()
+      .mockResolvedValueOnce(null) // members' latest interactive session
+      .mockResolvedValueOnce({ issuedAtUtc: new Date("2026-02-20T00:00:00Z") }); // inventory start
+    client.authenticatedSession = { findFirst };
+    const legacy = vi.fn(async () => ({ createdAt: new Date("2026-02-10T00:00:00Z") }));
+    client.analyticsEvent = { findFirst: legacy };
+    const d = await getAdminOrganizationDetail("org-a", asPrismaDouble(client));
+    expect(d.customerSuccess.lastLoginAt).toBe("2026-02-10T00:00:00.000Z");
+    const where = (legacy.mock.calls[0] as unknown as [{ where: { createdAt?: { lt: Date } } }])[0].where;
+    expect(where.createdAt?.lt.toISOString()).toBe("2026-02-20T00:00:00.000Z");
+  });
+
   it("emits the Platform Map: one workspace with real counts", async () => {
     const client = makeDetailClient();
     const d = await getAdminOrganizationDetail("org-a", asPrismaDouble(client));

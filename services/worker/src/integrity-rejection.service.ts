@@ -205,6 +205,9 @@ export async function rejectEvidenceIntegrity(params: {
         teamId: existing.teamId ?? null,
         eventType: "evidence_integrity_rejected",
         severity: "HIGH",
+        // PRA-A-09 — written by the worker: a system producer, never a person.
+        actorKind: "SYSTEM",
+        producer: "Evidence integrity check",
         details: {
           evidenceId: params.evidenceId,
           source: params.source,

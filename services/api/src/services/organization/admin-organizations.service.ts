@@ -31,6 +31,7 @@
  *     (email + displayName only — never a payment instrument).
  */
 
+import { interactiveSignInSessionWhere } from "../identity/sign-in-activity.js";
 import type { Prisma, PrismaClient } from "@prisma/client";
 
 import { prisma as defaultPrisma } from "../../db.js";
@@ -1215,7 +1216,13 @@ export async function getAdminOrganizationDetail(
     null as { generatedAtUtc: Date } | null,
   );
 
-  // Last login — latest login_completed AnalyticsEvent by any org member.
+  // Last login — the latest INTERACTIVE sign-in by any org member, by the
+  // one sign-in definition (identity/sign-in-activity.ts, PRA-A-19): an
+  // interactive session-inventory row always counts; a legacy
+  // `login_completed` event counts only if it predates the first interactive
+  // session row on record (the session-inventory boundary). It read
+  // `login_completed` alone, which also moved on a refused sign-in (PRA-A-04)
+  // and disagreed with People's "Last sign-in".
   const orgMemberUserIds = await safeCall(
     () =>
       client.organizationMembership.findMany({
@@ -1227,16 +1234,44 @@ export async function getAdminOrganizationDetail(
   let lastLoginAt: string | null = null;
   const memberIds = orgMemberUserIds.map((m) => m.userId);
   if (memberIds.length > 0) {
-    const lastLogin = await safeCall(
+    const lastSession = await safeCall(
       () =>
-        client.analyticsEvent.findFirst({
-          where: { eventType: "login_completed", userId: { in: memberIds } },
-          select: { createdAt: true },
-          orderBy: { createdAt: "desc" },
+        client.authenticatedSession.findFirst({
+          where: { AND: [{ userId: { in: memberIds } }, interactiveSignInSessionWhere()] },
+          select: { issuedAtUtc: true },
+          orderBy: { issuedAtUtc: "desc" },
         }),
-      null as { createdAt: Date } | null,
+      null as { issuedAtUtc: Date } | null,
     );
-    lastLoginAt = lastLogin?.createdAt?.toISOString() ?? null;
+    let latest: Date | null = lastSession?.issuedAtUtc ?? null;
+    if (!latest) {
+      // No interactive session for any member: a legacy event can still count,
+      // but only one written before the inventory began.
+      const inventoryStart = await safeCall(
+        () =>
+          client.authenticatedSession.findFirst({
+            where: interactiveSignInSessionWhere(),
+            select: { issuedAtUtc: true },
+            orderBy: { issuedAtUtc: "asc" },
+          }),
+        null as { issuedAtUtc: Date } | null,
+      );
+      const legacy = await safeCall(
+        () =>
+          client.analyticsEvent.findFirst({
+            where: {
+              eventType: "login_completed",
+              userId: { in: memberIds },
+              ...(inventoryStart ? { createdAt: { lt: inventoryStart.issuedAtUtc } } : {}),
+            },
+            select: { createdAt: true },
+            orderBy: { createdAt: "desc" },
+          }),
+        null as { createdAt: Date } | null,
+      );
+      latest = legacy?.createdAt ?? null;
+    }
+    lastLoginAt = latest ? latest.toISOString() : null;
   }
 
   // Open operational incidents across the org's workspaces.

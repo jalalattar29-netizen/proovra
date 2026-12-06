@@ -1598,6 +1598,8 @@ describe("Phase 32.7.2 — no new Prisma migration was authored", () => {
       "20281206031000_lead_notification_outcome",
       // OA-13 (2026-12-06): the support-access request, approve / deny, revoke, expire lifecycle. EXPAND.
       "20281206050000_support_access_request_lifecycle",
+      // PRA-A-09 (post-release W2): security-event actor / subject / producer. EXPAND.
+      "20281207020000_security_event_attribution",
     ]);
 
   /** The gate itself, unchanged: exact-name membership, nothing else. */

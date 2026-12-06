@@ -139,6 +139,15 @@ const CLOSURE_OBJECTS: ReadonlyArray<readonly [string, string, RegExp]> = [
         new RegExp(`table_name = 'support_access_grants'\\s+AND column_name = '${column}'`),
       ] as const,
   ),
+  // PRA-A-09 (post-release W2) — security-event attribution columns.
+  ...["actorKind", "actorUserId", "subjectUserId", "producer"].map(
+    (column) =>
+      [
+        `security_events.${column}`,
+        "20281207020000_security_event_attribution",
+        new RegExp(`table_name = 'security_events'\\s+AND column_name = '${column}'`),
+      ] as const,
+  ),
 ];
 const CLOSURE_IDS = CLOSURE_OBJECTS.map(([id]) => id);
 

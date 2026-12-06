@@ -24,6 +24,8 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { FastifyRequest, FastifyReply } from "fastify";
 
+import { markRequestMachineCaller } from "../services/auth/request-session-context.js";
+
 export const INTERNAL_SERVICE_TOKEN_HEADER = "x-internal-service-token";
 const INTERNAL_SERVICE_TOKEN_ENV = "INTERNAL_SERVICE_TOKEN";
 
@@ -94,5 +96,7 @@ export async function requireInternalServiceAuth(
     return false;
   }
 
+  // PRA-A-09 — an in-cluster service caller is a system producer.
+  markRequestMachineCaller("Internal service");
   return true;
 }

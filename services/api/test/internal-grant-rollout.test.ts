@@ -255,6 +255,8 @@ describe("internal-grant rollout — migration state", () => {
       "20281206031000_lead_notification_outcome",
       // OA-13 (2026-12-06): the support-access request, approve / deny, revoke, expire lifecycle. EXPAND.
       "20281206050000_support_access_request_lifecycle",
+      // PRA-A-09 (post-release W2): security-event actor / subject / producer. EXPAND.
+      "20281207020000_security_event_attribution",
     ];
     expect(timestamped.slice(end + 1)).toEqual(LATER_RELEASES);
   });

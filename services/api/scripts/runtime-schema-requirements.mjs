@@ -975,6 +975,33 @@ export const RUNTIME_SCHEMA_REQUIREMENTS = Object.freeze([
     "a revocation by the customer is told apart from one by the operator",
     "20281206050000_support_access_request_lifecycle",
   ),
+  // Post-release remediation W2 (PRA-A-09) — security-event attribution. Every
+  // security event write returns the full row, so these are needed by every
+  // API and Worker writer, not only by the timeline that reads them.
+  newColumn(
+    "security_events",
+    "actorKind",
+    "a security event records whether a signed-in person, an unauthenticated request or a system process wrote it",
+    "20281207020000_security_event_attribution",
+  ),
+  newColumn(
+    "security_events",
+    "actorUserId",
+    "a security event names its actor only from the request's verified session",
+    "20281207020000_security_event_attribution",
+  ),
+  newColumn(
+    "security_events",
+    "subjectUserId",
+    "a security event keeps the account it is about apart from its actor",
+    "20281207020000_security_event_attribution",
+  ),
+  newColumn(
+    "security_events",
+    "producer",
+    "a system-written security event names the process that wrote it",
+    "20281207020000_security_event_attribution",
+  ),
   // 20281202090000 — the review insert drift repair (production 2026-12-02, P2011 on the first creates).
   {
     id: "saved_search_views.no_unmapped_required_column",
@@ -1191,7 +1218,7 @@ function uniqueIndexProbe(table, index, partial = false) {
  * first), the closure migrations (20281123*, PRO-A2-02 first) and the team
  * remediation (20281124*, stage C first).
  */
-const DERIVED_PROBE_SUPPLIER = /^(?:2028112[12347]|20281206)\d{6}_/; // + the review remediation (20281127*), the owner-administration remediation (20281206*)
+const DERIVED_PROBE_SUPPLIER = /^(?:2028112[12347]|2028120[67])\d{6}_/; // + the review remediation (20281127*), the owner-administration remediation (20281206*), the post-release remediation (20281207*)
 
 /**
  * The catalog probes, one per requirement id.

@@ -5885,6 +5885,16 @@ model SecurityEvent {
   // preserved to keep caller interfaces unchanged.
   details Json? @map("metadataJson")
 
+  /// PRA-A-09 (migration 20281207020000) — attribution, as separate facts.
+  /// actorKind: PERSON | UNAUTHENTICATED_REQUEST | SYSTEM; NULL = not recorded
+  /// (rows written before the migration). actorUserId is set only for PERSON,
+  /// from the request's verified session. subjectUserId is the account the
+  /// event is about. producer names the system process for SYSTEM rows.
+  actorKind     String? @map("actorKind") @db.VarChar(32)
+  actorUserId   String? @map("actorUserId") @db.Uuid
+  subjectUserId String? @map("subjectUserId") @db.Uuid
+  producer      String? @map("producer") @db.VarChar(64)
+
   createdAt DateTime @default(now()) @map("createdAtUtc") @db.Timestamptz(6)
 
   @@index([teamId, createdAt(sort: Desc)])

@@ -32,6 +32,8 @@ const SOURCES = [
   "security_event",
   "operational_incident",
   "analytics_event",
+  // PRA-A-10 / PRA-D-08 — customer sign-ins (session inventory, interactive only).
+  "sign_in",
 ] as const;
 
 const querySchema = z.object({
@@ -40,6 +42,11 @@ const querySchema = z.object({
   source: z.enum(SOURCES).optional(),
   severity: z.enum(["critical", "high", "medium", "low"]).optional(),
   organizationId: z.string().uuid().optional(),
+  // PRA-D-08 — system-written security events are hidden unless asked for.
+  includeSystem: z
+    .union([z.literal("true"), z.literal("false")])
+    .optional()
+    .transform((v) => v === "true"),
 });
 
 export async function adminTimelineRoutes(app: FastifyInstance) {
@@ -62,7 +69,7 @@ export async function adminTimelineRoutes(app: FastifyInstance) {
         );
       }
 
-      const { limit, cursor, source, severity, organizationId } = parsed.data;
+      const { limit, cursor, source, severity, organizationId, includeSystem } = parsed.data;
 
       const result = await buildPlatformTimeline({
         limit,
@@ -70,6 +77,7 @@ export async function adminTimelineRoutes(app: FastifyInstance) {
         source: (source as TimelineSource | undefined) ?? null,
         severity: (severity as TimelineSeverity | undefined) ?? null,
         organizationId: organizationId ?? null,
+        includeSystem,
       });
 
       return reply.code(200).send(result);

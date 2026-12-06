@@ -64,6 +64,7 @@
  *     the rest as `deferred`; a repeated declaration (idempotent) continues
  *     where the previous one stopped.
  */
+import { securityEventAttributionColumns } from "../security/security-event-attribution.js";
 import type { PrismaClient } from "@prisma/client";
 import {
   absoluteInternalUrl,
@@ -414,6 +415,11 @@ export async function notifyOwnersOfKeyCompromise(
             eventType: SIGNING_KEY_COMPROMISE_IN_APP_EVENT,
             severity: "HIGH",
             details: { evidenceId: record.evidenceId, subject: "record" },
+            // PRA-A-09 — the recipient is the SUBJECT (userId is its inbox key).
+            ...securityEventAttributionColumns({
+              eventType: SIGNING_KEY_COMPROMISE_IN_APP_EVENT,
+              subjectUserId: recipientUserId,
+            }),
           },
         });
         const owner = await tx.user.findUnique({
@@ -499,6 +505,10 @@ export async function notifyOwnersOfKeyCompromise(
             eventType: SIGNING_KEY_COMPROMISE_IN_APP_EVENT,
             severity: "HIGH",
             details: { certificateId: cert.certificateId, subject: "destruction_certificate" },
+            ...securityEventAttributionColumns({
+              eventType: SIGNING_KEY_COMPROMISE_IN_APP_EVENT,
+              subjectUserId: cert.requestedByUserId,
+            }),
           },
         });
         const user = await tx.user.findUnique({

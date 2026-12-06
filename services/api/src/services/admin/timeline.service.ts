@@ -29,7 +29,16 @@
  *     row; nothing is fabricated.
  */
 
+import type { Prisma } from "@prisma/client";
+
 import { prisma } from "../../db.js";
+import { interactiveSignInSessionWhere } from "../identity/sign-in-activity.js";
+import {
+  nonSystemSecurityEventWhere,
+  presentSecurityEventActor,
+  systemSecurityEventWhere,
+} from "../security/security-event-attribution.js";
+import { resolveAccountIdentities } from "./account-identity.js";
 
 // The four operator-facing severity buckets. Mirrors the vocabulary used by
 // admin-security.routes.ts so the platform surfaces agree.
@@ -40,7 +49,18 @@ export type TimelineSource =
   | "organization_audit"
   | "security_event"
   | "operational_incident"
-  | "analytics_event";
+  | "analytics_event"
+  // PRA-A-10 / PRA-D-08 — customer sign-ins, from the session inventory.
+  | "sign_in";
+
+export const TIMELINE_SOURCES: readonly TimelineSource[] = [
+  "admin_audit",
+  "organization_audit",
+  "security_event",
+  "operational_incident",
+  "analytics_event",
+  "sign_in",
+];
 
 export type TimelineEntry = {
   /** ISO-8601 UTC timestamp of the event. */
@@ -77,6 +97,14 @@ export type TimelineEntry = {
   targetLabel: string | null;
   /** In-app deep link for the operator, when one is derivable. */
   href: string | null;
+  /**
+   * PRA-A-09 — the account the event is ABOUT, kept apart from the actor
+   * (an administrator revoking someone else's session has two people). Its
+   * address is shown only for a live registered account.
+   */
+  subject?: { userId: string; email: string | null; href: string | null } | null;
+  /** PRA-A-09 — written by a system process (a sweep, a heartbeat, a job). */
+  system?: boolean;
 };
 
 // Selected billing/team AnalyticsEvent types that belong on the platform
@@ -110,6 +138,12 @@ export type TimelineFilters = {
   limit?: number | null;
   /** Recency cursor: only entries strictly older than this ISO timestamp. */
   cursor?: string | null;
+  /**
+   * PRA-D-08 — include security events written by system processes
+   * (heartbeats, sweeps). Default false: they are hidden, COUNTED and offered
+   * back; nothing is deleted.
+   */
+  includeSystem?: boolean | null;
 };
 
 export type TimelineResult = {
@@ -120,7 +154,15 @@ export type TimelineResult = {
     source: TimelineSource | null;
     severity: TimelineSeverity | null;
     organizationId: string | null;
+    includeSystem: boolean;
   };
+  /**
+   * PRA-D-08 — system-written security events left out of THIS page: the
+   * ones recorded in the span the page covers (from the cursor, or now, back
+   * to its oldest entry; to the beginning on the last page). Null when they
+   * were included, or the security-event source is not in view.
+   */
+  hiddenSystemEvents: number | null;
 };
 
 const DEFAULT_LIMIT = 50;
@@ -277,37 +319,98 @@ export async function buildPlatformTimeline(
   // SecurityEvent has no organizationId column (workspace-scoped via teamId),
   // so when an organizationId filter is active it is excluded.
   // ---------------------------------------------------------------------------
-  const securityRows =
-    wants("security_event") && organizationId === null
-      ? await prisma.securityEvent.findMany({
+  const includeSystem = filters.includeSystem === true;
+  const securityInView = wants("security_event") && organizationId === null;
+  const securityRows = securityInView
+    ? await prisma.securityEvent.findMany({
+        where: {
+          AND: [
+            ...(beforeClause ? [{ createdAt: beforeClause }] : []),
+            // PRA-D-08 — system heartbeats and sweeps are hidden by default.
+            ...(includeSystem ? [] : [nonSystemSecurityEventWhere()]),
+          ],
+        },
+        orderBy: [{ createdAt: "desc" }],
+        take: limit,
+        select: {
+          id: true,
+          eventType: true,
+          severity: true,
+          teamId: true,
+          createdAt: true,
+          // PRA-A-09 — attribution as recorded; never the legacy userId
+          // (one worker stores a digest RECIPIENT there).
+          actorKind: true,
+          actorUserId: true,
+          subjectUserId: true,
+          producer: true,
+        },
+      })
+    : [];
+
+  // Sign-ins (PRA-A-10): interactive session-inventory rows only. Extension
+  // and adopted-legacy sessions are not sign-ins (sign-in-activity.ts).
+  const signInRows =
+    wants("sign_in") && organizationId === null
+      ? await prisma.authenticatedSession.findMany({
           where: {
-            ...(beforeClause ? { createdAt: beforeClause } : {}),
+            AND: [interactiveSignInSessionWhere(), ...(beforeClause ? [{ issuedAtUtc: beforeClause }] : [])],
           },
-          orderBy: [{ createdAt: "desc" }],
+          orderBy: [{ issuedAtUtc: "desc" }, { id: "desc" }],
           take: limit,
-          select: {
-            id: true,
-            eventType: true,
-            severity: true,
-            teamId: true,
-            userId: true,
-            createdAt: true,
-          },
+          select: { id: true, userId: true, issuedAtUtc: true, authMethod: true, countryCode: true },
         })
       : [];
 
+  // One batched read for every person on the page (no per-row lookup).
+  const identities = await resolveAccountIdentities([
+    ...securityRows.flatMap((r) => [r.actorUserId, r.subjectUserId]),
+    ...signInRows.map((r) => r.userId),
+  ]);
+  const subjectOf = (id: string | null) => {
+    if (!id) return null;
+    const who = identities.get(id);
+    return { userId: id, email: who?.email ?? null, href: who?.href ?? null };
+  };
+
+  for (const r of signInRows) {
+    const who = identities.get(r.userId);
+    entries.push({
+      at: r.issuedAtUtc.toISOString(),
+      source: "sign_in",
+      actorType: "HUMAN",
+      actorDisplay: who?.email ?? (who?.kind === "GUEST" ? "Guest identity (not an account)" : null),
+      outcome: "success",
+      previousState: null,
+      resultingState: null,
+      actor: r.userId,
+      eventType: "interactive_sign_in",
+      severity: "low",
+      organizationId: null,
+      targetLabel: `Method: ${r.authMethod ? signInMethodLabel(r.authMethod) : "not recorded"}${r.countryCode ? ` · ${r.countryCode}` : ""}`,
+      href: who?.href ?? null,
+      subject: subjectOf(r.userId),
+      system: false,
+    });
+  }
+
   for (const r of securityRows) {
+    const presented = presentSecurityEventActor(r);
+    const actorWho = presented.actorUserId ? identities.get(presented.actorUserId) : undefined;
     entries.push({
       at: r.createdAt.toISOString(),
       source: "security_event",
-      // A security event may or may not have a human behind it; where it does
-      // not, the honest answer is that we do not know, not SYSTEM.
-      actorType: r.userId ? "HUMAN" : "UNKNOWN_LEGACY",
-      actorDisplay: null,
+      // PRA-A-09 — a person only when the request's verified principal wrote
+      // it; "System (producer)" for a sweep or job; "Unknown (not recorded)"
+      // for a row written before attribution was recorded.
+      actorType: presented.actorType,
+      actorDisplay: presented.actorDisplay ?? actorWho?.email ?? null,
       outcome: null,
       previousState: null,
       resultingState: null,
-      actor: r.userId ?? null,
+      actor: presented.actorUserId,
+      subject: subjectOf(r.subjectUserId),
+      system: presented.isSystem,
       eventType: r.eventType,
       severity: normaliseSeverity(r.severity),
       organizationId: null,
@@ -447,9 +550,50 @@ export async function buildPlatformTimeline(
       ? items[items.length - 1].at
       : null;
 
+  // PRA-D-08 — how many system-written security events this page left out,
+  // over exactly the span it covers. Counted, never deleted.
+  let hiddenSystemEvents: number | null = null;
+  if (securityInView && !includeSystem) {
+    const oldest = nextCursor && items.length > 0 ? new Date(items[items.length - 1].at) : null;
+    const span: Prisma.SecurityEventWhereInput[] = [
+      ...(cursorDate ? [{ createdAt: { lt: cursorDate } }] : []),
+      ...(oldest ? [{ createdAt: { gte: oldest } }] : []),
+      ...(severity ? [{ severity: { in: SEVERITY_SOURCE_VALUES[severity] } }] : []),
+    ];
+    hiddenSystemEvents = await prisma.securityEvent.count({
+      where: { AND: [systemSecurityEventWhere(), ...span] },
+    });
+  }
+
   return {
     items,
     nextCursor,
-    filters: { source, severity, organizationId },
+    filters: { source, severity, organizationId, includeSystem },
+    hiddenSystemEvents,
   };
+}
+
+/** The stored severity strings each timeline bucket is normalised from. */
+const SEVERITY_SOURCE_VALUES: Record<TimelineSeverity, string[]> = {
+  critical: ["CRITICAL", "critical"],
+  high: ["HIGH", "high"],
+  medium: ["MEDIUM", "medium", "WARNING", "warning", "WARN", "warn"],
+  low: ["INFO", "info", "LOW", "low"],
+};
+
+function signInMethodLabel(method: string): string {
+  switch (method) {
+    case "PASSWORD":
+      return "Password";
+    case "MAGIC_LINK":
+      return "Email verification link";
+    case "SOCIAL_OAUTH":
+      return "Google or Apple";
+    case "SAML":
+      return "SAML single sign-on";
+    case "OIDC":
+      return "OIDC single sign-on";
+    default:
+      return method;
+  }
 }

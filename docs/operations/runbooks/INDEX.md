@@ -66,3 +66,9 @@ Total: **20 mandatory topical runbooks**, all reachable.
 | 29 | governance-reconciliation | Governance |
 | 30 | tsa-provider-failure | Timestamping |
 | 31 | ots-anchor-delay | Timestamping |
+
+## Procedures outside the numbered sequence
+
+| File | Domain | Purpose |
+|---|---|---|
+| `missing-login-trace.md` | Identity / support | missing-login-trace — read-only trace of a user-reported missing sign-in: which sources to check, their coverage and retention, and how to state the conclusion (PRA-D-01, PRA-A-11) |

@@ -18,6 +18,8 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 
 import {
   PageShell,
@@ -58,7 +60,8 @@ type TimelineSource =
   | "organization_audit"
   | "security_event"
   | "operational_incident"
-  | "analytics_event";
+  | "analytics_event"
+  | "sign_in";
 
 type TimelineEntry = {
   at: string;
@@ -75,11 +78,17 @@ type TimelineEntry = {
   organizationId: string | null;
   targetLabel: string | null;
   href: string | null;
+  /** PRA-A-09 — the account the event is about, apart from the actor. */
+  subject?: { userId: string; email: string | null; href: string | null } | null;
+  /** PRA-A-09 — written by a system process. */
+  system?: boolean;
 };
 
 type TimelineResponse = {
   items: TimelineEntry[];
   nextCursor: string | null;
+  /** PRA-D-08 — system-written security events this page left out (null: none hidden). */
+  hiddenSystemEvents?: number | null;
 };
 
 
@@ -92,6 +101,7 @@ const PAGE_SIZE = 25;
 
 const SOURCE_OPTIONS = [
   { value: "all", label: "All sources" },
+  { value: "sign_in", label: "Sign-ins" },
   { value: "admin_audit", label: "Admin audit" },
   { value: "organization_audit", label: "Organization audit" },
   { value: "security_event", label: "Security event" },
@@ -113,7 +123,10 @@ const SOURCE_LABELS: Record<TimelineSource, string> = {
   security_event: "Security event",
   operational_incident: "Operational incident",
   analytics_event: "Billing / team event",
+  sign_in: "Sign-in",
 };
+
+const SOURCE_VALUES = new Set(SOURCE_OPTIONS.map((o) => o.value));
 
 function severityTone(sev: string): BadgeTone {
   const v = sev.toLowerCase();
@@ -152,7 +165,19 @@ export default function AdminTimelinePage() {
    */
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [sourceFilter, setSourceFilter] = useState("all");
+  // PRA-D-08 — Admin activity links here with ?source=sign_in.
+  const urlParams = useSearchParams();
+  const initialSource = urlParams?.get("source") ?? "all";
+  const [sourceFilter, setSourceFilter] = useState(
+    SOURCE_VALUES.has(initialSource) ? initialSource : "all",
+  );
+  /**
+   * PRA-D-08 — system-written security events (the reviewer heartbeat every
+   * five minutes, sweeps, jobs) are hidden by default, counted, and offered
+   * back with this toggle. Nothing is deleted.
+   */
+  const [includeSystem, setIncludeSystem] = useState(false);
+  const [hiddenSystemEvents, setHiddenSystemEvents] = useState<number | null>(null);
   const [severityFilter, setSeverityFilter] = useState("all");
   const [orgFilter, setOrgFilter] = useState("");
   /**
@@ -172,12 +197,14 @@ export default function AdminTimelinePage() {
       if (sourceFilter !== "all") params.set("source", sourceFilter);
       if (severityFilter !== "all") params.set("severity", severityFilter);
       if (orgFilter.trim()) params.set("organizationId", orgFilter.trim());
+      if (includeSystem) params.set("includeSystem", "true");
 
       const data: TimelineResponse = await apiFetch(
         `/v1/admin/timeline?${params.toString()}`,
       );
       setItems(Array.isArray(data?.items) ? data.items : []);
       setNextCursor(data?.nextCursor ?? null);
+      setHiddenSystemEvents(typeof data?.hiddenSystemEvents === "number" ? data.hiddenSystemEvents : null);
       setFailure(null);
     } catch (err) {
       const classified = classifyAdminReadFailure(
@@ -191,7 +218,7 @@ export default function AdminTimelinePage() {
     } finally {
       setLoading(false);
     }
-  }, [addToast, sourceFilter, severityFilter, orgFilter]);
+  }, [addToast, sourceFilter, severityFilter, orgFilter, includeSystem]);
 
   /**
    * Append the next page. Deliberately APPEND rather than replace: this is a
@@ -208,11 +235,16 @@ export default function AdminTimelinePage() {
       if (sourceFilter !== "all") params.set("source", sourceFilter);
       if (severityFilter !== "all") params.set("severity", severityFilter);
       if (orgFilter.trim()) params.set("organizationId", orgFilter.trim());
+      if (includeSystem) params.set("includeSystem", "true");
       const data: TimelineResponse = await apiFetch(
         `/v1/admin/timeline?${params.toString()}`,
       );
       setItems((prev) => [...prev, ...(Array.isArray(data?.items) ? data.items : [])]);
       setNextCursor(data?.nextCursor ?? null);
+      if (typeof data?.hiddenSystemEvents === "number") {
+        const more = data.hiddenSystemEvents;
+        setHiddenSystemEvents((prev) => (prev ?? 0) + more);
+      }
     } catch (err) {
       addToast(
         toSafeUserError(err, {
@@ -223,12 +255,12 @@ export default function AdminTimelinePage() {
     } finally {
       setLoadingMore(false);
     }
-  }, [addToast, nextCursor, sourceFilter, severityFilter, orgFilter]);
+  }, [addToast, nextCursor, sourceFilter, severityFilter, orgFilter, includeSystem]);
 
   useEffect(() => {
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sourceFilter, severityFilter]);
+  }, [sourceFilter, severityFilter, includeSystem]);
 
   // One line per event. The source is its own column rather than a second
   // line under the event name, so a row costs one line of height on every
@@ -294,6 +326,17 @@ export default function AdminTimelinePage() {
                 {actorKindLabel}
               </span>
             ) : null}
+            {/* PRA-A-09 — WHO IT IS ABOUT, never presented as who acted. */}
+            {r.subject && r.subject.userId !== r.actor ? (
+              <span style={{ color: "var(--ink-muted)", fontSize: 11 }} data-testid="admin-timeline-subject">
+                About:{" "}
+                {r.subject.href ? (
+                  <Link href={r.subject.href}>{r.subject.email ?? "account"}</Link>
+                ) : (
+                  (r.subject.email ?? "an identity that is not an account")
+                )}
+              </span>
+            ) : null}
           </span>
         );
       },
@@ -338,7 +381,10 @@ export default function AdminTimelinePage() {
   const rowKey = (r: TimelineEntry, index: number) => `${r.source}:${r.at}:${index}`;
 
   const filtered =
-    sourceFilter !== "all" || severityFilter !== "all" || orgFilter.trim() !== "";
+    sourceFilter !== "all" ||
+    severityFilter !== "all" ||
+    orgFilter.trim() !== "" ||
+    (!includeSystem && (hiddenSystemEvents ?? 0) > 0);
 
   return (
     <PageRouteGate routeId="platform.timeline">
@@ -346,7 +392,7 @@ export default function AdminTimelinePage() {
         <PageHeader
           eyebrow="Platform admin"
           title="Global timeline"
-          subtitle="A single, read-only chronological feed of platform-operational events — admin audit actions, organization lifecycle, security events, operational incidents, and selected billing / team events. Aggregated live across every workspace. No secrets, tokens, or raw IP addresses are surfaced."
+          subtitle="A single, read-only chronological feed of platform-operational events — customer sign-ins, admin audit actions, organization lifecycle, security events, operational incidents, and selected billing / team events. Aggregated live across every workspace. No secrets, tokens, or raw IP addresses are surfaced."
           secondaryActions={
             <Button variant="secondary" onClick={() => void load()}>
               Refresh
@@ -373,6 +419,7 @@ export default function AdminTimelinePage() {
               setSourceFilter("all");
               setSeverityFilter("all");
               setOrgFilter("");
+              setIncludeSystem(false);
             }}
           >
             <FilterBar.Select
@@ -394,6 +441,31 @@ export default function AdminTimelinePage() {
               onChange={setOrgFilter}
             />
           </FilterBar>
+
+          {/* PRA-D-08 — the system rows, counted and one click away. */}
+          {sourceFilter === "all" || sourceFilter === "security_event" ? (
+            <div
+              style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, margin: "0 0 12px", fontSize: 13 }}
+              data-testid="admin-timeline-system-toggle"
+            >
+              <label style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <input
+                  type="checkbox"
+                  checked={includeSystem}
+                  onChange={(e) => setIncludeSystem(e.target.checked)}
+                  data-testid="admin-timeline-include-system"
+                />
+                Show system events (heartbeats, sweeps, background jobs)
+              </label>
+              <span style={{ color: "var(--ink-muted)" }} data-testid="admin-timeline-hidden-system-count">
+                {includeSystem
+                  ? "System events are shown."
+                  : hiddenSystemEvents === null
+                    ? "System events are hidden."
+                    : `${hiddenSystemEvents.toLocaleString("en-US")} system ${hiddenSystemEvents === 1 ? "event" : "events"} hidden in the period shown.`}
+              </span>
+            </div>
+          ) : null}
 
           <DataTable
             columns={columns}

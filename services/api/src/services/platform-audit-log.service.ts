@@ -713,6 +713,7 @@ export const AUDIT_READ_ONLY_ACTIONS = [
   "admin.global_search_performed",
   "admin.roster_search",
   "admin.user_detail_viewed",
+  "admin.user_sign_ins_viewed",
   "admin.workspace_detail_viewed",
   "operations.readiness.viewed",
   // billing reads

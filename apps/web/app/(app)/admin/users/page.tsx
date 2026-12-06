@@ -41,6 +41,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { platformAuthorityOf, platformAuthoritySourceLabel } from "./[id]/platformAuthority";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import {
@@ -148,7 +149,56 @@ type Response = {
   totalPages: number;
   population?: Population;
   populations?: PopulationTotals | null;
+  /**
+   * PRA-D-02 — sent only when a search for an ADDRESS matched no account:
+   * whether that address is held by a lead or an invitation instead.
+   */
+  nonAccountMatches?: { contactSales: boolean; demoRequest: boolean; invitation: boolean } | null;
 };
+
+/**
+ * PRA-D-02 — an address that is not an account but IS a sales lead, a demo
+ * request or an invitation. Says so, and where it is; merges nothing.
+ */
+function NonAccountAddressHint({ matches }: { matches: NonNullable<Response["nonAccountMatches"]> }) {
+  const lines: React.ReactNode[] = [];
+  if (matches.contactSales) {
+    lines.push(
+      <li key="cs">
+        This address matches a <strong>sales lead</strong>, not an account.{" "}
+        <Link href="/admin/contact-sales">Open Contact sales</Link>
+      </li>,
+    );
+  }
+  if (matches.demoRequest) {
+    lines.push(
+      <li key="demo">
+        This address matches a <strong>demo request</strong>, not an account.{" "}
+        <Link href="/admin/demo-requests">Open Demo requests</Link>
+      </li>,
+    );
+  }
+  if (matches.invitation) {
+    lines.push(
+      <li key="inv">
+        This address matches a <strong>workspace or organization invitation</strong> that has not become an account.
+      </li>,
+    );
+  }
+  if (lines.length === 0) return null;
+  return (
+    <div
+      role="note"
+      data-testid="admin-people-non-account-hint"
+      style={{ marginTop: 12, fontSize: 13, color: "var(--ink-secondary)" }}
+    >
+      <ul style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 4 }}>{lines}</ul>
+      <div style={{ marginTop: 4, color: "var(--ink-muted)" }}>
+        Leads and invitations are not accounts and are not listed in People.
+      </div>
+    </div>
+  );
+}
 
 const POPULATIONS: ReadonlyArray<{
   value: Population;
@@ -914,6 +964,9 @@ export default function AdminPeoplePage() {
             )
           }
         />
+        {!failure && data && data.total === 0 && data.nonAccountMatches ? (
+          <NonAccountAddressHint matches={data.nonAccountMatches} />
+        ) : null}
 
         <div
           style={{
