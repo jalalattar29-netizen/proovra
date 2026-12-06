@@ -35,6 +35,8 @@ services:
   prometheus:
     image: prom/prometheus:v2.54.1
     restart: unless-stopped
+    # Bounded so the evaluator can never starve the API and worker on the same host.
+    mem_limit: 512m
     logging: *default-logging
     networks: [default, production]
     environment:
@@ -47,6 +49,9 @@ services:
       # Thirty days is enough to review an incident that happened while
       # somebody was away, and small enough to sit on one disk.
       - --storage.tsdb.retention.time=30d
+      # The production host has 3.8 GB RAM and one disk shared with backups:
+      # whichever of time or size is reached first ends retention.
+      - --storage.tsdb.retention.size=2GB
       - --web.enable-lifecycle
     volumes:
       - ../prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
@@ -67,6 +72,7 @@ services:
   redis-exporter:
     image: oliver006/redis_exporter:v1.62.0
     restart: unless-stopped
+    mem_limit: 64m
     logging: *default-logging
     networks: [default, production]
     environment:
@@ -80,6 +86,7 @@ services:
   grafana:
     image: grafana/grafana:11.2.2
     restart: unless-stopped
+    mem_limit: 320m
     logging: *default-logging
     depends_on:
       prometheus:

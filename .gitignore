@@ -118,3 +118,6 @@ audit-output/phase0-recovery/
 
 # scripts/deploy-prod-pull.sh — the server-side rollback point and deploy history.
 .deploy-state/
+
+# infra/docker/docker-compose.monitoring.yml — the scrape bearer token lives on the host only.
+infra/prometheus/secrets/

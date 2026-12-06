@@ -39,6 +39,9 @@ scrape_configs:
   # Redis speaks RESP, not Prometheus exposition, so scraping the server
   # directly yields a permanently DOWN target and a permanently firing alert.
   - job_name: proovra-redis
+    # A managed Redis bills per command and every scrape issues several; once a
+    # minute keeps the `up` rule meaningful at a negligible command count.
+    scrape_interval: 60s
     static_configs:
       - targets: ["redis-exporter:9121"]
 
