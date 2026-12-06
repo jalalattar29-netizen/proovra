@@ -175,7 +175,10 @@ describe("E10.2 Test 6 — zero code changes by E10.2", () => {
     // store outage and the bounded audit chain (PRO-S1-01/02/03/07/12), and
     // the WS-AUTH identity fixes. Each stayed inside the old band alone; the
     // merged file did not. All of the growth is remediation code.
-    { rel: "src/routes/auth.routes.ts", expected: 108136, tolerance: 0.05 },
+    // Rebaselined 2026-12-06 (W1, PRA-A-04/A-14): 108136 -> 115444. A sign-in
+    // success is recorded only for an admitted session (signInSucceeded), and a
+    // refusal after the factor writes a blocked audit.
+    { rel: "src/routes/auth.routes.ts", expected: 115444, tolerance: 0.05 },
   ];
   for (const { rel, expected, tolerance } of POST_E10_1_PINS) {
     it(`${rel} unchanged at the post-E10.1 baseline`, () => {

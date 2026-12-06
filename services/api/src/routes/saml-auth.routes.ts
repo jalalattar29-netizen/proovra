@@ -56,7 +56,7 @@ import {
   MFA_PENDING_TTL_SECONDS,
   mintedSessionClaims,
 } from "../services/jwt.js";
-import { noteInteractiveSignIn } from "../services/identity/sign-in-activity.js";
+import { noteAdmittedInteractiveSignIn } from "../services/identity/interactive-sign-in-recording.js";
 import {
   completeSamlIdpStepUp,
   isStepUpIdpState,
@@ -1103,7 +1103,12 @@ export async function samlAuthRoutes(app: FastifyInstance): Promise<void> {
         }
 
         // OA-04 — a SAML sign-in is a sign-in: the funnel's logins stage counts it.
-        noteInteractiveSignIn(result.userId, req, { method: "saml", client: "web" });
+        // PRA-A-04 — after completeSsoSession admitted it, keyed to its row.
+        noteAdmittedInteractiveSignIn(
+          req,
+          { userId: result.userId, sessionRowId: session.id, authMethod: "SAML", method: "saml", client: "web" },
+          prisma,
+        );
         bump("saml_login_succeeded_total");
         safeEmitSecurityEvent({
           teamId: conn.teamId,

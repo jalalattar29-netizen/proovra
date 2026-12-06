@@ -329,7 +329,9 @@ describe("R8.1.2 Part 7 — login flow integration LIVE (was deferred in R8.1.1)
     // 2026-11-19 (remediation integration) rebaselined 100536→108136: the limiter /
     // audit-chain fixes (PRO-S1-01/02/03/07/12) and the WS-AUTH identity fixes
     // landed on parallel branches; the merged file left the old band.
-    const expected = 108136;
+    // 2026-12-06 (W1, PRA-A-04/A-14) rebaselined 108136→115444: sign-in success is
+    // recorded only for an admitted session, and refusals after the factor are audited.
+    const expected = 115444;
     const low = Math.floor(expected * 0.95);
     const high = Math.ceil(expected * 1.05);
     expect(st.size).toBeGreaterThanOrEqual(low);

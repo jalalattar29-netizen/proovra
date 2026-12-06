@@ -11,7 +11,7 @@ import {
 } from "../services/auth.service.js";
 import { bindIdTokenToAttempt } from "../services/auth/social-sign-in-nonce.service.js";
 import { parseRegistrationChannel, type RegistrationChannel } from "../services/identity/registration-channel.js";
-import { noteInteractiveSignIn } from "../services/identity/sign-in-activity.js";
+import { noteAdmittedInteractiveSignIn } from "../services/identity/interactive-sign-in-recording.js";
 import { isAccountClosed } from "../services/identity/account-closed.js";
 import { EXISTING_ACCOUNT_SIGN_IN_REQUIRED } from "../services/identity/account-address-holder.js";
 
@@ -47,7 +47,7 @@ import {
   verifyMfaPendingTokenSignature,
   MFA_PENDING_TTL_SECONDS,
 } from "../services/jwt.js";
-import type { AuthProvenanceMethod } from "../services/jwt.js";
+import type { AuthProvenanceMethod, SupportedAuthProvenance } from "../services/jwt.js";
 import { getAuthUserId } from "../auth.js";
 import { emitPlatformAudit } from "../services/audit/tenant-audit.service.js";
 import { writeAnalyticsEvent } from "../services/analytics-event.service.js";
@@ -398,16 +398,18 @@ async function recordSessionFromSignedToken(
  * unknown security context, and the shape the extension token route already
  * uses for the same failure.
  *
- * Returns false after sending the refusal.
+ * Returns null after sending the refusal; otherwise the admitted session row's
+ * id, which is what `noteAdmittedInteractiveSignIn` (PRA-A-04) needs — so a
+ * success can only be recorded for a session that exists.
  */
 async function recordSessionOrRefuse(
   req: FastifyRequest,
   reply: FastifyReply,
   user: { id: string; currentWorkspaceId?: string | null },
   token: string,
-): Promise<boolean> {
+): Promise<{ sessionId: string } | null> {
   const session = await recordSessionFromSignedToken(req, user, token);
-  if (session) return true;
+  if (session) return { sessionId: session.sessionId };
   req.log.error({ requestId: req.id, userId: user.id }, "auth.session_inventory_unavailable");
   await reply.code(503).send({
     error: {
@@ -416,7 +418,7 @@ async function recordSessionOrRefuse(
       requestId: req.id,
     },
   });
-  return false;
+  return null;
 }
 
 /**
@@ -432,7 +434,7 @@ async function recordSsoSessionThroughMfa(
   token: string,
   sso: { authMethod: "SAML" | "OIDC"; ssoConnId: string },
   idp?: { authnContext: string | null; authAt: Date | null },
-): Promise<SsoSessionCompletion> {
+): Promise<{ allowed: true; sessionId: string } | Extract<SsoSessionCompletion, { allowed: false }>> {
   const conn = await prisma.ssoConnection.findUnique({
     where: { id: sso.ssoConnId },
     select: { id: true, teamId: true },
@@ -440,7 +442,9 @@ async function recordSsoSessionThroughMfa(
   if (!conn) return { allowed: false, reason: "sso_connection_unavailable" };
   const session = await recordSessionFromSignedToken(req, user, token, idp, conn.teamId);
   if (!session) return { allowed: false, reason: "session_unavailable" };
-  return completeSsoSession(
+  // PRA-A-04 — the admitted row's id travels with the decision; a refusal has
+  // already deleted the row inside completeSsoSession.
+  const completion = await completeSsoSession(
     {
       userId: user.id,
       teamId: conn.teamId,
@@ -451,6 +455,7 @@ async function recordSsoSessionThroughMfa(
     },
     prisma,
   );
+  return completion.allowed ? { allowed: true, sessionId: session.sessionId } : completion;
 }
 
 // OA-02 — `clientChannel` (web | native | extension) is optional, client-
@@ -639,22 +644,54 @@ function creationChannel(fromAttemptState: RegistrationChannel, fromBody: unknow
   return fromAttemptState !== "unknown" ? fromAttemptState : parseRegistrationChannel(fromBody);
 }
 
-function fireLoginCompletedAnalytics(
-  userId: string,
-  req?: FastifyRequest,
-  metadata?: Record<string, unknown>
+/**
+ * PRA-A-14 — the non-SSO primary ceremony a server-signed pending or enrolment
+ * token carries. Only the values `gateLoginWithMfa` signs are honoured; SAML
+ * and OIDC need their verified connection and are resolved by the caller.
+ */
+export function nonSsoPrimaryCeremony(
+  authMethod: unknown,
+): "PASSWORD" | "MAGIC_LINK" | "SOCIAL_OAUTH" {
+  return authMethod === "MAGIC_LINK" || authMethod === "SOCIAL_OAUTH" ? authMethod : "PASSWORD";
+}
+
+/** Client attribution for a sign-in on these routes: the web client says so. */
+function signInClient(req: FastifyRequest): "web" | "native" {
+  return req.headers["x-web-client"] === "1" ? "web" : "native";
+}
+
+/**
+ * PRA-A-04 — what a SUCCESSFUL interactive sign-in writes: one `login_completed`
+ * keyed to the admitted session row, and the route's success audit row. It
+ * takes the session row id, which only the admission step returns
+ * (`recordSessionOrRefuse` / `recordSsoSessionThroughMfa`), so a success can
+ * no longer be written before — or without — the session it describes.
+ */
+function signInSucceeded(
+  req: FastifyRequest,
+  input: {
+    user: { id: string; provider: string };
+    sessionRowId: string;
+    authMethod: SupportedAuthProvenance;
+    method: string;
+    audit: { action: string; metadata?: Record<string, unknown> };
+  },
 ): void {
-  void writeAnalyticsEvent({
-    eventType: "login_completed",
-    userId,
-    path: req?.url ?? null,
-    entityType: "user",
-    entityId: userId,
-    severity: "info",
-    metadata,
-    req,
-    skipSessionUpsert: true,
-  }).catch(() => null);
+  noteAdmittedInteractiveSignIn(req, {
+    userId: input.user.id,
+    sessionRowId: input.sessionRowId,
+    authMethod: input.authMethod,
+    method: input.method,
+    provider: input.user.provider,
+    client: signInClient(req),
+  });
+  auditAuthEvent(req, {
+    userId: input.user.id,
+    action: input.audit.action,
+    outcome: "success",
+    resourceId: input.user.id,
+    metadata: { ...(input.audit.metadata ?? {}), authMethod: input.authMethod, sessionRowId: input.sessionRowId },
+  });
 }
 
 function fireRegisterCompletedAnalytics(
@@ -1102,23 +1139,6 @@ export async function authRoutes(app: FastifyInstance) {
 
       const token = signJwt(jwtPayloadFromUser(user, "SOCIAL_OAUTH"), jwtSecret, 60 * 60 * 24 * 30);
 
-      fireLoginCompletedAnalytics(user.id, req, {
-        provider: user.provider,
-        method: body.code ? "oauth_code" : "id_token",
-      });
-
-      auditAuthEvent(req, {
-        userId: user.id,
-        action: "auth.google_login",
-        outcome: "success",
-        resourceId: user.id,
-        metadata: {
-          provider: user.provider,
-          email: user.email,
-          loginMethod: body.code ? "oauth_code" : "id_token",
-        },
-      });
-
       // Session-inventory parity (2026-07-16). OAuth logins previously
       // set the session cookie WITHOUT writing an AuthenticatedSession
       // row, so `/settings/security` showed "No active sessions found"
@@ -1127,7 +1147,24 @@ export async function authRoutes(app: FastifyInstance) {
       // above, so an incomplete login never creates a session row) and
       // uses the SAME canonical helper as the email-password path —
       // one session model for every provider.
-      if (!(await recordSessionOrRefuse(req, reply, user, token))) return reply;
+      const admitted = await recordSessionOrRefuse(req, reply, user, token);
+      if (!admitted) return reply;
+
+      // PRA-A-04 — the sign-in is recorded only once its session exists.
+      signInSucceeded(req, {
+        user,
+        sessionRowId: admitted.sessionId,
+        authMethod: "SOCIAL_OAUTH",
+        method: body.code ? "oauth_code" : "id_token",
+        audit: {
+          action: "auth.google_login",
+          metadata: {
+            provider: user.provider,
+            email: user.email,
+            loginMethod: body.code ? "oauth_code" : "id_token",
+          },
+        },
+      });
       maybeSetWebCookie(req, reply, token);
       return reply.code(200).send({ token, user: toAuthUserProjection(user) });
     } catch (err) {
@@ -1232,27 +1269,27 @@ export async function authRoutes(app: FastifyInstance) {
 
       const token = signJwt(jwtPayloadFromUser(user, "SOCIAL_OAUTH"), jwtSecret, 60 * 60 * 24 * 30);
 
-      fireLoginCompletedAnalytics(user.id, req, {
-        provider: user.provider,
-        method: body.code ? "oauth_code" : "id_token",
-      });
-
-      auditAuthEvent(req, {
-        userId: user.id,
-        action: "auth.apple_login",
-        outcome: "success",
-        resourceId: user.id,
-        metadata: {
-          provider: user.provider,
-          email: user.email,
-          loginMethod: body.code ? "oauth_code" : "id_token",
-        },
-      });
-
       // Session-inventory parity (2026-07-16) — same rationale as the
       // Google path above: record via the canonical helper after the MFA
       // gate so Apple sessions appear in the user's session inventory.
-      if (!(await recordSessionOrRefuse(req, reply, user, token))) return reply;
+      const admitted = await recordSessionOrRefuse(req, reply, user, token);
+      if (!admitted) return reply;
+
+      // PRA-A-04 — the sign-in is recorded only once its session exists.
+      signInSucceeded(req, {
+        user,
+        sessionRowId: admitted.sessionId,
+        authMethod: "SOCIAL_OAUTH",
+        method: body.code ? "oauth_code" : "id_token",
+        audit: {
+          action: "auth.apple_login",
+          metadata: {
+            provider: user.provider,
+            email: user.email,
+            loginMethod: body.code ? "oauth_code" : "id_token",
+          },
+        },
+      });
       maybeSetWebCookie(req, reply, token);
       return reply.code(200).send({ token, user: toAuthUserProjection(user) });
     } catch (err) {
@@ -1575,21 +1612,20 @@ export async function authRoutes(app: FastifyInstance) {
     const token = signJwt(jwtPayloadFromUser(user, "PASSWORD"), jwtSecret, 60 * 60 * 24 * 30);
     // Phase 2.5 — record AuthenticatedSession for the user-facing
     // sessions inventory. B1-F-008: mandatory — no row, no session.
-    if (!(await recordSessionOrRefuse(req, reply, user, token))) return reply;
+    const admitted = await recordSessionOrRefuse(req, reply, user, token);
+    if (!admitted) return reply;
 
-    fireLoginCompletedAnalytics(user.id, req, {
-      provider: user.provider,
+    signInSucceeded(req, {
+      user,
+      sessionRowId: admitted.sessionId,
+      authMethod: "PASSWORD",
       method: "email_password",
-    });
-
-    auditAuthEvent(req, {
-      userId: user.id,
-      action: "auth.email_login",
-      outcome: "success",
-      resourceId: user.id,
-      metadata: {
-        provider: user.provider,
-        email: user.email,
+      audit: {
+        action: "auth.email_login",
+        metadata: {
+          provider: user.provider,
+          email: user.email,
+        },
       },
     });
 
@@ -1821,17 +1857,19 @@ export async function authRoutes(app: FastifyInstance) {
     // for SSO-required Organizations; independently-allowed Personal use
     // unchanged).
     const token = signJwt(jwtPayloadFromUser(fullUser, "MAGIC_LINK"), jwtSecret, 60 * 60 * 24 * 30);
-    if (!(await recordSessionOrRefuse(req, reply, fullUser, token))) return reply;
+    const admitted = await recordSessionOrRefuse(req, reply, fullUser, token);
+    if (!admitted) return reply;
     maybeSetWebCookie(req, reply, token);
     // OA-04 — the verification link signs the person in; that is a sign-in.
-    noteInteractiveSignIn(fullUser.id, req, { provider: fullUser.provider, method: "email_verification" });
-
-    auditAuthEvent(req, {
-      userId: fullUser.id,
-      action: "auth.email_verification_confirm",
-      outcome: "success",
-      resourceId: fullUser.id,
-      metadata: { provider: fullUser.provider, email: fullUser.email },
+    signInSucceeded(req, {
+      user: fullUser,
+      sessionRowId: admitted.sessionId,
+      authMethod: "MAGIC_LINK",
+      method: "email_verification",
+      audit: {
+        action: "auth.email_verification_confirm",
+        metadata: { provider: fullUser.provider, email: fullUser.email },
+      },
     });
 
     return reply.code(200).send({ token, user: toAuthUserProjection(fullUser) });
@@ -2385,6 +2423,14 @@ export async function authRoutes(app: FastifyInstance) {
             },
           }
         : null;
+    // PRO-008 (AUTH-02) / PRA-A-14 — the PRIMARY ceremony survives the second
+    // factor: a social primary stays SOCIAL_OAUTH and an email-verification
+    // link stays MAGIC_LINK (it proved mailbox possession, never a password).
+    // Only the three non-SSO values gateLoginWithMfa signs are read from the
+    // server-signed pending token; SAML/OIDC come only with their verified
+    // connection (ssoProvenance); anything else is the password ceremony.
+    const primaryAuthMethod: SupportedAuthProvenance =
+      ssoProvenance?.authMethod ?? nonSsoPrimaryCeremony(pendingPayload.authMethod);
     const token = signJwt(
       {
         // §10.3 correction — MFA AUGMENTS the primary method (PASSWORD for an
@@ -2398,11 +2444,7 @@ export async function authRoutes(app: FastifyInstance) {
             email: user.email,
             platformRole: user.platformRole,
           },
-          // PRO-008 (AUTH-02) — a social primary stays SOCIAL_OAUTH through the
-          // second factor. Only the two non-SSO values gateLoginWithMfa signs
-          // are read; anything else is the password ceremony, as before.
-          ssoProvenance?.authMethod ??
-            (pendingPayload.authMethod === "SOCIAL_OAUTH" ? "SOCIAL_OAUTH" : "PASSWORD"),
+          primaryAuthMethod,
         ),
         ...(ssoProvenance
           ? { authAt: ssoProvenance.authAt, ssoConnId: ssoProvenance.ssoConnId }
@@ -2413,17 +2455,9 @@ export async function authRoutes(app: FastifyInstance) {
       60 * 60 * 24 * 30,
     );
 
-    fireLoginCompletedAnalytics(user.id, req, {
-      provider: user.provider,
-      method: `mfa_${verifyMethod}`,
-    });
-    auditAuthEvent(req, {
-      userId: user.id,
-      action: "auth.mfa_verify",
-      outcome: "success",
-      resourceId: user.id,
-      metadata: { method: verifyMethod },
-    });
+    // PRA-A-04 — no login_completed and no success audit here: the second
+    // factor is proven, but the sign-in succeeds only once its session is
+    // admitted below (signInSucceeded).
     if (verifyMethod === "recovery_code") {
       // B1-F-002 — a spent recovery code is its own entry on the person's
       // "Account & security activity" timeline (GET
@@ -2456,15 +2490,45 @@ export async function authRoutes(app: FastifyInstance) {
     // the real session is issued. It previously set the cookie without
     // writing an AuthenticatedSession row, leaving MFA users with an
     // empty session list. Same canonical helper as every other path.
+    let sessionRowId: string;
     if (ssoProvenance) {
       const completion = await recordSsoSessionThroughMfa(req, user, token, ssoProvenance, ssoProvenance.idp);
       if (!completion.allowed) {
         clearMfaPendingCookie(req, reply);
+        auditAuthEvent(req, {
+          userId: user.id,
+          action: "auth.mfa_verify",
+          outcome: "blocked",
+          severity: "warning",
+          resourceId: user.id,
+          metadata: { method: verifyMethod, authMethod: primaryAuthMethod, reason: completion.reason },
+        });
         return reply.code(403).send({ message: completion.reason });
       }
-    } else if (!(await recordSessionOrRefuse(req, reply, user, token))) {
-      return reply;
+      sessionRowId = completion.sessionId;
+    } else {
+      const admitted = await recordSessionOrRefuse(req, reply, user, token);
+      if (!admitted) {
+        auditAuthEvent(req, {
+          userId: user.id,
+          action: "auth.mfa_verify",
+          outcome: "blocked",
+          severity: "warning",
+          resourceId: user.id,
+          metadata: { method: verifyMethod, authMethod: primaryAuthMethod, reason: "session_unavailable" },
+        });
+        return reply;
+      }
+      sessionRowId = admitted.sessionId;
     }
+    // PRA-A-04 — recorded only now, for the admitted session.
+    signInSucceeded(req, {
+      user,
+      sessionRowId,
+      authMethod: primaryAuthMethod,
+      method: `mfa_${verifyMethod}`,
+      audit: { action: "auth.mfa_verify", metadata: { method: verifyMethod } },
+    });
     clearMfaPendingCookie(req, reply);
     maybeSetWebCookie(req, reply, token);
     return reply.code(200).send({ token, user: toAuthUserProjection(user) });
@@ -2530,13 +2594,7 @@ export async function authRoutes(app: FastifyInstance) {
       jwtSecret,
       60 * 60 * 24 * 30,
     );
-    auditAuthEvent(req, {
-      userId: user.id,
-      action: "auth.mfa_enrollment_completed",
-      outcome: "success",
-      resourceId: user.id,
-      metadata: { method: authMethod },
-    });
+    // PRA-A-04 — the success audit is written below, once the new session is admitted.
     if (req.user.sessionIdHash) {
       await revokeSession({
         teamId: null,
@@ -2547,6 +2605,7 @@ export async function authRoutes(app: FastifyInstance) {
       });
     }
     const ssoMethod = authMethod === "SAML" || authMethod === "OIDC" ? authMethod : null;
+    let sessionRowId: string;
     if (ssoMethod && req.user.ssoConnId) {
       const completion = await recordSsoSessionThroughMfa(req, user, token, {
         authMethod: ssoMethod,
@@ -2554,15 +2613,43 @@ export async function authRoutes(app: FastifyInstance) {
       });
       if (!completion.allowed) {
         clearMfaEnrollmentCookie(req, reply);
+        auditAuthEvent(req, {
+          userId: user.id,
+          action: "auth.mfa_enrollment_completed",
+          outcome: "blocked",
+          severity: "warning",
+          resourceId: user.id,
+          metadata: { method: authMethod, reason: completion.reason },
+        });
         return reply.code(403).send({ message: completion.reason });
       }
-    } else if (!(await recordSessionOrRefuse(req, reply, user, token))) {
-      return reply;
+      sessionRowId = completion.sessionId;
+    } else {
+      const admitted = await recordSessionOrRefuse(req, reply, user, token);
+      if (!admitted) {
+        auditAuthEvent(req, {
+          userId: user.id,
+          action: "auth.mfa_enrollment_completed",
+          outcome: "blocked",
+          severity: "warning",
+          resourceId: user.id,
+          metadata: { method: authMethod, reason: "session_unavailable" },
+        });
+        return reply;
+      }
+      sessionRowId = admitted.sessionId;
     }
     clearMfaEnrollmentCookie(req, reply);
     maybeSetWebCookie(req, reply, token);
     // OA-04 — a sign-in finished by enrolling the required second factor.
-    noteInteractiveSignIn(user.id, req, { provider: user.provider, method: "mfa_enrollment_completed" });
+    // PRA-A-04 — recorded (analytics + success audit) only for the admitted session.
+    signInSucceeded(req, {
+      user,
+      sessionRowId,
+      authMethod,
+      method: "mfa_enrollment_completed",
+      audit: { action: "auth.mfa_enrollment_completed", metadata: { method: authMethod } },
+    });
     return reply.code(200).send({ token, user: toAuthUserProjection(user) });
   });
 
