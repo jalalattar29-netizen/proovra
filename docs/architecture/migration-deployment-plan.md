@@ -744,3 +744,12 @@ These migrations must precede the new application images. Apply through safe-mig
 - `20281207050000_support_access_emergency_policy`: Adds emergency co-signatures and three nullable support_access_grants columns: owed_audits, audit_owed_since_utc and escalation_id.
 
 Rollback: revert application code and leave these additive objects in place.
+
+
+## Post-release W2/W6/W7 migration release notes
+
+- `20281207020000_security_event_attribution`: EXPAND; four nullable security-event attribution columns. No backfill; historical attribution remains unknown.
+- `20281207060000_operational_incident_last_confirmed`: EXPAND; nullable last_confirmed_at_utc on operational_incidents. No backfill; populate only after a successful condition probe.
+- `20281207070000_evidence_released_objects_skip`: EXPAND; nullable released_objects_skipped_at_utc and released_objects_skip_reason on evidence. No backfill; records skipped cleanup without deleting legacy objects.
+
+Apply through safe-migrate from the pinned release image after a fresh verified backup, before deploying code that requires these columns. Verify the schema gate afterwards. Rollback: revert code and leave the additive columns. Production application is not asserted here.

@@ -104,6 +104,11 @@ const IDENTITY_LINK_CONSENTS_TABLE = /information_schema\.tables[\s\S]*table_nam
  * 20281028000000 matcher below claims every `step_up_challenges` column probe.
  */
 const CLOSURE_OBJECTS: ReadonlyArray<readonly [string, string, RegExp]> = [
+  // Post-release W6/W7 probe fixtures.
+  ["evidence.released_objects_skipped_at_utc", "20281207070000_evidence_released_objects_skip", /table_name = 'evidence'\s+AND column_name = 'released_objects_skipped_at_utc'/],
+  ["evidence.released_objects_skip_reason", "20281207070000_evidence_released_objects_skip", /table_name = 'evidence'\s+AND column_name = 'released_objects_skip_reason'/],
+  ["operational_incidents.last_confirmed_at_utc", "20281207060000_operational_incident_last_confirmed", /table_name = 'operational_incidents'\s+AND column_name = 'last_confirmed_at_utc'/],
+
   ["step_up_challenges.factor_pinned", "20281123020000_step_up_challenge_factor_pinned", /table_name = 'step_up_challenges'\s+AND column_name = 'factor_pinned'/],
   ["organization_ownership_offers.table", "20281123030000_organization_ownership_offers", /information_schema\.tables[\s\S]*table_name = 'organization_ownership_offers'/],
   ["evidence_owner_destruction_approvals.table", "20281123050000_evidence_owner_destruction_approval", /information_schema\.tables[\s\S]*table_name = 'evidence_owner_destruction_approvals'/],
