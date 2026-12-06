@@ -256,3 +256,44 @@ describe("W4 — the console reads the durable record, so a restart does not era
     expect(v.detail).toMatch(/durable delivery record could not be read/);
   });
 });
+
+
+describe("W4 regression ? hourly cap includes retries", () => {
+  it("allows only one additional network attempt after 59 attempts", async () => {
+    const provider = new ScriptedProvider([
+      ...Array.from({ length: 59 }, () => refused(400)),
+      timeout
+    ]);
+    setAlertProviderForTests(provider);
+
+    for (let i = 0; i < 59; i += 1) {
+      expect(await dispatchOpsAlert({
+        ...alert, fingerprint: "cap-prefill-" + i
+      })).toMatchObject({ ok: false, reason: "webhook_http_400" });
+    }
+
+    expect(provider.calls).toHaveLength(59);
+    expect(await dispatchOpsAlert({
+      ...alert, fingerprint: "cap-final"
+    })).toMatchObject({ ok: false, reason: "rate_limited" });
+
+    await flushAlertDeliveryRecords();
+    expect(provider.calls).toHaveLength(60);
+    expect(records.filter(r => r.outcome === "TIMEOUT")).toHaveLength(1);
+    expect(records.filter(r => r.outcome === "RATE_LIMITED")).toHaveLength(1);
+  });
+
+  it("caps concurrent retrying dispatches at 60 network attempts", async () => {
+    const provider = new ScriptedProvider([timeout]);
+    setAlertProviderForTests(provider);
+
+    await Promise.all(Array.from({ length: 25 }, (_, i) =>
+      dispatchOpsAlert({ ...alert, fingerprint: "cap-concurrent-" + i })
+    ));
+
+    await flushAlertDeliveryRecords();
+    expect(provider.calls).toHaveLength(60);
+    expect(records.filter(r => r.outcome === "TIMEOUT")).toHaveLength(60);
+    expect(records.some(r => r.outcome === "RATE_LIMITED")).toBe(true);
+  });
+});

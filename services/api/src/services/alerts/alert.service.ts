@@ -92,8 +92,14 @@ function shouldThrottle(
 }
 
 /** Every attempt counts toward the global hourly cap (it bounds outbound volume). */
-function noteAttempt(now: number): void {
+function noteAttempt(now: number): boolean {
+  const oneHourAgo = now - 60 * 60 * 1000;
+  while (recentGlobalTimestamps.length > 0 && recentGlobalTimestamps[0]! < oneHourAgo) {
+    recentGlobalTimestamps.shift();
+  }
+  if (recentGlobalTimestamps.length >= GLOBAL_HOUR_CAP) return false;
   recentGlobalTimestamps.push(now);
+  return true;
 }
 
 /**
@@ -197,7 +203,11 @@ export async function dispatchOpsAlert(
   const maxAttempts = 1 + noAnswerBackoffMs.length;
   for (let attempt = 1; ; attempt += 1) {
     const startedMs = Date.now();
-    noteAttempt(startedMs);
+    if (!noteAttempt(startedMs)) {
+      bump("alert_suppressed_rate_limit");
+      record(attempt, false, "rate_limited", startedMs, false);
+      return { ok: false, provider: provider.name, reason: "rate_limited" };
+    }
     let result: AlertDispatchResult;
     try {
       result = await provider.dispatch(input);
