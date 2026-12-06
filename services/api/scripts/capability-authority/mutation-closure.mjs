@@ -163,6 +163,9 @@ export const MUTATION_FAMILIES = Object.freeze([
  * model name, which is the durable fact.
  */
 const FAMILY_RULES = Object.freeze([
+  // Post-release operational records: verification runs, alert delivery
+  // history and emergency support-access co-signatures.
+  [/^(auditChainVerification|opsAlertDeliveryAttempt|supportAccessEscalation)$/, "API_KEY_SECRET_OPERATIONAL_ADMIN"],
   [/^(organizationMembership|organizationInvite|organizationInvitation|departmentMembership|delegatedAdminGrant|memberDelegatedAdminScope)/i, "ORGANIZATION_MEMBERSHIP"],
   [/^(organization|department|orgHealth|organizationalHealth|orgNotification)/i, "ORGANIZATION"],
   [/^(teamMember|teamInvite|teamInvitation|memberCapabilityGrant|collaborationTeamMember|collaborationTeamInvite|collaborationTeamGuest|collaborationTeamNotification|collaborationTeamAccessReview|collaborationTeamAssignment|collaborationTeamComment|collaborationTeamActivity)/i, "WORKSPACE_MEMBERSHIP_INVITATION"],
@@ -228,7 +231,9 @@ const FAMILY_RULES = Object.freeze([
    * public verification page. Minted, used, revoked and rotated only through
    * `packages/shared-runtime/src/verification-share/authority.ts`.
    */
-  [/^verificationShareToken$/, "EXTERNAL_REVIEW_INTAKE_SHARE"],
+  // Raw SQL targets verification_share_tokens; camel() yields
+// verificationShareTokens, while Prisma uses verificationShareToken.
+  [/^verificationShareTokens?$/, "EXTERNAL_REVIEW_INTAKE_SHARE"],
   /** SCIM/SSO-driven membership provisioning grants. */
   [/^membershipGrant$/, "ORGANIZATION_MEMBERSHIP"],
   /** The AI copilot's human-review record over its own observations. */

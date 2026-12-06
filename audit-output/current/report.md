@@ -21,16 +21,16 @@ Every number below is produced by an analyzer executed at generation time and re
 | field         | value                                                            |
 | ------------- | ---------------------------------------------------------------- |
 | engineVersion | audit-engine@1.0.0                                               |
-| engineHash    | 71a65063c54d183f9556066f7e960e4ebb80bedbb4ac2e242da05f8bdb1f1d21 |
+| engineHash    | 1f3a3c0e87ce1f9460b7e00c1650449d1d817bf968b8615db20adb516745cb9c |
 | schemaVersion | architecture-facts@1                                             |
 
 ## Measured surface
 
 | counter                       | value |
 | ----------------------------- | ----- |
-| registeredRoutes              | 1290  |
+| registeredRoutes              | 1292  |
 | developmentOnlyRoutes         | 1     |
-| productConsumerRoutes         | 1072  |
+| productConsumerRoutes         | 1074  |
 | machineOnlyConsumerRoutes     | 7     |
 | noConsumerRoutes              | 211   |
 | dispositionedNonProductRoutes | 190   |
@@ -169,5 +169,5 @@ _(none — the instrument is sound)_
 
 ### Product closure
 
-- UNWIRED EXECUTABLE WRITERS: 17 terminal writers have zero entrypoints (PRESERVED_PLANNED_WRITER + DEAD_UNREACHABLE)
+- UNWIRED EXECUTABLE WRITERS: 19 terminal writers have zero entrypoints (PRESERVED_PLANNED_WRITER + DEAD_UNREACHABLE)
 - ArchitectureBacklog: UndisposedRoutes = 27 — registered routes with no reviewed product disposition (NON-BLOCKING, no security or completeness credit)

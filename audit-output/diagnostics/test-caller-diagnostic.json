@@ -5,9 +5,9 @@
   "supersedes": "audit-output/phase12-final-remediation/route-consumers/route-consumers.json",
   "schemaVersion": "test-caller-diagnostic@1",
   "analyzerHash": "20982627ed761fe269f015163b836b3b9fe3fbf295d59b936be52fcf3494ab2c",
-  "capabilityRouteInventoryHash": "831233daef214c4d3fef668dc17d8559910b9812921db11efe4ff7511d0e8d6c",
+  "capabilityRouteInventoryHash": "44d033184c0b8732a6ab7f6d04a9422c9918271ffa1ad07dcc1c0f5b6f9e9de6",
   "totals": {
-    "routes": 1290,
+    "routes": 1292,
     "routesWithAnyTestCaller": 60,
     "testOnlyRoutes": 8,
     "testCallSites": 160,
@@ -669,6 +669,12 @@
     },
     {
       "routeId": "GET /v1/admin/users/:id",
+      "testCallerCount": 0,
+      "testOnly": false,
+      "testCallerFiles": []
+    },
+    {
+      "routeId": "GET /v1/admin/users/:id/sign-ins",
       "testCallerCount": 0,
       "testOnly": false,
       "testCallerFiles": []
@@ -7455,6 +7461,12 @@
       "testCallerFiles": []
     },
     {
+      "routeId": "POST /v1/support-access/emergency/escalations",
+      "testCallerCount": 0,
+      "testOnly": false,
+      "testCallerFiles": []
+    },
+    {
       "routeId": "POST /v1/support-access/enter",
       "testCallerCount": 0,
       "testOnly": false,
@@ -7889,5 +7901,5 @@
       "testCallerFiles": []
     }
   ],
-  "contentHash": "87d1be6bab34c17b121fafdeadc178f10c6441e7349723a5457d60618950a064"
+  "contentHash": "8458b07eed520135fd123a0a663e8aae77dd3d0d62a0040730f51ed7bf51498b"
 }
