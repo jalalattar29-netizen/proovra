@@ -230,18 +230,22 @@ test("OA-26 — the palette finds them for an entitled user and not for a Free o
 test("OA-26 — the tier rule still decides a direct visit, and the legacy URLs still redirect", () => {
   const tiers = read("lib/surface/tiers.ts");
   assert.match(tiers, /pathPrefix: "\/operations\/quotas", tier: "PROFESSIONAL", directAccessPolicy: "forbidden"/);
-  assert.match(tiers, /pathPrefix: "\/operations\/batch-analysis", tier: "PROFESSIONAL", directAccessPolicy: "redirect"/);
+  // PRA-B-14 — batch analysis tells a Free deep link why, as quotas does.
+  assert.match(tiers, /pathPrefix: "\/operations\/batch-analysis", tier: "PROFESSIONAL", directAccessPolicy: "forbidden"/);
   const next = read("next.config.js");
   assert.match(next, /source:\s*["']\/dashboard\/quotas["'][\s\S]{0,200}destination:\s*["']\/operations\/quotas["']/);
   assert.match(next, /source:\s*["']\/dashboard\/batch-analysis["'][\s\S]{0,200}destination:\s*["']\/operations\/batch-analysis["']/);
 });
 
-test("OA-26 — the per-account quota page no longer calls itself a platform view", () => {
+test("OA-26 / PRA-B-13 — the quota page is neither a platform view nor a per-account one: it is the workspace's", () => {
   const src = read("app/(app)/operations/quotas/page.tsx");
   assert.doesNotMatch(src, /title="Monitor platform usage/);
-  assert.match(src, /title="Monitor your usage and"/);
-  assert.match(src, /It does not show other people&apos;s usage or platform-wide totals\./);
-  // The data really is per account.
+  assert.match(src, /title="Monitor this workspace's usage and"/);
+  assert.match(src, /It is not a platform-wide view\./);
+  // PRA-B-13 — the API answers for the proven workspace (everyone's activity
+  // in it); only the batch-job figures are the caller's own.
+  assert.doesNotMatch(src, /does not show other people/);
+  assert.match(src, /Batch job figures are your own/);
   assert.match(src, /apiFetch\("\/v1\/quotas"\)/);
   for (const id of ["dashboard.quotas", "dashboard.batch_analysis"]) {
     assert.doesNotMatch(route(id).description, /platform(?!-wide view)/i);

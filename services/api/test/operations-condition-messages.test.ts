@@ -69,6 +69,9 @@ const SAMPLE: Record<ConditionMessageCode, Record<string, unknown>> = {
   "ops.governance.notification.lifecycle_drift": {},
   "ops.storage.immutable_drift": { outcome: "MISSING_LOCK", evidenceRef: "9f1d2c3b", detail: "db_has_retention_storage_has_no_lock" },
   "ops.evidence_integrity.tsa_failed": { recordTitle: "Roof damage, north side", recordRef: "9f1d2c3b", failureClass: "RETRYABLE_PROVIDER" },
+  // PRA-D-04 — the two other stored-failed timestamp facts.
+  "ops.evidence_integrity.tsa_not_validated": { recordTitle: "Roof damage, north side", recordRef: "9f1d2c3b", failureClass: "CONFIGURATION" },
+  "ops.evidence_integrity.tsa_validation_failed": { recordTitle: "Roof damage, north side", recordRef: "9f1d2c3b", failureClass: "CRYPTOGRAPHIC" },
   "ops.evidence_integrity.ots_failed": { recordTitle: null, recordRef: "9f1d2c3b", failureClass: "QUOTA" },
   "ops.evidence_integrity.ots_pending_aged": { recordRef: "9f1d2c3b", warningHours: 24, highHours: 72 },
   "ops.evidence_integrity.ots_initialization_stalled": { recordTitle: "Contract scan", recordRef: "9f1d2c3b" },

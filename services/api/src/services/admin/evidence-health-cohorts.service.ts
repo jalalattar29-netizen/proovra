@@ -72,6 +72,10 @@ export const TSA_VALIDATION_FAILED_WHERE = {
   tsaStatus: "FAILED",
   tsaTokenBase64: { not: null },
   tsaFailureCode: { in: [...TSA_VALIDATION_FAILED_CODE_LIST] },
+  // PRA-D-04 — an EMPTY-STRING token is no token (resolveTsaProofStatus reads
+  // it as NOT_OBTAINED, and TSA_ABSENT_WHERE counts it). Without this arm such
+  // a row with a validation-refused code was counted in both figures.
+  NOT: { tsaTokenBase64: "" },
 } satisfies Prisma.EvidenceWhereInput;
 const TSA_FAILED: Prisma.EvidenceWhereInput = TSA_VALIDATION_FAILED_WHERE;
 
@@ -114,26 +118,49 @@ export const TSA_ABSENT_WHERE = {
   ],
 } satisfies Prisma.EvidenceWhereInput;
 export const TSA_PENDING_WHERE = { tsaStatus: "PENDING" } satisfies Prisma.EvidenceWhereInput;
+/**
+ * PRA-D-04 — the part of NOT_CHECKED the pipeline STORED AS FAILED: a kept
+ * token, never validated, with no validation-refused code. Exactly the records
+ * behind "Timestamp kept, not validated" conditions (class tsa_not_validated in
+ * evidence-integrity-conditions.service.ts). The rest of NOT_CHECKED — legacy
+ * tokens recorded STAMPED before validation existed — raises no condition.
+ */
+export const TSA_KEPT_NOT_VALIDATED_WHERE = {
+  tsaStatus: "FAILED",
+  AND: [
+    TSA_TOKEN_KEPT,
+    {
+      OR: [
+        { tsaFailureCode: null },
+        { tsaFailureCode: { notIn: [...TSA_VALIDATION_FAILED_CODE_LIST] } },
+      ],
+    },
+  ],
+} satisfies Prisma.EvidenceWhereInput;
 export const TSA_NOT_CHECKED_WHERE = {
   OR: [
     // A READ predicate. Written with `equals` so the repo-wide gate that looks
     // for WRITES of a positive tsaStatus literal does not read it as one.
     { tsaStatus: { equals: "STAMPED" }, tsaValidatedAtUtc: null },
     { tsaStatus: { in: ["RECORDED_NOT_VALIDATED", "GRANTED", "VERIFIED", "SUCCEEDED"] } },
-    {
-      tsaStatus: "FAILED",
-      AND: [
-        TSA_TOKEN_KEPT,
-        {
-          OR: [
-            { tsaFailureCode: null },
-            { tsaFailureCode: { notIn: [...TSA_VALIDATION_FAILED_CODE_LIST] } },
-          ],
-        },
-      ],
-    },
+    TSA_KEPT_NOT_VALIDATED_WHERE,
   ],
 } satisfies Prisma.EvidenceWhereInput;
+
+/**
+ * PRA-D-04 — THE POPULATION BEHIND EACH TIMESTAMP CONDITION CLASS, one each.
+ * The incident source (evidence-integrity-conditions.service.ts
+ * `tsaIntegrityClassOf`) opens a class for a live record exactly when the
+ * record matches that class's predicate here; a test pins the two together.
+ */
+export const TSA_CONDITION_CLASS_WHERE = {
+  /** "Trusted timestamp missing" — no token kept (null or ''). */
+  tsa_failure: TSA_ABSENT_WHERE,
+  /** "Timestamp kept, not validated" — stored FAILED, token kept, never validated. */
+  tsa_not_validated: TSA_KEPT_NOT_VALIDATED_WHERE,
+  /** "Trusted timestamp validation failed" — a kept token whose validation was refused. */
+  tsa_validation_failed: TSA_VALIDATION_FAILED_WHERE,
+} as const satisfies Record<string, Prisma.EvidenceWhereInput>;
 
 export const TSA_TIMESTAMP_CATEGORIES = ["ABSENT", "PENDING", "VALIDATION_FAILED", "NOT_CHECKED"] as const;
 export type TsaTimestampCategory = (typeof TSA_TIMESTAMP_CATEGORIES)[number];
@@ -168,7 +195,9 @@ export function tsaTimestampCategoryOf(row: {
 export function isTsaValidationFailure(r: { tsaStatus: string | null; tsaTokenBase64: string | null; tsaFailureCode: string | null }): boolean {
   return (
     r.tsaStatus === "FAILED" &&
-    r.tsaTokenBase64 !== null &&
+    // PRA-D-04 — an empty string is no token.
+    typeof r.tsaTokenBase64 === "string" &&
+    r.tsaTokenBase64.length > 0 &&
     r.tsaFailureCode !== null &&
     (TSA_VALIDATION_FAILED_CODE_LIST as readonly string[]).includes(r.tsaFailureCode)
   );
@@ -208,6 +237,8 @@ const TSA_NOT_FAILED: Prisma.EvidenceWhereInput = {
     { tsaStatus: null },
     { tsaStatus: { not: "FAILED" } },
     { tsaTokenBase64: null },
+    // PRA-D-04 — an empty-string token is no token, so not a validation failure.
+    { tsaTokenBase64: "" },
     { tsaFailureCode: null },
     { tsaFailureCode: { notIn: [...TSA_VALIDATION_FAILED_CODE_LIST] } },
   ],

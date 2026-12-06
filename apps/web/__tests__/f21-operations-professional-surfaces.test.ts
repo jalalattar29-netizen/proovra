@@ -36,13 +36,12 @@ for (const path of ["/operations/batch-analysis", "/operations/quotas"]) {
   });
 
   test(`${path}: a plan without professional surfaces is refused; one with them is allowed`, () => {
-    // B7A-F-007 (Free-user audit 0ea0) — the quota dashboard now TELLS a Free
-    // visitor it is not on the plan (forbidden + message) instead of bouncing
-    // them to Home; batch analysis still redirects.
-    assert.deepEqual(
-      { kind: getDirectAccessDecision(FREE, path).kind },
-      { kind: path === "/operations/quotas" ? "forbidden" : "redirect" },
-    );
+    // B7A-F-007 (Free-user audit 0ea0) / PRA-B-14 — both surfaces TELL a Free
+    // visitor they are not on the plan (forbidden + message) instead of
+    // bouncing them to Home.
+    const decision = getDirectAccessDecision(FREE, path);
+    assert.equal(decision.kind, "forbidden");
+    assert.match((decision as { message?: string }).message ?? "", /part of the Pro plan/);
     assert.equal(getDirectAccessDecision(PRO, path).kind, "allow");
   });
 }

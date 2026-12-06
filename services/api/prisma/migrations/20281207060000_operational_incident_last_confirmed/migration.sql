@@ -1,0 +1,17 @@
+-- PRA-D-06 (post-release remediation, 2026-12-07). A per-record condition that
+-- its recovery probe checks every sweep was listed "Current" beside a
+-- last-seen date months old: the probe confirmed the condition still held and
+-- recorded nothing. `last_seen_at_utc` cannot carry that fact — it is the last
+-- time the PRODUCER recorded an occurrence, and the notification feed, the
+-- dead-letter correlation and the list order all read it as such.
+--
+-- `last_confirmed_at_utc` is the last time a recovery probe positively
+-- observed the condition still holding (activity ACTIVE). Written only by the
+-- source-truth recovery sweep; a probe that could not check (UNKNOWN), found
+-- no subject (NOT_APPLICABLE) or proved recovery never writes it.
+--
+-- Additive, nullable, no default, no index, no backfill: NULL reads "not yet
+-- confirmed by a probe since this column existed". An image older than this
+-- migration never selects it. One statement (prisma migrate deploy does not
+-- wrap a file in a transaction).
+ALTER TABLE "operational_incidents" ADD COLUMN IF NOT EXISTS "last_confirmed_at_utc" TIMESTAMPTZ(6);

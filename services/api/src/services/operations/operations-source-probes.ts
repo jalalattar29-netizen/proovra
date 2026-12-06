@@ -559,7 +559,7 @@ function integritySubjectOf(
   which: "tsa" | "ots",
   fingerprint: string,
   integrity: typeof import("./evidence-integrity-conditions.service.js"),
-): { integrityClass: "tsa_failure" | "ots_failure"; evidenceId: string } | null {
+): { integrityClass: import("./evidence-integrity-conditions.service.js").IntegrityClass; evidenceId: string } | null {
   const budgetEvidenceId = which === "ots" ? parseOtsBudgetExhaustedFingerprint(fingerprint) : null;
   return budgetEvidenceId
     ? { integrityClass: "ots_failure" as const, evidenceId: budgetEvidenceId }
@@ -598,7 +598,8 @@ export async function prefetchProbeSubjects(input: {
       const chunk = ids.slice(i, i + CHUNK);
       const rows = await input.client.evidence.findMany({
         where: { AND: [{ id: { in: chunk } }, input.scope.evidenceWhere] },
-        select: { id: true, ...integrity.INTEGRITY_RECOVERY_SELECT },
+        // PRA-D-04 — a TSA probe reads the record's class too (kept token).
+        select: which === "tsa" ? { id: true, ...integrity.TSA_CLASS_RECORD_SELECT } : { id: true, ...integrity.INTEGRITY_RECOVERY_SELECT },
       });
       for (const id of chunk) records.set(id, null);
       for (const { id, ...row } of rows) records.set(id, row);
@@ -623,7 +624,7 @@ async function observeIntegrity(
       return { ...base, activity: "NOT_APPLICABLE" };
     }
     if (
-      (which === "tsa" && parts.integrityClass !== "tsa_failure") ||
+      (which === "tsa" && !integrity.isTsaIntegrityClass(parts.integrityClass)) ||
       (which === "ots" && parts.integrityClass !== "ots_failure")
     ) {
       // The fingerprint names a different integrity class than the probe the
@@ -638,9 +639,23 @@ async function observeIntegrity(
       ? prefetched.get(parts.evidenceId)
       : await ctx.client.evidence.findFirst({
           where: { AND: [{ id: parts.evidenceId }, ctx.evidenceWhere] },
-          select: integrity.INTEGRITY_RECOVERY_SELECT,
-        })) as Parameters<typeof integrity.hasRecovered>[0] | null | undefined;
+          select: which === "tsa" ? integrity.TSA_CLASS_RECORD_SELECT : integrity.INTEGRITY_RECOVERY_SELECT,
+        })) as (Parameters<typeof integrity.hasRecovered>[0] & { tsaTokenBase64?: string | null }) | null | undefined;
     if (!record) return { ...base, activity: "NOT_APPLICABLE" };
+    // PRA-D-04 — a TSA condition describes ONE timestamp class. A record that
+    // is not validated and is now in a DIFFERENT class is not described by this
+    // condition: NOT_APPLICABLE (the integrity sync closes it as reclassified
+    // once the condition of its real class is recorded). Never RECOVERED, and
+    // never ACTIVE — it is not a confirmation that THIS condition holds.
+    if (which === "tsa" && integrity.isTsaIntegrityClass(parts.integrityClass) && !integrity.hasRecovered(record, parts.integrityClass)) {
+      const nowClass = integrity.currentTsaClassOf(record);
+      // A record in no TSA class and not validated (pending, never requested)
+      // keeps reading ACTIVE, exactly as before: "no longer failed" is not
+      // recovery (OPS-019).
+      if (nowClass !== null && nowClass !== parts.integrityClass) {
+        return { ...base, activity: "NOT_APPLICABLE" };
+      }
+    }
     // OPS-019 — recovered only on the POSITIVE canonical predicate (a
     // validated timestamp; an anchored proof). Pending, absent or
     // recorded-not-validated is not recovery.

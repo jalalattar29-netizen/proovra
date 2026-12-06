@@ -1096,6 +1096,39 @@ const CATALOGUE = {
       summary: `لا يملك هذا السجل ختمًا زمنيًا موثوقًا: ${FAILURE_CLASS_PHRASE.ar[p.failureClass]}. تبقى الحالة مفتوحة حتى يُتحقق من الختم الزمني للسجل. يُتتبّع كل سجل متأثر على حدة — تخص هذه الحالة سجلًا واحدًا فقط.`,
     }),
   }),
+  // PRA-D-04 — a stored-failed timestamp whose token WAS kept and never
+  // validated. It is not "missing": a reply exists and may well be genuine.
+  "ops.evidence_integrity.tsa_not_validated": def({
+    params: { ...RECORD, failureClass: { kind: FAILURE_CLASSES } },
+    en: (p) => ({
+      title: `Timestamp kept, not validated for ${recordLabel.en(p.recordTitle, p.recordRef)}`,
+      summary: "This record's timestamp reply was received and kept, but it was never validated, so it is not presented as a trusted timestamp. It stays open until the kept timestamp is validated. Each affected record is tracked separately — this condition covers one record only.",
+    }),
+    de: (p) => ({
+      title: `Zeitstempel gespeichert, nicht validiert für ${recordLabel.de(p.recordTitle, p.recordRef)}`,
+      summary: "Die Zeitstempel-Antwort für diesen Datensatz wurde empfangen und gespeichert, aber nie validiert; sie wird daher nicht als vertrauenswürdiger Zeitstempel dargestellt. Die Meldung bleibt offen, bis der gespeicherte Zeitstempel validiert ist. Jeder betroffene Datensatz wird einzeln geführt — diese Meldung betrifft nur einen Datensatz.",
+    }),
+    ar: (p) => ({
+      title: `الختم الزمني محفوظ وغير مُتحقَّق منه لـ ${recordLabel.ar(p.recordTitle, p.recordRef)}`,
+      summary: "استُلم ردّ الختم الزمني لهذا السجل وحُفظ، لكن لم يُتحقق منه قط، لذا لا يُعرض كختم زمني موثوق. تبقى الحالة مفتوحة حتى يُتحقق من الختم الزمني المحفوظ. يُتتبّع كل سجل متأثر على حدة — تخص هذه الحالة سجلًا واحدًا فقط.",
+    }),
+  }),
+  // PRA-D-04 — a kept token whose validation was refused.
+  "ops.evidence_integrity.tsa_validation_failed": def({
+    params: { ...RECORD, failureClass: { kind: FAILURE_CLASSES } },
+    en: (p) => ({
+      title: `Trusted timestamp validation failed for ${recordLabel.en(p.recordTitle, p.recordRef)}`,
+      summary: "This record's timestamp reply was kept, and its validation was refused, so it is not presented as a trusted timestamp. It stays open until the record's timestamp is validated. Each affected record is tracked separately — this condition covers one record only.",
+    }),
+    de: (p) => ({
+      title: `Validierung des vertrauenswürdigen Zeitstempels fehlgeschlagen für ${recordLabel.de(p.recordTitle, p.recordRef)}`,
+      summary: "Die Zeitstempel-Antwort für diesen Datensatz wurde gespeichert, ihre Validierung wurde jedoch abgelehnt; sie wird daher nicht als vertrauenswürdiger Zeitstempel dargestellt. Die Meldung bleibt offen, bis der Zeitstempel validiert ist. Jeder betroffene Datensatz wird einzeln geführt — diese Meldung betrifft nur einen Datensatz.",
+    }),
+    ar: (p) => ({
+      title: `أخفق التحقق من الختم الزمني الموثوق لـ ${recordLabel.ar(p.recordTitle, p.recordRef)}`,
+      summary: "حُفظ ردّ الختم الزمني لهذا السجل، لكن رُفض التحقق منه، لذا لا يُعرض كختم زمني موثوق. تبقى الحالة مفتوحة حتى يُتحقق من الختم الزمني للسجل. يُتتبّع كل سجل متأثر على حدة — تخص هذه الحالة سجلًا واحدًا فقط.",
+    }),
+  }),
   "ops.evidence_integrity.ots_failed": def({
     params: { ...RECORD, failureClass: { kind: FAILURE_CLASSES } },
     en: (p) => ({
@@ -1579,6 +1612,8 @@ export const CONDITION_MESSAGE_SOURCES: Readonly<Record<ConditionMessageCode, re
   "ops.governance.notification.lifecycle_drift": GOVERNANCE_NOTICE,
   "ops.storage.immutable_drift": ["storage.immutable_drift"],
   "ops.evidence_integrity.tsa_failed": ["evidence_integrity.tsa_failed"],
+  "ops.evidence_integrity.tsa_not_validated": ["evidence_integrity.tsa_failed"],
+  "ops.evidence_integrity.tsa_validation_failed": ["evidence_integrity.tsa_failed"],
   "ops.evidence_integrity.ots_failed": ["evidence_integrity.ots_failed"],
   "ops.evidence_integrity.ots_pending_aged": ["evidence_integrity.ots_pending_aged"],
   "ops.evidence_integrity.ots_initialization_stalled": ["evidence_integrity.ots_initialization_stalled"],

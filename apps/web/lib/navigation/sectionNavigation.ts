@@ -107,8 +107,8 @@ export const OPERATIONS_SECTION_PRIMARY: ReadonlyArray<SectionNavEntry> = [
   {
     key: "quotas",
     routeId: "dashboard.quotas",
-    label: "Your usage & quotas",
-    description: "Your own analysis usage and limits.",
+    label: "Workspace usage & quotas",
+    description: "This workspace's analysis usage and limits.",
   },
   {
     key: "batch-analysis",

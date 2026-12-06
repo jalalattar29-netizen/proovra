@@ -2278,6 +2278,8 @@ export const OPS_TIMELINE_EVENT_TYPES = [
   "requires_owner_review",
   "remediation_queued",
   "closed_record_trashed",
+  // PRA-D-04 — a timestamp condition closed because its record is in another class.
+  "closed_reclassified",
 ] as const;
 type OpsTimelineKey = (typeof OPS_TIMELINE_EVENT_TYPES)[number] | "updated";
 type OpsEvidenceSurfaceKey = "report" | "package" | "storage" | "timestamping" | "anchoring";
@@ -2568,6 +2570,7 @@ const OPERATIONS_DETAIL_EN: OperationsDetailCopy = {
     requires_owner_review: "Needs a decision from the owner",
     remediation_queued: "Recovery requested",
     closed_record_trashed: "Closed: the record was moved to trash",
+    closed_reclassified: "Closed: reclassified, not recovered",
     updated: "Updated",
   },
   views: {
@@ -2759,6 +2762,7 @@ const OPERATIONS_DETAIL_DE: OperationsDetailCopy = {
     requires_owner_review: "Entscheidung der verantwortlichen Person erforderlich",
     remediation_queued: "Wiederherstellung angefordert",
     closed_record_trashed: "Geschlossen: Der Datensatz wurde in den Papierkorb verschoben",
+    closed_reclassified: "Geschlossen: neu eingeordnet, nicht wiederhergestellt",
     updated: "Aktualisiert",
   },
   views: {
@@ -2944,6 +2948,7 @@ const OPERATIONS_DETAIL_AR: OperationsDetailCopy = {
     requires_owner_review: "تحتاج إلى قرار من المسؤول",
     remediation_queued: "طُلبت الاستعادة",
     closed_record_trashed: "أُغلق: نُقل السجل إلى سلة المهملات",
+    closed_reclassified: "أُغلق: أُعيد تصنيفه، ولم يُستعد",
     updated: "تحديث",
   },
   views: {

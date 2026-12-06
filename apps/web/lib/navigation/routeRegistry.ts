@@ -1501,7 +1501,8 @@ export const ROUTE_REGISTRY: ReadonlyArray<RouteDefinition> = [
     // view, NOT a platform-admin tool.
     href: "/operations/quotas",
     label: "Quotas & usage",
-    description: "Your own analysis usage, limits and reset windows. Not a platform-wide view.",
+    // PRA-B-13 — the figures are the workspace's (batch jobs: your own in it).
+    description: "This workspace's analysis usage, limits and reset windows. Not a platform-wide view.",
     domain: "PERSONAL_WORKSPACE",
     requiredCapabilities: ["DASHBOARD_VIEW"],
     requiredActiveSpace: "PERSONAL_OR_ORG",

@@ -318,7 +318,7 @@ function attentionRows(ov: PlatformOverview): AttentionRow[] {
         "TSA_ABSENT",
       ).metric,
       href: "/admin/evidence-ops/records?signal=TSA_ABSENT",
-      why: "A timestamp was requested and no token was ever kept. These are the records behind \"Trusted timestamp missing\" incidents.",
+      why: "A timestamp was requested and no token was kept. Each open \"Trusted timestamp missing\" incident names one of these records.",
       tone: "critical",
     },
     {

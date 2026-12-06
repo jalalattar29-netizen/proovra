@@ -81,6 +81,11 @@ type IncidentRow = {
   occurrenceCount: number;
   firstSeenAtUtc: string;
   lastSeenAtUtc: string;
+  /**
+   * PRA-D-06 — the last time a recovery probe CONFIRMED this condition still
+   * holds. Null when none has; absent from an older API.
+   */
+  lastConfirmedAtUtc?: string | null;
   acknowledgedAtUtc: string | null;
   resolvedAtUtc: string | null;
   assignedOperatorUserId: string | null;
@@ -441,6 +446,17 @@ export default function AdminOperationsPage() {
             >
               {identifierLabel(r.category)} · seen {r.occurrenceCount}× · last{" "}
               {formatRelativeTime(r.lastSeenAtUtc)}
+              {/* PRA-D-06 — "Current" beside a months-old "last" read as stale.
+                  A record-probed condition says when its probe last confirmed
+                  it still holds; nothing is shown when no probe has. */}
+              {r.lastConfirmedAtUtc ? (
+                <span
+                  data-incident-last-confirmed={r.lastConfirmedAtUtc}
+                  title={`Last confirmed by its recovery probe ${formatUserDateTime(r.lastConfirmedAtUtc)}`}
+                >
+                  {" "}· confirmed {formatRelativeTime(r.lastConfirmedAtUtc)}
+                </span>
+              ) : null}
             </div>
             <ConditionSubject row={r} />
           </div>

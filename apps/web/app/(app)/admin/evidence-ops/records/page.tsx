@@ -126,6 +126,8 @@ const SIGNALS = [
   { value: "TSA_ABSENT", label: "Trusted timestamp not obtained (absent)" },
   { value: "TSA_PENDING", label: "Trusted timestamp requested, pending" },
   { value: "TSA_NOT_CHECKED", label: "Timestamp token recorded, not validated" },
+  // PRA-D-04 — the stored-as-failed part: the records behind "Timestamp kept, not validated" incidents.
+  { value: "TSA_KEPT_NOT_VALIDATED", label: "Timestamp kept, not validated (stored as failed)" },
   { value: "OTS_FAILED", label: "OpenTimestamps anchoring failures" },
   { value: "HASH_MISMATCH", label: "Hash mismatch" },
   { value: "VERIFICATION_FAILED", label: "Verification failed" },

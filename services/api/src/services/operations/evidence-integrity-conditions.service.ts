@@ -112,13 +112,89 @@ import {
   type CorrelationEvidence,
 } from "./evidence-integrity-correlation.js";
 
-/** The two integrity proofs a record can be missing. */
-export type IntegrityClass = "tsa_failure" | "ots_failure";
+/**
+ * The per-record integrity failure classes.
+ *
+ * PRA-D-04 (post-release audit, 2026-12-06) — a stored `tsaStatus = FAILED` is
+ * three different facts (`resolveTsaProofStatus`), and they were all opened
+ * as one "Trusted timestamp missing" condition. Production had 31 records with
+ * no token (stored as an EMPTY STRING) and 4 with a real kept token that was
+ * never validated, all titled "missing". Each fact is now its own class, so a
+ * condition's title names exactly one population:
+ *
+ *   tsa_failure            NOT_OBTAINED  no token kept (null or '')   "Trusted timestamp missing"
+ *   tsa_not_validated      RECORDED_NOT_VALIDATED, stored FAILED      "Timestamp kept, not validated"
+ *   tsa_validation_failed  FAILED: a kept token whose validation was refused
+ *
+ * Pending (PENDING) and validated (VALIDATED) timestamps open nothing. A
+ * legacy STAMPED token recorded before validation existed is RECORDED_NOT_
+ * VALIDATED too, but its pipeline never stored it as a failure and it has
+ * never raised a condition; it still does not (the Evidence-ops "Timestamp
+ * not validated" figure counts it).
+ */
+export type TsaIntegrityClass = "tsa_failure" | "tsa_not_validated" | "tsa_validation_failed";
+export type IntegrityClass = TsaIntegrityClass | "ots_failure";
+
+export const TSA_INTEGRITY_CLASSES: readonly TsaIntegrityClass[] = Object.freeze([
+  "tsa_failure",
+  "tsa_not_validated",
+  "tsa_validation_failed",
+]);
 
 export const INTEGRITY_CLASSES: readonly IntegrityClass[] = Object.freeze([
-  "tsa_failure",
+  ...TSA_INTEGRITY_CLASSES,
   "ots_failure",
 ]);
+
+export function isTsaIntegrityClass(c: IntegrityClass): c is TsaIntegrityClass {
+  return (TSA_INTEGRITY_CLASSES as readonly string[]).includes(c);
+}
+
+/** The facts the timestamp class of a record is read from. */
+export type TsaClassRow = {
+  tsaStatus: string | null;
+  tsaValidatedAtUtc?: Date | string | null;
+  tsaFailureCode?: string | null;
+  /** Whether a non-empty token is kept. An empty string is NO token. */
+  tsaTokenKept: boolean;
+};
+
+/**
+ * PRA-D-04 — THE timestamp class of a record, or null when its timestamp opens
+ * no condition. Read through the canonical `resolveTsaProofStatus`, the same
+ * reading every customer surface and the Evidence-ops figures use
+ * (evidence-health-cohorts.service.ts TSA_ABSENT_WHERE /
+ * TSA_KEPT_NOT_VALIDATED_WHERE / TSA_VALIDATION_FAILED_WHERE).
+ */
+export function tsaIntegrityClassOf(row: TsaClassRow): TsaIntegrityClass | null {
+  const status = resolveTsaProofStatus({
+    tsaStatus: row.tsaStatus,
+    tsaValidatedAtUtc: row.tsaValidatedAtUtc ?? null,
+    tsaFailureCode: row.tsaFailureCode ?? null,
+    tsaTokenPresent: row.tsaTokenKept,
+  });
+  if (status === "NOT_OBTAINED") return "tsa_failure";
+  if (status === "FAILED") return "tsa_validation_failed";
+  // Only a token the pipeline STORED AS FAILED: a legacy STAMPED row read as
+  // "recorded, not validated" was never a failure condition.
+  if (status === "RECORDED_NOT_VALIDATED" && String(row.tsaStatus ?? "").trim().toUpperCase() === FAILED) {
+    return "tsa_not_validated";
+  }
+  return null;
+}
+
+/** A token is kept when the column holds a non-empty string. */
+export function tsaTokenKept(token: string | null | undefined): boolean {
+  return typeof token === "string" && token.length > 0;
+}
+
+
+/** The message code each TSA class opens with. One population, one title. */
+const TSA_CLASS_MESSAGE_CODE = Object.freeze({
+  tsa_failure: "ops.evidence_integrity.tsa_failed",
+  tsa_not_validated: "ops.evidence_integrity.tsa_not_validated",
+  tsa_validation_failed: "ops.evidence_integrity.tsa_validation_failed",
+} as const satisfies Record<TsaIntegrityClass, string>);
 
 export const EVIDENCE_INTEGRITY_CATEGORY: IncidentCategory =
   "EVIDENCE_INTEGRITY";
@@ -206,6 +282,14 @@ type EvidenceIntegrityRow = {
   tsaStatus: string | null;
   tsaFailureReason: string | null;
   tsaProvider: string | null;
+  tsaFailureCode: string | null;
+  tsaValidatedAtUtc: Date | null;
+  /**
+   * PRA-D-04 — whether a NON-EMPTY token is kept. Not a column: read for the
+   * stored-FAILED rows of a pass by one id query (`withTsaTokenKept`), so the
+   * token bytes of every pending-anchor row are never pulled to learn this.
+   */
+  tsaTokenKept?: boolean;
   otsStatus: string | null;
   otsFailureReason: string | null;
   otsUpgradedAtUtc: Date | null;
@@ -241,6 +325,8 @@ const EVIDENCE_SELECT = {
   tsaStatus: true,
   tsaFailureReason: true,
   tsaProvider: true,
+  tsaFailureCode: true,
+  tsaValidatedAtUtc: true,
   ...OTS_ANCHORING_RECORD_SELECT,
   createdAt: true,
   updatedAt: true,
@@ -276,11 +362,38 @@ async function withOtsBudgetStart<T extends { id: string; otsStatus: string | nu
   return rows;
 }
 
+/**
+ * PRA-D-04 — which of these stored-FAILED/UNAVAILABLE rows keep a NON-EMPTY
+ * token. One query over ids; the token itself is never selected. An empty
+ * string is no token (`resolveTsaProofStatus` reads it so).
+ */
+async function withTsaTokenKept<T extends { id: string; tsaStatus: string | null; tsaTokenKept?: boolean }>(
+  client: PrismaClient,
+  rows: T[],
+): Promise<T[]> {
+  const candidates = rows.filter((r) => r.tsaStatus === FAILED || r.tsaStatus === "UNAVAILABLE");
+  for (const r of rows) r.tsaTokenKept = false;
+  if (candidates.length === 0) return rows;
+  const kept = await client.evidence.findMany({
+    where: {
+      AND: [
+        { id: { in: candidates.map((r) => r.id) } },
+        { tsaTokenBase64: { not: null } },
+        { NOT: { tsaTokenBase64: "" } },
+      ],
+    },
+    select: { id: true },
+  });
+  const keptIds = new Set(kept.map((k) => k.id));
+  for (const r of candidates) r.tsaTokenKept = keptIds.has(r.id);
+  return rows;
+}
+
 function failureReasonFor(
   row: EvidenceIntegrityRow,
   integrityClass: IntegrityClass,
 ): string | null {
-  if (integrityClass === "tsa_failure") return row.tsaFailureReason;
+  if (isTsaIntegrityClass(integrityClass)) return row.tsaFailureReason;
   // (2026-10-13) The proof's own bounded code first (malformed, digest
   // mismatch, missing proof, ...); the stored reason only classifies a
   // pipeline failure the proof cannot name (calendar submission, budget).
@@ -336,12 +449,29 @@ export function isOtsPendingBeyondSla(
   return isOtsPendingAged(row, now);
 }
 
-/** Is this record CURRENTLY failing this proof? Positive, from the row. */
+/**
+ * Is this record CURRENTLY in this failure class? Positive, from the row.
+ *
+ * PRA-D-04 — a TSA class holds when the record's timestamp class IS that
+ * class (`tsaIntegrityClassOf`), so one record is in at most one TSA class.
+ * `tsaTokenKept` absent reads as "no token" only for a caller that never
+ * loaded it; the sync pass always loads it first.
+ */
 export function isCurrentlyFailing(
-  row: Pick<EvidenceIntegrityRow, "tsaStatus"> & OtsAnchoringRecord,
+  row: Pick<EvidenceIntegrityRow, "tsaStatus"> &
+    Partial<Pick<EvidenceIntegrityRow, "tsaFailureCode" | "tsaValidatedAtUtc" | "tsaTokenKept">> &
+    OtsAnchoringRecord,
   integrityClass: IntegrityClass,
 ): boolean {
-  return integrityClass === "tsa_failure" ? row.tsaStatus === FAILED : isOtsDefect(row);
+  if (!isTsaIntegrityClass(integrityClass)) return isOtsDefect(row);
+  return (
+    tsaIntegrityClassOf({
+      tsaStatus: row.tsaStatus,
+      tsaValidatedAtUtc: row.tsaValidatedAtUtc ?? null,
+      tsaFailureCode: row.tsaFailureCode ?? null,
+      tsaTokenKept: row.tsaTokenKept === true,
+    }) === integrityClass
+  );
 }
 
 /**
@@ -365,11 +495,39 @@ export type IntegrityRecoveryRow = OtsAnchoringRecord & {
 export const INTEGRITY_RECOVERY_SELECT = {
   tsaStatus: true,
   tsaValidatedAtUtc: true,
+  // PRA-D-04 — with the token below, the record's CURRENT timestamp class.
+  tsaFailureCode: true,
   ...OTS_ANCHORING_RECORD_SELECT,
 } as const;
 
+/**
+ * PRA-D-04 — what a reader of an OPEN TSA condition's record selects: the
+ * recovery facts plus the kept token, so the record's current class can be
+ * told. Read only for records with an open TSA condition (stored FAILED, few,
+ * and mostly without a token), never for a whole workspace.
+ */
+export const TSA_CLASS_RECORD_SELECT = {
+  ...INTEGRITY_RECOVERY_SELECT,
+  tsaTokenBase64: true,
+} as const;
+
+/** The record's current TSA class, from a row read with TSA_CLASS_RECORD_SELECT. */
+export function currentTsaClassOf(row: {
+  tsaStatus: string | null;
+  tsaValidatedAtUtc: Date | null;
+  tsaFailureCode?: string | null;
+  tsaTokenBase64?: string | null;
+}): TsaIntegrityClass | null {
+  return tsaIntegrityClassOf({
+    tsaStatus: row.tsaStatus,
+    tsaValidatedAtUtc: row.tsaValidatedAtUtc,
+    tsaFailureCode: row.tsaFailureCode ?? null,
+    tsaTokenKept: tsaTokenKept(row.tsaTokenBase64),
+  });
+}
+
 export function hasRecovered(row: IntegrityRecoveryRow, integrityClass: IntegrityClass): boolean {
-  if (integrityClass === "tsa_failure") {
+  if (isTsaIntegrityClass(integrityClass)) {
     return tsaProofStatusIsValidated(
       // Only VALIDATED resolves the condition; the token's presence cannot make
       // a status validated, so it is not read here.
@@ -535,6 +693,11 @@ export async function syncEvidenceIntegrityConditions(
         {
           OR: [
             { tsaStatus: FAILED },
+            // PRA-D-04 — "not obtained" is stored FAILED with no token OR
+            // UNAVAILABLE (`resolveTsaProofStatus`, TSA_ABSENT_WHERE). No
+            // current writer stores UNAVAILABLE; read so the condition and the
+            // Evidence-ops figure are the same population whatever is stored.
+            { tsaStatus: "UNAVAILABLE" },
             { otsStatus: FAILED },
             // (2026-10-13) MISSING PROOF: a record recorded as anchored whose
             // proof bytes are absent resolves UNAVAILABLE, a real defect.
@@ -553,6 +716,7 @@ export async function syncEvidenceIntegrityConditions(
     take: SCAN_BOUND + 1,
   }))) as EvidenceIntegrityRow[];
   await inSourceStage("SCAN", () => withOtsBudgetStart(client, failing));
+  await inSourceStage("SCAN", () => withTsaTokenKept(client, failing));
 
   if (failing.length > SCAN_BOUND) {
     result.complete = false;
@@ -905,24 +1069,24 @@ async function recordIntegrityCondition(
   const { created } = await recordIncident(
     {
       // The class IS the source: two integrity failures, two contracts.
-      sourceId:
-        integrityClass === "tsa_failure"
-          ? "evidence_integrity.tsa_failed"
-          : "evidence_integrity.ots_failed",
+      // The class IS the population; the three TSA classes share the one
+      // timestamp source and its contract (resolves only when validated).
+      sourceId: isTsaIntegrityClass(integrityClass)
+        ? "evidence_integrity.tsa_failed"
+        : "evidence_integrity.ots_failed",
       teamId,
       category: EVIDENCE_INTEGRITY_CATEGORY,
       severity,
       fingerprint,
       message: {
-        code:
-          integrityClass === "tsa_failure"
-            ? "ops.evidence_integrity.tsa_failed"
-            : "ops.evidence_integrity.ots_failed",
+        code: isTsaIntegrityClass(integrityClass)
+          ? TSA_CLASS_MESSAGE_CODE[integrityClass]
+          : "ops.evidence_integrity.ots_failed",
         params: { ...recordMessageParams(evidence), failureClass },
       },
       relatedEvidenceId: evidence.id,
       relatedProvider:
-        integrityClass === "tsa_failure" ? evidence.tsaProvider : null,
+        isTsaIntegrityClass(integrityClass) ? evidence.tsaProvider : null,
       runbookSlug: "evidence-integrity",
       metadata: {
         integrityClass,
@@ -1216,6 +1380,13 @@ async function resolveRecoveredConditions(
     select: { id: true, deletedAt: true, ...INTEGRITY_RECOVERY_SELECT },
   });
   const statusById = new Map(evidenceRows.map((row) => [row.id, row]));
+  // PRA-D-04 — the kept-token fact for the records of open TSA conditions,
+  // without selecting the token bytes.
+  const tsaRows = evidenceRows
+    .filter((r) => parsed.some((e) => e.parts.evidenceId === r.id && isTsaIntegrityClass(e.parts.integrityClass)))
+    .map((r) => ({ id: r.id, tsaStatus: r.tsaStatus, tsaTokenKept: false as boolean | undefined }));
+  await withTsaTokenKept(client, tsaRows);
+  const tokenKeptById = new Map(tsaRows.map((r) => [r.id, r.tsaTokenKept === true]));
 
   let resolved = 0;
   for (const { row, parts } of parsed) {
@@ -1256,6 +1427,58 @@ async function resolveRecoveredConditions(
       resolved += 1;
       continue;
     }
+    // PRA-D-04 — RECLASSIFIED, NOT RECOVERED. A TSA condition whose record is
+    // now in a DIFFERENT TSA class (the 4 production records with a kept,
+    // never-validated token were opened as "Trusted timestamp missing") is
+    // closed with its own event and note, never as a recovery. The pass above
+    // has already opened (or re-observed) the condition of the class the record
+    // IS in, so the record is never left without one. A record in no TSA class
+    // and not validated (PENDING, NULL) keeps its condition open, as before.
+    if (isTsaIntegrityClass(parts.integrityClass) && !hasRecovered(evidence, parts.integrityClass)) {
+      const nowClass = tsaIntegrityClassOf({
+        tsaStatus: evidence.tsaStatus,
+        tsaValidatedAtUtc: evidence.tsaValidatedAtUtc,
+        tsaFailureCode: evidence.tsaFailureCode,
+        tsaTokenKept: tokenKeptById.get(evidence.id) === true,
+      });
+      if (nowClass === null || nowClass === parts.integrityClass) continue;
+      // Only once the replacement condition is actually recorded (a bounded
+      // scan may not have reached the record this pass): never a gap.
+      const replacement = integrityConditionFingerprint(nowClass, parts.evidenceId);
+      if (!open.some((o) => o.fingerprint === replacement)) continue;
+      const closed = await client.operationalIncident.updateMany({
+        where: { id: row.id, status: row.status },
+        data: {
+          status: prismaPkg.IncidentStatus.RESOLVED,
+          resolvedAtUtc: args.now,
+          resolvedByUserId: null,
+          resolutionNote: `Reclassified, not recovered: this record's timestamp is tracked by its own condition (${nowClass}). Its timestamp is still not validated.`,
+        },
+      });
+      if (closed.count !== 1) continue;
+      await client.operationalIncidentEvent
+        .create({
+          data: {
+            incidentId: row.id,
+            eventType: "closed_reclassified",
+            safeMessage:
+              "The record's timestamp belongs to a different condition class. Closed as reclassified, not as recovered; the condition of its actual class is open.",
+            metadataJson: {
+              integrityClass: parts.integrityClass,
+              reclassifiedAs: nowClass,
+              replacementFingerprint: integrityConditionFingerprint(nowClass, parts.evidenceId),
+              observedStatus: evidence.tsaStatus,
+              previousStatus: row.status,
+            } as prismaPkg.Prisma.InputJsonValue,
+          },
+        })
+        .catch(() => null);
+      await import("./incident-sla-cycle.service.js")
+        .then((cycles) => cycles.closeSlaCycle({ incidentId: row.id, reason: "RESOLVED" }, client))
+        .catch(() => null);
+      resolved += 1;
+      continue;
+    }
     // OPS-019 — POSITIVE recovery only. "No longer FAILED" (NULL, PENDING,
     // an unvalidated token) is not recovery and leaves the condition open.
     if (!hasRecovered(evidence, parts.integrityClass)) continue;
@@ -1278,7 +1501,7 @@ async function resolveRecoveredConditions(
         // No human resolver is fabricated for a domain-truth resolution.
         resolvedByUserId: null,
         resolutionNote: `Resolved from Evidence domain truth: ${
-          parts.integrityClass === "tsa_failure"
+          isTsaIntegrityClass(parts.integrityClass)
             ? "the RFC 3161 timestamp is validated"
             : "the OpenTimestamps proof is anchored"
         }.`,
@@ -1300,7 +1523,7 @@ async function resolveRecoveredConditions(
             integrityClass: parts.integrityClass,
             observedStatus:
               statusById.get(parts.evidenceId)?.[
-                parts.integrityClass === "tsa_failure" ? "tsaStatus" : "otsStatus"
+                isTsaIntegrityClass(parts.integrityClass) ? "tsaStatus" : "otsStatus"
               ] ?? null,
             previousStatus: row.status,
           } as prismaPkg.Prisma.InputJsonValue,

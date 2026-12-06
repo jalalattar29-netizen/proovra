@@ -325,6 +325,7 @@ export async function sweepUnscopedSourceTruthRecoveries(
 
 type RecoveryRow = { id: string; status: prismaPkg.IncidentStatus; fingerprint: string };
 
+
 /**
  * Probe each condition in its workspace and close the ones its source proves
  * recovered — compare-and-set, with a domain-truth event and the SLA cycle
@@ -393,6 +394,22 @@ export async function closeRecoveredConditions<R extends RecoveryRow>(
       prefetch: await prefetchFor(teamId),
     });
     const observation = await probeSource(args.lifecycle.activityProbeKey, ctx);
+    // PRA-D-06 — A CONFIRMATION IS RECORDED, AND ONLY A CONFIRMATION.
+    //
+    // The probe read the subject and found the condition still holding. That
+    // is the fact "Current" rests on for a record-probed condition, and it was
+    // recorded nowhere: the list showed "Current" beside a last-seen date months
+    // old. It is written to its own column, never to `lastSeenAtUtc` (the last
+    // OCCURRENCE the producer recorded — the notification feed, the dead-letter
+    // correlation and the list order read it as that). UNKNOWN (could not
+    // check), NOT_APPLICABLE (no subject, or a different condition describes
+    // it) and RECOVERED are not confirmations and write nothing here.
+    // Compare-and-set on the status read, so a row closed in between is left
+    // alone. No event is written: a confirmation is a reading, not a change.
+    if (observation.activity === "ACTIVE") {
+      await recordProbeConfirmation(args.client, row, args.now);
+      continue;
+    }
     // ONLY a proven recovery closes anything. ACTIVE leaves it open,
     // UNKNOWN leaves it open, and NOT_APPLICABLE leaves it open too — a
     // subject that vanished is what the source's `notApplicableDisposition`
@@ -446,4 +463,25 @@ export async function closeRecoveredConditions<R extends RecoveryRow>(
   }
 
   return resolved;
+}
+
+/**
+ * PRA-D-06 — stamp "a probe confirmed this still holds, now". Never throws: a
+ * failed stamp leaves the previous confirmation in place (older, never newer)
+ * and must not stop the sweep from closing the rows that did recover.
+ */
+export async function recordProbeConfirmation(
+  client: PrismaClient,
+  row: { id: string; status: prismaPkg.IncidentStatus },
+  now: Date,
+): Promise<boolean> {
+  try {
+    const stamped = await client.operationalIncident.updateMany({
+      where: { id: row.id, status: row.status },
+      data: { lastConfirmedAtUtc: now },
+    });
+    return stamped.count === 1;
+  } catch {
+    return false;
+  }
 }

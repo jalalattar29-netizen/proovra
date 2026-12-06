@@ -146,8 +146,11 @@ const DISCOVERY: readonly OperationsSourceDiscovery[] = [
     id: "evidence_integrity.tsa_failed",
     owner: "Evidence.tsaStatus",
     scopeAuthority: "WORKSPACE_EVIDENCE_SCOPE",
-    discovery: "Evidence in workspace scope with tsaStatus = FAILED",
-    fingerprint: "one condition per (Evidence, tsa_failure)",
+    // PRA-D-04 — one class per stored-failed timestamp fact, so a title names
+    // one population: not obtained (no token, null or ''), kept and not
+    // validated, validation refused.
+    discovery: "Evidence in workspace scope whose timestamp was not obtained (tsaStatus FAILED/UNAVAILABLE, no token), was kept and not validated (FAILED with a kept token), or failed validation",
+    fingerprint: "one condition per (Evidence, tsa_failure | tsa_not_validated | tsa_validation_failed)",
     resolution: "the record's RFC 3161 timestamp is validated",
     freshnessParticipating: true,
     surfaces: { home: true, notifications: true, operations: true },

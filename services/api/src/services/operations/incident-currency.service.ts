@@ -70,6 +70,8 @@ export async function readUnresolvedIncidentCurrency(
       category: true,
       fingerprint: true,
       lastSeenAtUtc: true,
+      // PRA-D-06 — the probe confirmation the reading states.
+      lastConfirmedAtUtc: true,
     },
     orderBy: { id: "asc" },
     take: INCIDENT_CURRENCY_READ_CAP + 1,

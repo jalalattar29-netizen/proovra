@@ -115,6 +115,8 @@ interface EvidenceHealthSnapshot {
       pending: Measured;
       validationFailed: Measured;
       notChecked: Measured;
+      /** PRA-D-04 — the stored-as-failed part of notChecked. Absent from an older API. */
+      keptNotValidated?: Measured;
     };
   };
   incidents: {
@@ -680,7 +682,7 @@ export default function AdminEvidenceOpsPage() {
                 label="Timestamp not obtained"
                 value={snapshot.preservation.timestamps?.absent ?? null}
                 sense="problem"
-                note="A timestamp was requested and no token was ever kept. These are the records behind “Trusted timestamp missing” incidents. A later timestamp would prove a later time only."
+                note="A timestamp was requested and no token was kept (none, or an empty one). Each open “Trusted timestamp missing” incident names one of these records, and none of the others. A later timestamp would prove a later time only."
               />
               <MetricCard
                 label="Timestamp pending"
@@ -692,13 +694,22 @@ export default function AdminEvidenceOpsPage() {
                 label="TSA validation failures"
                 value={snapshot.preservation.tsaFailures}
                 sense="problem"
-                note="Records whose timestamp token was obtained and failed validation. A token never obtained, or kept and not yet validated, is not a validation failure — see the figures beside this one."
+                note="Records whose timestamp token was obtained and failed validation — the records behind “Trusted timestamp validation failed” incidents. A token never obtained, or kept and not yet validated, is not a validation failure — see the figures beside this one."
               />
               <MetricCard
                 label="Timestamp not validated"
                 value={snapshot.preservation.timestamps?.notChecked ?? null}
                 sense="info"
-                note="A token was kept and has not been validated. Not a failure and not a validated timestamp."
+                note="A token was kept and has not been validated. Not a failure and not a validated timestamp. Includes the figure beside this one; the rest are tokens recorded before validation existed, which raise no incident."
+              />
+              {/* PRA-D-04 — the 4 production records with a real kept token,
+                  never validated, were titled "Trusted timestamp missing". They
+                  have their own condition and their own figure now. */}
+              <MetricCard
+                label="Timestamp kept, not validated"
+                value={snapshot.preservation.timestamps?.keptNotValidated ?? null}
+                sense="problem"
+                note="Stored as failed, with the timestamp reply kept and never validated. These are the records behind “Timestamp kept, not validated” incidents. Part of “Timestamp not validated”."
               />
               <MetricCard
                 label="Bitcoin anchoring failures"

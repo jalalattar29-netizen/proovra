@@ -233,7 +233,10 @@ export const SURFACE_TIER_RULES: ReadonlyArray<SurfaceTierRule> = [
   // /admin/platform/*. They were ENTERPRISE-tier under /admin and stay so:
   // the move changes their URL and gate (tenant, not platform), not their
   // package. First match wins, so these precede the CORE /operations prefix.
-  { pathPrefix: "/operations/batch-analysis", tier: "PROFESSIONAL", directAccessPolicy: "redirect", reason: "batch analysis (PRO upsell; moved from /dashboard/batch-analysis)" },
+  // PRA-B-14 — as B7A-F-007 did for Quotas: a Free deep link (an emailed or
+  // bookmarked link) is TOLD batch analysis is not on its plan instead of being
+  // bounced to Home without a word. The gate itself is unchanged.
+  { pathPrefix: "/operations/batch-analysis", tier: "PROFESSIONAL", directAccessPolicy: "forbidden", forbiddenMessage: "Batch analysis is part of the Pro plan and isn't included in this workspace's current plan.", reason: "batch analysis (PRO upsell; moved from /dashboard/batch-analysis)" },
   // B7A-F-007 (Free-user audit 0ea0) — a Free visit is TOLD the quota dashboard
   // is not on its plan (SurfaceGate's forbidden state, as native says "not
   // included") instead of being bounced to Home without a word.

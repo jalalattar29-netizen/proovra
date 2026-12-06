@@ -314,6 +314,9 @@ const SUPERSEDE_FAILED_GENERATION: RemediationAction = {
  */
 export type IntegrityClass =
   | "tsa_failure"
+  // PRA-D-04 — the two other stored-FAILED timestamp facts, each its own class.
+  | "tsa_not_validated"
+  | "tsa_validation_failed"
   | "ots_failure"
   | "ots_pending_aged"
   | "ots_initialization_stalled";
@@ -355,6 +358,36 @@ const INTEGRITY_ENTRIES: Readonly<Record<IntegrityClass, RemediationEntry>> =
       disposition: "READ_ONLY_GUIDANCE",
       guidance:
         "OpenTimestamps anchoring is taking longer than expected. Bitcoin anchoring is inherently slow and the upgrade ladder is still running inside its budget, so this resolves on its own. No manual action is available and none is required.",
+      deepLink: {
+        href: "/evidence",
+        label: "Open evidence record",
+        requiredPermission: "evidence.read",
+        recordScoped: true,
+        recordTab: "integrity",
+      },
+    },
+    // PRA-D-04 — a kept token that was never validated. The same disposition
+    // as every timestamp class (the authority is never contacted again); the
+    // guidance names the one thing that can change it.
+    tsa_not_validated: {
+      disposition: "NO_SAFE_REMEDIATION_AUTHORITY",
+      unsafeReason: TSA_UNSAFE_REASON,
+      guidance:
+        "The timestamp authority's reply for this record was received and kept, but it was never validated, so it is not presented as a trusted timestamp. The authority is never contacted again for a finalized record. Once timestamp trust is configured, an operator can validate the kept reply; nothing is requested again. The record remains valid evidence.",
+      deepLink: {
+        href: "/evidence",
+        label: "Open evidence record",
+        requiredPermission: "evidence.read",
+        recordScoped: true,
+        recordTab: "integrity",
+      },
+    },
+    // PRA-D-04 — a kept token whose validation was refused.
+    tsa_validation_failed: {
+      disposition: "NO_SAFE_REMEDIATION_AUTHORITY",
+      unsafeReason: TSA_UNSAFE_REASON,
+      guidance:
+        "The timestamp authority's reply for this record was kept, and its validation was refused, so it is not presented as a trusted timestamp. The authority is never contacted again for a finalized record, and a refused reply is not re-presented as valid. The record remains valid evidence; support can investigate why validation failed.",
       deepLink: {
         href: "/evidence",
         label: "Open evidence record",
@@ -686,6 +719,8 @@ export function integrityClassOf(fingerprint: string): IntegrityClass | null {
   if (colon < 1) return null;
   const head = fingerprint.slice(0, colon);
   return head === "tsa_failure" ||
+    head === "tsa_not_validated" ||
+    head === "tsa_validation_failed" ||
     head === "ots_failure" ||
     head === "ots_pending_aged" ||
     head === "ots_initialization_stalled"
