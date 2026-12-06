@@ -108,8 +108,10 @@ describe("auth session-inventory parity", () => {
     // Anchor on the ordered success sequence (record → clear pending →
     // set session cookie). `clearMfaPendingCookie` also appears on
     // failure paths, so a plain indexOf would inspect the wrong site.
+    // PRA-A-04 (W1) — the success (signInSucceeded) is recorded between the
+    // admitted session and the cookie; a refusal branch writes a blocked audit.
     expect(SRC).toMatch(
-      /recordSessionOrRefuse\(req,[\s\S]{0,200}clearMfaPendingCookie\(req, reply\);[\s\S]{0,200}maybeSetWebCookie\(req, reply, token\);/,
+      /recordSessionOrRefuse\(req,[\s\S]{0,800}signInSucceeded\(req, \{[\s\S]{0,400}clearMfaPendingCookie\(req, reply\);[\s\S]{0,200}maybeSetWebCookie\(req, reply, token\);/,
     );
   });
 
