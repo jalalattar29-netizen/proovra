@@ -10,6 +10,7 @@ import { AdmReadFailure } from "../../../../components/admin/AdminSurfaces";
 
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { useUrlFilterSync } from "../../../../lib/use-url-filter-sync";
 import { PageShell, PageHeader, PageSection, DataTable } from "../../../../components/ui";
 import { Card } from "../../../../components/ui/Card";
@@ -150,7 +151,34 @@ type RecentEvent = {
   createdAt: string;
   sessionId?: string | null;
   userId?: string | null;
+  /**
+   * PRA-A-08 — whose event it was, resolved by the API in one batched read.
+   * Null with no userId: guest or anonymous traffic. Optional: an older API
+   * does not send it.
+   */
+  account?: { kind: "ACCOUNT" | "GUEST" | "CLOSED" | "MISSING"; email: string | null; href: string | null } | null;
 };
+
+/** PRA-A-08 — the Account cell: an address that opens the person, or what the row is instead. */
+function RecentEventAccount({ e }: { e: RecentEvent }) {
+  if (!e.userId) {
+    return <span style={{ color: "var(--ink-muted)" }}>Guest or anonymous (no account)</span>;
+  }
+  const a = e.account;
+  if (!a) return <span style={{ color: "var(--ink-muted)" }}>Account not resolved</span>;
+  if (a.kind === "GUEST") return <span style={{ color: "var(--ink-muted)" }}>Guest identity (not an account)</span>;
+  if (a.kind === "MISSING") return <span style={{ color: "var(--ink-muted)" }}>Account no longer exists</span>;
+  if (a.kind === "CLOSED") {
+    return a.href ? <Link href={a.href}>Closed account</Link> : <span>Closed account</span>;
+  }
+  return a.href ? (
+    <Link href={a.href} style={{ overflowWrap: "anywhere" }} data-testid="admin-recent-account-link">
+      {a.email ?? "Account (no address)"}
+    </Link>
+  ) : (
+    <span>{a.email ?? "Account (no address)"}</span>
+  );
+}
 
 type TrendPoint = {
   date: string;
@@ -1067,7 +1095,7 @@ export default function AdminDashboardPage() {
           ------------------------------------------------------------------ */}
           <PageSection
             title="Recent platform activity"
-            description="Latest captured product events with route, place, severity and event class."
+            description="Latest captured product events with the account they belong to, route, place, severity and event class. Rows without an account are guest or anonymous traffic."
           >
             {bundle.recent.length === 0 ? (
               <Card variant="empty" padding="none">
@@ -1091,6 +1119,11 @@ export default function AdminDashboardPage() {
                         {e.label ?? identifierLabel(e.eventType)}
                       </span>
                     ),
+                  },
+                  {
+                    key: "account",
+                    header: "Account",
+                    render: (e: RecentEvent) => <RecentEventAccount e={e} />,
                   },
                   {
                     key: "severity",

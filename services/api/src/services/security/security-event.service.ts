@@ -28,6 +28,7 @@ import {
 } from "@proovra/shared";
 
 import { prisma as defaultPrisma } from "../../db.js";
+import { resolveSecurityEventAttribution } from "./security-event-attribution.js";
 import {
   keysetAfter,
   keysetPage,
@@ -79,6 +80,17 @@ export type EmitSecurityEventInput = {
   apiCredentialId?: string | null;
   webhookEndpointId?: string | null;
   details?: unknown;
+  /**
+   * PRA-A-09 — the account this event is ABOUT, when it differs from (or there
+   * is no) actor. Never treated as the actor.
+   */
+  subjectUserId?: string | null;
+  /**
+   * PRA-A-09 — set by a caller that IS a system process (a sweep, a job): the
+   * name of that process. The row is then a SYSTEM row whatever request it
+   * runs under.
+   */
+  producer?: string | null;
 };
 
 const VALID_TYPES = new Set<string>(SECURITY_EVENT_TYPES);
@@ -138,12 +150,24 @@ export async function emitSecurityEvent(
             : relationContext) as Prisma.InputJsonValue)
         : (baseDetails as Prisma.InputJsonValue | null) ?? undefined;
 
+    // PRA-A-09 — actor from the VERIFIED request principal only; subject and
+    // system producer kept apart (security-event-attribution.ts).
+    const attribution = resolveSecurityEventAttribution({
+      eventType: input.eventType,
+      producer: input.producer ?? null,
+      subjectUserId: input.subjectUserId ?? null,
+      details: baseAsObject,
+    });
     return await client.securityEvent.create({
       data: {
         teamId: input.teamId ?? null,
         eventType: input.eventType,
         severity: input.severity,
         details: consolidatedDetails ?? undefined,
+        actorKind: attribution.actorKind,
+        actorUserId: attribution.actorUserId,
+        subjectUserId: attribution.subjectUserId,
+        producer: attribution.producer,
       },
     });
   } catch {

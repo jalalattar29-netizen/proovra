@@ -47,6 +47,7 @@ import {
   registeredAccountWhere,
   unverifiedAccountWhere,
 } from "../services/admin/people-population.js";
+import { resolveAccountIdentities } from "../services/admin/account-identity.js";
 type TrendBucket = {
   date: string;
   pageViews: number;
@@ -1056,6 +1057,10 @@ async function getRecent(query: AdminAnalyticsQuery) {
     },
   });
 
+  // PRA-A-08 — whose event it was: every account id on the page resolved in
+  // ONE query (no per-row lookup). Null = no account (guest or anonymous).
+  const identities = await resolveAccountIdentities(events.map((e) => e.userId));
+
   return events.map((e) => ({
     eventType: e.eventType,
     label: e.displayLabel ?? e.eventType,
@@ -1068,6 +1073,7 @@ async function getRecent(query: AdminAnalyticsQuery) {
     city: cleanDisplayCity(e.city),
     cityNormalized: e.cityNormalized,
     userId: e.userId,
+    account: e.userId ? (identities.get(e.userId) ?? null) : null,
     sessionId: e.sessionId,
     createdAt: e.createdAt.toISOString(),
   }));

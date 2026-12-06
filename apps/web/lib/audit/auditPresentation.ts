@@ -23,7 +23,12 @@ export type AuditActorType =
   | "WORKER"
   | "SYSTEM"
   | "SUPPORT_CONTEXT"
-  | "UNKNOWN_LEGACY";
+  | "UNKNOWN_LEGACY"
+  // PRA-A-09 — security events: a request with no verified session (a failed
+  // sign-in, a pending second factor), and a row written before attribution
+  // was recorded. Neither is a "historical record" of an unknown age.
+  | "UNAUTHENTICATED_REQUEST"
+  | "UNKNOWN_NOT_RECORDED";
 
 export type AuditActorSource = {
   actorType?: string | null;
@@ -75,6 +80,8 @@ const ACTOR_KIND_LABEL: Record<AuditActorType, string> = {
   SYSTEM: "System",
   SUPPORT_CONTEXT: "Support access",
   UNKNOWN_LEGACY: "Historical record",
+  UNAUTHENTICATED_REQUEST: "Request without a verified session",
+  UNKNOWN_NOT_RECORDED: "Actor not recorded",
 };
 
 export function presentActor(row: AuditActorSource): PresentedActor {
@@ -103,6 +110,13 @@ export function presentActor(row: AuditActorSource): PresentedActor {
   // No snapshot. Say what kind of thing acted rather than printing its id as
   // if the id were a name — an operator can act on "Background worker", and
   // cannot act on a UUID.
+  if (type === "UNKNOWN_NOT_RECORDED") {
+    return { name: "Unknown (not recorded)", kind, reference: null, referenceFull: null, unknown: true };
+  }
+  if (type === "UNAUTHENTICATED_REQUEST") {
+    return { name: "No signed-in requester", kind, reference: null, referenceFull: null, unknown: false };
+  }
+
   if (type !== "HUMAN" && type !== "UNKNOWN_LEGACY") {
     return { name: kind, kind, reference, referenceFull, unknown: false };
   }

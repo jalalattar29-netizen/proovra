@@ -49,6 +49,7 @@ import {
 } from "../../../../../lib/labels/adminPlatformLabels";
 import { EvidenceCreditGrant } from "./EvidenceCreditGrant";
 import { PlatformFactorRecovery } from "./PlatformFactorRecovery";
+import { SignInsSessions } from "./SignInsSessions";
 import { platformAuthorityOf, platformAuthoritySourceLabel } from "./platformAuthority";
 
 type Detail = {
@@ -426,7 +427,7 @@ export default function AdminPersonDetailPage() {
                     </Badge>
                   )}
                 </Field>
-                <Field label="Last login">
+                <Field label="Last sign-in">
                   {detail.lastLoginAt ? formatUserDateTime(detail.lastLoginAt) : "—"}
                 </Field>
                 <Field label="Country / timezone">
@@ -438,6 +439,16 @@ export default function AdminPersonDetailPage() {
                   </span>
                 </Field>
               </FieldGrid>
+            </Card>
+          </PageSection>
+
+          {/* PRA-A-11 — the sign-ins and sessions behind "Last sign-in". */}
+          <PageSection
+            title="Sign-ins & sessions"
+            description="This account's recorded sign-ins and sessions, newest first, from the session inventory. Read-only; every view is recorded in the platform audit trail."
+          >
+            <Card>
+              <SignInsSessions userId={detail.id} />
             </Card>
           </PageSection>
 

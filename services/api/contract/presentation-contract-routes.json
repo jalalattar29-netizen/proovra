@@ -1,6 +1,6 @@
 {
   "contractVersion": 1,
-  "routeEpoch": 10,
+  "routeEpoch": 11,
   "routes": [
     "DELETE /v1/admin/identity/scim/groups/projections/:id",
     "DELETE /v1/auth/saml/:connectionId/certificate-next",
@@ -104,6 +104,7 @@
     "GET /v1/admin/timeline",
     "GET /v1/admin/users",
     "GET /v1/admin/users/:id",
+    "GET /v1/admin/users/:id/sign-ins",
     "GET /v1/admin/workspaces",
     "GET /v1/admin/workspaces/:id",
     "GET /v1/ai/availability",

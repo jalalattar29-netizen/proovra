@@ -786,6 +786,22 @@ export default function AdminAuditPage() {
         . The timeline is a broader, non-tamper-evident operational feed; this page is the
         authoritative, verifiable admin audit trail.
       </p>
+      {/* PRA-D-08 — the owner looked here for a customer's sign-in. This list
+          is ADMINISTRATOR actions by design; say where sign-ins are instead. */}
+      <p
+        style={{ margin: "8px 0 0", fontSize: 13, color: "var(--ink-secondary)", lineHeight: 1.6 }}
+        data-testid="admin-audit-sign-ins-pointer"
+      >
+        <strong style={{ color: "var(--ink-primary)" }}>Customer sign-ins are not listed here</strong>: this
+        log records what administrators did. To see who signed in, open{" "}
+        <Link
+          href="/admin/timeline?source=sign_in"
+          style={{ color: "var(--accent-500)", fontWeight: 700, textDecoration: "underline" }}
+        >
+          Sign-ins on the Global timeline
+        </Link>{" "}
+        for every account, or a person&apos;s page under People for that account&apos;s sign-ins and sessions.
+      </p>
 
       <PageSection
         title="Audit summary"

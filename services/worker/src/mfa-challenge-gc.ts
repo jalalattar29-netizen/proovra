@@ -168,6 +168,9 @@ export async function runMfaChallengeGc(
           userId: null,
           eventType: "mfa_challenge_gc_completed",
           severity: "INFO",
+          // PRA-A-09 — a worker sweep: a system producer.
+          actorKind: "SYSTEM",
+          producer: "Second-factor challenge cleanup",
           details: {
             trigger,
             challengesDeleted,

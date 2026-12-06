@@ -362,6 +362,11 @@ export async function runMfaRecoveryDigest(
               userId: adminUserId,
               eventType: "mfa_recovery_digest_failed",
               severity: "WARNING",
+              // PRA-A-09 — the worker wrote it; the administrator is the
+              // digest's recipient (subject), not its actor.
+              actorKind: "SYSTEM",
+              producer: "Second-factor recovery digest",
+              subjectUserId: adminUserId,
               details: {
                 trigger,
                 teamCount: includedSummaries.length,
@@ -404,6 +409,9 @@ export async function runMfaRecoveryDigest(
               userId: null,
               eventType: "mfa_recovery_digest_sent",
               severity: "INFO",
+              actorKind: "SYSTEM",
+              producer: "Second-factor recovery digest",
+              subjectUserId: adminUserId,
               details: {
                 trigger,
                 pendingCount: summary.pendingCount,

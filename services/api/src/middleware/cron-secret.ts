@@ -27,6 +27,8 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { FastifyRequest, FastifyReply } from "fastify";
 
+import { markRequestMachineCaller } from "../services/auth/request-session-context.js";
+
 // OPS-006 — header names come from the ONE shared definition the worker
 // callers import too. Re-exported so existing API importers keep working.
 import { INTEGRATION_CRON_HEADER, NOTIFICATION_CRON_HEADER, REVIEWER_OPS_CRON_HEADER } from "@proovra/shared";
@@ -76,7 +78,11 @@ export function cronSecretMatches(
   if (typeof provided !== "string") return false;
   const got = provided.trim();
   if (got.length === 0) return false;
-  return constantTimeEqual(expected, got);
+  const ok = constantTimeEqual(expected, got);
+  // PRA-A-09 — a request admitted by a machine secret is a system caller:
+  // what it writes is attributed to the scheduled job, never to a person.
+  if (ok) markRequestMachineCaller("Scheduled job");
+  return ok;
 }
 
 function constantTimeEqual(a: string, b: string): boolean {
@@ -116,6 +122,7 @@ async function checkCronSecret(
       });
       return false;
     }
+    markRequestMachineCaller("Scheduled job");
     return true;
   }
 

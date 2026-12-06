@@ -22,12 +22,23 @@ import {
 } from "../services/admin/lifecycle-requests.service.js";
 import { auditRosterSearch } from "../services/admin/roster-search-audit.js";
 import { platformAuthoritySources } from "../services/platform-admin.service.js";
+import {
+  AccountNotFoundError,
+  listAccountSignIns,
+  SIGN_IN_VIEWS,
+} from "../services/admin/account-sign-ins.service.js";
+import {
+  addressShapedTerm,
+  findNonAccountAddressMatches,
+} from "../services/admin/non-account-address.service.js";
+import { decodeKeysetCursor } from "../services/pagination/keyset-cursor.js";
 
 /**
  * PLATFORM ADMIN — People directory (ADM-028, ADM-016, ADM-031).
  *
  *   GET /v1/admin/users            — roster with commercial filters
  *   GET /v1/admin/users/:id        — per-person detail
+ *   GET /v1/admin/users/:id/sign-ins — one account's sign-ins and sessions (PRA-A-11)
  *   GET /v1/admin/lifecycle-requests — account closure / data-export queue
  *
  * The roster's security posture is UNCHANGED and deliberately so: an explicit
@@ -123,7 +134,70 @@ export async function adminUsersRoutes(app: FastifyInstance) {
           ),
         );
       }
-      return reply.code(200).send(result);
+      // PRA-D-02 — a search for an ADDRESS that matched no account says
+      // whether that address is a lead or an invitation instead (booleans
+      // only; nothing is merged or reclassified). Only on an empty result.
+      const address = result.total === 0 ? addressShapedTerm(q.search) : null;
+      const nonAccountMatches = address ? await findNonAccountAddressMatches(address).catch(() => null) : null;
+      return reply.code(200).send(nonAccountMatches ? { ...result, nonAccountMatches } : result);
+    },
+  );
+
+  // ---------------------------------------------------------------------------
+  // GET /v1/admin/users/:id/sign-ins — PRA-A-11.
+  //
+  // One account's sign-ins and sessions, read-only, from the session
+  // inventory. Same gate as the detail route above (requirePlatformAdmin: a
+  // platform administrator on a session whose second factor was verified in
+  // the last 30 minutes) and, like it, a targeted read of one named person, so
+  // every read is recorded in the platform audit trail.
+  // ---------------------------------------------------------------------------
+  const SignInsQuery = z.object({
+    view: z.enum(SIGN_IN_VIEWS).optional().default("all"),
+    limit: z.coerce.number().int().min(1).max(100).optional().default(25),
+    cursor: z.string().trim().min(1).max(512).optional(),
+  });
+
+  app.get(
+    "/v1/admin/users/:id/sign-ins",
+    { preHandler: requirePlatformAdmin },
+    async (req: FastifyRequest, reply: FastifyReply) => {
+      const idParse = UuidParam.safeParse((req.params as { id?: unknown }).id);
+      const q = SignInsQuery.safeParse(req.query ?? {});
+      if (!idParse.success || !q.success) {
+        return reply.code(400).send(
+          createErrorResponse(ErrorCode.VALIDATION_ERROR, req.id, undefined, "Invalid sign-ins query"),
+        );
+      }
+      const after = decodeKeysetCursor(q.data.cursor);
+      if (after === null) {
+        return reply.code(400).send(
+          createErrorResponse(ErrorCode.VALIDATION_ERROR, req.id, { reason: "invalid_cursor" }, "Invalid cursor"),
+        );
+      }
+      const userId = idParse.data;
+      let page;
+      try {
+        page = await listAccountSignIns({ userId, view: q.data.view, limit: q.data.limit, after });
+      } catch (err) {
+        if (err instanceof AccountNotFoundError) {
+          return reply
+            .code(404)
+            .send({ error: { code: "user_not_found", message: "User not found" } });
+        }
+        throw err;
+      }
+      await emitPlatformAudit({
+        action: "admin.user_sign_ins_viewed",
+        outcome: "success",
+        sourceApp: "API",
+        actorUserId: req.user?.sub ?? null,
+        resourceType: "user",
+        resourceId: userId,
+        correlationId: req.id,
+        metadata: { view: q.data.view, page: after ? "next" : "first", rows: page.items.length },
+      }).catch(() => null);
+      return reply.code(200).send(page);
     },
   );
 
