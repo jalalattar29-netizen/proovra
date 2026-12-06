@@ -318,3 +318,46 @@ describe("W4 — integrity monitoring (live PostgreSQL)", () => {
     expect(await c.prisma.opsAlertDeliveryAttempt.count({ where: { fingerprint: fp } })).toBe(1);
   }
 });
+
+it("post-release raw-schema ownership on a migrated database", async () => {
+  const { acquireIntegrationDatabase } = await import("./integration-harness.js");
+  const { spawnSync } = await import("node:child_process");
+  const { fileURLToPath } = await import("node:url");
+
+  const database = await acquireIntegrationDatabase();
+  try {
+    const target = new URL(database.url);
+    expect(["localhost", "127.0.0.1", "[::1]", "::1"]).toContain(
+      target.hostname
+    );
+
+    const result = spawnSync(
+      process.execPath,
+      [
+        fileURLToPath(new URL("../scripts/raw-schema-verify.mjs", import.meta.url)),
+        "--database-url=" + database.url,
+      ],
+      {
+        cwd: fileURLToPath(new URL("../", import.meta.url)),
+        env: {
+          ...process.env,
+          DATABASE_URL: database.url,
+          DIRECT_URL: database.url,
+          DRIFT_CHECK_DATABASE_URL: database.url,
+        },
+        encoding: "utf8",
+        timeout: 120000,
+      },
+    );
+
+    const diagnostic = [
+      result.error?.message ?? "",
+      result.stdout ?? "",
+      result.stderr ?? "",
+    ].join("\n");
+
+    expect(result.status, diagnostic).toBe(0);
+  } finally {
+    await database.release();
+  }
+}, 180000);

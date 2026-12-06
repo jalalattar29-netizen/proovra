@@ -45,8 +45,12 @@ import {
   type StorageLocationKind,
 } from "../../storage-locations.js";
 
-const TABLES = ["evidence", "evidence_parts", "reports", "verification_packages", "evidence_part_derived_assets"] as const;
-type Table = (typeof TABLES)[number];
+type Table =
+  | "evidence"
+  | "evidence_parts"
+  | "reports"
+  | "verification_packages"
+  | "evidence_part_derived_assets";
 
 /** At most this many non-primary locations are broken down per record (production has one). */
 const MAX_DETAILED_LOCATIONS = 10;

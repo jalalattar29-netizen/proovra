@@ -93,13 +93,13 @@
     "FOREIGN_KEY_DECLARATION": 182,
     "INDEX_NAME_CONVENTION": 266,
     "UNIQUE_DECLARATION": 5,
+    "PARTIAL_UNIQUE_DECLARATION": 16,
     "PARTIAL_INDEX_DECLARATION": 5,
-    "PARTIAL_UNIQUE_DECLARATION": 15,
     "EXTENSION_CONDITIONAL_COLUMN": 2,
     "EXTENSION_CONDITIONAL_INDEX": 2,
     "ENUM_LABEL_RESIDUAL": 1
   },
-  "totalRegisteredObjects": 890,
+  "totalRegisteredObjects": 891,
   "objects": [
     {
       "table": "access_review_campaigns",
@@ -5723,6 +5723,23 @@
       "createdBy": "20281121050000_extracted_text_source_part",
       "prismaExpressible": false,
       "mayBeModifiedBy": "a forward migration only. The datamodel must never declare it: an unconditional unique key would refuse the retry of a FAILED extraction of the same part by the same provider."
+    },
+    {
+      "table": "audit_chain_verifications",
+      "sign": "-",
+      "object": "Removed unique index on columns (status)",
+      "category": "PARTIAL_UNIQUE_DECLARATION",
+      "indexName": "audit_chain_verifications_one_leased_run",
+      "columns": [
+        "status"
+      ],
+      "unique": true,
+      "predicate": "status = 'RUNNING' AND lease_holder IS NOT NULL",
+      "owningMigration": "services/api/prisma/migrations/20281207040000_audit_chain_verifications/migration.sql",
+      "createdBy": "20281207040000_audit_chain_verifications",
+      "prismaExpressible": false,
+      "reason": "The database permits at most one leased RUNNING audit-chain verification. Manual unleased runs and finished runs remain legal. Prisma cannot express this partial uniqueness predicate.",
+      "mayBeModifiedBy": "A forward migration only. An unconditional unique constraint would incorrectly restrict finished and unleased runs."
     }
   ]
 }
