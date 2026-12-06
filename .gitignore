@@ -37,6 +37,12 @@ services/**/prisma/migrations
 apps/mobile/build
 apps/mobile/.dart_tool
 apps/mobile/.expo
+# Expo continuous native generation: `expo prebuild` writes these on every
+# native build (native-build.yml, local `expo run:android|ios`). They are
+# generated from app.json + plugins/, never source. The tracked native code
+# lives under apps/mobile/modules/ and stays tracked.
+/apps/mobile/android/
+/apps/mobile/ios/
 
 .DS_Store
 Thumbs.db
