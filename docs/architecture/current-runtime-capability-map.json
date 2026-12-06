@@ -15844,7 +15844,7 @@
         "services/worker/src/index.ts:2517"
       ]
     },
-    "registryEntries": 34,
+    "registryEntries": 35,
     "bullmqEntries": 11,
     "orphanProducers": [],
     "parallelAuthorities": [],

@@ -313,10 +313,10 @@
       "producer": "services/api/test/point5/family-coverage-manifest.ts",
       "producerPresent": true,
       "binding": "RUN_ID",
-      "bindingValue": "ba022a81-4490-4cf2-a257-69ba6c543479",
+      "bindingValue": "36a281cd-3e43-4941-b27b-e96c088c0255",
       "schemaVersion": null,
-      "contentHash": "12fbb96e2a66fedc432ffaad3892646612c6e5705e1ae22333afbb52f01592d9",
-      "byteLength": 21714,
+      "contentHash": "84c713b50537b20ed1495291c160c2d8f214e6e74e9f8f1041ab6a84c18fba8f",
+      "byteLength": 22425,
       "present": true,
       "freshness": "BOUND",
       "why": "Family state machines are credited from EXECUTED cases plus the SHA-256 of the suite that executed them and the integration run that produced the record."
