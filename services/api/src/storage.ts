@@ -18,6 +18,24 @@ import {
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { createHash } from "node:crypto";
 import { newObjectLock } from "@proovra/shared-runtime";
+// PRA-D-03 — each bucket is read through the provider that holds it.
+import {
+  STORAGE_DIAGNOSTIC_ACTIONS,
+  StorageLocationError,
+  installPrimaryLocationGuard,
+  isStorageLocationError,
+  readClientFor,
+  resolveStorageLocation,
+  type StorageDiagnostic,
+} from "./storage-locations.js";
+
+export {
+  STORAGE_DIAGNOSTIC_ACTIONS,
+  StorageLocationError,
+  isStorageLocationError,
+  resolveStorageLocation,
+  type StorageDiagnostic,
+};
 // Phase O1.4 — bounded S3 spans. Attributes carry the bucket name +
 // bounded key prefix (first 64 chars). NEVER the signed URL, body
 // bytes, or credentials.
@@ -285,6 +303,18 @@ export function storageTimeoutMs(raw: string | undefined, fallback: number): num
 
 export const s3 = new S3Client(buildS3ClientConfig());
 
+/*
+ * PRA-D-03 — the primary client serves the primary location only. A command
+ * naming a legacy (read-only) or unregistered bucket is refused before it is
+ * sent: never silently asked of the wrong provider.
+ */
+installPrimaryLocationGuard(s3);
+
+/** The client a READ of this bucket goes through (primary, or the read-only legacy one). */
+function readClient(bucket: string, operation: string): S3Client {
+  return readClientFor(bucket, s3, operation);
+}
+
 export async function presignPutObject(params: {
   bucket: string;
   key: string;
@@ -399,9 +429,25 @@ export async function presignGetObject(params: {
     ...(params.responseCacheControl ? { ResponseCacheControl: params.responseCacheControl } : {}),
   });
 
-  return getSignedUrl(s3, cmd, {
+  // PRA-D-03 — signed by the provider that holds the bucket (a legacy object's
+  // URL names the legacy endpoint, still pinned to the recorded version).
+  return getSignedUrl(readClient(bucket, "GetObjectCommand"), cmd, {
     expiresIn: readPresignExpirySeconds(params.expiresInSeconds),
   });
+}
+
+/**
+ * PRA-D-03 — for a LISTING that offers one link per stored object:
+ * `presignGetObject(...).catch(nullWhenLocationUnreadable)`. A location that
+ * cannot be read (legacy store not configured, unregistered bucket) yields null
+ * — no link — instead of failing the whole page; the object stays visibly
+ * unavailable and the admin "unreachable storage" cohort counts it. Any other
+ * failure still throws. A download route keeps presignGetObject behind
+ * guardStoredArtifact, which answers the classified failure.
+ */
+export function nullWhenLocationUnreadable(err: unknown): null {
+  if (isStorageLocationError(err)) return null;
+  throw err;
 }
 
 export async function putObjectBuffer(params: {
@@ -576,7 +622,7 @@ export async function headObject(params: {
       "proovra.operation": "head_object",
     },
     async () => {
-      const res = await s3.send(
+      const res = await readClient(bucket, "HeadObjectCommand").send(
         new HeadObjectCommand({
           Bucket: bucket,
           Key: key,
@@ -631,6 +677,8 @@ export class StorageReadError extends Error {
   constructor(
     readonly storageClass: StorageFailureClass,
     readonly httpStatusCode: number | null,
+    /** PRA-D-03 — the finer, content-free reason (configuration vs provider vs missing). */
+    readonly diagnostic: StorageDiagnostic = diagnosticForClass(storageClass),
   ) {
     super(`STORAGE_${storageClass}`);
     this.name = "StorageReadError";
@@ -656,8 +704,15 @@ const ACCESS_DENIED_NAMES = new Set([
 ]);
 const NOT_FOUND_NAMES = new Set(["NotFound", "NoSuchKey", "NoSuchVersion", "MethodNotAllowed"]);
 
+function diagnosticForClass(cls: StorageFailureClass): StorageDiagnostic {
+  return cls === "NOT_FOUND" ? "OBJECT_OR_VERSION_MISSING" : cls;
+}
+
 export function classifyStorageFailure(err: unknown): StorageFailureClass {
   if (err instanceof StorageReadError) return err.storageClass;
+  // PRA-D-03 — an unconfigured, unknown or read-only location is configuration:
+  // an operator alert, never "missing" and never retried as transient.
+  if (isStorageLocationError(err)) return "ACCESS_DENIED";
   const e = (err ?? {}) as { name?: unknown; Code?: unknown; $metadata?: { httpStatusCode?: unknown } };
   const status = typeof e.$metadata?.httpStatusCode === "number" ? e.$metadata.httpStatusCode : null;
   const name = typeof e.name === "string" ? e.name : typeof e.Code === "string" ? e.Code : "";
@@ -665,6 +720,17 @@ export function classifyStorageFailure(err: unknown): StorageFailureClass {
   if (NOT_FOUND_NAMES.has(name) || status === 404 || status === 405) return "NOT_FOUND";
   if (status === 401 || status === 403 || status === 400 || status === 301) return "ACCESS_DENIED";
   return "TRANSIENT";
+}
+
+/**
+ * PRA-D-03 — the actionable reason a read failed, distinguishing a location
+ * that is not configured / not registered from a provider refusal, a missing
+ * object or version, and a transient failure. Never carries content.
+ */
+export function diagnoseStorageFailure(err: unknown): StorageDiagnostic {
+  if (isStorageLocationError(err)) return (err as StorageLocationError).diagnostic;
+  if (err instanceof StorageReadError) return err.diagnostic;
+  return diagnosticForClass(classifyStorageFailure(err));
 }
 
 const BUCKET_CHECK_TTL_MS = 60_000;
@@ -676,7 +742,7 @@ async function bucketAnswer(bucket: string): Promise<StorageFailureClass | "PRES
   if (hit && Date.now() - hit.at < BUCKET_CHECK_TTL_MS) return hit.answer;
   let answer: StorageFailureClass | "PRESENT";
   try {
-    await s3.send(new HeadBucketCommand({ Bucket: bucket }));
+    await readClient(bucket, "HeadBucketCommand").send(new HeadBucketCommand({ Bucket: bucket }));
     answer = "PRESENT";
   } catch (err) {
     const cls = classifyStorageFailure(err);
@@ -704,17 +770,21 @@ export async function headRecordedObject(params: {
   } catch (err) {
     const status = (err as { $metadata?: { httpStatusCode?: number } } | null)?.$metadata?.httpStatusCode ?? null;
     let cls = classifyStorageFailure(err);
+    let diagnostic = diagnoseStorageFailure(err);
     if (cls === "NOT_FOUND") {
       const bucket = await bucketAnswer(params.bucket);
-      if (bucket !== "PRESENT") cls = bucket;
+      if (bucket !== "PRESENT") {
+        cls = bucket;
+        diagnostic = diagnosticForClass(bucket);
+      }
     }
-    throw new StorageReadError(cls, status);
+    throw new StorageReadError(cls, status, diagnostic);
   }
 }
 
 export type StoredObjectProbe =
   | { state: "PRESENT"; sizeBytes: number | null }
-  | { state: StorageFailureClass };
+  | { state: StorageFailureClass; diagnostic?: StorageDiagnostic };
 
 /**
  * How long a route or read model waits for the store before answering
@@ -743,7 +813,8 @@ export async function probeStoredObject(params: {
     return { state: "PRESENT", sizeBytes: head.sizeBytes };
   } catch (err) {
     // An abandoned request is the store not answering: never "missing".
-    return { state: controller.signal.aborted ? "TRANSIENT" : classifyStorageFailure(err) };
+    if (controller.signal.aborted) return { state: "TRANSIENT", diagnostic: "TRANSIENT" };
+    return { state: classifyStorageFailure(err), diagnostic: diagnoseStorageFailure(err) };
   } finally {
     clearTimeout(timer);
   }
@@ -772,7 +843,7 @@ export async function getObjectStream(params: {
       "proovra.operation": "get_object",
     },
     async () => {
-      const res = await s3.send(
+      const res = await readClient(bucket, "GetObjectCommand").send(
         new GetObjectCommand({
           Bucket: bucket,
           Key: key,
@@ -800,7 +871,7 @@ export async function getObjectRange(params: {
     throw new Error("getObjectRange: bucket/key/range are required");
   }
 
-  const res = await s3.send(
+  const res = await readClient(bucket, "GetObjectCommand").send(
     new GetObjectCommand({
       Bucket: bucket,
       Key: key,
@@ -1060,7 +1131,7 @@ export async function headObjectStorageClass(params: {
   versionId?: string | null;
 }): Promise<string | null> {
   try {
-    const res = await s3.send(
+    const res = await readClient(params.bucket, "HeadObjectCommand").send(
       new HeadObjectCommand({
         Bucket: params.bucket,
         Key: params.key,

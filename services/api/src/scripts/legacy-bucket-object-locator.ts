@@ -31,10 +31,15 @@
 import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
 
-import { GetObjectCommand, HeadObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { GetObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
 import type { PrismaClient } from "@prisma/client";
 
 import { LEGACY_BUCKET, collectExpectedObjects, type ExpectedObject } from "../services/ops/legacy-bucket-inventory.js";
+// PRA-D-03 — one definition of the legacy endpoint and its read-only client,
+// shared with the runtime storage registry (src/storage-locations.ts).
+import { buildLegacyR2ReadOnlyClient, resolveLegacyEndpoint } from "../storage-locations.js";
+
+export { resolveLegacyEndpoint };
 
 const KNOWN = new Set(["bucket", "no-hash", "max-hash-bytes"]);
 const REFUSED = ["apply", "write", "fix", "repoint", "delete", "copy", "put", "mark", "execute"];
@@ -65,29 +70,13 @@ export type LocatorIo = {
   err: (s: string) => void;
 };
 
-export function resolveLegacyEndpoint(env: Record<string, string | undefined>): string {
-  const explicit = env.LEGACY_S3_ENDPOINT?.trim();
-  if (explicit) {
-    const u = new URL(explicit);
-    const loopback = ["127.0.0.1", "localhost", "[::1]"].includes(u.hostname);
-    if (u.protocol !== "https:" && !loopback) throw new Error("LEGACY_S3_ENDPOINT must be https");
-    return explicit;
-  }
-  const account = env.LEGACY_R2_ACCOUNT_ID?.trim() ?? "";
-  if (!/^[0-9a-f]{32}$/.test(account)) throw new Error("LEGACY_R2_ACCOUNT_ID must be the 32-hex Cloudflare account id");
-  return `https://${account}.r2.cloudflarestorage.com`;
-}
-
 export function buildReadOnlyR2Store(env: Record<string, string | undefined>): ReadOnlyObjectStore {
   const accessKeyId = env.LEGACY_R2_ACCESS_KEY_ID?.trim();
   const secretAccessKey = env.LEGACY_R2_SECRET_ACCESS_KEY?.trim();
   if (!accessKeyId || !secretAccessKey) throw new Error("LEGACY_R2_ACCESS_KEY_ID and LEGACY_R2_SECRET_ACCESS_KEY are required");
-  const s3 = new S3Client({
-    endpoint: resolveLegacyEndpoint(env),
-    region: "auto",
-    forcePathStyle: true,
-    credentials: { accessKeyId, secretAccessKey },
-  });
+  resolveLegacyEndpoint(env); // throws the precise endpoint refusal
+  // GET / HEAD only, enforced on the client itself (installReadOnlyGuard).
+  const s3 = buildLegacyR2ReadOnlyClient(env)!;
   return {
     head: async ({ bucket, key, versionId }) => {
       const r = await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: key, ...(versionId ? { VersionId: versionId } : {}) }));

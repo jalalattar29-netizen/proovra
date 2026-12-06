@@ -34,6 +34,7 @@ import {
   isEvidenceHealthCohort,
 } from "../services/admin/evidence-health-cohorts.service.js";
 import { buildEvidenceHealthSnapshot } from "../services/operations/evidence-health.service.js";
+import { buildUnreachableStorageCohort } from "../services/admin/unreachable-storage-cohort.service.js";
 import { activeSupportDisclosureScopes } from "../services/identity/support-runtime.service.js";
 import {
   EVIDENCE_HEALTH_SIGNALS,
@@ -78,9 +79,18 @@ export async function adminEvidenceOpsRoutes(app: FastifyInstance) {
       // one record. That question is what produced "34 + 16" being read as 50.
       const cohorts = await buildEvidenceHealthCohorts();
 
+      // PRA-D-03 — rows whose storage location this deployment cannot read
+      // (legacy R2 store not configured, unregistered bucket), with counts.
+      // A failure to measure is "not measured" (null), never a healthy zero.
+      const unreachableStorage = await buildUnreachableStorageCohort().catch((err) => {
+        req.log.warn({ err: err instanceof Error ? err.name : "error" }, "admin.evidence_health.unreachable_storage_unmeasured");
+        return null;
+      });
+
       return reply.code(200).send({
         snapshot,
         cohorts,
+        unreachableStorage,
         // ADM-029 — every failure count is now traceable. The tile links here
         // with its own signal, and the roster below returns exactly the records
         // that count is over.

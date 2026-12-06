@@ -1,0 +1,22 @@
+-- =============================================================================
+-- 2026-12-06 — PRA-D-03 (W7): the capture reaper stops retrying released
+-- records whose objects live in a location it may not change.
+--
+-- EXPAND / SAFE_TO_APPLY_NOW. Two nullable columns in ONE statement, no
+-- default, no backfill, no index (candidates are still selected through the
+-- existing evidence(status) path: unsealed records are a small population).
+-- Old API / worker builds (2935fe87a) never read or write them.
+--
+-- WHY: 30 released, never-sealed drafts reference the legacy Cloudflare R2
+-- bucket `proovra-prod-assets`. The reaper tried to list and delete their
+-- objects through the AWS client every 30 minutes (11 failures per run,
+-- NoSuchBucket), and could never succeed: the legacy location is read-only by
+-- design. The reaper now stamps such a record with when and why it was skipped
+-- (READ_ONLY_LOCATION | UNKNOWN_LOCATION) and re-evaluates it once a day by a
+-- registry lookup only. Nothing is stamped removed and nothing is erased.
+--
+-- ROLLBACK: the columns are inert to older builds; dropping them only makes the
+-- reaper re-evaluate skipped records on its next run.
+-- =============================================================================
+
+ALTER TABLE "evidence" ADD COLUMN IF NOT EXISTS "released_objects_skipped_at_utc" TIMESTAMPTZ(6), ADD COLUMN IF NOT EXISTS "released_objects_skip_reason" VARCHAR(64);
