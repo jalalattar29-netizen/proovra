@@ -1211,6 +1211,26 @@ export async function ssoAuthRoutes(app: FastifyInstance) {
           prisma,
         );
 
+        // Record success only after the session passed admission.
+        void emitTenantAudit({
+          action: "auth.oidc_login_succeeded",
+          outcome: "success",
+          sourceApp: "SSO",
+          actorUserId: result.user.id,
+          organizationId: await organizationIdForPolicy(conn.teamId, prisma).catch(() => null),
+          workspaceId: conn.teamId,
+          resourceType: "user_auth",
+          resourceId: result.user.id,
+          correlationId: req.id,
+          metadata: {
+            loginMethod: "sso_oidc",
+            client: "web",
+            connectionId: conn.id,
+            sessionRowId: session.id,
+          },
+        }).catch(() => null);
+
+
         // PHASE 11 — canonical safe-destination validation before redirect
         // (or workspace home). IDENT-003 — on the web host: this route is not.
         const redirectTarget = resolvePostLoginDestination(attempt.redirectAfter);

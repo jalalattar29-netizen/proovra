@@ -692,6 +692,10 @@ describe("W1 — interactive sign-in recording on every path (live PostgreSQL 16
     const user = await prisma.user.findFirstOrThrow({ where: { email: oidc.email }, select: { id: true } });
     const events = await expectEventsMatchSessions(user.id, 1);
     expect((events[0]!.metadata as Json)).toMatchObject({ authMethod: "OIDC", client: "web" });
+    expect(await eventually(
+      () => successAudits(user.id, "auth.oidc_login_succeeded"),
+      count => count === 1,
+    )).toBe(1);
     // The IdP's code and state never reach the recorded path.
     expect(JSON.stringify(await prisma.analyticsEvent.findMany({ where: { userId: user.id, eventType: "login_completed" }, select: { path: true } }))).not.toContain("auth-code-12345");
 
@@ -702,6 +706,7 @@ describe("W1 — interactive sign-in recording on every path (live PostgreSQL 16
     await settle();
     expect((await sessions(user.id)).length).toBe(1);
     await expectEventsMatchSessions(user.id, 1);
+    expect(await successAudits(user.id, "auth.oidc_login_succeeded")).toBe(1);
   });
 
   // =========================================================================
