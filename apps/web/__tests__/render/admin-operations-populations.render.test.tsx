@@ -63,6 +63,8 @@ function project(r: Row) {
     lifecycle: { resolutionAuthority: "OPERATOR_DECISION", resolvableByOperator: true, requiresResolutionNote: false },
     currency: r.currency,
     currencyReason: r.currency ? `reason for ${r.currency}` : null,
+    // PRA-D-06 — only "a" has a probe confirmation.
+    lastConfirmedAtUtc: r.id === "a" ? NOW : null,
   };
 }
 
@@ -261,5 +263,14 @@ describe("OA-07 / OA-46 — operations posture tiles and their drill-downs", () 
     const count = document.querySelector('[data-testid="admin-operations-count"]')!;
     expect(count.textContent).toMatch(/253/);
     expect(count.textContent).not.toMatch(/^5 conditions?$/);
+  });
+
+  it("PRA-D-06 a row states when its recovery probe last confirmed it, and only a row that has one", async () => {
+    await mount();
+    const confirmed = Array.from(document.querySelectorAll("[data-incident-last-confirmed]"));
+    expect(confirmed.length).toBe(1);
+    expect(confirmed[0]!.getAttribute("data-incident-last-confirmed")).toBe(NOW);
+    expect(confirmed[0]!.textContent).toMatch(/confirmed/);
+    expect(confirmed[0]!.getAttribute("title")).toMatch(/^Last confirmed by its recovery probe/);
   });
 });

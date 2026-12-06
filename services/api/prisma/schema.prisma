@@ -8341,6 +8341,9 @@ model OperationalIncident {
 
   firstSeenAtUtc  DateTime @default(now()) @map("first_seen_at_utc") @db.Timestamptz(6)
   lastSeenAtUtc   DateTime @default(now()) @map("last_seen_at_utc") @db.Timestamptz(6)
+  /// PRA-D-06 — last time a recovery probe CONFIRMED the condition still holds.
+  /// Never written on a probe that could not check (UNKNOWN) or found no subject.
+  lastConfirmedAtUtc DateTime? @map("last_confirmed_at_utc") @db.Timestamptz(6)
   occurrenceCount Int      @default(1) @map("occurrence_count")
 
   // Correlation hints (operator-visible). Bounded VARCHARs so the row

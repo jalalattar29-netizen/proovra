@@ -9,6 +9,7 @@ import {
   TSA_ABSENT_WHERE,
   TSA_PENDING_WHERE,
   TSA_NOT_CHECKED_WHERE,
+  TSA_KEPT_NOT_VALIDATED_WHERE,
   isTsaValidationFailure,
   type EvidenceHealthCohort,
 } from "./evidence-health-cohorts.service.js";
@@ -84,6 +85,12 @@ export const EVIDENCE_HEALTH_SIGNALS = {
   TSA_NOT_CHECKED: {
     label: "Timestamp token recorded, not validated",
     where: TSA_NOT_CHECKED_WHERE,
+  },
+  // PRA-D-04 — the part of TSA_NOT_CHECKED stored as FAILED: exactly the
+  // records behind "Timestamp kept, not validated" conditions.
+  TSA_KEPT_NOT_VALIDATED: {
+    label: "Timestamp kept, not validated (stored as failed)",
+    where: TSA_KEPT_NOT_VALIDATED_WHERE,
   },
   OTS_FAILED: {
     label: "OpenTimestamps anchoring failures",

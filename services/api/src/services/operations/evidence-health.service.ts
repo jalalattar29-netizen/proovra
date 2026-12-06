@@ -122,6 +122,12 @@ export interface EvidenceHealthSnapshot {
       validationFailed: Measured;
       /** A kept token nobody validated. */
       notChecked: Measured;
+      /**
+       * PRA-D-04 — the part of `notChecked` the pipeline stored as FAILED:
+       * the records behind "Timestamp kept, not validated" conditions. Absent
+       * from an API older than this field.
+       */
+      keptNotValidated: Measured;
     };
   };
 
@@ -306,6 +312,7 @@ export async function buildEvidenceHealthSnapshot(
     tsaAbsent,
     tsaPending,
     tsaNotChecked,
+    tsaKeptNotValidated,
   ] = await Promise.all([
     measured(() =>
       prisma.uploadSession.count({
@@ -406,6 +413,9 @@ export async function buildEvidenceHealthSnapshot(
     measured(() =>
       prisma.evidence.count({ where: { AND: [{ deletedAt: null }, EVIDENCE_HEALTH_SIGNALS.TSA_NOT_CHECKED.where] } }),
     ),
+    measured(() =>
+      prisma.evidence.count({ where: { AND: [{ deletedAt: null }, EVIDENCE_HEALTH_SIGNALS.TSA_KEPT_NOT_VALIDATED.where] } }),
+    ),
   ]);
 
   return {
@@ -442,6 +452,7 @@ export async function buildEvidenceHealthSnapshot(
         pending: tsaPending,
         validationFailed: tsaFailures,
         notChecked: tsaNotChecked,
+        keptNotValidated: tsaKeptNotValidated,
       },
     },
     incidents: {

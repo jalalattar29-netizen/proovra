@@ -2285,6 +2285,12 @@ export type IncidentProjection = {
   occurrenceCount: number;
   firstSeenAtUtc: string;
   lastSeenAtUtc: string;
+  /**
+   * PRA-D-06 — the last time a recovery probe CONFIRMED the condition still
+   * holds; null when no probe has confirmed it (or the reader predates the
+   * column). Distinct from `lastSeenAtUtc`, the last recorded occurrence.
+   */
+  lastConfirmedAtUtc: string | null;
   requestId?: string | null;
   traceId?: string | null;
   relatedEvidenceId: string | null;
@@ -2501,6 +2507,7 @@ export function projectIncident(
     occurrenceCount: i.occurrenceCount,
     firstSeenAtUtc: i.firstSeenAtUtc.toISOString(),
     lastSeenAtUtc: i.lastSeenAtUtc.toISOString(),
+    lastConfirmedAtUtc: i.lastConfirmedAtUtc instanceof Date ? i.lastConfirmedAtUtc.toISOString() : null,
     relatedEvidenceId: i.relatedEvidenceId,
     acknowledgedByUserId: i.acknowledgedByUserId,
     resolvedByUserId: i.resolvedByUserId,

@@ -5364,7 +5364,7 @@
     "aud": "F-27",
     "name": "admin TSA failures: the raw FAILED word (no kept token required)",
     "file": "services/api/src/services/admin/evidence-health-cohorts.service.ts",
-    "find": "  tsaStatus: \"FAILED\",\n  tsaTokenBase64: { not: null },\n  tsaFailureCode: { in: [...TSA_VALIDATION_FAILED_CODE_LIST] },\n} satisfies",
+    "find": "  tsaStatus: \"FAILED\",\n  tsaTokenBase64: { not: null },\n  tsaFailureCode: { in: [...TSA_VALIDATION_FAILED_CODE_LIST] },\n  // PRA-D-04 — an EMPTY-STRING token is no token (resolveTsaProofStatus reads\n  // it as NOT_OBTAINED, and TSA_ABSENT_WHERE counts it). Without this arm such\n  // a row with a validation-refused code was counted in both figures.\n  NOT: { tsaTokenBase64: \"\" },\n} satisfies",
     "replace": "  tsaStatus: \"FAILED\",\n} satisfies",
     "tests": [
       {

@@ -109,6 +109,19 @@ function makeClient(evidence: FakeEvidence[]) {
       );
     }
     if (where.teamId && row.teamId !== where.teamId) return false;
+    // PRA-D-04 — the kept-token read (`tsaTokenBase64` not null, not '').
+    // A fixture with no token property holds none.
+    const token = (row as unknown as { tsaTokenBase64?: string | null }).tsaTokenBase64 ?? null;
+    if ("tsaTokenBase64" in where) {
+      const w = where.tsaTokenBase64 as unknown;
+      if (w && typeof w === "object" && "not" in (w as object)) {
+        if (token === (w as { not: unknown }).not) return false;
+      } else if (token !== w) return false;
+    }
+    if (where.NOT && typeof where.NOT === "object") {
+      const not = where.NOT as Record<string, unknown>;
+      if ("tsaTokenBase64" in not && token === not.tsaTokenBase64) return false;
+    }
     if ("deletedAt" in where && where.deletedAt === null && row.deletedAt) {
       return false;
     }

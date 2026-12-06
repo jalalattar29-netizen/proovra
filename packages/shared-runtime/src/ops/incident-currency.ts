@@ -34,6 +34,18 @@
  *               recovers, so while it is open it is current whatever its
  *               last-observed time; an EVENT is a thing that happened and
  *               waits for a person, so it does not go stale by ageing.
+ *
+ * PRA-D-06 — WHAT "CURRENT" RESTS ON FOR A RECORD-PROBED CONDITION. The list
+ * showed "Current" beside a last-seen date months old, because the probe that
+ * keeps it current recorded nothing when it confirmed the condition. The
+ * recovery sweep now stamps `lastConfirmedAtUtc` when — and only when — its
+ * probe positively observes the condition still holding (ACTIVE). A probe that
+ * could not check (UNKNOWN) or found no subject never stamps it. The reading
+ * states the confirmation (rule RECORD_PROBE_CONFIRMED) or that none has been
+ * recorded yet (RECORD_PROBED_EACH_SWEEP). The CURRENCY is unchanged: the
+ * sweep is bounded and resumable, so a confirmation older than one freshness
+ * window is not evidence that nothing observes the row, and calling it stale
+ * would be a second, undeclared rule.
  */
 
 import { OPERATIONS_FRESHNESS_WINDOW_MS } from "../workspace-operations-reconciliation.js";
@@ -50,6 +62,8 @@ export type IncidentCurrencyInput = {
   category?: string;
   fingerprint?: string;
   lastSeenAtUtc: Date | string;
+  /** PRA-D-06 — the last probe confirmation, when one was recorded. */
+  lastConfirmedAtUtc?: Date | string | null;
 };
 
 export type IncidentCurrencyReading = {
@@ -60,6 +74,7 @@ export type IncidentCurrencyReading = {
     | "SWEEP_OBSERVED_NOT_REOBSERVED"
     | "SWEEP_OBSERVED_REOBSERVED"
     | "RECORD_PROBED_EACH_SWEEP"
+    | "RECORD_PROBE_CONFIRMED"
     | "EVENT_AWAITS_DECISION"
     | "OBSERVED_BY_ITS_EMITTER";
   /** One operator-facing sentence. */
@@ -119,10 +134,23 @@ export function classifyIncidentCurrency(
   }
 
   if (lifecycle.recoveryPolicy === "PROBE_AUTO_RESOLVE") {
+    const confirmed = row.lastConfirmedAtUtc == null
+      ? null
+      : row.lastConfirmedAtUtc instanceof Date
+        ? row.lastConfirmedAtUtc
+        : new Date(row.lastConfirmedAtUtc);
+    if (confirmed && Number.isFinite(confirmed.getTime())) {
+      return {
+        currency: "current",
+        rule: "RECORD_PROBE_CONFIRMED",
+        reason: `Its recovery probe last confirmed it still holds at ${confirmed.toISOString()}; it closes itself when its record recovers.`,
+      };
+    }
     return {
       currency: "current",
       rule: "RECORD_PROBED_EACH_SWEEP",
-      reason: "Its recovery probe checks it every sweep and closes it when its record recovers; while open it still applies.",
+      reason:
+        "Its recovery probe checks it every sweep and closes it when its record recovers; no probe confirmation has been recorded for it yet.",
     };
   }
   if (lifecycle.observationModel === "EVENT") {

@@ -1025,6 +1025,14 @@ export const RUNTIME_SCHEMA_REQUIREMENTS = Object.freeze([
       ),
     ),
   ),
+  {
+    id: "operational_incidents.last_confirmed_at_utc",
+    kind: "column",
+    detail: 'column public."operational_incidents"."last_confirmed_at_utc" must exist',
+    requiredBy:
+      "PRA-D-06 — the source-truth recovery sweep records when a probe CONFIRMED a per-record condition still holds, and the incident projection reads it beside the currency reading; without the column the sweep's confirmation write and every incident read that selects the whole row fail",
+    suppliedBy: "20281207060000_operational_incident_last_confirmed",
+  },
 ]);
 
 /**
