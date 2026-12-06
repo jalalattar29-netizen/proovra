@@ -90,6 +90,30 @@ export async function flushAlertDeliveryRecords(): Promise<void> {
   while (pending.size > 0) await Promise.allSettled([...pending]);
 }
 
+/**
+ * Wait for pending delivery-record writes within the shutdown budget.
+ * A settled write can have failed; the recorder counts that separately.
+ * This is a graceful-shutdown drain, not a crash-recovery guarantee.
+ */
+export async function drainAlertDeliveryRecords(
+  timeoutMs: number,
+): Promise<{ drained: boolean; stillPending: number }> {
+  if (pending.size === 0) return { drained: true, stillPending: 0 };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      flushAlertDeliveryRecords(),
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, Math.max(0, timeoutMs));
+      }),
+    ]);
+    return { drained: pending.size === 0, stillPending: pending.size };
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
+
 /** Test seam: replace the recorder (null restores the database recorder). */
 export function setAlertDeliveryRecorderForTests(next: AlertDeliveryRecorder | null): void {
   recorder = next ?? prismaRecorder;

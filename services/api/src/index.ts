@@ -3,6 +3,7 @@ import "./env.js";
 // @proovra/shared-runtime registry BEFORE any service code runs.
 import "./register-shared-runtime.js";
 import { closeDatabasePool } from "./db.js";
+import { drainAlertDeliveryRecords } from "./services/alerts/alert-delivery-log.js";
 import { installGracefulShutdown, SHUTDOWN_DEADLINE_MS } from "./graceful-shutdown.js";
 import { drainPendingAuditAppends } from "./services/audit/detached-audit-tracker.js";
 import { otelShutdownSettled } from "./observability/otel.js";
@@ -24,7 +25,27 @@ buildServer()
         if (!result.drained) app.log.warn({ stillPending: result.stillPending }, "api.shutdown_audit_appends_cut");
       },
       flushTelemetry: otelShutdownSettled,
-      backgroundWork: { stop: stopBackgroundWork, drain: drainBackgroundWork },
+      backgroundWork: {
+        stop: stopBackgroundWork,
+        drain: async (timeoutMs) => {
+          const startedAt = Date.now();
+          const background = await drainBackgroundWork(timeoutMs);
+          // A running sweep can create delivery records: drain it first.
+          const delivery = await drainAlertDeliveryRecords(
+            Math.max(0, timeoutMs - (Date.now() - startedAt)),
+          );
+          if (!delivery.drained) {
+            app.log.warn(
+              { stillPending: delivery.stillPending },
+              "api.shutdown_alert_delivery_records_cut",
+            );
+          }
+          return {
+            drained: background.drained && delivery.drained,
+            stillRunning: background.stillRunning + delivery.stillPending,
+          };
+        },
+      },
       exit: (code) => process.exit(code),
       on: (signal, handler) => process.once(signal, handler),
     });

@@ -18,6 +18,7 @@ import {
 import {
   classifyDispatchReason,
   flushAlertDeliveryRecords,
+  drainAlertDeliveryRecords,
   setAlertDeliveryRecorderForTests,
   type AlertDeliveryAttemptRecord,
   type AlertDeliveryHistory,
@@ -295,5 +296,50 @@ describe("W4 regression ? hourly cap includes retries", () => {
     expect(provider.calls).toHaveLength(60);
     expect(records.filter(r => r.outcome === "TIMEOUT")).toHaveLength(60);
     expect(records.some(r => r.outcome === "RATE_LIMITED")).toBe(true);
+  });
+});
+
+describe("Alert delivery shutdown drain", () => {
+  it("waits for a pending record before reporting drained", async () => {
+    let finish!: () => void;
+    setAlertDeliveryRecorderForTests(
+      () => new Promise<void>((resolve) => { finish = resolve; }),
+    );
+    setAlertProviderForTests(new ScriptedProvider([ok]));
+    try {
+      expect(await dispatchOpsAlert({
+        ...alert, fingerprint: "shutdown-waits"
+      })).toEqual(ok);
+      expect(typeof finish).toBe("function");
+      const draining = drainAlertDeliveryRecords(1000);
+      finish();
+      expect(await draining).toEqual({ drained: true, stillPending: 0 });
+    } finally {
+      finish?.();
+      await flushAlertDeliveryRecords();
+    }
+  });
+
+  it("reports an unfinished write when the drain budget expires", async () => {
+    let finish!: () => void;
+    setAlertDeliveryRecorderForTests(
+      () => new Promise<void>((resolve) => { finish = resolve; }),
+    );
+    setAlertProviderForTests(new ScriptedProvider([ok]));
+    try {
+      expect(await dispatchOpsAlert({
+        ...alert, fingerprint: "shutdown-budget"
+      })).toEqual(ok);
+      expect(typeof finish).toBe("function");
+      expect(await drainAlertDeliveryRecords(0)).toEqual({
+        drained: false, stillPending: 1
+      });
+    } finally {
+      finish?.();
+      await flushAlertDeliveryRecords();
+    }
+    expect(await drainAlertDeliveryRecords(0)).toEqual({
+      drained: true, stillPending: 0
+    });
   });
 });
