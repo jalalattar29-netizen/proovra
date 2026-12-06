@@ -101,6 +101,7 @@ describe("MOBILE-002 — native SSO sign-in through a single-use, PKCE-bound han
   let signJwt: typeof import("../src/services/jwt.js")["signJwt"];
   let sso: typeof import("../src/services/access-control/sso.service.js");
   let policySvc: typeof import("../src/services/identity/org-security-policy.service.js");
+  let clearAllRateLimitBuckets: typeof import("../src/services/rate-limit.js").clearAllRateLimitBuckets;
   let deps: FixtureDeps;
   const idp = new LocalIdp();
   const tag = `ssonative-${Date.now().toString(36)}-${randomUUID().slice(0, 6)}`;
@@ -196,6 +197,7 @@ describe("MOBILE-002 — native SSO sign-in through a single-use, PKCE-bound han
     ({ signJwt } = await import("../src/services/jwt.js"));
     sso = await import("../src/services/access-control/sso.service.js");
     policySvc = await import("../src/services/identity/org-security-policy.service.js");
+    ({ clearAllRateLimitBuckets } = await import("../src/services/rate-limit.js"));
     deps = { prisma: prisma as never, tag, mintToken: mint };
     await idp.start();
   }, 180_000);
@@ -209,7 +211,13 @@ describe("MOBILE-002 — native SSO sign-in through a single-use, PKCE-bound han
     await harness?.cleanup();
   });
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    // Each case is measured on its own. The file drives many sign-ins from the
+    // one injected client address, and the per-IP initiate limit (30 a minute,
+    // fixed window) carried earlier cases' attempts into later ones: on a fast
+    // runner the OA-02 cases were refused 429 by the cases before them. This
+    // changes no limit or window (as the write-route sweep does).
+    await clearAllRateLimitBuckets();
     idp.subject = `subject-${randomUUID()}`;
     idp.email = `person-${randomUUID().slice(0, 8)}@example.test`;
     idp.pending = null;

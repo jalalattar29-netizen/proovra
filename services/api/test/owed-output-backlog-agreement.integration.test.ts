@@ -85,7 +85,8 @@ describe("owed-output backlog agreement (live PostgreSQL 16)", () => {
       OR: [
         { id: { in: [] } },
         // FREE_ALLOWANCE (2026-10-14): a FREE-included record is owed its outputs too.
-        { outputEarnedBasis: { in: ["PAID_SUBSCRIPTION", "TRIAL", "PAYMENT_GRACE", "FREE_ALLOWANCE"] } },
+        // `not: null` keeps it two-valued, so a negated narrowing still places a record with no basis.
+        { outputEarnedBasis: { not: null, in: ["PAID_SUBSCRIPTION", "TRIAL", "PAYMENT_GRACE", "FREE_ALLOWANCE"] } },
       ],
     });
     const risk = await computeCaseRisk({ teamId: B.teamId, caseId });

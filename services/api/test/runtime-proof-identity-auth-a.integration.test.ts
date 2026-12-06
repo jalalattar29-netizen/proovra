@@ -992,7 +992,14 @@ describe("K1 identity-auth (A) — personal sign-in and account security (live P
       const { processAccountDataExports } = await import(
         "../src/services/identity/account-data-export.service.js"
       );
-      await processAccountDataExports(new Date());
+      // One firing takes the 10 oldest REQUESTED rows. In CI every suite shares
+      // one database, so requests other suites left behind can fill that batch:
+      // fire again, as the cron would, until this request has been taken.
+      for (let firing = 0; firing < 50; firing++) {
+        await processAccountDataExports(new Date());
+        const s = (await prisma.accountDataExportRequest.findUniqueOrThrow({ where: { id } })).status;
+        if (s !== "REQUESTED") break;
+      }
       const ready = await prisma.accountDataExportRequest.findUniqueOrThrow({ where: { id } });
       expect(ready.status).toBe("READY");
       expect(ready.downloadCount).toBe(0);

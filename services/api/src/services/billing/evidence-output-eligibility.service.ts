@@ -573,7 +573,11 @@ export async function outputEntitledEvidenceWhere(params: {
     return {
       OR: [
         { id: { in: ids } },
-        { outputEarnedBasis: { in: [...OUTPUT_EARNED_BASES] } },
+        // Two-valued: a NULL basis is FALSE here, never SQL NULL, so a caller
+        // that negates this narrowing (the evidence-health cohort split) still
+        // places a record with no basis. `IN` alone is NULL for a NULL column,
+        // and NOT NULL is NULL: the record fell out of both halves.
+        { outputEarnedBasis: { not: null, in: [...OUTPUT_EARNED_BASES] } },
       ],
     };
   } catch {
@@ -618,7 +622,7 @@ export async function outputEntitlementScope(params: {
 
 /** The narrowing `outputEntitledEvidenceWhere` returns: compose it under `AND`. */
 export type OwedOutputEvidenceWhere = {
-  OR: [{ id: { in: string[] } }, { outputEarnedBasis: { in: string[] } }];
+  OR: [{ id: { in: string[] } }, { outputEarnedBasis: { not: null; in: string[] } }];
 };
 
 /**

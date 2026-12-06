@@ -175,12 +175,15 @@ describe("OA-13 migration: support access request lifecycle columns", () => {
 
   it("UPGRADE: the wrapper takes the audited baseline to the new head; existing rows are untouched and stay NULL", async () => {
     const name = await baselineDatabase();
+    // The copy holds whatever rows the shared integration database already has
+    // (in CI every suite shares one database): the assertions name this test's
+    // own rows, and compare the whole table whatever else is in it.
     const { before, ids } = await withClient(urlFor(name), async (c) => {
       expect((await columns(c)).map((x) => x.column_name)).not.toContain("approval_basis");
       const seeded = await seedBaselineRows(c);
       return { before: (await c.query(BASELINE_READ)).rows, ids: seeded };
     });
-    expect(before).toHaveLength(2);
+    expect(before.map((r: { id: string }) => r.id)).toEqual(expect.arrayContaining([ids.active, ids.revoked]));
 
     const run = safeMigrate(name);
     expect(run.status, `${run.stdout}\n${run.stderr}`).toBe(0);
@@ -202,13 +205,16 @@ describe("OA-13 migration: support access request lifecycle columns", () => {
       // ignores the new states, so a PENDING row written by the new image
       // grants nothing to an image rolled back to the baseline.
       await c.query("SET session_replication_role = replica");
+      const pendingId = randomUUID();
       await c.query(
         `INSERT INTO support_access_grants (id, support_user_id, organization_id, reason, access_level, status, started_at_utc, expires_at_utc, requested_at_utc, requested_duration_seconds, request_expires_at_utc)
          VALUES ($1, $2, $3, 'A request from the new image', 'READ_ONLY', 'PENDING', now(), now() + interval '72 hours', now(), 3600, now() + interval '72 hours')`,
-        [randomUUID(), randomUUID(), randomUUID()],
+        [pendingId, randomUUID(), randomUUID()],
       );
       await c.query("SET session_replication_role = DEFAULT");
-      const live = await c.query(`SELECT id FROM support_access_grants WHERE status = 'ACTIVE' AND expires_at_utc > now()`);
+      const live = await c.query(`SELECT id FROM support_access_grants WHERE status = 'ACTIVE' AND expires_at_utc > now() AND id = ANY($1)`, [
+        [ids.active, ids.revoked, pendingId],
+      ]);
       expect(live.rows.map((r: { id: string }) => r.id)).toEqual([ids.active]);
       const applied = await c.query(`SELECT finished_at FROM _prisma_migrations WHERE migration_name = $1`, [MIGRATION]);
       expect(applied.rows[0].finished_at).not.toBeNull();
@@ -221,11 +227,14 @@ describe("OA-13 migration: support access request lifecycle columns", () => {
 
   it("DRIFT: a column that already exists fails the migration as a whole; nothing changes until the drift is removed and the row resolved", async () => {
     const name = await baselineDatabase();
-    await withClient(urlFor(name), async (c) => {
+    const rows = await withClient(urlFor(name), async (c) => {
       await seedBaselineRows(c);
       // A hand-applied hotfix left one of the columns behind.
       await c.query(`ALTER TABLE support_access_grants ADD COLUMN "approval_basis" VARCHAR(32)`);
+      // Every row in the copy, the shared database's included.
+      return (await c.query(`SELECT count(*)::int AS n FROM support_access_grants`)).rows[0].n as number;
     });
+    expect(rows).toBeGreaterThanOrEqual(2);
 
     const failed = safeMigrate(name);
     expect(failed.status, "the wrapper reported success over a failed migration").not.toBe(0);
@@ -234,7 +243,7 @@ describe("OA-13 migration: support access request lifecycle columns", () => {
       // One transaction: none of the other nine columns was added.
       const cols = (await columns(c)).map((x) => x.column_name);
       for (const column of COLUMNS.filter((x) => x !== "approval_basis")) expect(cols).not.toContain(column);
-      expect((await c.query(`SELECT count(*)::int AS n FROM support_access_grants`)).rows[0].n).toBe(2);
+      expect((await c.query(`SELECT count(*)::int AS n FROM support_access_grants`)).rows[0].n).toBe(rows);
       const row = await c.query(`SELECT finished_at, rolled_back_at FROM _prisma_migrations WHERE migration_name = $1`, [MIGRATION]);
       expect(row.rows).toHaveLength(1);
       expect(row.rows[0].finished_at).toBeNull();
@@ -254,7 +263,7 @@ describe("OA-13 migration: support access request lifecycle columns", () => {
     await withClient(urlFor(name), async (c) => {
       const cols = (await columns(c)).map((x) => x.column_name);
       for (const column of COLUMNS) expect(cols).toContain(column);
-      expect((await c.query(`SELECT count(*)::int AS n FROM support_access_grants`)).rows[0].n).toBe(2);
+      expect((await c.query(`SELECT count(*)::int AS n FROM support_access_grants`)).rows[0].n).toBe(rows);
     });
   }, 300_000);
 });

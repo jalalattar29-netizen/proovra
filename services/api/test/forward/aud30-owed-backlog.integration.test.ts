@@ -118,6 +118,27 @@ describe("AUD-30 owed-output backlog (live PostgreSQL 16)", () => {
     expect(a.items.map((x) => x.id)).not.toContain(ids.archived);
   });
 
+  it("a timestamp-failed record with no earned basis in a narrowed workspace is in exactly one cohort part (two-valued owed predicate)", async () => {
+    // Before: the owed narrowing's `output_earned_basis IN (...)` was SQL NULL
+    // for this record, `NOT (owed)` was NULL too, and the record was in the
+    // union but in neither "Timestamp failed only" nor "Both": the
+    // projection's own arithmetic check went false (CI, 9579a8bae).
+    const { buildEvidenceHealthCohorts } = await import("../../src/services/admin/evidence-health-cohorts.service.js");
+    const { listAdminEvidenceRecords } = await import("../../src/services/admin/evidence-records.service.js");
+    const id = await seed(h.fixtures.teamB.teamId, {
+      tsaStatus: "FAILED",
+      tsaTokenBase64: "AAAAAAAA",
+      tsaFailureCode: "tsa_token_untrusted",
+    });
+    const p = await buildEvidenceHealthCohorts();
+    expect(p.arithmetic.agrees).toBe(true);
+    const only = await listAdminEvidenceRecords({ cohort: "TSA_FAILED_ONLY", page: 1, limit: 200, teamId: h.fixtures.teamB.teamId });
+    expect(only.items.map((x) => x.id)).toContain(id);
+    const both = await listAdminEvidenceRecords({ cohort: "BOTH", page: 1, limit: 200, teamId: h.fixtures.teamB.teamId });
+    expect(both.items.map((x) => x.id)).not.toContain(id);
+    await prisma.evidence.delete({ where: { id } });
+  });
+
   it("the operations count moves by the owed records only", async () => {
     const { buildEvidenceHealthSnapshot } = await import("../../src/services/operations/evidence-health.service.js");
     const read = async () => (await buildEvidenceHealthSnapshot()).evidence.withoutReport;

@@ -100,6 +100,12 @@ describe("OA-07 / OA-46 — incident and timestamp populations", () => {
   }, 900_000);
 
   afterAll(async () => {
+    // CI runs every suite on one database: leave no incident behind for a later
+    // suite that counts a source platform-wide (operations-truth-platform OPS-001).
+    if (c && teamId) {
+      await c.prisma.operationalIncidentEvent.deleteMany({ where: { incident: { teamId } } });
+      await c.prisma.operationalIncident.deleteMany({ where: { teamId } });
+    }
     await c?.h.cleanup();
   });
 

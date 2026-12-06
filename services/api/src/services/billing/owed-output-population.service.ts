@@ -70,7 +70,10 @@ export async function owedOutputNarrowing(
   const arms: Prisma.EvidenceWhereInput[] = await Promise.all([
     ...[...teams].map(async (teamId): Promise<Prisma.EvidenceWhereInput> => {
       const scope = await outputEntitlementScope({ teamId });
-      return scope.kind === "NARROW" ? { AND: [{ teamId }, scope.where] } : { teamId };
+      // Two-valued for a personal record too: `team_id = X` is NULL when team_id
+      // is NULL, and a negated narrowing (the cohort split) would drop it.
+      const team: Prisma.EvidenceWhereInput = { teamId: { not: null, equals: teamId } };
+      return scope.kind === "NARROW" ? { AND: [team, scope.where] } : team;
     }),
     ...[...owners].map(async (ownerUserId): Promise<Prisma.EvidenceWhereInput> => {
       const scope = await outputEntitlementScope({ teamId: null, ownerUserId });

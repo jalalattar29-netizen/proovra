@@ -41,6 +41,13 @@ describe("OA-46 — workspace heartbeat copies close from the recovered heartbea
   }, 900_000);
 
   afterAll(async () => {
+    // CI runs every suite on one database: leave no incident behind for a later
+    // suite that counts a source platform-wide (operations-truth-platform OPS-001).
+    const teams = [teamA, teamB].filter(Boolean);
+    if (c && teams.length) {
+      await c.prisma.operationalIncidentEvent.deleteMany({ where: { incident: { teamId: { in: teams } } } });
+      await c.prisma.operationalIncident.deleteMany({ where: { teamId: { in: teams } } });
+    }
     await c?.prisma.workerLease.deleteMany({ where: { workerId: { startsWith: "oa46-" } } });
     await c?.h.cleanup();
   });
