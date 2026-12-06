@@ -12,6 +12,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
+import { enclosingSource } from "../../../scripts/source-contract/index.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SRC_DIR = resolve(HERE, "../src");
@@ -73,7 +74,7 @@ describe("W1 — sign-in success is recorded only for an admitted session", () =
       expect(admitAt, `${h.name} admits a session`).toBeGreaterThanOrEqual(0);
       expect(successAt, `${h.name} records success after admission`).toBeGreaterThan(admitAt);
       // The id comes from the admission result, not from anywhere else.
-      expect(h.body.slice(successAt, successAt + 300)).toMatch(/sessionRowId(: admitted\.sessionId)?,?/);
+      expect(enclosingSource(h.body, "signInSucceeded(req, {", "statement", { unique: true })).toMatch(/sessionRowId(: admitted\.sessionId)?,?/);
     }
   });
 
@@ -86,12 +87,19 @@ describe("W1 — sign-in success is recorded only for an admitted session", () =
 
   it("SAML and SSO routes record the success after completeSsoSession admitted the row, keyed to that row", () => {
     for (const [name, src, count] of [["saml", SAML, 1], ["sso", SSO, 2]] as const) {
-      const calls = [...src.matchAll(/noteAdmittedInteractiveSignIn\(/g)].map((m) => m.index!);
-      expect(calls.length, name).toBe(count);
-      for (const at of calls) {
-        const before = src.slice(Math.max(0, at - 2500), at);
+      const successHandlers = handlers(src).filter(
+        h => h.body.includes("noteAdmittedInteractiveSignIn("),
+      );
+      expect(successHandlers.length, name).toBe(count);
+      expect([...src.matchAll(/noteAdmittedInteractiveSignIn\(/g)].length, name).toBe(count);
+      for (const h of successHandlers) {
+        const at = h.body.indexOf("noteAdmittedInteractiveSignIn(");
+        const before = h.body.slice(0, at);
         expect(before, `${name}: refusal check precedes the success`).toMatch(/if \(!completion\.allowed\)/);
-        expect(src.slice(at, at + 400), name).toContain("sessionRowId: session.id");
+        const call = enclosingSource(
+          h.body, "noteAdmittedInteractiveSignIn(", "statement", { unique: true },
+        );
+        expect(call, name).toContain("sessionRowId: session.id");
       }
     }
   });

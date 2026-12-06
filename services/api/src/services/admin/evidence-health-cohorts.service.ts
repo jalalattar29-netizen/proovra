@@ -253,7 +253,9 @@ const TSA_NOT_FAILED: Prisma.EvidenceWhereInput = {
 function cohortWheres(owed: Prisma.EvidenceWhereInput) {
   const SIGNED_NO_REPORT_OWED: Prisma.EvidenceWhereInput = { AND: [SIGNED_NO_REPORT, owed] };
   return {
-    TSA_FAILED_ONLY: { ...LIVE, ...TSA_FAILED, NOT: SIGNED_NO_REPORT_OWED },
+    // Keep TSA_FAILED's own NOT (empty-token exclusion). Spreading it and
+    // replacing NOT would count absent tokens as failed validation.
+    TSA_FAILED_ONLY: { ...LIVE, AND: [TSA_FAILED, { NOT: SIGNED_NO_REPORT_OWED }] },
     SIGNED_NO_REPORT_ONLY: { ...LIVE, ...TSA_NOT_FAILED, AND: [SIGNED_NO_REPORT_OWED] },
     BOTH: { ...LIVE, ...TSA_FAILED, AND: [SIGNED_NO_REPORT_OWED] },
     ALL_AFFECTED: { ...LIVE, OR: [TSA_FAILED, SIGNED_NO_REPORT_OWED] },

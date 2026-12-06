@@ -139,6 +139,23 @@ describe("AUD-30 owed-output backlog (live PostgreSQL 16)", () => {
     await prisma.evidence.delete({ where: { id } });
   });
 
+  it("an empty token is absent, never a validation-failure cohort, and the partition still agrees", async () => {
+    const { buildEvidenceHealthCohorts, evidenceHealthCohortWheres } = await import("../../src/services/admin/evidence-health-cohorts.service.js");
+    const id = await seed(h.fixtures.teamA.teamId, {
+      status: "REPORTED",
+      latestReportVersion: 1,
+      tsaStatus: "FAILED",
+      tsaTokenBase64: "",
+      tsaFailureCode: "tsa_token_untrusted",
+    });
+    const wheres = await evidenceHealthCohortWheres(prisma);
+    for (const cohort of ["TSA_FAILED_ONLY", "BOTH", "ALL_AFFECTED", "MANUAL_REVIEW"] as const) {
+      expect(await prisma.evidence.count({ where: { AND: [{ id }, wheres[cohort]] } }), cohort).toBe(0);
+    }
+    const projection = await buildEvidenceHealthCohorts(prisma);
+    expect(projection.arithmetic.agrees, JSON.stringify(projection.arithmetic)).toBe(true);
+  });
+
   it("the operations count moves by the owed records only", async () => {
     const { buildEvidenceHealthSnapshot } = await import("../../src/services/operations/evidence-health.service.js");
     const read = async () => (await buildEvidenceHealthSnapshot()).evidence.withoutReport;

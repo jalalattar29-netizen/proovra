@@ -197,7 +197,142 @@ export type IntegrationDatabase = {
  * supplied URL must name a database containing "test" unless
  * `RUN_LIVE_INTEGRATION_DB_OK=1`.
  */
-export async function acquireIntegrationDatabase(): Promise<IntegrationDatabase> {
+
+/**
+ * Schema and upgrade proofs must not inherit temporary tables, columns or rows
+ * from earlier suites in the shared CI database. Build a separately named test
+ * database from template0, using the real wrapper and committed SQL. No schema
+ * reset, migration undo, production URL or snapshot of the shared data is used.
+ */
+async function acquireIsolatedIntegrationDatabase(
+  options: IntegrationDatabaseOptions,
+): Promise<IntegrationDatabase> {
+  assertLiveIntegrationEnv();
+  const { randomUUID } = await import("node:crypto");
+  const fs = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { pathToFileURL } = await import("node:url");
+  const { default: pg } = await import("pg");
+  const apiRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const migrationRoot = path.join(apiRoot, "prisma", "migrations");
+  const migrations = fs.readdirSync(migrationRoot).filter(name =>
+    fs.existsSync(path.join(migrationRoot, name, "migration.sql")),
+  ).sort();
+  const through = options.throughMigration;
+  // This historical migration predates timestamped folder naming.
+  const historicalUndated = new Set(["email_password_auth"]);
+  if (through) {
+    const unknown = migrations.filter(name =>
+      !/^[0-9]{8}(?:[0-9]{6})?_/.test(name) && !historicalUndated.has(name),
+    );
+    if (unknown.length) {
+      throw new Error("Unclassified migration names in historical baseline: " + unknown.join(", "));
+    }
+  }
+  if (through && !migrations.includes(through)) {
+    throw new Error("Unknown historical migration boundary: " + through);
+  }
+
+  const parent = options.parent ?? await acquireIntegrationDatabase();
+  const ownsParent = !options.parent;
+  const base = new URL(parent.url);
+  const name = "proovra_isolated_test_" + randomUUID().replace(/-/g, "");
+  const target = new URL(parent.url);
+  target.pathname = "/" + name;
+  const adminUrl = new URL(parent.url);
+  adminUrl.pathname = "/postgres";
+  let created = false;
+  let staging: string | null = null;
+  let released = false;
+
+  const adminQuery = async (sql: string) => {
+    const client = new pg.Client({ connectionString: adminUrl.toString() });
+    await client.connect();
+    try { await client.query(sql); } finally { await client.end(); }
+  };
+  const release = async () => {
+    if (released) return;
+    try {
+      if (created) await adminQuery(`DROP DATABASE "${name}" WITH (FORCE)`);
+      released = true;
+    } finally {
+      if (staging) fs.rmSync(staging, { recursive: true, force: true });
+      if (ownsParent) await parent.release();
+    }
+  };
+
+  try {
+    // These are the only servers this helper may create/drop databases on.
+    if (!["localhost", "127.0.0.1", "::1", "[::1]"].includes(base.hostname)) {
+      throw new Error("Isolated integration databases require a loopback test server");
+    }
+    await adminQuery(`CREATE DATABASE "${name}" TEMPLATE template0`);
+    created = true;
+    const args = [path.join(apiRoot, "scripts", "safe-migrate.mjs"), "deploy"];
+    if (through) {
+      staging = fs.mkdtempSync(path.join(tmpdir(), "proovra-migration-baseline-"));
+      const stagedMigrations = path.join(staging, "migrations");
+      fs.mkdirSync(stagedMigrations);
+      fs.copyFileSync(path.join(migrationRoot, "migration_lock.toml"), path.join(stagedMigrations, "migration_lock.toml"));
+      for (const migration of migrations.filter(name => name <= through || historicalUndated.has(name))) {
+        fs.cpSync(path.join(migrationRoot, migration), path.join(stagedMigrations, migration), { recursive: true });
+      }
+      const config = path.join(staging, "prisma.config.mjs");
+      fs.writeFileSync(config, [
+        "import base from " + JSON.stringify(pathToFileURL(path.join(apiRoot, "prisma.config.ts")).href) + ";",
+        "export default { ...base, schema: " + JSON.stringify(path.join(apiRoot, "prisma", "schema.prisma")) +
+          ", migrations: { ...base.migrations, path: " + JSON.stringify(stagedMigrations) + " } };",
+        "",
+      ].join("\n"));
+      args.push("--config", config);
+    }
+    const result = spawnSync(process.execPath, args, {
+      cwd: apiRoot,
+      env: {
+        ...process.env,
+        PROOVRA_ENV_BOOTSTRAPPED: "1",
+        DATABASE_URL: target.toString(),
+        DIRECT_URL: target.toString(),
+        TEST_DATABASE_URL: target.toString(),
+        SHADOW_DATABASE_URL: "",
+      },
+      encoding: "utf8",
+      timeout: 600_000,
+      maxBuffer: 16 * 1024 * 1024,
+    });
+    if (result.status !== 0) {
+      throw new Error("Isolated test database migration failed:\n" +
+        [result.error?.message ?? "", result.stdout ?? "", result.stderr ?? ""].join("\n"));
+    }
+    if (staging) {
+      fs.rmSync(staging, { recursive: true, force: true });
+      staging = null;
+    }
+    return { url: target.toString(), source: parent.source, release };
+  } catch (error) {
+    try { await release(); } catch (cleanupError) {
+      throw new AggregateError([error, cleanupError], "Isolated database setup and cleanup failed");
+    }
+    throw error;
+  }
+}
+
+export type IntegrationDatabaseOptions = {
+  /** A fresh database on the canonical test server, never a clone of test data. */
+  isolate?: boolean;
+  /** Build a historical baseline using only migrations up to this name. */
+  throughMigration?: string;
+  /** Reuse an already acquired canonical server; it remains caller-owned. */
+  parent?: IntegrationDatabase;
+};
+
+export async function acquireIntegrationDatabase(
+  options: IntegrationDatabaseOptions = {},
+): Promise<IntegrationDatabase> {
+  if (options.isolate) return acquireIsolatedIntegrationDatabase(options);
+  if (options.throughMigration || options.parent) {
+    throw new Error("Historical migrations and parent require isolate: true");
+  }
   const { testDatabaseUrl } = assertLiveIntegrationEnv();
   if (testDatabaseUrl) {
     return {

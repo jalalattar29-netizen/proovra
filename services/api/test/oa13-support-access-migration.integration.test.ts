@@ -53,21 +53,10 @@ const COLUMNS = [
   "ended_by_user_id",
   "ended_by_side",
 ];
-/**
- * Migrations merged AFTER this one, and how to take a copy back from each, so
- * the baseline is "everything before this migration" whatever follows it. The
- * deploy under test then re-applies them in order. A later migration that is
- * not listed fails the baseline with its name, rather than with a wrong head.
- */
-const LATER_MIGRATION_UNDO: Record<string, readonly string[]> = {
-  // W5 (2026-12-07) — the emergency start's co-signature and owed audits.
-  "20281207050000_support_access_emergency_policy": [
-    `DROP TABLE IF EXISTS "support_access_escalations"`,
-    `ALTER TABLE "support_access_grants" DROP COLUMN IF EXISTS "owed_audits", DROP COLUMN IF EXISTS "audit_owed_since_utc", DROP COLUMN IF EXISTS "escalation_id"`,
-  ],
-};
+// Each upgrade starts from committed migrations through PREVIOUS_HEAD, not
+// by attempting to undo every later migration on a copy of the shared DB.
 let db: IntegrationDatabase;
-const scratch: string[] = [];
+const scratch: IntegrationDatabase[] = [];
 
 function urlFor(database: string): string {
   const u = new URL(db.url);
@@ -84,38 +73,45 @@ async function withClient<T>(url: string, fn: (c: pg.Client) => Promise<T>): Pro
   }
 }
 
-/** A copy of the migrated harness database, taken back to the audited baseline. */
+/** A clean historical baseline built by the real wrapper from committed SQL. */
 async function baselineDatabase(): Promise<string> {
-  const name = `oa13_mig_${randomUUID().replace(/-/g, "").slice(0, 12)}`;
-  const source = new URL(db.url).pathname.replace(/^\//, "");
-  await withClient(urlFor("postgres"), (c) => c.query(`CREATE DATABASE ${name} TEMPLATE ${source}`));
-  scratch.push(name);
-  await withClient(urlFor(name), async (c) => {
-    const later = await c.query(
-      `SELECT migration_name FROM _prisma_migrations WHERE migration_name > $1 AND migration_name ~ '^[0-9]{14}_' ORDER BY migration_name DESC`,
-      [MIGRATION],
-    );
-    for (const { migration_name: laterName } of later.rows as Array<{ migration_name: string }>) {
-      const undo = LATER_MIGRATION_UNDO[laterName];
-      expect(undo, `no undo is listed for the later migration ${laterName}`).toBeDefined();
-      for (const statement of undo!) await c.query(statement);
-      await c.query(`DELETE FROM _prisma_migrations WHERE migration_name = $1`, [laterName]);
-    }
-    for (const column of COLUMNS) await c.query(`ALTER TABLE support_access_grants DROP COLUMN "${column}"`);
-    await c.query(`DELETE FROM _prisma_migrations WHERE migration_name = $1`, [MIGRATION]);
+  const baseline = await acquireIntegrationDatabase({
+    isolate: true,
+    throughMigration: PREVIOUS_HEAD,
+    parent: db,
+  });
+  scratch.push(baseline);
+  await withClient(baseline.url, async (c) => {
     const head = await c.query(
       `SELECT migration_name FROM _prisma_migrations WHERE finished_at IS NOT NULL AND migration_name ~ '^[0-9]{14}_' ORDER BY migration_name DESC LIMIT 1`,
     );
-    expect(head.rows[0].migration_name, "the scratch database is not at the head that precedes this migration").toBe(PREVIOUS_HEAD);
+    expect(head.rows[0].migration_name, "historical baseline head").toBe(PREVIOUS_HEAD);
+    const future = await c.query(
+      `SELECT count(*)::int AS n FROM _prisma_migrations WHERE migration_name >= $1 AND migration_name ~ '^[0-9]{8}([0-9]{6})?_'`, [MIGRATION],
+    );
+    expect(future.rows[0].n, "no target or later migration is already applied").toBe(0);
+    const historicalNames = [
+      "20260407_add_legal_acceptance_and_cookie_consent",
+      "20260418_report_snapshot_fields",
+      "20260430_add_tsa_input_digest_fields",
+      "email_password_auth",
+    ];
+    const historical = await c.query(
+      "SELECT migration_name FROM _prisma_migrations WHERE migration_name = ANY($1::text[]) AND finished_at IS NOT NULL AND rolled_back_at IS NULL",
+      [historicalNames],
+    );
+    expect(historical.rows.map((row: { migration_name: string }) => row.migration_name).sort()).toEqual(historicalNames.sort());
+    const names = (await columns(c)).map(column => column.column_name);
+    for (const column of COLUMNS) expect(names).not.toContain(column);
   });
-  return name;
+  return new URL(baseline.url).pathname.replace(/^\//, "");
 }
 
 /** The repository's real migration path. */
 function safeMigrate(database: string, args: string[] = ["deploy"]) {
   return spawnSync(process.execPath, [path.join(API_ROOT, "scripts", "safe-migrate.mjs"), ...args], {
     cwd: API_ROOT,
-    env: { ...process.env, DATABASE_URL: urlFor(database) },
+    env: { ...process.env, PROOVRA_ENV_BOOTSTRAPPED: "1", DATABASE_URL: urlFor(database), DIRECT_URL: urlFor(database) },
     encoding: "utf8",
   });
 }
@@ -155,9 +151,7 @@ describe("OA-13 migration: support access request lifecycle columns", () => {
   }, 900_000);
 
   afterAll(async () => {
-    for (const name of scratch) {
-      await withClient(urlFor("postgres"), (c) => c.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`)).catch(() => undefined);
-    }
+    for (const baseline of scratch) await baseline.release();
     await db?.release();
   }, 300_000);
 
@@ -198,9 +192,8 @@ describe("OA-13 migration: support access request lifecycle columns", () => {
 
   it("UPGRADE: the wrapper takes the audited baseline to the new head; existing rows are untouched and stay NULL", async () => {
     const name = await baselineDatabase();
-    // The copy holds whatever rows the shared integration database already has
-    // (in CI every suite shares one database): the assertions name this test's
-    // own rows, and compare the whole table whatever else is in it.
+    // The baseline contains only this test's rows. Compare the entire table
+    // before/after the wrapper applies the target and all later migrations.
     const { before, ids } = await withClient(urlFor(name), async (c) => {
       expect((await columns(c)).map((x) => x.column_name)).not.toContain("approval_basis");
       const seeded = await seedBaselineRows(c);

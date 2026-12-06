@@ -81,6 +81,16 @@ const NATIVE_SSO = "apps/mobile/src/auth/use-sso-sign-in.ts";
 export const ERROR_CODE_DISPOSITIONS: Readonly<
   Record<string, ErrorCodeDisposition>
 > = {
+
+  // Post-release support-access hardening: operator-only refusals.
+  SUPPORT_DISCLOSURE_AUDIT_UNAVAILABLE: { disposition: "internal", why: "Platform-admin search and evidence disclosures under a support grant; failure prevents disclosure and is reported to the operator." },
+  SUPPORT_ACCESS_FAILED: { disposition: "internal", why: "Platform staff emergency-access start; failure rolls back the grant and is reported to the operator." },
+  SUPPORT_ACCESS_ESCALATION_SELF: { disposition: "internal", why: "Platform staff co-signature endpoint; an operator cannot approve their own emergency start." },
+  SUPPORT_ACCESS_ACCOUNT_HOLDER_APPROVAL_REQUIRED: { disposition: "internal", why: "Platform staff emergency-access policy refusal; personal accounts require the account holder's approval." },
+  SUPPORT_ACCESS_ESCALATION_OPERATOR_INVALID: { disposition: "internal", why: "Platform staff co-signature endpoint; its selected operator must currently be platform staff." },
+  SUPPORT_ACCESS_ESCALATION_UNAVAILABLE: { disposition: "internal", why: "Platform staff co-signature endpoint; failure prevents storing the co-signature." },
+  SUPPORT_CONTEXT_AUDIT_UNAVAILABLE: { disposition: "internal", why: "Support operator context entry; failure prevents minting the support-context token." },
+
   // -- Authentication -------------------------------------------------------
   INVALID_CREDENTIALS: { disposition: "customer", where: "global" },
   EMAIL_NOT_VERIFIED: { disposition: "customer", where: "global" },

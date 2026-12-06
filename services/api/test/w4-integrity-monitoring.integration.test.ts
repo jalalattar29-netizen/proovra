@@ -35,6 +35,15 @@ const HOUR = 3600_000;
 
 describe("W4 — integrity monitoring (live PostgreSQL)", () => {
   let c: Ctx;
+  let isolated: import("./integration-harness.js").IntegrationDatabase | undefined;
+  let previousTestDatabaseUrl: string | undefined;
+  let testDatabaseOverridden = false;
+  const restoreTestDatabase = () => {
+    if (!testDatabaseOverridden) return;
+    if (previousTestDatabaseUrl === undefined) delete process.env.TEST_DATABASE_URL;
+    else process.env.TEST_DATABASE_URL = previousTestDatabaseUrl;
+    testDatabaseOverridden = false;
+  };
   let admin: { id: string; token: string };
   let runScheduled: typeof RunScheduled;
   let verifyRecorded: typeof VerifyRecorded;
@@ -53,6 +62,26 @@ describe("W4 — integrity monitoring (live PostgreSQL)", () => {
     if (r.ran) created.add(r.verificationId);
     return r;
   };
+  // A tick is deliberately bounded. Larger shared CI chains require resume;
+  // retain the default page cap and prove checkpoints reach the SAME run's end.
+  const completeTick = async (opts: Partial<Parameters<typeof RunScheduled>[1]> & { holder: string }) => {
+    let result = await tick(opts);
+    for (let resumes = 0; result.ran && result.status === "RUNNING"; resumes += 1) {
+      expect(resumes, "verification did not finish within the bounded resume loop").toBeLessThan(1000);
+      expect(result.paused, JSON.stringify(result)).toBe(true);
+      expect(result.leaseLost, JSON.stringify(result)).toBe(false);
+      const previous = result;
+      result = await tick(opts);
+      expect(result.ran, "a paused run must be resumable").toBe(true);
+      if (!result.ran) return result;
+      expect(result.verificationId).toBe(previous.verificationId);
+      expect(result.rowsVerified).toBeGreaterThanOrEqual(previous.rowsVerified);
+      if (result.status === "RUNNING") {
+        expect(result.rowsVerified, "a resumed tick must advance its checkpoint").toBeGreaterThan(previous.rowsVerified);
+      }
+    }
+    return result;
+  };
   const chainRule = async () => (await evaluatePlatformAlertRules()).rules.find((r) => r.id === "audit_chain_drift")!;
   const tamper = async (id: string, data: Record<string, unknown>) =>
     c.prisma.$transaction(async (tx) => {
@@ -62,7 +91,18 @@ describe("W4 — integrity monitoring (live PostgreSQL)", () => {
     });
 
   beforeAll(async () => {
-    c = await bootOps();
+    const { acquireIntegrationDatabase } = await import("./integration-harness.js");
+    isolated = await acquireIntegrationDatabase({ isolate: true });
+    previousTestDatabaseUrl = process.env.TEST_DATABASE_URL;
+    process.env.TEST_DATABASE_URL = isolated.url;
+    testDatabaseOverridden = true;
+    try {
+      c = await bootOps();
+    } catch (error) {
+      restoreTestDatabase();
+      await isolated.release();
+      throw error;
+    }
     const rt = await import("@proovra/shared-runtime");
     runScheduled = rt.runScheduledAuditChainVerification;
     verifyRecorded = rt.verifyAdminAuditChainRecorded;
@@ -77,18 +117,26 @@ describe("W4 — integrity monitoring (live PostgreSQL)", () => {
 
   afterEach(async () => {
     // No leased run may outlive a case: the next one would find it "held".
-    await c.prisma.auditChainVerification.deleteMany({ where: { id: { in: [...created] }, status: "RUNNING" } });
+    if (c) await c.prisma.auditChainVerification.deleteMany({ where: { id: { in: [...created] }, status: "RUNNING" } });
   });
 
   afterAll(async () => {
-    await c?.prisma.auditChainVerification.deleteMany({ where: { id: { in: [...created] } } });
-    await c?.h?.cleanup();
-  });
+    try {
+      try {
+        await c?.prisma.auditChainVerification.deleteMany({ where: { id: { in: [...created] } } });
+      } finally {
+        await c?.h?.cleanup();
+      }
+    } finally {
+      restoreTestDatabase();
+      await isolated?.release();
+    }
+  }, 120_000);
 
   it("a FULL run verifies every row up to the head it snapshotted, in pages", async () => {
     const head = await c.prisma.adminAuditLog.findFirst({ orderBy: [{ createdAt: "desc" }, { id: "desc" }] });
     const total = await c.prisma.adminAuditLog.count();
-    const r = await tick({ holder: "w4-a", pageSize: 7 });
+    const r = await completeTick({ holder: "w4-a", pageSize: 7, maxPagesPerTick: 2 });
     expect(r.ran && r.status, JSON.stringify(r)).toBe("VALID");
     if (!r.ran) return;
     expect(r.rowsVerified).toBe(total);
@@ -99,9 +147,10 @@ describe("W4 — integrity monitoring (live PostgreSQL)", () => {
   it("rows appended while it runs are outside the boundary — never a break; the verifier's own record lands after it", async () => {
     const before = await c.prisma.adminAuditLog.count();
     let appended = 0;
-    const r = await tick({
+    const r = await completeTick({
       holder: "w4-a",
       pageSize: 5,
+      maxPagesPerTick: 2,
       afterCheckpoint: async () => {
         appended += 1;
         await write(`during-${appended}`);
@@ -324,7 +373,7 @@ it("post-release raw-schema ownership on a migrated database", async () => {
   const { spawnSync } = await import("node:child_process");
   const { fileURLToPath } = await import("node:url");
 
-  const database = await acquireIntegrationDatabase();
+  const database = await acquireIntegrationDatabase({ isolate: true });
   try {
     const target = new URL(database.url);
     expect(["localhost", "127.0.0.1", "[::1]", "::1"]).toContain(
@@ -360,4 +409,4 @@ it("post-release raw-schema ownership on a migrated database", async () => {
   } finally {
     await database.release();
   }
-}, 180000);
+}, 900000);

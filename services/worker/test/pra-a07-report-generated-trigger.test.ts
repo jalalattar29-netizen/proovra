@@ -8,6 +8,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
+import { enclosingSource } from "../../../scripts/source-contract/index.mjs";
 
 import { reportGenerationTrigger } from "../src/analytics-events.js";
 
@@ -44,7 +45,7 @@ describe("PRA-A-07 report_generated trigger", () => {
     );
     const at = PROCESSOR.indexOf('eventType: "report_generated"');
     expect(at).toBeGreaterThan(-1);
-    const block = PROCESSOR.slice(at, at + 1200);
+    const block = enclosingSource(PROCESSOR, 'eventType: "report_generated"', "object", { unique: true });
     expect(block).toMatch(/trigger: reportTrigger\.trigger/);
     expect(block).toMatch(/requestedByUserId: reportTrigger\.requestedByUserId/);
   });
