@@ -446,28 +446,27 @@ describe("PRA-D-03 legacy storage: provider-aware, read-only (live PostgreSQL 16
     const { fetchEvidenceBytes } = await import(
       "../src/services/redaction/evidence-bytes.service.js"
     );
-    const previous = await prisma.evidence.findUniqueOrThrow({
-      where: { id: ids.sealed },
-      select: { fileSha256: true },
+    // A separate fixture starts with a mismatching recorded digest.
+    // Never rewrite the identity of an already sealed record.
+    const mismatchId = await evidence({
+      status: "SIGNED",
+      storageKey: K.original,
+      storageVersionId: originalV1Id,
+      fileSha256: "0".repeat(64),
+      hashSemantics: "single_file",
+      sizeBytes: BigInt(original.length),
     });
     try {
-      await prisma.evidence.update({
-        where: { id: ids.sealed },
-        data: { fileSha256: "0".repeat(64) },
-      });
       expect(await fetchEvidenceBytes({
         prisma,
         teamId: harness.fixtures.teamA.teamId,
-        evidenceId: ids.sealed,
+        evidenceId: mismatchId,
       })).toMatchObject({
         ok: false,
         reason: "stored_bytes_differ_from_sealed_digest",
       });
     } finally {
-      await prisma.evidence.update({
-        where: { id: ids.sealed },
-        data: { fileSha256: previous.fileSha256 },
-      });
+      await prisma.evidence.delete({ where: { id: mismatchId } });
     }
   });
 
