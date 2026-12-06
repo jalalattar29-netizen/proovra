@@ -40,6 +40,8 @@ vi.mock("../src/db.js", () => {
             // { hash, createdAt }, never an empty object) — ET-CUS-05 reads createdAt.
             if (model === "adminAuditLog" && method === "findFirst") return null;
             if (method === "updateMany") return { count: 1 };
+            // W5 — the emergency start reads the customer's approvers to queue their notices.
+            if (method === "findMany") return [];
             return {};
           };
         },

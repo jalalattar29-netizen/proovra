@@ -1,6 +1,6 @@
 {
   "contractVersion": 1,
-  "routeEpoch": 10,
+  "routeEpoch": 11,
   "routes": [
     "DELETE /v1/admin/identity/scim/groups/projections/:id",
     "DELETE /v1/auth/saml/:connectionId/certificate-next",
@@ -1149,6 +1149,7 @@
     "POST /v1/support-access/customer/requests/:grantId/approve",
     "POST /v1/support-access/customer/requests/:grantId/deny",
     "POST /v1/support-access/customer/requests/:grantId/revoke",
+    "POST /v1/support-access/emergency/escalations",
     "POST /v1/support-access/enter",
     "POST /v1/support-access/requests",
     "POST /v1/support-access/requests/:grantId/withdraw",

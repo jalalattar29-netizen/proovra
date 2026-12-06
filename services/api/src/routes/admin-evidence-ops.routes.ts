@@ -191,8 +191,14 @@ export async function adminEvidenceOpsRoutes(app: FastifyInstance) {
       // one carries customer subject data — a record's TITLE and its owner's
       // EMAIL — read with no support grant, so "who listed whose records" must
       // leave a trace. The audit row carries the filter, never the rows.
+      // W5 (PRA-C-03) — when this page DISCLOSED subject data under a support
+      // grant, its audit row is a condition of the answer: if it cannot be
+      // written the page is refused (503) rather than shown untraced. A page
+      // that disclosed nothing keeps the best-effort append.
+      const disclosedUnderGrant = result.subjectDisclosure.grantIds.length > 0;
+      let auditWrite: Promise<void> | null = null;
       if (!parsed.data.evidenceId) {
-        await emitPlatformAudit({
+        auditWrite = emitPlatformAudit({
           action: "admin.evidence_records_listed",
           outcome: "success",
           sourceApp: "API",
@@ -214,10 +220,10 @@ export async function adminEvidenceOpsRoutes(app: FastifyInstance) {
             subjectDataDisclosedUnderGrantIds: result.subjectDisclosure.grantIds,
             subjectDataWithheldRows: result.subjectDisclosure.withheldRows,
           },
-        }).catch(() => null);
+        });
       }
       if (parsed.data.evidenceId) {
-        await emitPlatformAudit({
+        auditWrite = emitPlatformAudit({
           action: "admin.evidence_record_viewed",
           outcome: "success",
           sourceApp: "API",
@@ -230,7 +236,19 @@ export async function adminEvidenceOpsRoutes(app: FastifyInstance) {
             found: result.total > 0,
             subjectDataDisclosedUnderGrantIds: result.subjectDisclosure.grantIds,
           },
-        }).catch(() => null);
+        });
+      }
+      try {
+        await auditWrite;
+      } catch {
+        if (disclosedUnderGrant) {
+          return reply.code(503).send({
+            error: {
+              code: "SUPPORT_DISCLOSURE_AUDIT_UNAVAILABLE",
+              message: "Record details shown under a support grant must be audited, and the audit could not be written. Nothing was shown; try again.",
+            },
+          });
+        }
       }
 
       return reply.code(200).send(result);

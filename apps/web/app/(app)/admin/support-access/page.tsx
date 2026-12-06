@@ -56,6 +56,9 @@ import { toSafeUserError } from "../../../../lib/feedback/toSafeUserError";
 import { useTeamId, useTenantGuard } from "../../../../lib/platform-context";
 import { ResultCount } from "../../../../components/ui/ResultCount";
 import {
+  EMERGENCY_SUPPORT_DEFAULT_MINUTES,
+  EMERGENCY_SUPPORT_DURATION_OPTIONS,
+  EMERGENCY_SUPPORT_POLICY,
   SUPPORT_ACCESS_DURATION_OPTIONS,
   SUPPORT_GRANT_PERMITS,
   SUPPORT_GRANT_DOES_NOT_PERMIT,
@@ -87,13 +90,31 @@ type SupportGrant = {
   requestedDurationSeconds?: number | null;
   requestExpiresAtUtc?: string | null;
   endedBySide?: string | null;
+  /** W5 — the second administrator's co-signature an emergency start was made under. */
+  escalationId?: string | null;
+  /** W5 — a containment step still owes an audit row the sweep has not appended. */
+  auditPending?: boolean;
   startedAtUtc: string;
   expiresAtUtc: string;
   revokedAtUtc: string | null;
   expired: boolean;
 };
 
-type SupportNotice = { approvers: number; enqueued: number; failed: boolean };
+/**
+ * What the server says happened to the customer's notices. W5: `sent`,
+ * `retrying` and `undeliverable` come from the delivery rows themselves (older
+ * APIs omit them). A notice is information for the customer, never approval.
+ */
+type SupportNotice = {
+  approvers: number;
+  enqueued: number;
+  failed: boolean;
+  sent?: number;
+  retrying?: number;
+  undeliverable?: number;
+  /** Recorded but not sent: email notifications are switched off on this deployment. */
+  switchedOff?: number;
+};
 
 type EmergencyGrant = {
   id: string;
@@ -134,6 +155,20 @@ const SUPPORT_REFUSAL_COPY: Record<string, string> = {
     "That organization does not exist, or the workspace does not belong to it. Check both ids.",
   SUPPORT_ACCESS_DURATION_INVALID: "Choose a duration between 15 minutes and 8 hours.",
   SUPPORT_REASON_REQUIRED: "The recorded reason needs at least 8 characters.",
+  // W5 (PRA-C-02) — the emergency policy's refusals.
+  SUPPORT_ACCESS_EMERGENCY_ORGANIZATION_LIMIT:
+    "An emergency grant over this customer is already live. Use it, or revoke it before starting another.",
+  SUPPORT_ACCESS_EMERGENCY_OPERATOR_LIMIT:
+    "You already hold two live emergency grants. Revoke one before starting another.",
+  SUPPORT_ACCESS_EMERGENCY_RATE_LIMITED:
+    "The emergency start limit for the last 24 hours is reached. Send the customer a request to approve instead.",
+  SUPPORT_ACCESS_EMERGENCY_COOLDOWN:
+    "The customer revoked support access or denied a request in the last 24 hours. An emergency start now needs a second platform administrator's co-signature: ask one to co-sign below, then enter the co-signature id.",
+  SUPPORT_ACCESS_ESCALATION_INVALID:
+    "That co-signature is not valid for you and this customer, has been used, or has lapsed (they last 15 minutes).",
+  SUPPORT_ACCESS_ESCALATION_SELF: "A co-signature is a second administrator's. You cannot co-sign your own emergency start.",
+  SUPPORT_ACCESS_ESCALATION_OPERATOR_INVALID: "That operator is not platform staff.",
+  SUPPORT_ACCESS_LEVEL_UNSUPPORTED: "An emergency start without the customer is read-only.",
 };
 
 function classifyFailure(err: unknown, fallback: string): SurfaceFailure {
@@ -185,7 +220,9 @@ function approvalBasisLabel(g: SupportGrant): string {
     return `Approved by the customer${g.approvedAtUtc ? ` on ${formatUserDateTime(g.approvedAtUtc)}` : ""}`;
   }
   if (g.approvalBasis === "EMERGENCY_NO_APPROVER") {
-    return "Emergency start, no customer approval";
+    return g.escalationId
+      ? "Emergency start, no customer approval, co-signed by a second administrator"
+      : "Emergency start, no customer approval";
   }
   if (status === "PENDING") return "Not approved yet";
   if (status === "DENIED") return "Denied by the customer";
@@ -196,15 +233,36 @@ function approvalBasisLabel(g: SupportGrant): string {
     : "Recorded before customer approval existed";
 }
 
-function noticeSentence(n: SupportNotice | null | undefined): string {
+/**
+ * W5 (PRA-C-04) — what happened to the customer's notices, in words that never
+ * claim more than the delivery rows say. `kind` picks the sentence for the
+ * thing that is recorded either way: a request on the customer's page, an
+ * emergency start on the customer's audit trail and page.
+ */
+function noticeSentence(n: SupportNotice | null | undefined, kind: "request" | "emergency" = "request"): string {
   if (!n) return "";
+  const recorded =
+    kind === "emergency"
+      ? " The start is on the customer's audit trail and their support access page either way."
+      : " The request is still shown on their support access page.";
   if (n.failed) {
-    return " The email notice to the customer could not be written. The request is still shown on their support access page.";
+    return ` The email notice to the customer could not be written.${recorded}`;
   }
   if (n.approvers === 0) {
-    return " This customer has no active owner or administrator who could be notified.";
+    return ` This customer has no active owner or administrator to send a notice to.${recorded}`;
   }
-  return ` ${n.enqueued} of ${n.approvers} owner${n.approvers === 1 ? "" : "s"} and administrator${n.approvers === 1 ? "" : "s"} ${n.enqueued === 1 ? "was" : "were"} sent a notice.`;
+  const people = `${n.approvers} owner${n.approvers === 1 ? "" : "s"} and administrator${n.approvers === 1 ? "" : "s"}`;
+  if (typeof n.sent !== "number") {
+    return ` A notice was queued for ${n.enqueued} of ${people}.`;
+  }
+  // "Accepted", not "delivered": the provider's acceptance is all that is known.
+  const parts = [`${n.sent} accepted by the email provider`];
+  if ((n.retrying ?? 0) > 0) parts.push(`${n.retrying} not yet accepted and being retried`);
+  if ((n.undeliverable ?? 0) > 0) parts.push(`${n.undeliverable} could not be delivered`);
+  const off = n.switchedOff ?? 0;
+  if (off > 0) parts.push(`${off} not sent because email notifications are switched off here`);
+  const missing = n.approvers - n.enqueued - off;
+  return ` Notices to ${people}: ${parts.join(", ")}${missing > 0 ? `; ${missing} have no email address on file` : ""}.${(n.sent ?? 0) < n.approvers ? recorded : ""}`;
 }
 
 export default function SupportAccessPage() {
@@ -274,6 +332,14 @@ function Shell() {
    * approval on both trails, the customer told at once and able to revoke.
    */
   const [mintApprovalException, setMintApprovalException] = useState("");
+  // W5 (PRA-C-02) — the emergency window (default 2 h, at most 4 h) and, during
+  // the cool-down after a customer revocation or denial, a second
+  // administrator's co-signature.
+  const [emergencyDurationMinutes, setEmergencyDurationMinutes] = useState(String(EMERGENCY_SUPPORT_DEFAULT_MINUTES));
+  const [emergencyEscalationId, setEmergencyEscalationId] = useState("");
+  const [cosignOrgId, setCosignOrgId] = useState("");
+  const [cosignOperatorId, setCosignOperatorId] = useState("");
+  const [cosignReason, setCosignReason] = useState("");
   const [emergencyUserId, setEmergencyUserId] = useState("");
   const [emergencyRole, setEmergencyRole] = useState("EMERGENCY_READ_ONLY");
 
@@ -465,7 +531,7 @@ function Shell() {
           }),
         { title: "Send a support access request to the customer" },
       );
-      setNotice(`Request sent. It is waiting for the customer.${noticeSentence(res?.notification)}`);
+      setNotice(`Request sent. It is waiting for the customer.${noticeSentence(res?.notification, "request")}`);
       setMintOrgId("");
       setMintReason("");
       setRequestWorkspaceId("");
@@ -497,7 +563,7 @@ function Shell() {
     const confirmed = await confirm({
       title: "Start support access without the customer's approval?",
       description:
-        "This is the emergency path. It is read-only, it is recorded against you with the reason you gave, the customer's owners and administrators are notified at once, and any of them can revoke it. It is never shown as approved by the customer.",
+        "This is the emergency path. It is read-only, it is recorded against you with the reason you gave on your trail and the customer's, a notice to the customer's owners and administrators is queued with it (you are told whether it was sent), and any of them can revoke it. It is never shown as approved by the customer.",
       confirmLabel: "Start emergency access",
       tone: "danger",
       testId: "support-access-start",
@@ -518,15 +584,18 @@ function Shell() {
               scopeTeamId: requestWorkspaceId.trim() || null,
               reason: mintReason.trim(),
               customerApprovalUnavailableReason: mintApprovalException.trim(),
+              durationMinutes: Number(emergencyDurationMinutes),
+              escalationId: emergencyEscalationId.trim() || null,
             }),
           }),
         { title: "Start emergency support access" },
       );
-      setNotice(`Emergency support access started without customer approval.${noticeSentence(res?.notification)}`);
+      setNotice(`Emergency support access started without customer approval.${noticeSentence(res?.notification, "emergency")}`);
       setMintOrgId("");
       setMintReason("");
       setRequestWorkspaceId("");
       setMintApprovalException("");
+      setEmergencyEscalationId("");
       await loadSupportGrants();
     } catch (err) {
       if (isStepUpCancel(err)) return;
@@ -544,8 +613,67 @@ function Shell() {
     mintReason,
     requestWorkspaceId,
     mintApprovalException,
+    emergencyDurationMinutes,
+    emergencyEscalationId,
     loadSupportGrants,
   ]);
+
+  /**
+   * W5 (PRA-C-02) — CO-SIGN ANOTHER OPERATOR'S EMERGENCY START during the
+   * cool-down. Your own step-up, bound to this action and customer; the
+   * co-signature is for that operator only, single use, valid 15 minutes.
+   */
+  const cosignEmergencyStart = useCallback(async () => {
+    if (!teamId) return;
+    const confirmed = await confirm({
+      title: "Co-sign an emergency start?",
+      description:
+        "The customer recently revoked support access or denied a request. Your co-signature lets the operator you name start ONE read-only emergency grant over this customer within 15 minutes. It is recorded against you with your reason.",
+      confirmLabel: "Co-sign",
+      tone: "danger",
+      testId: "support-access-cosign",
+    });
+    if (!confirmed) return;
+    setMutating(true);
+    setMutationFailure(null);
+    setNotice(null);
+    try {
+      const res: { escalation?: { id: string; expiresAtUtc: string } } = await stepUp.runStepUpAction(
+        async (headers) =>
+          apiFetch("/v1/support-access/emergency/escalations", {
+            method: "POST",
+            headers: { "content-type": "application/json", ...(headers ?? {}) },
+            body: JSON.stringify({
+              teamId,
+              organizationId: cosignOrgId.trim(),
+              operatorUserId: cosignOperatorId.trim(),
+              reason: cosignReason.trim(),
+            }),
+          }),
+        { title: "Co-sign an emergency support start" },
+      );
+      setNotice(
+        res?.escalation
+          ? `Co-signed. Give the operator this co-signature id: ${res.escalation.id}. It can be used once, until ${formatUserDateTime(res.escalation.expiresAtUtc)}.`
+          : "Co-signed.",
+      );
+      setCosignReason("");
+    } catch (err) {
+      if (isStepUpCancel(err)) return;
+      setMutationFailure(classifyFailure(err, "Could not record the co-signature."));
+    } finally {
+      setMutating(false);
+    }
+  }, [teamId, confirm, stepUp, cosignOrgId, cosignOperatorId, cosignReason]);
+  const cosignBlockedReason = mutating
+    ? "A request is in flight."
+    : !cosignOrgId.trim()
+      ? "Enter the customer organization."
+      : !cosignOperatorId.trim()
+        ? "Enter the operator who will start the access."
+        : cosignReason.trim().length < 20
+          ? "The escalation reason needs at least 20 characters."
+          : null;
 
   const activateBreakGlass = useCallback(async () => {
     if (!teamId) return;
@@ -1071,10 +1199,16 @@ function Shell() {
             <p style={{ ...muted, margin: 0 }}>
               Only when no owner or administrator of the customer can be
               reached, for example during an outage on their side. It is
-              read-only, it is recorded as an emergency start and never as an
-              approval, the customer is notified at once and can revoke it. A
-              personal account cannot be entered this way.
+              recorded as an emergency start and never as an approval, on your
+              trail and the customer&apos;s, with a notice to the customer&apos;s
+              owners and administrators queued in the same step (you are told
+              whether it was sent), and any of them can revoke it.
             </p>
+            <ul style={{ ...muted, margin: 0, paddingLeft: 18 }} data-support-emergency-policy>
+              {EMERGENCY_SUPPORT_POLICY.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
             <label style={{ display: "grid", gap: 4 }}>
               <span style={muted}>
                 Why no customer approver could be reached (recorded and shown
@@ -1088,7 +1222,32 @@ function Shell() {
                 data-testid="mint-approval-exception"
               />
             </label>
+            <label style={{ display: "grid", gap: 4 }}>
+              <span style={muted}>
+                Co-signature id (only during the 24 hours after the customer
+                revoked support access or denied a request)
+              </span>
+              <input
+                className="app-input"
+                value={emergencyEscalationId}
+                onChange={(e) => setEmergencyEscalationId(e.target.value)}
+                placeholder="Leave empty unless a second administrator co-signed"
+                data-testid="emergency-escalation-id"
+              />
+            </label>
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "end" }}>
+              <label style={{ display: "grid", gap: 4 }}>
+                <span style={muted}>Emergency window</span>
+                <AppListbox
+                  value={emergencyDurationMinutes}
+                  options={EMERGENCY_SUPPORT_DURATION_OPTIONS.map((o) => ({
+                    value: String(o.minutes),
+                    label: o.label,
+                  }))}
+                  onChange={(next) => setEmergencyDurationMinutes(next)}
+                  triggerProps={{ "data-testid": "emergency-duration" }}
+                />
+              </label>
               <Button
                 size="sm"
                 variant="destructive"
@@ -1102,6 +1261,68 @@ function Shell() {
               {emergencyStartBlockedReason ? (
                 <span className="app-field-help" style={{ alignSelf: "center" }}>
                   {emergencyStartBlockedReason}
+                </span>
+              ) : null}
+            </div>
+
+            <hr style={{ border: 0, borderTop: "1px solid var(--rule)", margin: "4px 0" }} />
+
+            {/*
+              W5 (PRA-C-02) — THE SECOND ADMINISTRATOR'S CO-SIGNATURE for an
+              emergency start during the cool-down. For the other operator,
+              never yourself; single use; valid 15 minutes.
+            */}
+            <p style={{ margin: 0, fontWeight: 600 }} data-support-cosign-heading>
+              Co-sign another operator&apos;s emergency start
+            </p>
+            <p style={{ ...muted, margin: 0 }}>
+              Needed only during the 24 hours after the customer revoked support
+              access or denied a request. Your co-signature lets the operator you
+              name start one read-only emergency grant over this customer within
+              15 minutes. The caps and the daily limit still apply.
+            </p>
+            <label style={{ display: "grid", gap: 4 }}>
+              <span style={muted}>Customer organization ID</span>
+              <input
+                className="app-input"
+                value={cosignOrgId}
+                onChange={(e) => setCosignOrgId(e.target.value)}
+                data-testid="cosign-organization-id"
+              />
+            </label>
+            <label style={{ display: "grid", gap: 4 }}>
+              <span style={muted}>Operator user ID (the colleague who will start it)</span>
+              <input
+                className="app-input"
+                value={cosignOperatorId}
+                onChange={(e) => setCosignOperatorId(e.target.value)}
+                data-testid="cosign-operator-id"
+              />
+            </label>
+            <label style={{ display: "grid", gap: 4 }}>
+              <span style={muted}>Escalation reason (recorded, minimum 20 characters)</span>
+              <input
+                className="app-input"
+                value={cosignReason}
+                onChange={(e) => setCosignReason(e.target.value)}
+                placeholder="Why access cannot wait for the customer"
+                data-testid="cosign-reason"
+              />
+            </label>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "end" }}>
+              <Button
+                size="sm"
+                variant="destructive"
+                onClick={() => void cosignEmergencyStart()}
+                disabled={cosignBlockedReason !== null}
+                title={cosignBlockedReason ?? undefined}
+                data-testid="support-access-cosign"
+              >
+                Co-sign emergency start
+              </Button>
+              {cosignBlockedReason ? (
+                <span className="app-field-help" style={{ alignSelf: "center" }}>
+                  {cosignBlockedReason}
                 </span>
               ) : null}
             </div>

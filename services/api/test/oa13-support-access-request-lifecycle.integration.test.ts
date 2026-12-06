@@ -189,6 +189,21 @@ describe("OA-13 support access: request, customer approval, revoke, expiry", () 
     });
     return stepUp.approvedHeader({ token: who.token, userId: who.id, teamId, purpose: "ORG_SECURITY_POLICY_UPDATE" });
   }
+  /** W5 (PRA-C-02) — the emergency start's step-up is bound to that action and that organization. */
+  async function startCeremony(who: Person, organizationId: string) {
+    await prisma.stepUpChallenge.updateMany({
+      where: { initiatedByUserId: who.id },
+      data: { createdAt: new Date(Date.now() - 86_400_000) },
+    });
+    return stepUp.approvedHeader({
+      token: who.token,
+      userId: who.id,
+      teamId: anchor,
+      purpose: "ORG_SECURITY_POLICY_UPDATE",
+      resourceKind: "support_access_emergency_start",
+      resourceId: organizationId,
+    });
+  }
 
   async function request(
     input: { who?: Person; organizationId?: string; scopeTeamId?: string | null; durationMinutes?: number; reason?: string } = {},
@@ -662,12 +677,20 @@ describe("OA-13 support access: request, customer approval, revoke, expiry", () 
     expect(elevated.statusCode, elevated.body).toBe(400);
     expect(await prisma.supportAccessGrant.count()).toBe(before);
 
+    // W5 — earlier cases revoked and denied access to this customer, which
+    // starts the 24-hour emergency cool-down (w5-support-access-hardening
+    // covers it). This case is about labelling, so those answers are moved
+    // past the cool-down.
+    const past = new Date(Date.now() - 25 * 3_600_000);
+    await prisma.supportAccessGrant.updateMany({ where: { organizationId: customer.orgId, endedBySide: "CUSTOMER" }, data: { revokedAtUtc: past } });
+    await prisma.supportAccessGrant.updateMany({ where: { organizationId: customer.orgId, status: "DENIED" }, data: { deniedAtUtc: past } });
+
     const emergency = await kit.call(
       "POST",
       "/v1/support-access/start",
       staff,
       { teamId: anchor, organizationId: customer.orgId, reason: REASON, customerApprovalUnavailableReason: "Customer identity provider outage" },
-      await ceremony(staff, anchor),
+      await startCeremony(staff, customer.orgId),
     );
     expect(emergency.statusCode, emergency.body).toBe(200);
     const id = emergency.json().grant.id as string;
@@ -709,7 +732,7 @@ describe("OA-13 support access: request, customer approval, revoke, expiry", () 
       "/v1/support-access/start",
       staff,
       { teamId: anchor, organizationId: personalOrg, reason: REASON, customerApprovalUnavailableReason: "Account holder not reachable" },
-      await ceremony(staff, anchor),
+      await startCeremony(staff, personalOrg),
     );
     expect(emergency.statusCode, emergency.body).toBe(403);
     expect(emergency.body).toContain("SUPPORT_ACCESS_ACCOUNT_HOLDER_APPROVAL_REQUIRED");

@@ -14,11 +14,22 @@
  * table exists at runtime the write throws (P2021) → FAILS CLOSED.
  */
 
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
+import * as prismaPkg from "@prisma/client";
 
 import { prisma as defaultPrisma } from "../../db.js";
-import { emitTenantAudit } from "../audit/tenant-audit.service.js";
+import { warn as logWarn } from "../../utils/logger.js";
+import { emitTenantAudit, type TenantAuditEnvelope } from "../audit/tenant-audit.service.js";
+import { bump } from "../ops/metrics.service.js";
 import { emitOrgAuditEvent } from "../organization/org-audit.service.js";
+import {
+  EMERGENCY_ESCALATION_TTL_MS,
+  EMERGENCY_START_LOCK_KEY,
+  emergencyDurationMs,
+  evaluateEmergencyPolicy,
+  readEmergencyPolicyCounts,
+} from "./support-access-emergency-policy.js";
+import { enqueueSupportNoticesTx, type QueuedSupportNotices } from "./support-access-notice.service.js";
 
 export type SupportAccessLevel = "READ_ONLY" | "ELEVATED";
 
@@ -181,28 +192,274 @@ export type StartSupportAccessInput = {
    * audit (`recordSupportContextEntry`) already does.
    */
   anchorTeamId?: string | null;
+  /**
+   * W5 (PRA-C-02) — a second platform administrator's co-signature
+   * (`support_access_escalations.id`). Lifts the cool-down after a customer
+   * revocation or denial for this one emergency start; nothing else.
+   */
+  escalationId?: string | null;
   durationMs?: number;
   nowMs?: number;
 };
 
 export type SupportAccessError = Error & { statusCode: number; code: string };
-function saError(code: string, message: string): SupportAccessError {
+function saError(code: string, message: string, statusCode = 403): SupportAccessError {
   const e = new Error(message) as SupportAccessError;
-  e.statusCode = 403;
+  e.statusCode = statusCode;
   e.code = code;
   return e;
 }
+
+// ===========================================================================
+// W5 (PRA-C-03, 2026-12-07) — ONE TRANSACTION FOR A GRANT AND ITS TRAILS.
+//
+// The emergency start used to create the ACTIVE row and then write the
+// platform audit and the customer's audit each with `.catch(() => null)`: an
+// audit store error left access into customer data with no record on either
+// trail. Now every support-access state change goes through one of two paths:
+//
+//   * ACCESS-GRANTING changes (start, customer approval): the row, the
+//     platform audit (hash chain, appended on the same transaction) and the
+//     customer-visible audit commit together or not at all. FAIL CLOSED: no
+//     trail, no grant.
+//   * CONTAINMENT changes (revoke, withdraw, deny, expiry): access must end
+//     whatever the audit sinks do. The transition and both audits are tried in
+//     one transaction; if that fails, the transition is committed on its own
+//     with the audit rows it still owes written onto the grant
+//     (`owed_audits`), and the maintenance sweep appends them later
+//     (`settleOwedSupportAccessAudits`). Never kept alive because an audit
+//     write failed; never silently missing a trail row.
+// ===========================================================================
+
+/** One audit row a support-access transition writes, serializable so it can be owed. */
+export type SupportAuditEntry =
+  | { sink: "platform"; envelope: TenantAuditEnvelope }
+  | {
+      sink: "customer";
+      event: {
+        organizationId: string;
+        actorUserId: string | null;
+        eventType: string;
+        targetId: string;
+        metadata: Record<string, string | number | boolean | null>;
+      };
+    };
+
+/** Interactive-transaction bounds: the platform trail's chain lock may be waited on. */
+export const SUPPORT_TX_OPTIONS = { maxWait: 10_000, timeout: 20_000 } as const;
+
+/** Write the entries on the caller's transaction, customer trail first. Throws. */
+export async function writeSupportAudits(
+  tx: Prisma.TransactionClient,
+  entries: readonly SupportAuditEntry[],
+): Promise<void> {
+  for (const e of entries) {
+    if (e.sink === "customer") {
+      await emitOrgAuditEvent(tx, {
+        organizationId: e.event.organizationId,
+        actorUserId: e.event.actorUserId,
+        eventType: e.event.eventType as never,
+        targetType: "support_access_grant",
+        targetId: e.event.targetId,
+        metadata: e.event.metadata,
+      });
+    }
+  }
+  for (const e of entries) {
+    if (e.sink === "platform") await emitTenantAudit(e.envelope, tx as unknown as PrismaClient);
+  }
+}
+
+/** Append entries to the grant's owed audits, on the caller's transaction. */
+async function oweSupportAudits(
+  tx: Prisma.TransactionClient,
+  grantId: string,
+  entries: readonly SupportAuditEntry[],
+  now: Date,
+): Promise<void> {
+  const current = await tx.supportAccessGrant.findUnique({
+    where: { id: grantId },
+    select: { owedAudits: true, auditOwedSinceUtc: true },
+  });
+  const owed = Array.isArray(current?.owedAudits) ? (current!.owedAudits as unknown[]) : [];
+  await tx.supportAccessGrant.update({
+    where: { id: grantId },
+    data: {
+      owedAudits: [...owed, ...entries] as unknown as Prisma.InputJsonValue,
+      auditOwedSinceUtc: current?.auditOwedSinceUtc ?? now,
+    },
+  });
+}
+
+export type ContainmentOutcome = {
+  /** False when the row was not in the transition's starting state (nothing changed). */
+  applied: boolean;
+  /** True when the transition committed but its audit rows are owed to the sweep. */
+  auditDeferred: boolean;
+};
+
+/**
+ * A CONTAINMENT transition: ends or prevents access. Effective even when an
+ * audit sink fails (see the section comment). Throws only when the transition
+ * itself cannot be written.
+ */
+export async function commitSupportContainment(
+  client: PrismaClient,
+  input: {
+    grantId: string;
+    transition: (tx: Prisma.TransactionClient) => Promise<boolean>;
+    audits: readonly SupportAuditEntry[];
+    now?: Date;
+  },
+): Promise<ContainmentOutcome> {
+  try {
+    const applied = await client.$transaction(async (tx) => {
+      if (!(await input.transition(tx))) return false;
+      await writeSupportAudits(tx, input.audits);
+      return true;
+    }, SUPPORT_TX_OPTIONS);
+    return { applied, auditDeferred: false };
+  } catch (auditFailure) {
+    const applied = await client.$transaction(async (tx) => {
+      if (!(await input.transition(tx))) return false;
+      await oweSupportAudits(tx, input.grantId, input.audits, input.now ?? new Date());
+      return true;
+    }, SUPPORT_TX_OPTIONS);
+    if (applied) {
+      // Counted with every other audit append that did not land when attempted.
+      bump("platform_audit_append_failed_total");
+      logWarn("support_access.audit_deferred", {
+        grantId: input.grantId,
+        errorName: auditFailure instanceof Error ? auditFailure.name : typeof auditFailure,
+      });
+    }
+    return { applied, auditDeferred: applied };
+  }
+}
+
+/**
+ * Append the audit rows containment transitions still owe. Each grant is
+ * settled in one transaction under its row lock: the rows are written and the
+ * debt cleared together, so two sweeps never write one row twice. Strict (the
+ * scheduled step) rethrows the first failure after every grant was attempted.
+ */
+export async function settleOwedSupportAccessAudits(
+  input: { limit?: number; grantId?: string; strict?: boolean } = {},
+  client: PrismaClient = defaultPrisma,
+): Promise<{ settled: number; failed: number }> {
+  let owing: Array<{ id: string }>;
+  try {
+    owing = await client.supportAccessGrant.findMany({
+      where: { auditOwedSinceUtc: { not: null }, ...(input.grantId ? { id: input.grantId } : {}) },
+      select: { id: true },
+      orderBy: { auditOwedSinceUtc: "asc" },
+      take: input.limit ?? 100,
+    });
+  } catch (err) {
+    if (input.strict) throw err;
+    return { settled: 0, failed: 0 };
+  }
+  let settled = 0;
+  let failed = 0;
+  let firstFailure: unknown = null;
+  for (const { id } of owing) {
+    try {
+      const done = await client.$transaction(async (tx) => {
+        await tx.$executeRaw`SELECT 1 FROM "support_access_grants" WHERE "id" = ${id}::uuid FOR UPDATE`;
+        const row = await tx.supportAccessGrant.findUnique({
+          where: { id },
+          select: { owedAudits: true, auditOwedSinceUtc: true },
+        });
+        if (!row?.auditOwedSinceUtc) return false;
+        const entries = Array.isArray(row.owedAudits) ? (row.owedAudits as unknown as SupportAuditEntry[]) : [];
+        await writeSupportAudits(tx, entries);
+        await tx.supportAccessGrant.update({
+          where: { id },
+          data: { owedAudits: prismaPkg.Prisma.DbNull, auditOwedSinceUtc: null },
+        });
+        return true;
+      }, SUPPORT_TX_OPTIONS);
+      if (done) settled += 1;
+    } catch (err) {
+      failed += 1;
+      firstFailure ??= err;
+    }
+  }
+  if (input.strict && firstFailure) throw firstFailure;
+  return { settled, failed };
+}
+
+/** The platform-trail envelope of a support-access transition. */
+export function supportPlatformAudit(input: {
+  action: string;
+  actorUserId: string;
+  grant: { id: string; organizationId: string; teamId: string | null; supportUserId: string };
+  metadata: Record<string, unknown>;
+  actorType?: TenantAuditEnvelope["actorType"];
+  actorDisplay?: string | null;
+}): SupportAuditEntry {
+  return {
+    sink: "platform",
+    envelope: {
+      action: input.action,
+      outcome: "success",
+      sourceApp: "API",
+      ...(input.actorType ? { actorType: input.actorType } : {}),
+      ...(input.actorDisplay ? { actorDisplay: input.actorDisplay } : {}),
+      actorUserId: input.actorUserId,
+      supportActorUserId: input.grant.supportUserId,
+      organizationId: input.grant.organizationId,
+      workspaceId: input.grant.teamId,
+      resourceType: "support_access_grant",
+      resourceId: input.grant.id,
+      metadata: { grantId: input.grant.id, ...input.metadata },
+    },
+  };
+}
+
+/** The customer-trail row of a support-access transition. */
+export function supportCustomerAudit(input: {
+  eventType: string;
+  actorUserId: string | null;
+  grant: { id: string; organizationId: string };
+  metadata: Record<string, string | number | boolean | null>;
+}): SupportAuditEntry {
+  return {
+    sink: "customer",
+    event: {
+      organizationId: input.grant.organizationId,
+      actorUserId: input.actorUserId,
+      eventType: input.eventType,
+      targetId: input.grant.id,
+      metadata: input.metadata,
+    },
+  };
+}
+
+export type StartedSupportAccess = SupportAccessGrant & {
+  approvalBasis: "EMERGENCY_NO_APPROVER" | null;
+  /** The customer notices queued in the grant's transaction (emergency start only). */
+  notices: QueuedSupportNotices | null;
+  /** The co-signature the start was made under, if any. */
+  escalationId: string | null;
+};
 
 /**
  * §10.8 — start a support-access session. Fails closed without a reason;
  * ELEVATED requires an explicit approver; the actor is a DISTINCT identity
  * (never the customer user — enforced by the caller passing a support actor).
  * The banner is driven off the ACTIVE grant by the context layer.
+ *
+ * W5 — the grant, the platform audit, the customer's audit and (for an
+ * emergency start) the customer's queued notices commit in ONE transaction.
+ * An emergency start is held to the policy in support-access-emergency-policy.ts
+ * (caps, durable rate, cool-down, co-signature), decided under an advisory lock
+ * inside that same transaction.
  */
 export async function startSupportAccess(
   input: StartSupportAccessInput,
   client: PrismaClient = defaultPrisma,
-): Promise<SupportAccessGrant> {
+): Promise<StartedSupportAccess> {
   if (!input.reason || input.reason.trim().length < 8) {
     throw saError("SUPPORT_REASON_REQUIRED", "A substantive reason is required for support access.");
   }
@@ -218,7 +475,7 @@ export async function startSupportAccess(
   // organization cannot be read.
   const target = await client.organization.findUnique({
     where: { id: input.organizationId },
-    select: { kind: true },
+    select: { kind: true, name: true },
   });
   if (!target) {
     throw saError("SUPPORT_ACCESS_SCOPE_INVALID", "The organization does not exist.");
@@ -242,78 +499,144 @@ export async function startSupportAccess(
       );
     }
   }
+  const emergency = !input.approvedByUserId;
+  if (emergency && accessLevel !== "READ_ONLY") {
+    throw saError("SUPPORT_ACCESS_LEVEL_UNSUPPORTED", "An emergency start without the customer is read-only.", 400);
+  }
   const now = input.nowMs ?? Date.now();
-  const durationMs = Math.min(input.durationMs ?? SUPPORT_ACCESS_MAX_DURATION_MS, SUPPORT_ACCESS_MAX_DURATION_MS);
+  const durationMs = emergency
+    ? emergencyDurationMs(input.durationMs)
+    : Math.min(input.durationMs ?? SUPPORT_ACCESS_MAX_DURATION_MS, SUPPORT_ACCESS_MAX_DURATION_MS);
   const expiresAtUtc = new Date(now + durationMs);
+  const unavailableReason = emergency ? (input.customerApprovalUnavailableReason?.slice(0, 600) ?? null) : null;
 
-  // Typed delegate. If the table is not yet applied at runtime the create
+  // Typed delegates. If a table is not yet applied at runtime the transaction
   // throws (P2021) → FAIL CLOSED, never a silent grant.
-  const row = await client.supportAccessGrant.create({
-    data: {
-      supportUserId: input.supportUserId,
-      organizationId: input.organizationId,
-      teamId: input.teamId ?? null,
-      reason: input.reason.slice(0, 600),
-      accessLevel,
-      approvedByUserId: input.approvedByUserId ?? null,
-      status: "ACTIVE",
-      startedAtUtc: new Date(now),
-      expiresAtUtc,
-      // OA-13 — this primitive mints an ACTIVE grant directly. Without an
-      // approver that is the emergency path, and the row says so with its
-      // reason. It never writes CUSTOMER_APPROVED: only the customer's own
-      // approval of a request does (support-access-request.service.ts), so an
-      // approver named here stays what it is, a statement by the caller.
-      approvalBasis: input.approvedByUserId ? null : "EMERGENCY_NO_APPROVER",
-      emergencyReason: input.approvedByUserId
-        ? null
-        : (input.customerApprovalUnavailableReason?.slice(0, 600) ?? null),
-    },
-  });
+  const { row, notices, escalationId } = await client.$transaction(async (tx) => {
+    let escalation: { id: string; approverUserId: string; reason: string } | null = null;
+    if (emergency) {
+      // Serialize every emergency start: the caps below are "at most one",
+      // and two concurrent starts must not both read zero.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${EMERGENCY_START_LOCK_KEY}))`;
+      if (input.escalationId) {
+        escalation = await tx.supportAccessEscalation.findFirst({
+          where: {
+            id: input.escalationId,
+            organizationId: input.organizationId,
+            operatorUserId: input.supportUserId,
+            consumedAtUtc: null,
+            expiresAtUtc: { gt: new Date(now) },
+          },
+          select: { id: true, approverUserId: true, reason: true },
+        });
+        // A co-signature is somebody else's, for this operator and customer,
+        // unused and in date — or there is none.
+        if (!escalation || escalation.approverUserId === input.supportUserId) {
+          throw saError(
+            "SUPPORT_ACCESS_ESCALATION_INVALID",
+            "That co-signature is not valid for you and this customer, has been used, or has lapsed.",
+          );
+        }
+      }
+      const counts = await readEmergencyPolicyCounts(tx, {
+        organizationId: input.organizationId,
+        operatorUserId: input.supportUserId,
+        now: new Date(now),
+      });
+      const refusal = evaluateEmergencyPolicy(counts, { escalated: escalation !== null });
+      if (refusal) throw saError(refusal.code, refusal.message, refusal.statusCode);
+    }
 
-  await emitTenantAudit({
-    action: "identity.support_access.started",
-    outcome: "success",
-    sourceApp: "API",
-    actorUserId: input.supportUserId, // DUAL IDENTITY: support actor
-    supportActorUserId: input.supportUserId,
-    organizationId: input.organizationId,
-    workspaceId: input.teamId ?? null,
-    resourceType: "organization",
-    resourceId: input.organizationId,
-    metadata: {
-      grantId: row.id,
-      accessLevel,
-      approvedByUserId: input.approvedByUserId ?? null,
-      anchorTeamId: input.anchorTeamId ?? null,
-      // OWN-2 — present ONLY when the grant was minted without a customer-side
-      // approver, and it is the recorded justification for that. Kept in the
-      // audit metadata rather than a new column: the grant row records what
-      // access exists, the audit records why it was allowed to.
-      customerApprovalUnavailableReason:
-        input.approvedByUserId
-          ? null
-          : (input.customerApprovalUnavailableReason ?? null),
-      expiresAtUtc: expiresAtUtc.toISOString(),
-    },
-  }, client).catch(() => null);
-
-  await recordSupportAccessForCustomer(client, {
-    eventType: "ORG_SUPPORT_ACCESS_STARTED",
-    organizationId: input.organizationId,
-    actorUserId: input.supportUserId,
-    grantId: row.id,
-    metadata: {
-      teamId: input.teamId ?? null,
-      reason: row.reason,
-      accessLevel,
-      approvedByUserId: input.approvedByUserId ?? null,
-      customerApprovalUnavailableReason: input.approvedByUserId
-        ? null
-        : (input.customerApprovalUnavailableReason ?? null),
-      expiresAtUtc: expiresAtUtc.toISOString(),
-    },
-  });
+    const created = await tx.supportAccessGrant.create({
+      data: {
+        supportUserId: input.supportUserId,
+        organizationId: input.organizationId,
+        teamId: input.teamId ?? null,
+        reason: input.reason.slice(0, 600),
+        accessLevel,
+        approvedByUserId: input.approvedByUserId ?? null,
+        status: "ACTIVE",
+        startedAtUtc: new Date(now),
+        expiresAtUtc,
+        // OA-13 — this primitive mints an ACTIVE grant directly. Without an
+        // approver that is the emergency path, and the row says so with its
+        // reason. It never writes CUSTOMER_APPROVED: only the customer's own
+        // approval of a request does (support-access-request.service.ts), so an
+        // approver named here stays what it is, a statement by the caller.
+        approvalBasis: emergency ? "EMERGENCY_NO_APPROVER" : null,
+        emergencyReason: unavailableReason,
+        escalationId: escalation?.id ?? null,
+      },
+    });
+    if (escalation) {
+      const used = await tx.supportAccessEscalation.updateMany({
+        where: { id: escalation.id, consumedAtUtc: null },
+        data: { consumedAtUtc: new Date(now), consumedGrantId: created.id },
+      });
+      if (used.count !== 1) {
+        throw saError("SUPPORT_ACCESS_ESCALATION_INVALID", "That co-signature has already been used.");
+      }
+    }
+    const escalationFacts: Record<string, string> = escalation
+      ? { escalationId: escalation.id, escalationApprovedByUserId: escalation.approverUserId, escalationReason: escalation.reason }
+      : {};
+    await writeSupportAudits(tx, [
+      supportCustomerAudit({
+        eventType: "ORG_SUPPORT_ACCESS_STARTED",
+        actorUserId: input.supportUserId,
+        grant: created,
+        metadata: {
+          teamId: input.teamId ?? null,
+          reason: created.reason,
+          accessLevel,
+          approvedByUserId: input.approvedByUserId ?? null,
+          approvalBasis: emergency ? "EMERGENCY_NO_APPROVER" : null,
+          customerApprovalUnavailableReason: unavailableReason,
+          expiresAtUtc: expiresAtUtc.toISOString(),
+          ...escalationFacts,
+        },
+      }),
+      {
+        sink: "platform",
+        envelope: {
+          action: "identity.support_access.started",
+          outcome: "success",
+          sourceApp: "API",
+          actorUserId: input.supportUserId, // DUAL IDENTITY: support actor
+          supportActorUserId: input.supportUserId,
+          organizationId: input.organizationId,
+          workspaceId: input.teamId ?? null,
+          resourceType: "organization",
+          resourceId: input.organizationId,
+          metadata: {
+            grantId: created.id,
+            accessLevel,
+            approvedByUserId: input.approvedByUserId ?? null,
+            approvalBasis: emergency ? "EMERGENCY_NO_APPROVER" : null,
+            anchorTeamId: input.anchorTeamId ?? null,
+            // OWN-2 — present ONLY when the grant was minted without a customer-side
+            // approver, and it is the recorded justification for that.
+            customerApprovalUnavailableReason: unavailableReason,
+            expiresAtUtc: expiresAtUtc.toISOString(),
+            ...escalationFacts,
+          },
+        },
+      },
+    ]);
+    // The customer's notices are queued with the grant: a grant without them
+    // cannot commit. Sending them is after the commit (the route), and a
+    // delivery the provider refuses is retried by the notification sweeper.
+    const queued = emergency
+      ? await enqueueSupportNoticesTx(tx, {
+          eventType: "SUPPORT_ACCESS_STARTED_WITHOUT_APPROVAL",
+          organizationId: input.organizationId,
+          organizationName: target.name ?? "",
+          organizationKind: String(target.kind),
+          supportUserId: input.supportUserId,
+        })
+      : null;
+    return { row: created, notices: queued, escalationId: escalation?.id ?? null };
+  }, SUPPORT_TX_OPTIONS);
 
   return {
     id: row.id,
@@ -326,7 +649,73 @@ export async function startSupportAccess(
     startedAtUtc: row.startedAtUtc,
     expiresAtUtc: row.expiresAtUtc,
     revokedAtUtc: null,
+    approvalBasis: emergency ? "EMERGENCY_NO_APPROVER" : null,
+    notices,
+    escalationId,
   };
+}
+
+/**
+ * W5 (PRA-C-02) — a second platform administrator's co-signature for ONE
+ * emergency start by ONE operator over ONE organization during the cool-down.
+ * The row and its platform audit commit together (fail closed). The caller
+ * (the route) has already checked that the approver is verified platform staff
+ * with a step-up bound to this action and organization, that the operator is
+ * someone else and is platform staff, and that the organization is not a
+ * personal account.
+ */
+export async function recordEmergencyEscalation(
+  input: {
+    organizationId: string;
+    operatorUserId: string;
+    approverUserId: string;
+    reason: string;
+    anchorTeamId?: string | null;
+    nowMs?: number;
+  },
+  client: PrismaClient = defaultPrisma,
+): Promise<{ id: string; expiresAtUtc: Date }> {
+  if (input.operatorUserId === input.approverUserId) {
+    throw saError("SUPPORT_ACCESS_ESCALATION_SELF", "You cannot co-sign your own emergency start.");
+  }
+  const now = new Date(input.nowMs ?? Date.now());
+  const expiresAtUtc = new Date(now.getTime() + EMERGENCY_ESCALATION_TTL_MS);
+  const reason = input.reason.trim().slice(0, 600);
+  return client.$transaction(async (tx) => {
+    const row = await tx.supportAccessEscalation.create({
+      data: {
+        organizationId: input.organizationId,
+        operatorUserId: input.operatorUserId,
+        approverUserId: input.approverUserId,
+        reason,
+        createdAtUtc: now,
+        expiresAtUtc,
+      },
+      select: { id: true, expiresAtUtc: true },
+    });
+    await writeSupportAudits(tx, [
+      {
+        sink: "platform",
+        envelope: {
+          action: "identity.support_access.emergency_escalation_cosigned",
+          outcome: "success",
+          sourceApp: "API",
+          actorUserId: input.approverUserId,
+          organizationId: input.organizationId,
+          resourceType: "support_access_escalation",
+          resourceId: row.id,
+          metadata: {
+            escalationId: row.id,
+            operatorUserId: input.operatorUserId,
+            escalationReason: reason,
+            anchorTeamId: input.anchorTeamId ?? null,
+            expiresAtUtc: expiresAtUtc.toISOString(),
+          },
+        },
+      },
+    ]);
+    return row;
+  }, SUPPORT_TX_OPTIONS);
 }
 
 /**
@@ -336,10 +725,13 @@ export async function startSupportAccess(
  * platform log, whose only customer read filters by the reader's own user id. So
  * a customer had no way to learn that staff held a grant over its Organization.
  * These rows are on the customer's own trail (`/v1/orgs/:id/audit-events`).
- * Best-effort like the sibling audits here: revoking must never fail on it.
+ *
+ * W5 — this writer THROWS. Each caller decides: an access-granting step writes
+ * it inside its own transaction (no row, no access); a containment step goes
+ * through `commitSupportContainment`, which owes it rather than lose it.
  */
 export async function recordSupportAccessForCustomer(
-  client: PrismaClient,
+  client: PrismaClient | Prisma.TransactionClient,
   input: {
     eventType:
       | "ORG_SUPPORT_ACCESS_STARTED"
@@ -358,52 +750,57 @@ export async function recordSupportAccessForCustomer(
     targetType: "support_access_grant",
     targetId: input.grantId,
     metadata: input.metadata ?? {},
-  }).catch(() => null);
+  });
 }
 
-/** Returns false when no such grant exists; revoking one twice is still true. */
+/**
+ * Staff revocation. Returns false when no such grant exists; revoking one twice
+ * is still true. Access ends even when an audit sink fails (the audit rows are
+ * owed to the sweep, see `commitSupportContainment`).
+ */
 export async function revokeSupportAccess(
-  input: { grantId: string; revokedByUserId: string },
+  input: { grantId: string; revokedByUserId: string; nowMs?: number },
   client: PrismaClient = defaultPrisma,
 ): Promise<boolean> {
   // Persisted grant scope (never the request) for the audit's tenant columns.
   const grant = await client.supportAccessGrant.findUnique({
     where: { id: input.grantId },
-    select: { organizationId: true, teamId: true, supportUserId: true },
+    select: { id: true, organizationId: true, teamId: true, supportUserId: true },
   });
   if (!grant) return false;
-  const ended = await client.supportAccessGrant.updateMany({
-    where: { id: input.grantId, status: "ACTIVE" },
-    // OA-13 — this is the staff side; the customer's own revocation is
-    // `revokeSupportAccessAsCustomer` and records CUSTOMER.
-    data: {
-      status: "REVOKED",
-      revokedAtUtc: new Date(),
-      endedByUserId: input.revokedByUserId,
-      endedBySide: "OPERATOR",
-    },
+  const now = new Date(input.nowMs ?? Date.now());
+  await commitSupportContainment(client, {
+    grantId: grant.id,
+    now,
+    transition: async (tx) =>
+      (
+        await tx.supportAccessGrant.updateMany({
+          where: { id: input.grantId, status: "ACTIVE" },
+          // OA-13 — this is the staff side; the customer's own revocation is
+          // `revokeSupportAccessAsCustomer` and records CUSTOMER.
+          data: {
+            status: "REVOKED",
+            revokedAtUtc: now,
+            endedByUserId: input.revokedByUserId,
+            endedBySide: "OPERATOR",
+          },
+        })
+      ).count > 0,
+    audits: [
+      supportCustomerAudit({
+        eventType: "ORG_SUPPORT_ACCESS_REVOKED",
+        actorUserId: input.revokedByUserId,
+        grant,
+        metadata: { revokedBySide: "OPERATOR" },
+      }),
+      supportPlatformAudit({
+        action: "identity.support_access.revoked",
+        actorUserId: input.revokedByUserId,
+        grant,
+        metadata: { revokedBySide: "OPERATOR" },
+      }),
+    ],
   });
-  if (ended.count > 0) {
-    await recordSupportAccessForCustomer(client, {
-      eventType: "ORG_SUPPORT_ACCESS_REVOKED",
-      organizationId: grant.organizationId,
-      actorUserId: input.revokedByUserId,
-      grantId: input.grantId,
-      metadata: { revokedBySide: "OPERATOR" },
-    });
-  }
-  await emitTenantAudit({
-    action: "identity.support_access.revoked",
-    outcome: "success",
-    sourceApp: "API",
-    actorUserId: input.revokedByUserId,
-    supportActorUserId: grant.supportUserId,
-    organizationId: grant.organizationId,
-    workspaceId: grant.teamId,
-    resourceType: "support_access_grant",
-    resourceId: input.grantId,
-    metadata: { grantId: input.grantId, revokedBySide: "OPERATOR" },
-  }, client).catch(() => null);
   return true;
 }
 

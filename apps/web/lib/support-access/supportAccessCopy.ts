@@ -15,7 +15,7 @@
 /** What an active grant lets the named staff member see. */
 export const SUPPORT_GRANT_PERMITS: readonly string[] = [
   "See the titles of this customer's records in PROOVRA's internal search and in the internal evidence operations roster, and find a record there by its title.",
-  "See the email address of a record's owner on that roster.",
+  "See the email address of a record's owner on that roster, only under access the customer approved. An emergency start shows titles only.",
 ];
 
 /** What it never does. */
@@ -33,6 +33,31 @@ export const SUPPORT_ACCESS_DURATION_OPTIONS: ReadonlyArray<{ minutes: number; l
   { minutes: 120, label: "2 hours" },
   { minutes: 240, label: "4 hours" },
   { minutes: 480, label: "8 hours" },
+];
+
+/**
+ * W5 (PRA-C-02) — the emergency start's windows. The server defaults to 2 hours
+ * and refuses more than 4 (services/api support-access-emergency-policy.ts).
+ */
+export const EMERGENCY_SUPPORT_DURATION_OPTIONS: ReadonlyArray<{ minutes: number; label: string }> = [
+  { minutes: 30, label: "30 minutes" },
+  { minutes: 60, label: "1 hour" },
+  { minutes: 120, label: "2 hours" },
+  { minutes: 240, label: "4 hours" },
+];
+export const EMERGENCY_SUPPORT_DEFAULT_MINUTES = 120;
+
+/**
+ * The emergency policy as the operator reads it. Mirrors
+ * docs/operations/support-access-emergency-policy.md; the server enforces it.
+ */
+export const EMERGENCY_SUPPORT_POLICY: readonly string[] = [
+  "Read-only, for 2 hours by default and at most 4 hours.",
+  "Record titles only: a record owner's email address is never shown under an emergency start.",
+  "At most one live emergency grant per customer, and two per operator.",
+  "At most three emergency starts per customer, and three per operator, in any 24 hours.",
+  "For 24 hours after the customer revoked support access or denied a request, an emergency start needs a second platform administrator's co-signature.",
+  "A personal account cannot be entered this way.",
 ];
 
 /** "1 hour", "30 minutes", "1 hour 30 minutes". */

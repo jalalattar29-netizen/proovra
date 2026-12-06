@@ -1114,7 +1114,8 @@ describe("Support access — POST /v1/support-access/requests (OA-13)", () => {
 
     const notice = q("[data-support-access-notice]")?.textContent ?? "";
     expect(notice).toContain("Request sent. It is waiting for the customer.");
-    expect(notice).toContain("2 of 2 owners and administrators were sent a notice.");
+    // W5 — an older API reports only what was queued; the copy claims no more.
+    expect(notice).toContain("A notice was queued for 2 of 2 owners and administrators.");
     expect(notice).not.toContain("granted");
     // refreshFromServer — the table was re-read.
     expect(
@@ -1304,7 +1305,8 @@ describe("Support access — the emergency start, POST /v1/support-access/start"
   it("confirm posts the reason and no approver, once, and announces it as an emergency start", async () => {
     supportMutationReply = () => ({
       grant: { id: GRANT, accessLevel: "READ_ONLY", approvalBasis: "EMERGENCY_NO_APPROVER" },
-      notification: { approvers: 1, enqueued: 1, failed: false },
+      // W5 — the delivery rows' own state after the inline send.
+      notification: { approvers: 1, enqueued: 1, failed: false, sent: 1, retrying: 0, undeliverable: 0, switchedOff: 0 },
     });
     await fillEmergencyForm();
     await click(startButton());
@@ -1320,11 +1322,15 @@ describe("Support access — the emergency start, POST /v1/support-access/start"
       reason: "Customer export incident 4821",
       customerApprovalUnavailableReason:
         "customer IdP outage, no administrator contactable",
+      // W5 — the emergency window (default 2 hours) and no co-signature.
+      durationMinutes: 120,
+      escalationId: null,
     });
     expect(body).not.toHaveProperty("approvedByUserId");
     const notice = q("[data-support-access-notice]")?.textContent ?? "";
     expect(notice).toContain("Emergency support access started without customer approval.");
-    expect(notice).toContain("1 of 1 owner and administrator was sent a notice.");
+    expect(notice).toContain("Notices to 1 owner and administrator: 1 accepted by the email provider.");
+    expect(notice).not.toMatch(/notified|informed/);
   });
 
   it("a 500 shows the mutation-failure card and no notice", async () => {

@@ -36,6 +36,7 @@ import {
   evaluateSupportAccess,
   evaluateSupportActionAllowed,
   recordSupportAccessForCustomer,
+  SUPPORT_TX_OPTIONS,
   type SupportAccessGrant,
   type SupportAccessLevel,
   isSupportForbiddenRoute,
@@ -100,7 +101,7 @@ type GrantRow = Pick<
   | "status"
   | "expiresAtUtc"
   | "revokedAtUtc"
-> & { approvedByUserId?: string | null };
+> & { approvedByUserId?: string | null; approvalBasis?: string | null };
 
 function toContext(grant: GrantRow): SupportRuntimeContext {
   return {
@@ -317,8 +318,11 @@ export async function validateGrantForSupportContextEntry(
  * is recorded through the canonical tenant audit writer, against the
  * CUSTOMER Organization/workspace the grant names (re-read here, so a
  * refused attempt against a real grant lands in that customer's trail too).
- * Best-effort like every sibling audit in this module: an audit write
- * failure never changes the entry decision.
+ *
+ * W5 (PRA-C-03) — a SUCCESSFUL entry writes the platform row and the
+ * customer's row in one transaction and THROWS when it cannot: the route then
+ * refuses to mint the token, so nobody enters without both trails saying so. A
+ * refused attempt stays best-effort (it grants nothing).
  */
 export async function recordSupportContextEntry(
   input: {
@@ -333,7 +337,7 @@ export async function recordSupportContextEntry(
   client: PrismaClient = defaultPrisma,
 ): Promise<void> {
   const grant = await fetchGrantById(client, input.grantId).catch(() => null);
-  await emitTenantAudit({
+  const envelope = {
     action:
       input.outcome === "success"
         ? "identity.support_access.entered"
@@ -341,7 +345,7 @@ export async function recordSupportContextEntry(
     outcome: input.outcome,
     denialReason:
       input.outcome === "denied" ? (input.reason ?? "support_access_denied") : null,
-    sourceApp: "API",
+    sourceApp: "API" as const,
     actorUserId: input.actorUserId, // ACTOR identity (DUAL IDENTITY)
     supportActorUserId: input.actorUserId,
     organizationId: grant?.organizationId ?? null, // CUSTOMER identity
@@ -358,16 +362,21 @@ export async function recordSupportContextEntry(
       ipAddress: input.ipAddress ?? null,
       userAgent: input.userAgent ?? null,
     },
-  }, client).catch(() => null);
-  if (input.outcome === "success" && grant) {
-    await recordSupportAccessForCustomer(client, {
+  };
+  if (input.outcome !== "success" || !grant) {
+    await emitTenantAudit(envelope, client).catch(() => null);
+    return;
+  }
+  await client.$transaction(async (tx) => {
+    await recordSupportAccessForCustomer(tx, {
       eventType: "ORG_SUPPORT_ACCESS_ENTERED",
       organizationId: grant.organizationId,
       actorUserId: input.actorUserId,
       grantId: input.grantId,
       metadata: { accessLevel: grant.accessLevel },
     });
-  }
+    await emitTenantAudit(envelope, tx as unknown as PrismaClient);
+  }, SUPPORT_TX_OPTIONS);
 }
 
 export type AuthorizeSupportActionInput = {
@@ -917,7 +926,19 @@ export type SupportDisclosureScope = {
   organizationId: string;
   teamId: string | null;
   grant: GrantRow;
+  /**
+   * W5 (PRA-C-05) — the grant's basis. An EMERGENCY start (no customer in the
+   * loop) discloses the minimal set: record titles, never a record owner's
+   * email address. Only a grant the customer approved (or one recorded before
+   * the approval lifecycle) adds the owner's email on the roster.
+   */
+  approvalBasis: string | null;
 };
+
+/** May this scope disclose a record OWNER's email address? Never under an emergency start. */
+export function supportScopeDisclosesOwnerEmail(scope: SupportDisclosureScope): boolean {
+  return scope.approvalBasis !== "EMERGENCY_NO_APPROVER";
+}
 
 export async function activeSupportDisclosureScopes(
   supportActorUserId: string | null | undefined,
@@ -940,6 +961,7 @@ export async function activeSupportDisclosureScopes(
         expiresAtUtc: true,
         revokedAtUtc: true,
         approvedByUserId: true,
+        approvalBasis: true,
       },
     })) as GrantRow[];
   } catch {
@@ -951,7 +973,13 @@ export async function activeSupportDisclosureScopes(
       (g) =>
         evaluateSupportAccess(g, { organizationId: g.organizationId, teamId: g.teamId, nowMs }).active,
     )
-    .map((g) => ({ grantId: g.id, organizationId: g.organizationId, teamId: g.teamId, grant: g }));
+    .map((g) => ({
+      grantId: g.id,
+      organizationId: g.organizationId,
+      teamId: g.teamId,
+      grant: g,
+      approvalBasis: g.approvalBasis ?? null,
+    }));
 }
 
 /** The live grant covering one customer record, or null (withhold). */
@@ -961,7 +989,13 @@ export function supportScopeCovering(
   nowMs: number = Date.now(),
 ): SupportDisclosureScope | null {
   if (!target.organizationId) return null;
-  for (const s of scopes) {
+  // W5 — when several live grants cover the record, the one that discloses the
+  // most (a customer-approved grant) answers, so a co-existing emergency grant
+  // never narrows a customer approval and never widens itself.
+  const ordered = [...scopes].sort(
+    (a, b) => Number(!supportScopeDisclosesOwnerEmail(a)) - Number(!supportScopeDisclosesOwnerEmail(b)),
+  );
+  for (const s of ordered) {
     // A workspace-narrowed grant covers only that workspace; a record with no
     // workspace is covered only by an organization-wide grant.
     if (s.teamId && s.teamId !== (target.teamId ?? null)) continue;

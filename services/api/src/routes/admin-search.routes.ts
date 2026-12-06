@@ -197,7 +197,10 @@ export async function adminSearchRoutes(app: FastifyInstance) {
       // targeted reads that matter. This is the same rule the user- and
       // workspace-detail routes follow, applied to the one aggregate read that
       // takes an operator-supplied term.
-      await emitPlatformAudit({
+      // W5 (PRA-C-03) — a search run while a support grant can disclose record
+      // titles is refused (503) when its audit row cannot be written; without a
+      // grant the append stays best-effort.
+      const searchAudit = emitPlatformAudit({
         action: "admin.global_search_performed",
         outcome: "success",
         sourceApp: "API",
@@ -216,7 +219,19 @@ export async function adminSearchRoutes(app: FastifyInstance) {
           // The grants that could disclose record titles in this search.
           supportGrantIds: supportScopes.map((s) => s.grantId),
         },
-      }).catch(() => null);
+      });
+      try {
+        await searchAudit;
+      } catch {
+        if (supportScopes.length > 0) {
+          return reply.code(503).send({
+            error: {
+              code: "SUPPORT_DISCLOSURE_AUDIT_UNAVAILABLE",
+              message: "A search that can show record titles under a support grant must be audited, and the audit could not be written. Try again.",
+            },
+          });
+        }
+      }
 
       return reply.code(200).send(result);
     },

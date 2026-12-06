@@ -16,6 +16,7 @@ import { owedOutputNarrowing } from "../billing/owed-output-population.service.j
 import { liveEvidenceWhere } from "@proovra/shared-runtime";
 import {
   supportScopeCovering,
+  supportScopeDisclosesOwnerEmail,
   type SupportDisclosureScope,
 } from "../identity/support-runtime.service.js";
 import { OTS_ANCHORING_RECORD_SELECT, presentedTsaStatus, resolveRecordOtsAnchoring, resolveTsaProofStatus } from "@proovra/shared";
@@ -170,6 +171,11 @@ export type AdminEvidenceRecord = {
    * scope. Ids, status, cohort and counts are always present.
    */
   recordDetailWithheld: boolean;
+  /**
+   * W5 (PRA-C-05) — true when the title is shown under an EMERGENCY grant (no
+   * customer approval) and the owner's email is withheld by that policy.
+   */
+  ownerEmailWithheld: boolean;
 };
 
 export type AdminEvidenceRecordsResult = {
@@ -292,9 +298,15 @@ export async function listAdminEvidenceRecords(
   // owner lookup so an uncovered row's owner email is never even read.
   const scopes = input.supportScopes ?? [];
   const coveringGrant = new Map<string, string>();
+  // W5 (PRA-C-05) — an emergency grant (no customer approval) discloses the
+  // title only; the owner's email needs a grant the customer approved.
+  const ownerEmailGrant = new Set<string>();
   for (const r of rows) {
     const s = supportScopeCovering(scopes, { organizationId: r.organizationId, teamId: r.teamId });
-    if (s) coveringGrant.set(r.id, s.grantId);
+    if (s) {
+      coveringGrant.set(r.id, s.grantId);
+      if (supportScopeDisclosesOwnerEmail(s)) ownerEmailGrant.add(r.id);
+    }
   }
 
   // ---- Resolve the subject for the page, in two batched queries -----------
@@ -304,7 +316,7 @@ export async function listAdminEvidenceRecords(
   const ownerIds = Array.from(
     new Set(
       rows
-        .filter((r) => coveringGrant.has(r.id))
+        .filter((r) => ownerEmailGrant.has(r.id))
         .map((r) => r.ownerUserId)
         .filter((v): v is string => !!v),
     ),
@@ -406,9 +418,12 @@ export async function listAdminEvidenceRecords(
           team?.organization && String(team.organization.kind) === "CUSTOMER"
             ? { id: team.organization.id, name: team.organization.name }
             : null,
-        ownerEmail: disclosed && r.ownerUserId
+        ownerEmail: ownerEmailGrant.has(r.id) && r.ownerUserId
           ? emailByUser.get(r.ownerUserId) ?? null
           : null,
+        // W5 — true when the title is shown under an emergency grant and the
+        // owner's email is withheld by policy (not missing).
+        ownerEmailWithheld: disclosed && !ownerEmailGrant.has(r.id),
         cohort: rowCohort,
         ageDays: Math.max(
           0,
