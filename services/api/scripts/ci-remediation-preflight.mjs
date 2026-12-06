@@ -13,6 +13,7 @@ const files = [
   "test/phase-12-convergence-guard.test.ts",
   "test/phase-12-point5-provider-key-projection.test.ts",
   "test/phase-12-point5-queue-integrity-gate.test.ts",
+  "test/phase-12-point5-topology-gate.test.ts",
   "test/phase-32-7-2-security-event-mapping-drift.test.ts",
   "test/phase-admin-users.test.ts",
   "test/phase-r8-enterprise-identity-security.test.ts",

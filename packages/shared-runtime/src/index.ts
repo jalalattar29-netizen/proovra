@@ -111,6 +111,7 @@ export * from "./custody/custody-chain.js";
 export * from "./audit/admin-audit-chain.js";
 // W4 (PRA-B-07/08/09) — the one recorded chain verifier (scheduled FULL runs in
 // the worker, the console's on-demand check in the API).
+export { RECOVERED_WORK_TYPES } from "./reconciliation-run.js";
 export * from "./audit/admin-audit-chain-verification.js";
 // THE evidence reservation authority: live window, counted records, expired
 // reservations, and the one release (API discard + Worker sweep).

@@ -34,6 +34,9 @@ import { canonicalJsonForAuditHash, computeAuditLogChainHash } from "./admin-aud
 const DEFAULT_EVENT_VERSION = 2;
 
 /** Exactly the columns a chain hash binds. Omitting one would fail every row. */
+// This verifier resumes its own leased, checkpointed runs.
+export const RECOVERED_WORK_TYPES = ["AUDIT_CHAIN_VERIFICATION"] as const;
+
 export const ADMIN_AUDIT_VERIFY_SELECT = {
   id: true,
   userId: true,
