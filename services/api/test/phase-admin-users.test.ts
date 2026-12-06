@@ -11,7 +11,7 @@
  *      (platformRole, provider, suspended).
  *   3. NO password hash / MFA secret material / token / secret ever
  *      appears in the selected payload.
- *   4. lastLoginAt is DERIVED from the login_completed analytics event —
+ *   4. lastLoginAt is DERIVED from admitted sessions / pre-inventory events —
  *      real-or-null, never fabricated (no Date.now()/synthetic default).
  *   5. Absent signals are honest null (riskStatus).
  */
@@ -20,6 +20,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { functionSource } from "../../../scripts/source-contract/index.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -139,10 +140,23 @@ describe("admin-users route — NO secrets ever leave the endpoint", () => {
 });
 
 describe("admin-users route — lastLoginAt is real-or-null (never fabricated)", () => {
-  it("derives lastLoginAt from the login_completed analytics event", () => {
-    expect(SURFACE).toMatch(/eventType:\s*"login_completed"/);
-    expect(SURFACE).toMatch(/analyticsEvent\.groupBy/);
-    expect(SURFACE).toMatch(/_max:\s*\{ createdAt: true \}/);
+  it("derives lastLoginAt from admitted interactive sessions and only pre-inventory analytics", () => {
+    const source = read("src/services/identity/sign-in-activity.ts");
+    const interactive = functionSource(source, "interactiveSignInSessionWhere");
+    const legacy = functionSource(source, "legacySignInEventWhere");
+    expect(SERVICE).toMatch(/readSessionInventoryStart\(client\)/);
+    expect(SERVICE).toMatch(/authenticatedSession\.groupBy/);
+    expect(SERVICE).toMatch(/\.\.\.interactiveSignInSessionWhere\(\)/);
+    expect(SERVICE).toMatch(/_max:\s*\{ issuedAtUtc: true \}/);
+    expect(interactive).toMatch(/parentSessionIdHash:\s*null/);
+    expect(interactive).toMatch(/authMethod:\s*\{ in: \[\.\.\.INTERACTIVE_SIGN_IN_METHODS\] \}/);
+    expect(source).toMatch(/LEGACY_SIGN_IN_EVENT_TYPE = "login_completed"/);
+    expect(legacy).toMatch(/eventType:\s*LEGACY_SIGN_IN_EVENT_TYPE/);
+    expect(legacy).toMatch(/createdAt:\s*\{ lt: inventoryStart \}/);
+    expect(SERVICE).toMatch(/legacySignInEventWhere\(inventoryStart\)/);
+    expect(SERVICE).toMatch(/analyticsEvent\.groupBy/);
+    expect(SERVICE).toMatch(/_max:\s*\{ createdAt: true \}/);
+    expect(SERVICE).toMatch(/for \(const s of lastSessions\) noteSignIn\(s\.userId, s\._max\.issuedAtUtc\)/);
   });
 
   it("falls back to null (never Date.now / synthetic) when no login event exists", () => {

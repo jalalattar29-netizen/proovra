@@ -135,6 +135,9 @@ const DISPOSITIONS: Record<string, "writer" | "projector" | "counter" | "schedul
   // (sent / queued / failed) to the operator; no row body, recipient or key
   // leaves the function.
   "services/api/src/services/organization/org-lifecycle.service.ts": "counter",
+  // W5 reads only delivery status and returns aggregate counts, never keys,
+  // recipients, metadata or row bodies (dispatchSupportNotices).
+  "services/api/src/services/identity/support-access-notice.service.ts": "counter",
   "services/worker/src/mfa-recovery-digest.ts": "writer",
 };
 

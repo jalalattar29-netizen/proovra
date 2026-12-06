@@ -75,7 +75,9 @@ const execFileAsync = promisify(execFile);
 
 async function runAudit(): Promise<{ code: number; out: string }> {
   try {
-    const { stdout } = await execFileAsync("node", ["services/api/scripts/audit/index.mjs"], {
+    // CI exhausted the default Node20 default ~2GB heap in this child. Give the
+    // repository analyzer its own bounded heap; keep both runs and assertions.
+    const { stdout } = await execFileAsync(process.execPath, ["--max-old-space-size=4096", "services/api/scripts/audit/index.mjs"], {
       cwd: REPO,
       encoding: "utf8",
       maxBuffer: 1 << 28,

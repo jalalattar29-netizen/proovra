@@ -1600,6 +1600,10 @@ describe("Phase 32.7.2 — no new Prisma migration was authored", () => {
       "20281206050000_support_access_request_lifecycle",
       // PRA-A-09 (post-release W2): security-event actor / subject / producer. EXPAND.
       "20281207020000_security_event_attribution",
+      // W4/W5 post-release additions: registered and reviewed individually.
+      "20281207040000_audit_chain_verifications",
+      "20281207041000_ops_alert_delivery_attempts",
+      "20281207050000_support_access_emergency_policy",
       // PRA-D-06 (post-release W6): operational incident last-confirmed time. EXPAND.
       "20281207060000_operational_incident_last_confirmed",
       // PRA-D-03 (post-release W7): capture reaper skip state for read-only storage locations. EXPAND.

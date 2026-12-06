@@ -30,20 +30,12 @@ import type {
 } from "@proovra/shared-runtime";
 
 import { bootOps, makeUser, type Ctx } from "./operations-truth-fixtures.js";
+import { provenCase, recordSuiteProof } from "./point5/family-coverage-manifest.js";
 
 const HOUR = 3600_000;
 
 describe("W4 — integrity monitoring (live PostgreSQL)", () => {
   let c: Ctx;
-  let isolated: import("./integration-harness.js").IntegrationDatabase | undefined;
-  let previousTestDatabaseUrl: string | undefined;
-  let testDatabaseOverridden = false;
-  const restoreTestDatabase = () => {
-    if (!testDatabaseOverridden) return;
-    if (previousTestDatabaseUrl === undefined) delete process.env.TEST_DATABASE_URL;
-    else process.env.TEST_DATABASE_URL = previousTestDatabaseUrl;
-    testDatabaseOverridden = false;
-  };
   let admin: { id: string; token: string };
   let runScheduled: typeof RunScheduled;
   let verifyRecorded: typeof VerifyRecorded;
@@ -91,18 +83,7 @@ describe("W4 — integrity monitoring (live PostgreSQL)", () => {
     });
 
   beforeAll(async () => {
-    const { acquireIntegrationDatabase } = await import("./integration-harness.js");
-    isolated = await acquireIntegrationDatabase({ isolate: true });
-    previousTestDatabaseUrl = process.env.TEST_DATABASE_URL;
-    process.env.TEST_DATABASE_URL = isolated.url;
-    testDatabaseOverridden = true;
-    try {
-      c = await bootOps();
-    } catch (error) {
-      restoreTestDatabase();
-      await isolated.release();
-      throw error;
-    }
+    c = await bootOps({ isolate: true });
     const rt = await import("@proovra/shared-runtime");
     runScheduled = rt.runScheduledAuditChainVerification;
     verifyRecorded = rt.verifyAdminAuditChainRecorded;
@@ -122,26 +103,40 @@ describe("W4 — integrity monitoring (live PostgreSQL)", () => {
 
   afterAll(async () => {
     try {
+      await recordSuiteProof(import.meta.url);
+    } finally {
       try {
         await c?.prisma.auditChainVerification.deleteMany({ where: { id: { in: [...created] } } });
       } finally {
         await c?.h?.cleanup();
       }
-    } finally {
-      restoreTestDatabase();
-      await isolated?.release();
     }
   }, 120_000);
 
   it("a FULL run verifies every row up to the head it snapshotted, in pages", async () => {
     const head = await c.prisma.adminAuditLog.findFirst({ orderBy: [{ createdAt: "desc" }, { id: "desc" }] });
     const total = await c.prisma.adminAuditLog.count();
-    const r = await completeTick({ holder: "w4-a", pageSize: 7, maxPagesPerTick: 2 });
+    const reader = prismaReader(db());
+    let intentChecked = false;
+    const r = await completeTick({
+      holder: "w4-a", pageSize: 7, maxPagesPerTick: 2,
+      readPage: async (after, boundary, limit) => {
+        const intent = await c.prisma.auditChainVerification.findFirst({
+          where: { status: "RUNNING", leaseHolder: "w4-a" },
+        });
+        expect(intent).not.toBeNull();
+        expect(intent!.boundaryHeadId).toBe(head!.id);
+        intentChecked = true;
+        return reader(after, boundary, limit);
+      },
+    });
     expect(r.ran && r.status, JSON.stringify(r)).toBe("VALID");
     if (!r.ran) return;
     expect(r.rowsVerified).toBe(total);
     expect(r.finished).toMatchObject({ coverage: "FULL", trigger: "scheduled", boundaryHeadId: head!.id, leaseHolder: "w4-a" });
     expect(r.finished!.firstRowId).not.toBeNull();
+    expect(intentChecked).toBe(true);
+    provenCase("audit_chain.durable.intent_before_work");
   });
 
   it("rows appended while it runs are outside the boundary — never a break; the verifier's own record lands after it", async () => {
@@ -164,6 +159,40 @@ describe("W4 — integrity monitoring (live PostgreSQL)", () => {
     await write("verifier-own-record");
     const own = await c.prisma.adminAuditLog.findFirst({ where: { action: "w4.integrity.verifier-own-record" }, orderBy: { createdAt: "desc" } });
     expect(own!.createdAt.getTime()).toBeGreaterThan(r.finished!.boundaryHeadCreatedAt!.getTime());
+  });
+
+  it("platform audit scope is reloaded from each stored row across workspaces", async () => {
+    const marker = "w4.scope." + randomUUID();
+    const teams = [c.h.fixtures.teamA.teamId, c.h.fixtures.teamB.teamId];
+    for (const workspaceId of teams) {
+      await append({ userId: admin.id, action: marker, category: "test", workspaceId, metadata: { run: marker } });
+    }
+    const expected = await c.prisma.adminAuditLog.findMany({ where: { action: marker }, select: { id: true, workspaceId: true } });
+    expect(expected).toHaveLength(2);
+    expect(expected.map(row => row.workspaceId).sort()).toEqual([...teams].sort());
+    const observed = new Map<string, string | null>();
+    const reader = prismaReader(db());
+    const result = await completeTick({
+      holder: "w4-scope",
+      readPage: async (after, boundary, limit) => {
+        const rows = await reader(after, boundary, limit);
+        for (const row of rows) if (expected.some(item => item.id === row.id)) observed.set(row.id, row.workspaceId);
+        return rows;
+      },
+    });
+    expect(result.ran && result.status, JSON.stringify(result)).toBe("VALID");
+    expect([...observed.entries()].sort()).toEqual(expected.map(row => [row.id, row.workspaceId]).sort());
+    provenCase("audit_chain.tenant.workspace_reloaded");
+  });
+
+  it("a workspace owner cannot invoke platform verification or create a verification run", async () => {
+    const before = await c.prisma.auditChainVerification.count();
+    for (const team of [c.h.fixtures.teamA, c.h.fixtures.teamB]) {
+      const denied = await c.inj("GET", "/v1/admin/audit-log/verify?limit=200", team.ownerToken);
+      expect(denied.statusCode, denied.body).toBe(403);
+    }
+    expect(await c.prisma.auditChainVerification.count()).toBe(before);
+    provenCase("audit_chain.tenant.cross_workspace_denied");
   });
 
   it("a break outside the newest 1,000 rows: the tail check misses it, the full run finds it, a partial pass never clears it", async () => {
@@ -213,6 +242,7 @@ describe("W4 — integrity monitoring (live PostgreSQL)", () => {
     const ran = [a, b].filter((r) => r.ran);
     expect(ran, JSON.stringify([a, b])).toHaveLength(1);
     expect([a, b].find((r) => !r.ran)).toEqual({ ran: false, reason: "held" });
+    provenCase("audit_chain.claim.one_winner");
   });
 
   it("a paused run is resumed by another worker from its checkpoint, with the same boundary; a live lease is not taken", async () => {
@@ -230,6 +260,7 @@ describe("W4 — integrity monitoring (live PostgreSQL)", () => {
       data: { leaseHolder: "w4-a", leaseExpiresAtUtc: new Date(Date.now() + HOUR) },
     });
     expect(await tick({ holder: "w4-b" })).toEqual({ ran: false, reason: "held" });
+    provenCase("audit_chain.claim.active_not_stolen");
 
     // It expires (the holder died): the other worker resumes it.
     await c.prisma.auditChainVerification.update({ where: { id: row.id }, data: { leaseExpiresAtUtc: new Date(Date.now() - 1000) } });
@@ -241,6 +272,42 @@ describe("W4 — integrity monitoring (live PostgreSQL)", () => {
     // The same boundary: the row appended while paused is not counted.
     expect(resumed.rowsVerified).toBe(total);
     expect(resumed.finished).toMatchObject({ boundaryHeadId: row.boundaryHeadId, leaseHolder: "w4-b" });
+  });
+
+  it("a replay before the next due time creates no run and reads no audit pages", async () => {
+    const before = await c.prisma.auditChainVerification.count();
+    let reads = 0;
+    const result = await runScheduled(db(), {
+      holder: "w4-replay", everyMs: HOUR,
+      readPage: async () => { reads += 1; return []; },
+    });
+    expect(result).toEqual({ ran: false, reason: "not_due" });
+    expect(reads).toBe(0);
+    expect(await c.prisma.auditChainVerification.count()).toBe(before);
+    provenCase("audit_chain.idempotency.duplicate_is_noop");
+  });
+
+  it("a stale checker cannot overwrite a run another holder made terminal", async () => {
+    const finishedAt = new Date();
+    let transitions = 0;
+    const result = await tick({
+      holder: "w4-terminal", pageSize: 50,
+      afterCheckpoint: async () => {
+        const changed = await c.prisma.auditChainVerification.updateMany({
+          where: { status: "RUNNING", leaseHolder: "w4-terminal" },
+          data: { status: "VALID", finishedAtUtc: finishedAt, leaseHolder: null, leaseExpiresAtUtc: null },
+        });
+        transitions += changed.count;
+      },
+    });
+    expect(result.ran && result.leaseLost, JSON.stringify(result)).toBe(true);
+    if (!result.ran) return;
+    const row = await c.prisma.auditChainVerification.findUniqueOrThrow({ where: { id: result.verificationId } });
+    expect(transitions).toBe(1);
+    expect(row.status).toBe("VALID");
+    expect(row.finishedAtUtc).toEqual(finishedAt);
+    expect(row.rowsVerified).toBe(50);
+    provenCase("audit_chain.terminal.stale_cannot_overwrite");
   });
 
   it("a holder whose lease was taken over stops at its next checkpoint and writes nothing more", async () => {

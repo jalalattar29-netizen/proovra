@@ -209,10 +209,18 @@ describe("R8 Part 4 — no parallel identity infrastructure introduced", () => {
       canonical,
       "canonical security-event.service.ts must exist under services/security/",
     ).toBeTruthy();
-    expect(
-      matches.length,
-      "only one security-event service file allowed",
-    ).toBe(1);
+    const serviceRoot = apiPath("src/services").replace(/\\/g, "/");
+    expect(matches.map(file => file.replace(/\\/g, "/").slice(serviceRoot.length + 1)).sort()).toEqual([
+      "security/security-event-attribution.ts",
+      "security/security-event.service.ts",
+    ]);
+    // The second file computes attribution/where objects only. It cannot
+    // become another service by keeping an innocuous filename.
+    const helper = readFileSync(apiPath("src/services/security/security-event-attribution.ts"), "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+    const runtimeImports = [...helper.matchAll(/import(?!\s+type\b)[\s\S]*?from\s+["']([^"']+)["']/g)].map(match => match[1]);
+    expect(runtimeImports).toEqual(["../auth/request-session-context.js"]);
+    expect(helper).not.toMatch(/\.securityEvent\s*\.|new\s+PrismaClient\b|\basync\s+function|\bawait\b/);
   });
 });
 

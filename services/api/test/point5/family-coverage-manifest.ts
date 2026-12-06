@@ -989,6 +989,7 @@ export const FAMILY_COVERAGE: ReadonlyArray<FamilyCoverage> = [
       "test/point5/family-reconciliation.integration.test.ts",
       // Members audit LIFE-11 — the lifecycle sweep's own suite.
       "test/point5/lifecycle-closure-sweep.integration.test.ts",
+      "test/w4-integrity-monitoring.integration.test.ts",
     ],
     units: (
       [
@@ -1008,6 +1009,7 @@ export const FAMILY_COVERAGE: ReadonlyArray<FamilyCoverage> = [
         ["ReviewerReconciliationSweep", "services/worker/src/reviewer-ops/reviewer-reconciliation.worker.ts", "reviewer"],
         ["SearchIndexStrandedReconciler", "services/worker/src/search-index-reconciler.ts", "searchrecon"],
         ["LifecycleSweep", "services/api/src/services/lifecycle/lifecycle-scheduler.service.ts", "closure"],
+        ["AuditChainVerificationSweep", "packages/shared-runtime/src/audit/admin-audit-chain-verification.ts", "audit_chain"],
       ] as const
     ).map(([workName, executor, slug]) => ({
       workName: workName as WorkName,

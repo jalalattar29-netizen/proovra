@@ -294,6 +294,8 @@ export const SWEEP_NAMES = {
    * the next one because due-ness never left the database.
    */
   INTEGRITY_RECHECK: "IntegrityRecheckSweep",
+  /** Scheduled, leased full verification of the platform audit ledger. */
+  AUDIT_CHAIN_VERIFICATION: "AuditChainVerificationSweep",
 } as const;
 
 export type SweepName = (typeof SWEEP_NAMES)[keyof typeof SWEEP_NAMES];

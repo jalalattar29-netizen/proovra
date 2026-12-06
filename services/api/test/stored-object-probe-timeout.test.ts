@@ -59,7 +59,7 @@ describe("probeStoredObject against a store that never answers", () => {
     const started = Date.now();
     const probe = await probeStoredObject({ bucket: "b", key: "k", versionId: "v1", timeoutMs: 400 });
     const elapsed = Date.now() - started;
-    expect(probe).toEqual({ state: "TRANSIENT" });
+    expect(probe).toEqual({ state: "TRANSIENT", diagnostic: "TRANSIENT" });
     expect(elapsed).toBeLessThan(5_000);
   });
 

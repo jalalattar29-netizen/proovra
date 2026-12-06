@@ -164,6 +164,11 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=6144
         run: pnpm -r --workspace-concurrency=1 typecheck
 
+      # Source/registry/proof regressions fail before the expensive downstream
+      # suites. The complete web, mobile, worker and API suites still run below.
+      - name: Post-release regression preflight
+        run: node services/api/scripts/ci-remediation-preflight.mjs
+
       # ---------------------------------------------------------------
       # Phase 2.5E — Hard CI enforcement of migration safety.
       #
@@ -665,7 +670,7 @@ jobs:
           # 2026-12-02 — a JSON report beside the dot log: the excusal reads the
           # pass/fail counts from it, never from summary text.
           rm -f /tmp/api-test.json
-          pnpm --filter proovra-api test -- --reporter=dot --reporter=json --outputFile.json=/tmp/api-test.json --maxWorkers=2 > /tmp/api-test.log 2>&1
+          pnpm --filter proovra-api exec vitest run --reporter=dot --reporter=json --outputFile.json=/tmp/api-test.json --maxWorkers=2 > /tmp/api-test.log 2>&1
           rc=$?
           set -e
           end=$(date +%s)

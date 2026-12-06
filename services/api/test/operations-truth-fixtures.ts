@@ -35,9 +35,9 @@ export type Ctx = {
   ) => Promise<LightMyRequestResponse>;
 };
 
-export async function bootOps(): Promise<Ctx> {
+export async function bootOps(databaseOptions: import("./integration-harness.js").IntegrationDatabaseOptions = {}): Promise<Ctx> {
   const { bootIntegrationHarness } = await import("./integration-harness.js");
-  const h = await bootIntegrationHarness();
+  const h = await bootIntegrationHarness(databaseOptions);
   const { prisma } = await import("../src/db.js");
   // Harness gap shared by the other integration suites: shared-runtime's
   // registry is populated by server bootstrap in production, explicitly here.

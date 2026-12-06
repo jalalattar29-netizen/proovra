@@ -9,9 +9,9 @@
  * CONSERVED SETS
  * ---------------------------------------------------------------------------
  *   11 BullMQ jobs   (one per processed queue, 1:1 with worker registrations)
- *   20 DB sweeps     (scheduler + processor pairs)
+ *   24 DB sweeps     (scheduler + processor pairs)
  *   ──
- *   31 entries in CANONICAL_WORK_REGISTRY, every one of which processes work.
+ *   35 entries in CANONICAL_WORK_REGISTRY, every one of which processes work.
  *
  * PRO-R3-04 (2026-11-19) — 10 -> 11 jobs and 30 -> 31 entries when
  * `RenderRedactionPagePreview` was registered (see `names.ts`).
@@ -1605,6 +1605,42 @@ const DB_SWEEPS: ReadonlyArray<WorkRegistryEntry> = [
     externalBoundary: "storage",
     auditFamily: "evidence.integrity_recheck",
     projection: "GET /public/verify/:id",
+  },
+
+  {
+    workName: SWEEP_NAMES.AUDIT_CHAIN_VERIFICATION,
+    family: "reconciliation",
+    familyReason: "Verifies the platform audit ledger against its persisted chain up to a pinned boundary, checkpointing an independently leased verification run.",
+    transport: "db_outbox_sweep",
+    queueName: null,
+    implementation: "CURRENT_RUNTIME",
+    schemaVersion: CANONICAL_PAYLOAD_SCHEMA_VERSION,
+    jobIdPrefix: null,
+    durableAuthority: {
+      model: "AuditChainVerification",
+      tenantSource: "Platform ledger: each AdminAuditLog.workspaceId is reloaded from its stored row; verification is platform-admin-only and never grants tenant access",
+      // The authorized verifier persists and leases the RUNNING boundary
+      // inline, before its first page read (execution-proven in W4).
+      createdBySynchronousPath: true,
+    },
+    canonicalProducer: WORKER_INDEX,
+    canonicalProcessor: "services/worker/src/governance/audit-chain-verification.worker.ts",
+    workerRegistration: WORKER_INDEX,
+    claim: {
+      from: "RUNNING with expired lease, or a new due run",
+      to: "RUNNING with holder lease",
+      mechanism: "conditional_update_many",
+      leaseField: "leaseExpiresAtUtc",
+      leaseMs: 15 * 60 * 1000,
+    },
+    terminalWriter: "packages/shared-runtime/src/audit/admin-audit-chain-verification.ts",
+    idempotency: ["conditional_state_claim", "unique_constraint"],
+    reconciler: "packages/shared-runtime/src/audit/admin-audit-chain-verification.ts",
+    retry: RETRY_POLICIES.SWEEP,
+    recovery: RECOVERY_POLICIES.SWEEP,
+    externalBoundary: null,
+    auditFamily: "platform_integrity",
+    projection: "GET /v1/admin/audit-log/verify",
   },
 
   // ---- FAMILY 8: RECONCILIATION --------------------------------------------

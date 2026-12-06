@@ -289,6 +289,7 @@ const PROOF_PREFIX: Record<string, string> = {
   [SWEEP_NAMES.INTEGRITY_RECHECK]: "integrity",
   // Members audit LIFE-11 (2026-10-25).
   [SWEEP_NAMES.LIFECYCLE]: "closure",
+  [SWEEP_NAMES.AUDIT_CHAIN_VERIFICATION]: "audit_chain",
 };
 
 /** The five obligations that must be shown by EXECUTION, per sweep. */
@@ -544,7 +545,7 @@ describe("Point 5 — every sweep satisfies its fourteen obligations", () => {
   // Members audit LIFE-11 (2026-10-25) — 20 -> 21 with LifecycleSweep.
   // WORKFLOW-008 (2026-11-01) — 21 -> 22 with ApiDeliverySweeps.
   // WS-SCHED / PRO-P3DZ-04 (2026-11-19) — 22 -> 23 with ArchiveRestoreSweep.
-  it("SweepsBehaviorallyCovered = 23/23 (every registered sweep)", () => {
+  it("SweepsBehaviorallyCovered covers every registered sweep", () => {
     const covered = registered.filter((e) => {
       const prefix = PROOF_PREFIX[e.workName];
       if (!prefix) return false;

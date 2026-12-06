@@ -523,8 +523,10 @@ async function assertDisposableRedisReachable(): Promise<void> {
  * Returns the live `app` (use `app.inject(...)` for HTTP calls without
  * a network port) + seeded fixtures + a cleanup function.
  */
-export async function bootIntegrationHarness(): Promise<IntegrationHarness> {
-  const database = await acquireIntegrationDatabase();
+export async function bootIntegrationHarness(
+  databaseOptions: IntegrationDatabaseOptions = {},
+): Promise<IntegrationHarness> {
+  const database = await acquireIntegrationDatabase(databaseOptions);
   await assertDisposableRedisReachable();
 
   // Override DATABASE_URL for the lifetime of this process so Prisma

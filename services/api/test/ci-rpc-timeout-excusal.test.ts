@@ -50,7 +50,7 @@ describe("AUD-50 vitest RPC-timeout excusal", () => {
   it("ci.yml decides through this script with the JSON report, not an inline line count", () => {
     const ci = readFileSync(fileURLToPath(new URL("../../../.github/workflows/ci.yml", import.meta.url)), "utf8");
     expect(ci).toContain("scripts/ci/vitest-rpc-timeout-excusal.sh /tmp/api-test.log /tmp/api-test.json");
-    expect(ci).toMatch(/rm -f \/tmp\/api-test\.json\n\s+pnpm --filter proovra-api test -- [^\n]*--reporter=json --outputFile\.json=\/tmp\/api-test\.json/);
+    expect(ci).toMatch(/rm -f \/tmp\/api-test\.json\n\s+pnpm --filter proovra-api exec vitest run [^\n]*--reporter=json --outputFile\.json=\/tmp\/api-test\.json/);
     expect(ci).not.toMatch(/\[ "\$known" -ge "\$caught" \]/);
   });
 
