@@ -551,8 +551,10 @@ describe("OWNER ADMIN R3 — people, registration channel, sign-in and activity 
 
     // Each source states where its records begin.
     const sources = by(again).coverage.sources;
-    expect(sources.map((x) => x.source)).toEqual(["SIGN_IN", "ACTIVITY_EVENT", "EVIDENCE_CAPTURED", "REPORT_REQUESTED"]);
-    for (const src of sources) expect(src.startAtUtc, src.source).not.toBeNull();
+    // PRA-A-19 — the legacy sign-in source is listed too; it has a start only
+    // where sign-in events older than the session inventory exist.
+    expect(sources.map((x) => x.source)).toEqual(["SIGN_IN", "LEGACY_SIGN_IN", "ACTIVITY_EVENT", "EVIDENCE_CAPTURED", "REPORT_REQUESTED"]);
+    for (const src of sources) if (src.source !== "LEGACY_SIGN_IN") expect(src.startAtUtc, src.source).not.toBeNull();
   });
 
   it("OA-04 / OA-03: a row's Last activity follows the active definition — a capture-only account shows its capture time and is the account the count includes", async () => {

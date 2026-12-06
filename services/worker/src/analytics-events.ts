@@ -41,6 +41,24 @@ function toInputJsonValue(
   return normalized;
 }
 
+/**
+ * PRA-A-07 — what caused a report generation the worker ran.
+ *
+ * `person`: a person's request (`requested_by_user_id` set, no machine).
+ * `system`: a machine asked (`requested_by_machine_id`, e.g. the completion
+ * fan-out `api.evidence-complete` that follows an intake submission), the
+ * request has no requester, or the request row is gone. The same predicate
+ * the API's account-activity reader uses (`personRequestedReportWhere`).
+ */
+export function reportGenerationTrigger(
+  request: { requestedByUserId: string | null; requestedByMachineId: string | null } | null,
+): { trigger: "person" | "system"; requestedByUserId: string | null } {
+  if (request && request.requestedByUserId && !request.requestedByMachineId) {
+    return { trigger: "person", requestedByUserId: request.requestedByUserId };
+  }
+  return { trigger: "system", requestedByUserId: null };
+}
+
 export async function appendWorkerAnalyticsEvent(
   params: AppendWorkerAnalyticsParams
 ): Promise<void> {

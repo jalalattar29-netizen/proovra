@@ -128,7 +128,7 @@ import {
   exceedsProcessingCeiling,
   sumPartBytes,
 } from "./evidence-processing-bounds.js";
-import { appendWorkerAnalyticsEvent } from "./analytics-events.js";
+import { appendWorkerAnalyticsEvent, reportGenerationTrigger } from "./analytics-events.js";
 import { recordWorkerIncident } from "./governance/incident-emitter.js";
 import { prisma } from "./db.js";
 import { publishThroughIntent } from "./publication-intent.js";
@@ -4203,9 +4203,15 @@ async function runReportGeneration(
      * so no replacement version is issued half-made. (The package seal key is
      * checked again by fingerprint when it is bound — package-seal-key.ts.)
      */
-    const requestPurpose = (
-      await prisma.reportGenerationRequest.findUnique({ where: { id: command.requestId }, select: { purpose: true } })
-    )?.purpose;
+    const requestRow = await prisma.reportGenerationRequest.findUnique({
+      where: { id: command.requestId },
+      select: { purpose: true, requestedByUserId: true, requestedByMachineId: true },
+    });
+    const requestPurpose = requestRow?.purpose;
+    // PRA-A-07 — who asked for this generation, for the analytics row below.
+    // The worker writes `report_generated` under the evidence OWNER whatever
+    // caused it; this says whether a person asked or the platform did.
+    const reportTrigger = reportGenerationTrigger(requestRow ?? null);
     if (requestPurpose === SIGNING_KEY_COMPROMISE_REPLACEMENT_PURPOSE) {
       await assertSignersUsableForReplacement();
     }
@@ -6336,6 +6342,12 @@ ownerUserId: prepared.packageMetadataContext.ownerUserId,
           reportVersion: finalized.reportVersion,
           generatedAtUtc: prepared.now.toISOString(),
           source: "worker",
+          // PRA-A-07 — "person" only when a person's request is behind this
+          // run; "system" for the completion fan-out, anchoring and other
+          // machine requests. Account activity never reads this event (the
+          // person's request is counted from report_generation_requests).
+          trigger: reportTrigger.trigger,
+          requestedByUserId: reportTrigger.requestedByUserId,
           forceRegenerate,
           regenerateReason,
           effectivePlan: prepared.effectivePlan,
