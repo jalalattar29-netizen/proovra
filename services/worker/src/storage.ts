@@ -20,6 +20,17 @@ import {
   type VersionedObjectRemoval,
 } from "@proovra/shared-runtime";
 import { env } from "./config.js";
+// PRA-D-03 — each bucket is read through the provider that holds it.
+import {
+  StorageLocationError,
+  installPrimaryLocationGuard,
+  isStorageLocationError,
+  readClientFor,
+  resolveStorageLocation,
+  type StorageLocation,
+} from "./storage-locations.js";
+
+export { StorageLocationError, isStorageLocationError, resolveStorageLocation, type StorageLocation };
 // Phase O1.4 — instrument S3 calls with bounded PROOVRA spans so the
 // API → S3 latency / failure surface is visible in Grafana alongside
 // the parent business span. Attributes are bounded: bucket name +
@@ -211,6 +222,18 @@ export function storageTimeoutMs(raw: string | undefined, fallback: number): num
 
 export const s3 = new S3Client(buildS3ClientConfig());
 
+/*
+ * PRA-D-03 — the primary client serves the primary location only: a command
+ * naming a legacy (read-only) or unregistered bucket is refused before it is
+ * sent. Removals, listings and writes therefore never reach a legacy object.
+ */
+installPrimaryLocationGuard(s3);
+
+/** The client a READ of this bucket goes through (primary, or the read-only legacy one). */
+function readClient(bucket: string, operation: string): S3Client {
+  return readClientFor(bucket, s3, operation);
+}
+
 /** The shared version-aware port over this process's client (removals). */
 const versionPort = createVersionAwareDestructionPort({
   client: s3,
@@ -239,7 +262,7 @@ export async function getObjectStream(params: {
       "proovra.operation": "get_object",
     },
     async () => {
-      const res = await s3.send(
+      const res = await readClient(bucket, "GetObjectCommand").send(
         new GetObjectCommand({
           Bucket: bucket,
           Key: key,
@@ -273,7 +296,7 @@ export async function getObjectRange(params: {
   if (!params.range) {
     throw new Error("getObjectRange: range is required");
   }
-  const res = await s3.send(
+  const res = await readClient(bucket, "GetObjectCommand").send(
     new GetObjectCommand({
       Bucket: bucket,
       Key: key,
@@ -492,7 +515,7 @@ export async function headObject(params: {
       "proovra.operation": "head_object",
     },
     async () => {
-      const res = await s3.send(
+      const res = await readClient(bucket, "HeadObjectCommand").send(
         new HeadObjectCommand({
           Bucket: bucket,
           Key: key,

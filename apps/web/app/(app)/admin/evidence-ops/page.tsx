@@ -32,6 +32,10 @@ import { Badge } from "../../../../components/ui/Badge";
 import { Button } from "../../../../components/ui/Button";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { resolveRunbookSlug } from "../../../../lib/runbooks/slugs.generated";
+import {
+  UnreachableStorageSection,
+  type UnreachableStorageCohortView,
+} from "../../../../components/admin/UnreachableStorageSection";
 
 type Measured = number | null;
 
@@ -408,6 +412,8 @@ const COHORT_GRID: React.CSSProperties = {
 export default function AdminEvidenceOpsPage() {
   const [snapshot, setSnapshot] = useState<EvidenceHealthSnapshot | null>(null);
   const [cohorts, setCohorts] = useState<CohortProjection | null>(null);
+  // PRA-D-03 — undefined: an API that does not send it; null: not measured.
+  const [unreachableStorage, setUnreachableStorage] = useState<UnreachableStorageCohortView | null | undefined>(undefined);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -419,6 +425,7 @@ export default function AdminEvidenceOpsPage() {
       });
       setSnapshot((data?.snapshot ?? null) as EvidenceHealthSnapshot | null);
       setCohorts((data?.cohorts ?? null) as CohortProjection | null);
+      setUnreachableStorage(data?.unreachableStorage as UnreachableStorageCohortView | null | undefined);
       setError(null);
     } catch (err) {
       setError(
@@ -556,6 +563,8 @@ export default function AdminEvidenceOpsPage() {
               </div>
             </PageSection>
           ) : null}
+
+          <UnreachableStorageSection cohort={unreachableStorage} />
 
           <PageSection
             title="Uploads"

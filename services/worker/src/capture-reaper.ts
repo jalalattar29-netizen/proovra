@@ -21,6 +21,8 @@ import { randomUUID } from "node:crypto";
 import { logger } from "./logger.js";
 import { prisma } from "./db.js";
 import { shouldExpireCaptureDraft } from "./capture-draft-governance.js";
+// PRA-D-03 — the reaper removes objects only where this process may write.
+import { resolveStorageLocation } from "./storage-locations.js";
 import {
   EVIDENCE_RESERVATION_TTL_MS,
   expiredEvidenceReservationWhere,
@@ -216,6 +218,11 @@ export interface ReleaseExpiredReservationsResult {
   /** Objects whose versions retention or a legal hold kept — never attempted, never counted removed. */
   objectsRetained: number;
   objectDeletesFailed: number;
+  /**
+   * PRA-D-03 — objects in a location this process may not change (the read-only
+   * legacy store, an unregistered bucket): never attempted, never carried.
+   */
+  objectDeletesSkippedUnwritable: number;
   failed: number;
   /** Rows selected by this pass (sessions + reservations). */
   scanned: number;
@@ -374,6 +381,7 @@ export async function releaseExpiredReservations(
     objectVersionsDeleted: 0,
     objectsRetained: 0,
     objectDeletesFailed: 0,
+    objectDeletesSkippedUnwritable: 0,
     failed: 0,
     scanned: 0,
     failedIds: [],
@@ -616,6 +624,11 @@ export async function releaseExpiredReservations(
   }
   if (options.deleteObject) {
     for (const o of keys.values()) {
+      // PRA-D-03 — a delete that can never succeed is not attempted (nor carried).
+      if (!resolveStorageLocation(o.bucket).writable) {
+        result.objectDeletesSkippedUnwritable++;
+        continue;
+      }
       result.objectDeletesRequested++;
       try {
         const removal = await options.deleteObject(o);
@@ -643,6 +656,19 @@ export async function releaseExpiredReservations(
 /** A released reservation is swept only after this grace: a presigned PUT issued just before the release may still land. */
 export const RELEASED_OBJECTS_GRACE_MS = 60 * 60 * 1000;
 
+/**
+ * PRA-D-03 — a released record whose objects sit in a location this process may
+ * not change (the read-only legacy R2 store, an unregistered bucket) is stamped
+ * `releasedObjectsSkippedAtUtc` / `releasedObjectsSkipReason` instead of being
+ * retried every run. It is re-evaluated (a registry lookup, no storage call)
+ * once per this interval, so a location later made writable — or the record's
+ * pointers moved after a verified copy — is swept then. The record is never
+ * stamped as removed and nothing is erased: the backlog stays visible.
+ */
+export const RELEASED_OBJECTS_SKIP_RECHECK_MS = 24 * 60 * 60 * 1000;
+
+export type ReleasedObjectSkipReason = "READ_ONLY_LOCATION" | "UNKNOWN_LOCATION";
+
 export type ReleasedObjectSweepResult = {
   scanned: number;
   swept: number;
@@ -652,6 +678,9 @@ export type ReleasedObjectSweepResult = {
   objectDeletesFailed: number;
   failed: number;
   pendingObjectDeletes: Array<{ bucket: string; key: string }>;
+  /** PRA-D-03 — records stamped as skipped in this run (no storage call made). */
+  skippedUnwritableLocation: number;
+  skipReasons: Partial<Record<ReleasedObjectSkipReason, number>>;
 };
 
 /**
@@ -690,8 +719,11 @@ export async function removeReleasedReservationObjects(options: {
     objectDeletesFailed: 0,
     failed: 0,
     pendingObjectDeletes: [],
+    skippedUnwritableLocation: 0,
+    skipReasons: {},
   };
   const UNSEALED = [prismaPkg.EvidenceStatus.CREATED, prismaPkg.EvidenceStatus.UPLOADING];
+  const skipRecheckCutoff = new Date(now.getTime() - RELEASED_OBJECTS_SKIP_RECHECK_MS);
   // CLOSURE2 review M-2 — a record whose delete keeps failing stays unstamped
   // and in scope, so one fixed oldest-first batch would re-select the same
   // failing records every run and starve newer ones. The run pages past them
@@ -710,6 +742,8 @@ export async function removeReleasedReservationObjects(options: {
           // PRO-NB-01 — a record that held staged content waits for the server's 24 h lifetime.
           AND: [
             releasedObjectsRemovableWhere(now),
+            // PRA-D-03 — a skipped record is re-evaluated once per interval, not every run.
+            { OR: [{ releasedObjectsSkippedAtUtc: null }, { releasedObjectsSkippedAtUtc: { lt: skipRecheckCutoff } }] },
             ...(cursor
               ? [{ OR: [{ deletedAt: { gt: cursor.deletedAt } }, { deletedAt: cursor.deletedAt, id: { gt: cursor.id } }] }]
               : []),
@@ -738,6 +772,27 @@ export async function removeReleasedReservationObjects(options: {
       });
       for (const p of parts) add(p.storageBucket, p.storageKey);
       const bucket = record.storageBucket ?? options.bucket ?? null;
+      // PRA-D-03 — objects this process may not change (read-only legacy store,
+      // unregistered bucket): no listing, no delete, no retry storm. The record
+      // is stamped skipped with its reason; never stamped removed.
+      const locations = [...new Set([...[...keys.values()].map((o) => o.bucket), ...(bucket ? [bucket] : [])])].map(
+        (b) => resolveStorageLocation(b),
+      );
+      const unwritable = locations.filter((l) => !l.writable);
+      if (unwritable.length > 0) {
+        const reason: ReleasedObjectSkipReason = unwritable.some((l) => l.kind === "UNKNOWN")
+          ? "UNKNOWN_LOCATION"
+          : "READ_ONLY_LOCATION";
+        const skipped = await prisma.evidence.updateMany({
+          where: { id: record.id, deletedAt: { not: null }, status: { in: UNSEALED }, releasedObjectsRemovedAtUtc: null },
+          data: { releasedObjectsSkippedAtUtc: now, releasedObjectsSkipReason: reason },
+        });
+        if (skipped.count === 1) {
+          result.skippedUnwritableLocation++;
+          result.skipReasons[reason] = (result.skipReasons[reason] ?? 0) + 1;
+        }
+        continue;
+      }
       if (options.listKeys && bucket) {
         for (const key of await options.listKeys({ bucket, prefix: `evidence/${record.id}/` })) add(bucket, key);
       }
@@ -913,6 +968,14 @@ export async function runCaptureReaperSweep(
         pending.push(...swept.pendingObjectDeletes);
         ctx.setMetadata(PENDING_OBJECT_DELETES_METADATA_KEY, pending.slice(0, MAX_PENDING_OBJECT_DELETES));
         ctx.setMetadata("releasedObjectsSwept", swept.swept);
+        // PRA-D-03 — counted and named, once per run; not a failure (nothing was attempted).
+        ctx.setMetadata("releasedObjectsSkippedUnwritableLocation", swept.skippedUnwritableLocation);
+        if (swept.skippedUnwritableLocation > 0) {
+          logger.info(
+            { skipped: swept.skippedUnwritableLocation, reasons: swept.skipReasons, trigger },
+            "capture.reaper.released_objects_skipped_unwritable_location",
+          );
+        }
         tally.failed += swept.failed;
       }
       ctx.setMetadata("pages", tally.pages);

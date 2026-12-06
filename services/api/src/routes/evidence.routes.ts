@@ -386,6 +386,7 @@ import { loadEvidenceAnalysisSnapshots } from "../services/ai/evidence-analysis-
 import { validateUploadedFile } from "../services/security/file-validation.service.js";
 import {
   presignGetObject,
+  nullWhenLocationUnreadable,
   presignPutObject,
   headObject,
   getObjectRange,
@@ -925,7 +926,13 @@ async function guardStoredArtifact(
   // A permission or configuration failure is never the customer's matter and
   // never "missing": it is an operator alert.
   req.log.error(
-    { evidenceId: input.evidenceId, bucket: input.bucket, alert: "storage_access_failed" },
+    {
+      evidenceId: input.evidenceId,
+      bucket: input.bucket,
+      alert: "storage_access_failed",
+      // PRA-D-03 — which configuration/provider problem (never content).
+      diagnostic: probe.diagnostic ?? null,
+    },
     "artifact.download.storage_access_failed",
   );
   bumpOpsMetric("artifact_storage_access_failed_total");
@@ -5124,7 +5131,7 @@ async function buildPublicEvidenceContent(params: {
                 expiresInSeconds: 600,
                 responseContentDisposition: responseHeaders.contentDisposition,
                 responseContentType: responseHeaders.contentType,
-              })
+              }).catch(nullWhenLocationUnreadable)
             : null;
           if (viewUrl) originalUrlsIssued += 1;
 
@@ -5290,10 +5297,12 @@ async function buildPublicEvidenceContent(params: {
                     // F-36 — see presignedOriginalResponseHeaders.
                     responseContentDisposition: presignedOriginalResponseHeaders(mimeType, 1).contentDisposition,
                     responseContentType: presignedOriginalResponseHeaders(mimeType, 1).contentType,
-                  }).then((u) => {
-                    originalUrlsIssued += 1;
-                    return u;
                   })
+                    .catch(nullWhenLocationUnreadable)
+                    .then((u) => {
+                      if (u) originalUrlsIssued += 1;
+                      return u;
+                    })
                 : null,
               displaySizeLabel: formatBytesForDisplay(sizeBytes),
               previewRole: previewable
@@ -7833,7 +7842,7 @@ const key = `evidence/${id}/parts/${String(body.partIndex).padStart(3, "0")}-${o
                   part.originalFileName ?? partDisplayName,
                   `part-${part.partIndex}`,
                 ),
-              })
+              }).catch(nullWhenLocationUnreadable)
             : null;
 
           const storage = await getStorageProtectionSummary(

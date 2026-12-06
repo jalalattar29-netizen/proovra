@@ -177,6 +177,10 @@ model Evidence {
   deletedAt                DateTime? @map("deleted_at") @db.Timestamptz(6)
   /// PRO-C1C-01 — when the capture reaper removed the objects of this released, never-sealed reservation (null = not yet swept).
   releasedObjectsRemovedAtUtc DateTime? @map("released_objects_removed_at_utc") @db.Timestamptz(6)
+  /// PRA-D-03 — when the capture reaper last found this released record's objects in a location it may not change (read-only legacy store, unregistered bucket) and skipped it; re-evaluated daily, never stamped removed.
+  releasedObjectsSkippedAtUtc DateTime? @map("released_objects_skipped_at_utc") @db.Timestamptz(6)
+  /// PRA-D-03 — why: READ_ONLY_LOCATION | UNKNOWN_LOCATION (null = never skipped).
+  releasedObjectsSkipReason   String?   @map("released_objects_skip_reason") @db.VarChar(64)
   createdAt                DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt                DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAtUtc             DateTime? @map("deleted_at_utc") @db.Timestamptz(6)

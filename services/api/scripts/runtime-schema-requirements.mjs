@@ -1025,6 +1025,16 @@ export const RUNTIME_SCHEMA_REQUIREMENTS = Object.freeze([
       ),
     ),
   ),
+  // PRA-D-03 (W7, 2026-12-06) — the capture reaper's skip state for released
+  // records in a location it may not change. Additive, nullable.
+  ...["released_objects_skipped_at_utc", "released_objects_skip_reason"].map((column) =>
+    newColumn(
+      "evidence",
+      column,
+      "every evidence read selects it; the capture reaper records a skipped read-only / unregistered location here",
+      "20281207070000_evidence_released_objects_skip",
+    ),
+  ),
 ]);
 
 /**
