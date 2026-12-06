@@ -4,8 +4,10 @@ import { prisma as defaultPrisma } from "../../db.js";
 import {
   ACTIVE_USER_DEFINITION,
   interactiveSignInSessionWhere,
+  legacySignInEventWhere,
   NON_ACTIVITY_EVENT_NOTES,
   QUALIFYING_ACTIVITY_EVENT_TYPES,
+  readSessionInventoryStart,
 } from "../identity/sign-in-activity.js";
 import { REGISTRATION_CHANNELS, type RegistrationChannel } from "../identity/registration-channel.js";
 import { registeredAccountWhere } from "./people-population.js";
@@ -24,7 +26,8 @@ import { registeredAccountWhere } from "./people-population.js";
  * THE DEFINITION (owner decision 2A)
  * ---------------------------------------------------------------------------
  * Distinct non-closed registered accounts with, inside the period,
- *   - a successful interactive sign-in (a session-inventory row, see
+ *   - a successful interactive sign-in (a session-inventory row; before the
+ *     inventory began, a legacy `login_completed` event — PRA-A-19, see
  *     identity/sign-in-activity.ts), OR
  *   - a qualifying signed-in action (an analytics event of an allow-listed
  *     type carrying the account's id).
@@ -54,7 +57,10 @@ export type AccountActivityFigures = {
    * in several; the parts overlap and must not be added.
    */
   bySource: {
+    /** Sessions and, before the inventory began, legacy sign-in events. */
     signIns: number;
+    /** Of `signIns`, the accounts found only through a legacy sign-in event. */
+    legacySignInsOnly: number;
     activityEvents: number;
     evidenceCaptured: number;
     reportsRequested: number;
@@ -71,8 +77,17 @@ export type AccountActivityFigures = {
   qualifyingEventTypes: ReadonlyArray<string>;
   exclusions: ReadonlyArray<string>;
   coverage: {
-    /** The first interactive sign-in on record. Null when there is none. */
+    /**
+     * The first interactive sign-in on record, from either sign-in source.
+     * Null when there is none.
+     */
     signInRecordsStartAtUtc: string | null;
+    /**
+     * PRA-A-19 — the boundary between the two sign-in sources: the first
+     * session-inventory row. Legacy `login_completed` events count only
+     * before it; People "Last sign-in" uses the same boundary.
+     */
+    sessionInventoryStartAtUtc: string | null;
     /** The first signed-in activity event on record. Null when there is none. */
     activityEventsStartAtUtc: string | null;
     /**
@@ -100,7 +115,9 @@ export type AccountActivityFigures = {
  * complete; signed-in ACTIONS are not, and the page says why.
  */
 export const ACTIVITY_COVERAGE_LIMITATIONS = [
-  "Sign-ins, evidence captured and reports requested are recorded for every account. Page views are recorded only in browsers that accepted analytics, so an account whose only action in the period was opening pages on an earlier sign-in, without accepting analytics, can be missing from the active count.",
+  "Sign-ins, evidence captured, reports requested and the actions the server records (cases, workspaces, search, AI review, billing, batch jobs) are recorded for every account and every client: web, native app and browser extension.",
+  "Opening a screen is recorded only where the server sees it: the cases list, a case and a workspace are recorded for every client, but other pages are recorded only as page views, which only browsers that accepted analytics send. The native app and the browser extension send no page views, so an account whose only use in the period was browsing such screens on an earlier sign-in, without any of the actions above, can be missing from the active count.",
+  "Sign-ins before the session inventory began are taken from the older sign-in event; from the inventory's first record on, only the inventory counts (the boundary is listed above).",
 ] as const;
 
 /**
@@ -122,11 +139,17 @@ export const ACTIVITY_COVERAGE_LIMITATIONS = [
  *                      asked for (`requested_by_machine_id`, e.g. the anchoring
  *                      worker) and rows with no requester are service activity.
  */
-export type ActivitySource = "SIGN_IN" | "ACTIVITY_EVENT" | "EVIDENCE_CAPTURED" | "REPORT_REQUESTED";
+export type ActivitySource =
+  | "SIGN_IN"
+  | "LEGACY_SIGN_IN"
+  | "ACTIVITY_EVENT"
+  | "EVIDENCE_CAPTURED"
+  | "REPORT_REQUESTED";
 
 const SOURCE_LABEL: Record<ActivitySource, string> = {
-  SIGN_IN: "Interactive sign-ins",
-  ACTIVITY_EVENT: "Signed-in activity events (page views need analytics consent)",
+  SIGN_IN: "Interactive sign-ins (session inventory)",
+  LEGACY_SIGN_IN: "Older sign-in events, counted only before the session inventory began",
+  ACTIVITY_EVENT: "Signed-in actions recorded by the server, and page views (page views need analytics consent)",
   EVIDENCE_CAPTURED: "Evidence captured by the account",
   REPORT_REQUESTED: "Reports requested by the account",
 };
@@ -160,28 +183,45 @@ async function registeredAmong(
   return out;
 }
 
-export async function readAccountActivity(
+/**
+ * The accounts behind each figure, for one window — the sets the counts are
+ * the sizes of. Exported so a test can ask whether ITS account is in a set
+ * instead of comparing platform-wide totals.
+ */
+export type ActiveAccountSets = {
+  /** The session-inventory boundary the sign-in sources were split at. */
+  inventoryStart: Date | null;
+  bySession: Set<string>;
+  byLegacySignIn: Set<string>;
+  byEvent: Set<string>;
+  byEvidence: Set<string>;
+  byReport: Set<string>;
+  signedIn: Set<string>;
+  acted: Set<string>;
+  active: Set<string>;
+};
+
+export async function readActiveAccountSets(
   window: ActivityWindow,
   client: PrismaClient = defaultPrisma,
-): Promise<AccountActivityFigures> {
+): Promise<ActiveAccountSets> {
   const range = { gte: window.start, lt: window.end };
+  // PRA-A-19 — the one boundary between the two sign-in sources.
+  const inventoryStart = await readSessionInventoryStart(client);
 
-  const [
-    sessionUsers,
-    eventUsers,
-    newByChannel,
-    firstSession,
-    firstEvent,
-    firstChannelled,
-    evidenceUsers,
-    reportUsers,
-    firstEvidence,
-    firstReportRequest,
-  ] = await Promise.all([
+  const [sessionUsers, legacySignInUsers, eventUsers, evidenceUsers, reportUsers] = await Promise.all([
     client.authenticatedSession.groupBy({
       by: ["userId"],
       where: { issuedAtUtc: range, ...interactiveSignInSessionWhere() },
     }),
+    // Legacy sign-ins: only before the inventory began. For a period that
+    // starts at or after the boundary this cannot match, so it is not read.
+    inventoryStart && inventoryStart.getTime() <= window.start.getTime()
+      ? Promise.resolve([] as Array<{ userId: string | null }>)
+      : client.analyticsEvent.groupBy({
+          by: ["userId"],
+          where: { AND: [legacySignInEventWhere(inventoryStart), { createdAt: range }] },
+        }),
     client.analyticsEvent.groupBy({
       by: ["userId"],
       where: {
@@ -189,26 +229,6 @@ export async function readAccountActivity(
         createdAt: range,
         eventType: { in: [...QUALIFYING_ACTIVITY_EVENT_TYPES] },
       },
-    }),
-    client.user.groupBy({
-      by: ["registrationChannel"],
-      where: { provider: { not: "GUEST" }, createdAt: range },
-      _count: { _all: true },
-    }),
-    client.authenticatedSession.findFirst({
-      where: interactiveSignInSessionWhere(),
-      orderBy: { issuedAtUtc: "asc" },
-      select: { issuedAtUtc: true },
-    }),
-    client.analyticsEvent.findFirst({
-      where: { userId: { not: null }, eventType: { in: [...QUALIFYING_ACTIVITY_EVENT_TYPES] } },
-      orderBy: { createdAt: "asc" },
-      select: { createdAt: true },
-    }),
-    client.user.findFirst({
-      where: { registrationChannel: { not: "unknown" } },
-      orderBy: { createdAt: "asc" },
-      select: { createdAt: true },
     }),
     // Durable records of a qualifying action (see ActivitySource).
     client.evidence.groupBy({
@@ -219,38 +239,68 @@ export async function readAccountActivity(
       by: ["requestedByUserId"],
       where: { ...personRequestedReportWhere, createdAtUtc: range },
     }),
-    client.evidence.findFirst({
-      where: ownEvidenceWhere,
-      orderBy: { createdAt: "asc" },
-      select: { createdAt: true },
-    }),
-    client.reportGenerationRequest.findFirst({
-      where: personRequestedReportWhere,
-      orderBy: { createdAtUtc: "asc" },
-      select: { createdAtUtc: true },
-    }),
   ]);
-
-  const sessionIds = sessionUsers.map((r) => r.userId);
-  const eventIds = eventUsers
-    .map((r) => r.userId)
-    .filter((v): v is string => typeof v === "string" && v.length > 0);
 
   const idsOf = (rows: ReadonlyArray<Record<string, unknown>>, key: string) =>
     rows.map((r) => r[key]).filter((v): v is string => typeof v === "string" && v.length > 0);
-  const evidenceIds = idsOf(evidenceUsers, "createdByUserId");
-  const reportIds = idsOf(reportUsers, "requestedByUserId");
 
   // Every source is narrowed to registered, non-closed accounts: a guest
   // identity, a closed account and an id that is no account at all drop out.
-  const [signedIn, byEvent, byEvidence, byReport] = await Promise.all([
-    registeredAmong(client, sessionIds),
-    registeredAmong(client, eventIds),
-    registeredAmong(client, evidenceIds),
-    registeredAmong(client, reportIds),
+  const [bySession, byLegacySignIn, byEvent, byEvidence, byReport] = await Promise.all([
+    registeredAmong(client, idsOf(sessionUsers, "userId")),
+    registeredAmong(client, idsOf(legacySignInUsers, "userId")),
+    registeredAmong(client, idsOf(eventUsers, "userId")),
+    registeredAmong(client, idsOf(evidenceUsers, "createdByUserId")),
+    registeredAmong(client, idsOf(reportUsers, "requestedByUserId")),
   ]);
+  const signedIn = new Set<string>([...bySession, ...byLegacySignIn]);
   const acted = new Set<string>([...byEvent, ...byEvidence, ...byReport]);
   const active = new Set<string>([...signedIn, ...acted]);
+  return { inventoryStart, bySession, byLegacySignIn, byEvent, byEvidence, byReport, signedIn, acted, active };
+}
+
+export async function readAccountActivity(
+  window: ActivityWindow,
+  client: PrismaClient = defaultPrisma,
+): Promise<AccountActivityFigures> {
+  const range = { gte: window.start, lt: window.end };
+
+  const [sets, newByChannel, firstEvent, firstChannelled, firstEvidence, firstReportRequest] =
+    await Promise.all([
+      readActiveAccountSets(window, client),
+      client.user.groupBy({
+        by: ["registrationChannel"],
+        where: { provider: { not: "GUEST" }, createdAt: range },
+        _count: { _all: true },
+      }),
+      client.analyticsEvent.findFirst({
+        where: { userId: { not: null }, eventType: { in: [...QUALIFYING_ACTIVITY_EVENT_TYPES] } },
+        orderBy: { createdAt: "asc" },
+        select: { createdAt: true },
+      }),
+      client.user.findFirst({
+        where: { registrationChannel: { not: "unknown" } },
+        orderBy: { createdAt: "asc" },
+        select: { createdAt: true },
+      }),
+      client.evidence.findFirst({
+        where: ownEvidenceWhere,
+        orderBy: { createdAt: "asc" },
+        select: { createdAt: true },
+      }),
+      client.reportGenerationRequest.findFirst({
+        where: personRequestedReportWhere,
+        orderBy: { createdAtUtc: "asc" },
+        select: { createdAtUtc: true },
+      }),
+    ]);
+  const { inventoryStart, bySession, byLegacySignIn, byEvent, byEvidence, byReport, signedIn, acted, active } = sets;
+  const firstLegacySignIn = await client.analyticsEvent.findFirst({
+    where: legacySignInEventWhere(inventoryStart),
+    orderBy: { createdAt: "asc" },
+    select: { createdAt: true },
+  });
+  const legacyOnly = [...byLegacySignIn].filter((id) => !bySession.has(id)).length;
 
   const byChannel = Object.fromEntries(REGISTRATION_CHANNELS.map((c) => [c, 0])) as Record<
     RegistrationChannel,
@@ -266,10 +316,20 @@ export async function readAccountActivity(
     byChannel[key] += n;
   }
 
-  const signInStart = firstSession?.issuedAtUtc ?? null;
+  const legacyStart = firstLegacySignIn?.createdAt ?? null;
+  // The first sign-in on record, from either source.
+  const signInStart =
+    legacyStart && (!inventoryStart || legacyStart.getTime() < inventoryStart.getTime())
+      ? legacyStart
+      : inventoryStart;
   const activityStart = firstEvent?.createdAt ?? null;
   const sources: Array<{ source: ActivitySource; label: string; startAtUtc: string | null }> = [
-    { source: "SIGN_IN", label: SOURCE_LABEL.SIGN_IN, startAtUtc: signInStart?.toISOString() ?? null },
+    { source: "SIGN_IN", label: SOURCE_LABEL.SIGN_IN, startAtUtc: inventoryStart?.toISOString() ?? null },
+    {
+      source: "LEGACY_SIGN_IN",
+      label: SOURCE_LABEL.LEGACY_SIGN_IN,
+      startAtUtc: legacyStart?.toISOString() ?? null,
+    },
     { source: "ACTIVITY_EVENT", label: SOURCE_LABEL.ACTIVITY_EVENT, startAtUtc: activityStart?.toISOString() ?? null },
     {
       source: "EVIDENCE_CAPTURED",
@@ -296,6 +356,7 @@ export async function readAccountActivity(
     actedAccounts: acted.size,
     bySource: {
       signIns: signedIn.size,
+      legacySignInsOnly: legacyOnly,
       activityEvents: byEvent.size,
       evidenceCaptured: byEvidence.size,
       reportsRequested: byReport.size,
@@ -307,6 +368,7 @@ export async function readAccountActivity(
     exclusions: NON_ACTIVITY_EVENT_NOTES,
     coverage: {
       signInRecordsStartAtUtc: signInStart?.toISOString() ?? null,
+      sessionInventoryStartAtUtc: inventoryStart?.toISOString() ?? null,
       activityEventsStartAtUtc: activityStart?.toISOString() ?? null,
       registrationChannelStartAtUtc: firstChannelled?.createdAt.toISOString() ?? null,
       windowFullyCovered,

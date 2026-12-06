@@ -5,7 +5,11 @@ import { envPlatformAdminIds, platformAuthoritySources } from "../platform-admin
 import { liveWorkspaceWhere } from "@proovra/shared-runtime";
 import { resolveCommercialContext } from "../billing/commercial-context.service.js";
 import { accountIdsWithPassword } from "../identity/account-sign-in-methods.js";
-import { interactiveSignInSessionWhere } from "../identity/sign-in-activity.js";
+import {
+  interactiveSignInSessionWhere,
+  legacySignInEventWhere,
+  readSessionInventoryStart,
+} from "../identity/sign-in-activity.js";
 import { readLastActivityByAccount } from "./account-activity.service.js";
 import {
   isRegistrationChannel,
@@ -378,7 +382,11 @@ export async function listAdminPeople(
     };
   }
 
-  // Five batched rollups for the page. Never one query per row.
+  // PRA-A-19 — the boundary between the two sign-in sources, the same one the
+  // period figures use (account-activity.service.ts).
+  const inventoryStart = await readSessionInventoryStart(client);
+
+  // Batched rollups for the page. Never one query per row.
   const [
     entitlements,
     subscriptions,
@@ -430,14 +438,16 @@ export async function listAdminPeople(
       }),
       client.analyticsEvent.groupBy({
         by: ["userId"],
-        where: { userId: { in: ids }, eventType: "login_completed" },
+        // PRA-A-19 — a legacy sign-in event counts only before the session
+        // inventory began; after it the session row is the one authority.
+        where: { AND: [legacySignInEventWhere(inventoryStart), { userId: { in: ids } }] },
         _max: { createdAt: true },
       }),
       // OA-04 — the session inventory is the record of a sign-in: every
       // interactive sign-in (password, verification link, Google/Apple, OIDC,
       // SAML, with or without a second factor) writes a row, and a refresh
-      // does not exist. The analytics event above is kept as a second source
-      // for sign-ins older than the inventory.
+      // does not exist. The analytics event above is the record only for
+      // sign-ins older than the inventory.
       client.authenticatedSession.groupBy({
         by: ["userId"],
         where: { userId: { in: ids }, ...interactiveSignInSessionWhere() },
@@ -482,7 +492,8 @@ export async function listAdminPeople(
   const ownedByUser = new Map(
     ownedCounts.map((c) => [c.ownerUserId, c._count._all] as const),
   );
-  // OA-04 — the later of the two sign-in sources, per account.
+  // OA-04 / PRA-A-19 — the later of the two sign-in sources, per account (the
+  // legacy one already bounded to before the inventory).
   const lastLoginByUser = new Map<string, Date>();
   const noteSignIn = (userId: string | null, at: Date | null) => {
     if (!userId || !at) return;
