@@ -110,8 +110,10 @@ services:
       # ONE authority for the rules: the same file the repository has always
       # had, mounted where Grafana provisions alerting from. Copying it would
       # create a second copy to drift.
-      - ../grafana/alerts:/etc/grafana/provisioning/alerting/rules:ro
-      - ../grafana/provisioning/alerting:/etc/grafana/provisioning/alerting:ro
+      - ../grafana/alerts/proovra-capture-alerts.yaml:/etc/grafana/provisioning/alerting/proovra-capture-alerts.yaml:ro
+      - ../grafana/alerts/proovra-operations-alerts.yaml:/etc/grafana/provisioning/alerting/proovra-operations-alerts.yaml:ro
+      - ../grafana/provisioning/alerting/contact-points.yaml:/etc/grafana/provisioning/alerting/contact-points.yaml:ro
+      - ../grafana/provisioning/alerting/notification-policies.yaml:/etc/grafana/provisioning/alerting/notification-policies.yaml:ro
       - ../grafana/dashboards:/etc/grafana/dashboards:ro
       - grafana_data:/var/lib/grafana
     ports:

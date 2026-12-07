@@ -32,7 +32,6 @@ function rules(): Rule[] {
   const parts = RULES.split(/\n(?= {6}- uid: )/).slice(1);
   return parts.map((block) => ({ uid: /- uid: (\S+)/.exec(block)![1], block }));
 }
-const kebab = (m: string) => m.toLowerCase().replace(/_/g, "-");
 
 function counterNames(): Set<string> {
   const start = METRICS.indexOf("export const COUNTER_NAMES = [");
@@ -45,27 +44,43 @@ test("the rules file parses into a non-trivial rule list", () => {
   assert.ok(rules().length >= EVIDENCE_ACQUISITION_MODES.length + 3);
 });
 
-test("every acquisition mode has a failure-rate rule", () => {
-  const uids = new Set(rules().map((r) => r.uid));
-  const missing = EVIDENCE_ACQUISITION_MODES.filter(
-    (m) => !uids.has(`proovra-capture-failed-${kebab(m)}`),
-  );
-  assert.deepEqual(missing, [], `acquisition modes without a failure-rate rule: ${missing.join(", ")}`);
+test("every acquisition mode has exactly one failure-rate rule", () => {
+  const all = rules();
   for (const mode of EVIDENCE_ACQUISITION_MODES) {
-    const rule = rules().find((r) => r.uid === `proovra-capture-failed-${kebab(mode)}`)!;
-    assert.match(rule.block, new RegExp(`capture_failed_${mode.toLowerCase()}_total`));
-    assert.match(rule.block, /rate\(/, `${mode}: a failure RATE rule`);
+    const counter = "capture_failed_" + mode.toLowerCase() + "_total";
+    const matches = all.filter(({ block }) =>
+      new RegExp("\\b" + counter + "\\b").test(block),
+    );
+    assert.equal(matches.length, 1, mode + ": exactly one failure-rate rule");
+    assert.match(matches[0].block, /rate\(/, mode + ": a failure RATE rule");
+  }
+});
+
+test("capture and operations rule UIDs are valid and globally unique", () => {
+  const seen = new Set<string>();
+  for (const file of [
+    "infra/grafana/alerts/proovra-capture-alerts.yaml",
+    "infra/grafana/alerts/proovra-operations-alerts.yaml",
+  ]) {
+    const uids = [...read(file).matchAll(/^ {6}- uid: (\S+)/gm)]
+      .map((match) => match[1]);
+    assert.ok(uids.length > 0, file + ": rules must be present");
+    for (const uid of uids) {
+      assert.match(uid, /^[A-Za-z0-9_-]{1,40}$/, uid + ": invalid Grafana UID");
+      assert.ok(!seen.has(uid), uid + ": duplicate rule UID");
+      seen.add(uid);
+    }
   }
 });
 
 test("the contract-break denial codes each have a rule", () => {
   const uids = rules().map((r) => r.uid);
   for (const uid of [
-    "proovra-capture-continuous-manifest-invalid",
+    "pv-capture-continuous-manifest-invalid",
     "proovra-capture-screen-manifest-invalid",
     "proovra-capture-extension-oauth-failed",
   ]) {
-    assert.ok(uids.includes(uid), `missing ${uid}`);
+    assert.ok(uids.includes(uid), "missing " + uid);
   }
 });
 
