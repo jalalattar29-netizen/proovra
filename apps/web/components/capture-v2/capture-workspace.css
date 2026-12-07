@@ -3641,6 +3641,14 @@
   min-width: 0;
 }
 
+/* The open staged row owns the assignment layer (.is-assigning above).
+   Keep the legacy dropdown hook for outside-click handling, but neutralize
+   its z-index here: closed dropdowns in later rows otherwise paint above
+   the open row's menu. Do not change legacy dropdowns on other surfaces. */
+.capture-flow .capture-staged__assign > .capture-staged__dropdown {
+  z-index: auto !important;
+}
+
 .capture-staged__assign-trigger {
   display: flex;
   align-items: center;
