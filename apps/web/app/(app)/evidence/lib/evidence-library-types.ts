@@ -90,6 +90,8 @@ export type AnchorSummary = {
 export type EvidenceListItem = {
   id: string;
   title: string;
+  /** Private server-projected label; optional while the API rolls out. */
+  displayTitle?: string | null;
   type: string;
   mimeType: string | null;
   primaryKind?: string | null;

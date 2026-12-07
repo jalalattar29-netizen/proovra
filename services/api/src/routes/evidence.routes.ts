@@ -316,6 +316,7 @@ import {
   resolveEvidenceContentAccessPolicyForSurface,
   buildEvidencePreviewPolicy,
 } from "@proovra/shared-evidence-presentation";
+import { privateIntakeRecordTitle } from "../services/evidence/private-intake-record-title.js";
 import { z } from "zod";
 import { BULK_OPERATION_FAILED, bulkRefusalReason } from "../services/evidence/bulk-refusal-reason.js";
 import { reviewCapabilityRefusalBody } from "../services/billing/review-capability-refusal.js";
@@ -1396,6 +1397,8 @@ function sortPublicEvidenceItems(items: PublicEvidenceAsset[]): PublicEvidenceAs
 const SAFE_EVIDENCE_SELECT = {
   id: true,
   title: true,
+  // Read only for the private intake display projection; not returned raw.
+  intakeCustomerId: true,
   ownerUserId: true,
   organizationId: true,
   originalFileName: true,
@@ -3985,6 +3988,7 @@ function mapEvidenceListItem(item: SelectedEvidenceListItem) {
   return {
     id: item.id,
     title: resolveEvidenceTitle(item.title),
+    displayTitle: privateIntakeRecordTitle(item),
     type: item.type,
     mimeType: item.mimeType ?? null,
     primaryKind: detectEvidenceAssetKind(item.mimeType ?? null),
@@ -4602,6 +4606,8 @@ type EvidenceListQuery = {
 const EVIDENCE_LIST_SELECT = {
   id: true,
   title: true,
+  // Read only for the private intake display projection; not returned raw.
+  intakeCustomerId: true,
   type: true,
   mimeType: true,
   originalFileName: true,
@@ -11327,6 +11333,8 @@ return {
           summary: content.summary,
           itemCount,
         });
+        // Private label is separate from signed/report display snapshots.
+        const privateDisplayTitle = privateIntakeRecordTitle(evidence) ?? display.displayTitle;
 
         const recomputedFingerprintHash = evidence.fingerprintCanonicalJson
           ? sha256Hex(evidence.fingerprintCanonicalJson)
@@ -11880,8 +11888,8 @@ const timestampDigestMatches: boolean | null = compareTimestampDigest({
               actorCapabilities,
               analysisRevision: analysisSnapshot?.revision ?? null,
               itemCount,
-              display,
-              displayTitle: display.displayTitle,
+              display: { ...display, displayTitle: privateDisplayTitle },
+              displayTitle: privateDisplayTitle,
               displaySubtitle: buildEvidenceSubtitle({
                 itemCount,
                 status: evidence.status,
@@ -12393,6 +12401,8 @@ title: evidence.title ?? evidence.displayFileName ?? evidence.originalFileName ?
           summary: content.summary,
           itemCount,
         });
+        // Private label is separate from signed/report display snapshots.
+        const privateDisplayTitle = privateIntakeRecordTitle(evidence) ?? display.displayTitle;
 
         // EVIDENCE LIFECYCLE CONVERGENCE (2026-08-24) — the canonical lifecycle
         // projection, resolved through the union legal-hold evaluator. It is
@@ -12414,8 +12424,8 @@ title: evidence.title ?? evidence.displayFileName ?? evidence.originalFileName ?
           evidence: toJsonSafe({
             ...projectCaptureCoordinates(toSafeEvidence(evidence), captureLocationDisclosure),
             itemCount,
-            display,
-            displayTitle: display.displayTitle,
+            display: { ...display, displayTitle: privateDisplayTitle },
+            displayTitle: privateDisplayTitle,
             displaySubtitle: buildEvidenceSubtitle({
               itemCount,
               status: evidence.status,
@@ -12708,14 +12718,16 @@ const display = buildEvidenceDisplayDescriptor({
   summary: content.summary,
   itemCount,
 });
+// Private label is separate from signed/report display snapshots.
+const privateDisplayTitle = privateIntakeRecordTitle(refreshed) ?? display.displayTitle;
 
 return reply.code(200).send({
   ...toJsonSafe(result),
   evidence: toJsonSafe({
     ...toSafeEvidence(refreshed),
     itemCount,
-    display,
-    displayTitle: display.displayTitle,
+    display: { ...display, displayTitle: privateDisplayTitle },
+    displayTitle: privateDisplayTitle,
     displaySubtitle: buildEvidenceSubtitle({
       itemCount,
       status: refreshed.status,

@@ -113,11 +113,12 @@ function buildMultipartPackageLabel(item: {
  *
  * Display priority (FIX 1 of "targeted enterprise fixes"):
  *   1. user-provided evidence title (if NOT a generic sentinel)
- *   2. displayFileName  — e.g. "Witness Statement.pdf"
- *   3. originalFileName — e.g. "v1 (31).pdf"
- *   4. multipart package label — e.g. "Document · 5 files"
- *   5. type + short record id  — e.g. "Photo · 7c4f9d"
- *   6. "Evidence record {shortId}" — last resort
+ *   2. private server displayTitle — e.g. "Intake · CLIENT-042"
+ *   3. displayFileName  — e.g. "Witness Statement.pdf"
+ *   4. originalFileName — e.g. "v1 (31).pdf"
+ *   5. multipart package label — e.g. "Document · 5 files"
+ *   6. type + short record id  — e.g. "Photo · 7c4f9d"
+ *   7. "Evidence record {shortId}" — last resort
  *
  * Used on every Evidence Library + Evidence Detail surface so the
  * cascade can't drift between row / preview / duplicate /
@@ -137,6 +138,8 @@ function buildMultipartPackageLabel(item: {
 type DisplayTitleInput = {
   id: string | null | undefined;
   title: string | null | undefined;
+  /** Private API display label, including an intake customer-reference snapshot. */
+  displayTitle?: string | null;
   displayFileName: string | null | undefined;
   originalFileName: string | null | undefined;
   type: EvidenceListItem["type"] | EvidenceRecord["type"] | string | null | undefined;
@@ -147,6 +150,9 @@ type DisplayTitleInput = {
 export function getDisplayTitle(item: DisplayTitleInput): string {
   const direct = item.title?.trim();
   if (direct && !isGenericFallbackTitle(direct)) return direct;
+
+  const projected = item.displayTitle?.trim();
+  if (projected && !isGenericFallbackTitle(projected)) return projected;
 
   const fileLabel = item.displayFileName?.trim() || item.originalFileName?.trim();
   if (fileLabel) return fileLabel;
