@@ -1,22 +1,7 @@
 /**
- * EXTERNAL INTAKE RECIPIENT CONTACT — one disclosure rule, every surface.
- *
- * The address and number an intake request was DELIVERED to belong to a third
- * party. Before this closure the same two columns had three different answers
- * depending on which projection you asked:
- *
- *   projectWorkflowIntakeLink      RAW, to anyone holding `evidence.read`
- *   intake-link list item          masked, by a helper local to that file
- *   external-intake source summary masked, raw under `intake_link.create`
- *
- * The middle one was already safe; the other two were not. And the third was
- * less safe than it looked: `workflow.intake_link.create` is held by canonical
- * REVIEWER, and the DB role MEMBER maps to REVIEWER, so every ordinary team
- * member was receiving the stored contact details.
- *
- * The rule now: no projection can emit a raw value, for anyone. A caller
- * holding `workflow.intake_recipient_contact.reveal` asks for one at a
- * dedicated route, which audits the disclosure.
+ * One contact authority: authorized intake operators receive full contact in
+ * private intake projections; ordinary readers remain masked, public/token
+ * surfaces omit it. Evidence-request explicit-disclosure rules are separate.
  */
 
 import { readFileSync } from "node:fs";
@@ -245,12 +230,12 @@ describe("the disclosure primitive", () => {
 // Every projection consumes the one decision
 // ===========================================================================
 describe("the inventory", () => {
-  it("projectWorkflowIntakeLink no longer returns raw contact", () => {
+  it("projectWorkflowIntakeLink delegates contact to the resolved authority", () => {
     const fn = LINK_SERVICE.slice(
       LINK_SERVICE.indexOf("export function projectWorkflowIntakeLink("),
     );
     expect(fn).toContain("disclosure: RecipientContactDisclosure");
-    expect(fn).toContain("...projectRecipientContactMasked(link, disclosure)");
+    expect(fn).toContain("...projectRecipientContact(link, disclosure)");
     // The two raw reads are gone from the projection body.
     const body = fn.slice(0, fn.indexOf("\n}\n"));
     expect(body).not.toContain("recipientEmail: link.recipientEmail");
@@ -258,7 +243,7 @@ describe("the inventory", () => {
   });
 
   it("the intake-link list uses the same policy, not its own masks", () => {
-    expect(LIFECYCLE).toContain("projectRecipientContactMasked(link, disclosure)");
+    expect(LIFECYCLE).toContain("projectRecipientContact(link, disclosure)");
     expect(LIFECYCLE).toContain(
       "recipientEmailPreview: recipientContact.recipientEmailMasked",
     );
@@ -276,7 +261,7 @@ describe("the inventory", () => {
   });
 
   it("the Evidence Detail summary spreads the same projection", () => {
-    expect(SUMMARY).toContain("...projectRecipientContactMasked(link, disclosure)");
+    expect(SUMMARY).toContain("...projectRecipientContact(link, disclosure)");
     expect(SUMMARY).toContain('disclosure: RecipientContactDisclosure = "MASKED"');
   });
 
@@ -547,23 +532,10 @@ describe("the neighbouring data classes", () => {
     expect(publicHandler).not.toContain("customerId");
   });
 
-  it("submitter-provided contact stays a separate concept", () => {
-    expect(CARD).toContain('<Detail label="Submitter provided">');
-    // Anonymity still wins over any reveal authority: the anonymous branch is
-    // decided by the intake MODE, not by who is looking.
-    // PRO-E2-02: the submitter contact is masked for every reader (anonymity still wins first).
-    expect(SUMMARY).toContain("submitterEmail: isAnonymous ? null : maskSubmitterContact({ email: session.submitterEmail, phone: null }).email");
-    expect(SUMMARY).toContain("submitterPhone: isAnonymous ? null : maskSubmitterContact({ email: null, phone: session.submitterPhone }).phone");
-    // Recipient reveal authority is never consulted for submitter fields: the
-    // session block of the RETURN literal mentions the decision nowhere.
-    const returnLiteral = SUMMARY.slice(SUMMARY.indexOf("  return {"));
-    const submitterBlock = returnLiteral.slice(
-      returnLiteral.indexOf("session: {"),
-      returnLiteral.indexOf("consentPolicyVersion"),
-    );
-    expect(submitterBlock.length).toBeGreaterThan(80);
-    expect(submitterBlock).not.toContain("disclosure");
-    expect(submitterBlock).not.toContain("Reveal");
+  it("submitter contact in the private summary uses the same authority, with anonymity taking priority", () => {
+    expect(SUMMARY).toContain('submitterEmail: isAnonymous ? null : disclosure === "REVEALED" ? session.submitterEmail');
+    expect(SUMMARY).toContain('submitterPhone: isAnonymous ? null : disclosure === "REVEALED" ? session.submitterPhone');
+    expect(SUMMARY).toContain('disclosure: RecipientContactDisclosure = "MASKED"');
   });
 });
 

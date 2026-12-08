@@ -57,7 +57,6 @@ import {
   WorkflowIntakeLinkError,
 } from "../services/workflow-intake-link.service.js";
 import { emitTenantAudit } from "../services/audit/tenant-audit.service.js";
-import { requireStepUpForSensitiveAction } from "../services/identity-security/step-up-middleware.js";
 import {
   loadIntakeLinkSubmissions,
   projectIntakeLinkList,
@@ -688,9 +687,7 @@ export async function workflowIntakeLinksRoutes(app: FastifyInstance) {
         return reply.code(201).send({
           link: projectWorkflowIntakeLink(
             result.link,
-            // Even the caller who just typed the address gets it back masked.
-            // The create response is a projection like any other, and the one
-            // place a raw value leaves this service is the reveal route.
+            // Creation does not imply contact authority: resolve it explicitly.
             await resolveRecipientContactDisclosure(req, {
               teamId: body.teamId,
             }),
@@ -822,33 +819,11 @@ export async function workflowIntakeLinksRoutes(app: FastifyInstance) {
   // -- Recipient contact reveal ----------------------------------------
 
   /*
-   * THE ONLY PLACE A RAW RECIPIENT ADDRESS LEAVES THE API.
-   *
-   * Every projection ships the masked form and nothing else, for everybody.
-   * A caller who genuinely needs the address — to phone the person, to
-   * confirm a delivery went to the right place — asks here, holds
-   * `workflow.intake_recipient_contact.reveal`, and the disclosure is
-   * recorded.
-   *
-   * POST, not GET: this is an act with a consequence, not a cacheable read,
-   * and a GET would end up in browser history, proxy logs and prefetchers.
-   *
-   * Both surfaces that show recipient provenance use this one route — the
-   * intake-links administration screen and the Evidence Detail intake card —
-   * so there is one gate, one audit record, and one behaviour to reason
-   * about.
-   *
-   * OBS-INTAKE-REVEAL-STEPUP (closure phase 3) — the ONE contact-disclosure
-   * rule, shared with POST /v1/evidence-requests/:id/recipient-contact
-   * (decision G) and POST /v1/evidence/:id/submitter-contact:
-   *   1. reach to the resource (404, the same answer as a missing one);
-   *   2. `workflow.intake_recipient_contact.reveal` (403);
-   *   3. a FRESH, single-use step-up bound to this purpose AND this link
-   *      (401 STEP_UP_REQUIRED);
-   *   4. an AWAITED tenant-audit row, fail closed, before the values leave
-   *      (never the values themselves), plus the sensitive-reveal event.
-   * There was no legitimate distinction for this copy of the contact: it is
-   * the same third party's address and number the request route guards.
+   * Explicit contact read for cached/legacy masked projections. Ordinary
+   * authenticated intake projections already disclose to an authorized caller.
+   * Resource reach and the dedicated disclosure permission are required here;
+   * no MFA enrollment is required just to read the contact. The awaited audit
+   * records who read which resource, without copying the contact into logs.
    */
   app.post(
     "/v1/workflow/intake-links/:id/recipient-contact",
@@ -893,16 +868,8 @@ export async function workflowIntakeLinksRoutes(app: FastifyInstance) {
         });
       }
 
-      const gate = await requireStepUpForSensitiveAction({
-        req,
-        reply,
-        teamId: link.teamId,
-        userId: member.userId,
-        purpose: "INTAKE_LINK_CONTACT_REVEAL",
-        resourceKind: "workflow_intake_link",
-        resourceId: link.id,
-      });
-      if (gate.sent) return;
+      // Contact reads use the existing disclosure authority, without MFA enrollment.
+      // Record/workspace access and the awaited disclosure audit remain mandatory.
 
       const revealed = revealRecipientContact(link, disclosure);
 
@@ -920,7 +887,7 @@ export async function workflowIntakeLinksRoutes(app: FastifyInstance) {
           disclosureType: "recipient_contact",
           revealedEmail: Boolean(revealed.recipientEmail),
           revealedPhone: Boolean(revealed.recipientPhone),
-          stepUpMethod: gate.method ?? null,
+          authenticationBasis: "AUTHENTICATED_SESSION",
         },
       });
 
@@ -958,9 +925,8 @@ export async function workflowIntakeLinksRoutes(app: FastifyInstance) {
 
   // -- Submitter contact reveal (PRO-E2-02 / DEC-14) -------------------
   /*
-   * THE ONLY PLACE AN EXTERNAL SUBMITTER'S RAW CONTACT LEAVES THE API. Every
-   * record projection masks it for every reader (recipient-contact-disclosure
-   * `projectSubmitterEmail` / `maskSubmitterContact`). The same authority as
+   * Explicit, audited submitter contact read. The authenticated intake summary
+   * may already include it for a caller with contact authority. The same authority as
    * the recipient reveal, the same order of gates (the record first, as a 404;
    * then the disclosure permission, as a 403), and the disclosure is recorded
    * without the values.
@@ -998,19 +964,10 @@ export async function workflowIntakeLinksRoutes(app: FastifyInstance) {
         session?.intakeLink?.intakeMode === "EXTERNAL_ANONYMOUS" || session?.intakeLink?.intakeMode === "EXTERNAL_PSEUDONYMOUS";
       const submitterEmail = anonymous ? null : session?.submitterEmail ?? ev.submittedByEmail ?? null;
       const submitterPhone = anonymous ? null : session?.submitterPhone ?? null;
-      // OBS-INTAKE-REVEAL-STEPUP — the one contact-disclosure rule (see the
-      // recipient reveal above): a fresh single-use step-up bound to this
-      // purpose and this record, then an awaited audit row, fail closed.
-      const gate = await requireStepUpForSensitiveAction({
-        req,
-        reply,
-        teamId: ev.teamId,
-        userId: member.userId,
-        purpose: "SUBMITTER_CONTACT_REVEAL",
-        resourceKind: "evidence",
-        resourceId: ev.id,
-      });
-      if (gate.sent) return;
+      // Read the contact only after resource reach and disclosure permission.
+      // Audit persistence must succeed before the raw values leave the API.
+      // Contact reads use the existing disclosure authority, without MFA enrollment.
+      // Record/workspace access and the awaited disclosure audit remain mandatory.
       await emitTenantAudit({
         action: "evidence.submitter_contact.revealed",
         outcome: "success",
@@ -1024,7 +981,7 @@ export async function workflowIntakeLinksRoutes(app: FastifyInstance) {
           disclosureType: "submitter_contact",
           revealedEmail: Boolean(submitterEmail),
           revealedPhone: Boolean(submitterPhone),
-          stepUpMethod: gate.method ?? null,
+          authenticationBasis: "AUTHENTICATED_SESSION",
         },
       });
       safeEmitSecurityEvent({

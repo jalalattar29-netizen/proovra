@@ -1,16 +1,3 @@
-/**
- * OBS-INTAKE-REVEAL-STEPUP (closure phase 3) — the intake-links list's
- * "Show full contact" answers the step-up the reveal route now asks for.
- *
- * POST /v1/workflow/intake-links/:id/recipient-contact answers 401
- * STEP_UP_REQUIRED (purpose INTAKE_LINK_CONTACT_REVEAL, bound to the link)
- * until a fresh approved challenge comes with the request. The REAL
- * `useStepUpAction` + `StepUpModal` and the REAL `apiFetch` run here; only the
- * network (`fetch`) is a double. The proof is that the refused reveal is sent
- * again with `x-proovra-step-up-challenge-id` after the challenge is approved
- * and the raw contact is then shown, and that a cancelled challenge reveals
- * nothing and says nothing.
- */
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -103,39 +90,13 @@ const handlers = {
 };
 
 const fetchMock = vi.fn();
-const header = (init: RequestInit | undefined, name: string) =>
-  new Headers(init?.headers as HeadersInit | undefined).get(name);
-const revealCalls = () =>
-  fetchMock.mock.calls.filter(([url]) => String(url).includes(`/v1/workflow/intake-links/${LINK}/recipient-contact`));
-const startBodies = () =>
-  fetchMock.mock.calls
-    .filter(([url]) => String(url).includes("/step-up/start"))
-    .map(([, init]) => JSON.parse(String((init as RequestInit).body)) as Record<string, unknown>);
+const revealCalls = () => fetchMock.mock.calls.filter(([url]) => String(url).includes(`/v1/workflow/intake-links/${LINK}/recipient-contact`));
+const stepUpCalls = () => fetchMock.mock.calls.filter(([url]) => String(url).includes("/step-up/"));
 
 beforeEach(() => {
   fetchMock.mockReset();
-  fetchMock.mockImplementation(async (input: unknown, init?: RequestInit) => {
-    const url = String(input);
-    if (url.includes("/step-up/start")) {
-      return json({ challenge: { id: "challenge-1" }, method: "TOTP", availableMethods: ["TOTP"] });
-    }
-    if (url.includes("/step-up/check")) return json({ status: "approved" });
-    if (url.includes(`/v1/workflow/intake-links/${LINK}/recipient-contact`)) {
-      if (header(init, "x-proovra-step-up-challenge-id") !== "challenge-1") {
-        return json(
-          {
-            error: {
-              code: "STEP_UP_REQUIRED",
-              message: "Step-up verification required.",
-              details: { purpose: "INTAKE_LINK_CONTACT_REVEAL", resourceKind: "workflow_intake_link", resourceId: LINK },
-              purpose: "INTAKE_LINK_CONTACT_REVEAL",
-              resourceKind: "workflow_intake_link",
-              resourceId: LINK,
-            },
-          },
-          401,
-        );
-      }
+  fetchMock.mockImplementation(async (input: unknown) => {
+    if (String(input).includes(`/v1/workflow/intake-links/${LINK}/recipient-contact`)) {
       return json({ recipientContact: { recipientEmail: RAW_EMAIL, recipientPhone: RAW_PHONE } });
     }
     return json({});
@@ -150,50 +111,40 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function startReveal() {
-  render(<RecordsSurface items={[item]} handlers={handlers} now={Date.parse(ISO)} />);
-  expect(screen.queryByText(RAW_EMAIL)).toBeNull();
-  fireEvent.click(screen.getAllByRole("button", { name: "Show full contact" })[0]!);
-  await screen.findByRole("dialog", { name: "Step-up confirmation" });
-  await waitFor(() => expect(startBodies()).toHaveLength(1));
-  expect(startBodies()[0]).toMatchObject({
-    teamId: TEAM,
-    purpose: "INTAKE_LINK_CONTACT_REVEAL",
-    resourceKind: "workflow_intake_link",
-    resourceId: LINK,
-  });
-}
-
-describe("OBS-INTAKE-REVEAL-STEPUP — the intake-links list answers the reveal's step-up", () => {
-  it("the refused reveal opens the step-up dialog; after approval it is retried once with the challenge and the raw contact is shown", async () => {
-    await startReveal();
-    expect(revealCalls()).toHaveLength(1);
-    expect(header(revealCalls()[0]![1] as RequestInit, "x-proovra-step-up-challenge-id")).toBeNull();
-
-    const input = (await waitFor(() => {
-      const el = document.querySelector("[data-step-up-modal] input") as HTMLInputElement | null;
-      if (!el) throw new Error("no code input yet");
-      return el;
-    })) as HTMLInputElement;
-    fireEvent.change(input, { target: { value: "123456" } });
-    fireEvent.click(document.querySelector("[data-step-up-verify]") as HTMLElement);
-
-    await waitFor(() => expect(revealCalls()).toHaveLength(2));
-    const retry = revealCalls()[1]![1] as RequestInit;
-    expect(retry.method).toBe("POST");
-    expect(header(retry, "x-proovra-step-up-challenge-id")).toBe("challenge-1");
-    expect((await screen.findAllByText(RAW_EMAIL)).length).toBeGreaterThan(0);
-    expect(screen.queryByRole("alert")).toBeNull();
-    expect(window.alert).not.toHaveBeenCalled();
+describe("intake contact display without mandatory MFA", () => {
+  it("shows contact directly when the API authorized it; no per-row reveal or step-up", () => {
+    const authorized = { ...item, link: { ...item.link, recipientEmail: RAW_EMAIL, recipientPhone: RAW_PHONE } };
+    render(<RecordsSurface items={[authorized]} handlers={handlers} now={Date.parse(ISO)} />);
+    expect(screen.getAllByText(RAW_EMAIL).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(RAW_PHONE).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: "Show full contact" })).toBeNull();
+    expect(revealCalls()).toHaveLength(0);
+    expect(stepUpCalls()).toHaveLength(0);
   });
 
-  it("a cancelled step-up reveals nothing, sends nothing more and shows no failure", async () => {
-    await startReveal();
-    fireEvent.click(document.querySelector("[data-step-up-cancel]") as HTMLElement);
-    await waitFor(() => expect(document.querySelector("[data-step-up-modal]")).toBeNull());
+  it("an authorized masked legacy response can be revealed without MFA enrollment", async () => {
+    render(<RecordsSurface items={[item]} handlers={handlers} now={Date.parse(ISO)} />);
+    fireEvent.click(screen.getAllByRole("button", { name: "Show full contact" })[0]!);
+    await waitFor(() => expect(screen.getAllByText(RAW_PHONE).length).toBeGreaterThan(0));
     expect(revealCalls()).toHaveLength(1);
-    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/step-up/check"))).toBe(false);
-    expect(screen.queryByText(RAW_EMAIL)).toBeNull();
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(stepUpCalls()).toHaveLength(0);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("a reader without contact authority sees only the mask and cannot ask for disclosure", () => {
+    const masked = { ...item, link: { ...item.link, recipientContactRevealAuthorized: false } };
+    render(<RecordsSurface items={[masked]} handlers={handlers} now={Date.parse(ISO)} />);
+    expect(screen.queryByText(RAW_PHONE)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Show full contact" })).toBeNull();
+    expect(revealCalls()).toHaveLength(0);
+  });
+
+  it("a refused fallback request does not show contact or start an MFA ceremony", async () => {
+    fetchMock.mockImplementation(async () => json({ error: { code: "FORBIDDEN", message: "Contact access denied" } }, 403));
+    render(<RecordsSurface items={[item]} handlers={handlers} now={Date.parse(ISO)} />);
+    fireEvent.click(screen.getAllByRole("button", { name: "Show full contact" })[0]!);
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Show full contact" })[0]!.hasAttribute("disabled")).toBe(false));
+    expect(screen.queryByText(RAW_PHONE)).toBeNull();
+    expect(stepUpCalls()).toHaveLength(0);
   });
 });

@@ -131,6 +131,7 @@ import {
 import { appendWorkerAnalyticsEvent, reportGenerationTrigger } from "./analytics-events.js";
 import { recordWorkerIncident } from "./governance/incident-emitter.js";
 import { prisma } from "./db.js";
+import { loadReportIntakeReceipt } from "./report-v2/intake-receipt.js";
 import { publishThroughIntent } from "./publication-intent.js";
 import { artifactLockFor } from "./object-retention.js";
 import { env } from "./config.js";
@@ -3334,7 +3335,15 @@ captureMethod: deriveReportCaptureMethod({
   });
 
 
+  const intakeReceipt = await loadReportIntakeReceipt(prisma, {
+    id: evidence.id,
+    teamId: evidence.teamId ?? null,
+    acquisitionMode: evidence.acquisitionMode ?? null,
+    intakeCustomerId: evidence.intakeCustomerId ?? null,
+  }, now);
+
   const reportEvidencePayload = {
+    intakeReceipt,
     id: evidence.id,
     type: evidence.type,
     intakeCustomerId: evidence.intakeCustomerId ?? null,

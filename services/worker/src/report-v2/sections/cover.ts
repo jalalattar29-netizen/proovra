@@ -166,26 +166,7 @@ export function renderCoverSection(vm: ReportViewModel): string {
 
   const verifyUrl = vm.verifyUrl.trim();
 
-  // UC-TRUST-008 — the report says which stored bytes it certifies, and as
-  // of when; it is not a statement about the stored object afterwards.
-  const certified = vm.certifiedOriginal;
-  // A record may hold up to MAX_EVIDENCE_PARTS (200) stored objects; the cover
-  // names their versions only while they fit, and otherwise states the count
-  // (each version stays bound in the record's custody chain and package).
-  const COVER_VERSION_IDS_MAX = 3;
-  const versionIds = certified?.objectVersionIds ?? [];
-  const versionText =
-    versionIds.length <= COVER_VERSION_IDS_MAX
-      ? `stored object version${versionIds.length === 1 ? "" : "s"} ${versionIds.map((v) => v ?? "unversioned").join(", ")}`
-      : `${versionIds.length} stored object versions, one per preserved item, recorded in the custody chain`;
-  const certifiedBlock = certified
-    ? `<div class="cover-verify-hint" data-certified-original>
-        Certifies the original with SHA-256 ${escapeHtml(certified.recordedSha256)}
-        (${escapeHtml(versionText)}),
-        re-read from storage and matched to the signed fingerprint at ${escapeHtml(certified.rereadAtUtc)}.
-        Later changes to the stored object are not covered by this report; check Public Verify for its current state.
-      </div>`
-    : "";
+  // Storage verification details belong to the Technical Appendix, not the QR panel.
 
   // CANONICAL VERIFICATION IDENTITY (owner decision 2026-10-14) — every
   // report prints the record's permanent verification link and QR code. The
@@ -197,7 +178,6 @@ export function renderCoverSection(vm: ReportViewModel): string {
       <div class="cover-verify-title">Public Verification</div>
       <div class="cover-verify-hint">Verification page withdrawn</div>
       <div class="cover-verify-hint">This record's verification page was withdrawn when this report was issued (a legal, privacy or security action), so no verification link is printed.</div>
-      ${certifiedBlock}
     </div>
   `
     : `
@@ -210,8 +190,7 @@ export function renderCoverSection(vm: ReportViewModel): string {
     </div>
     <div class="cover-verify-texts">
       <div class="cover-verify-title">Public Verification</div>
-      <div class="cover-verify-hint">Scan QR code or open verification page — no login required. The page verifies this record; it does not publish the original evidence files.</div>
-      ${certifiedBlock}
+      <div class="cover-verify-hint">Scan to open this record’s verification page. No login required.</div>
       <a
         class="cover-verify-url"
         href="${escapeHtml(verifyUrl)}"

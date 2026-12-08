@@ -1,37 +1,18 @@
-/**
- * OBS-INTAKE-REVEAL-STEPUP (closure phase 3) — one privacy and step-up rule for
- * every equivalent disclosure of a third party's raw contact.
- *
- * Decision G gave POST /v1/evidence-requests/:id/recipient-contact reach, the
- * canonical reveal authority, a fresh step-up bound to the request and an
- * audit row written before the values leave. The intake link's own reveal
- * (POST /v1/workflow/intake-links/:id/recipient-contact) and the intake
- * record's submitter reveal (POST /v1/evidence/:id/submitter-contact) disclose
- * the same class of data and had reach and the permission only: no step-up and
- * a fire-and-forget security event. They now follow the same rule, each with
- * its own purpose bound to its own resource.
- *
- * Real routes, real PostgreSQL; the step-up is the real authenticator-app
- * ceremony (support/step-up-ceremony).
- */
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { IntegrationHarness } from "./integration-harness.js";
-import { createStepUpCeremony } from "./support/step-up-ceremony.js";
 
 type Prisma = import("@prisma/client").PrismaClient;
 
-describe("OBS-INTAKE-REVEAL-STEPUP — stepped-up, audited contact reveals (live PostgreSQL)", () => {
+describe("Intake contact reads — authorized, audited, no MFA enrollment (live PostgreSQL)", () => {
   let h: IntegrationHarness;
   let prisma: Prisma;
-  let stepUp: ReturnType<typeof createStepUpCeremony>;
 
   const EMAIL = `obs-reveal-${randomUUID().slice(0, 8)}@contact.test`;
   const PHONE = "+15553217654";
   const SUBMITTER = `obs-submitter-${randomUUID().slice(0, 8)}@contact.test`;
   let linkId: string;
-  let otherLinkId: string;
   let evidenceId: string;
 
   const A = () => h.fixtures.teamA;
@@ -45,17 +26,6 @@ describe("OBS-INTAKE-REVEAL-STEPUP — stepped-up, audited contact reveals (live
     prisma.adminAuditLog.findMany({ where: { action, resourceId } });
   const LINK_AUDIT = "workflow_intake_link.recipient_contact.revealed";
   const SUBMITTER_AUDIT = "evidence.submitter_contact.revealed";
-
-  function memberStepUp(purpose: string, resourceKind: string, resourceId: string) {
-    return stepUp.approvedHeader({
-      token: A().memberToken,
-      userId: A().memberUserId,
-      teamId: A().teamId,
-      purpose,
-      resourceKind,
-      resourceId,
-    });
-  }
 
   async function seedLink() {
     return (
@@ -85,12 +55,7 @@ describe("OBS-INTAKE-REVEAL-STEPUP — stepped-up, audited contact reveals (live
     const { bootIntegrationHarness } = await import("./integration-harness.js");
     h = await bootIntegrationHarness();
     prisma = (await import("../src/db.js")).prisma as unknown as Prisma;
-    stepUp = createStepUpCeremony({
-      prisma,
-      inject: (o) => h.app.inject({ method: o.method, url: o.url, headers: o.headers, payload: o.payload as never }) as never,
-    });
     linkId = await seedLink();
-    otherLinkId = await seedLink();
     const team = await prisma.team.findUniqueOrThrow({ where: { id: A().teamId }, select: { organizationId: true } });
     evidenceId = (
       await prisma.evidence.create({
@@ -108,102 +73,103 @@ describe("OBS-INTAKE-REVEAL-STEPUP — stepped-up, audited contact reveals (live
         select: { id: true },
       })
     ).id;
+    await prisma.workflowIntakeSession.create({ data: {
+      intakeLinkId: linkId, evidenceId,
+      expiresAtUtc: new Date(Date.now() + 86_400_000),
+      submitterEmail: SUBMITTER, submitterPhone: PHONE,
+    } });
   }, 900_000);
 
   afterAll(async () => {
     await h?.cleanup();
   }, 300_000);
 
-  beforeEach(async () => {
-    await prisma.stepUpChallenge.deleteMany({ where: { initiatedByUserId: A().memberUserId } });
+  it("list and evidence summary show full contact only to a caller with disclosure authority", async () => {
+    const get = (url: string, token: string) => h.app.inject({ method: "GET", url, headers: { authorization: `Bearer ${token}` } });
+    const listed = await get(`/v1/workflow/intake-links?teamId=${A().teamId}`, A().memberToken);
+    expect(listed.statusCode, listed.body).toBe(200);
+    const item = listed.json().items.find((row: { link: { id: string } }) => row.link.id === linkId);
+    expect(item.link.recipientPhone).toBe(PHONE);
+    expect(item.link.recipientEmail).toBe(EMAIL);
+    const detail = await get(`/v1/evidence/${evidenceId}/external-intake-summary`, A().memberToken);
+    expect(detail.statusCode, detail.body).toBe(200);
+    expect(detail.json().summary.link.recipientPhone).toBe(PHONE);
+    expect(detail.json().summary.session.submitterEmail).toBe(SUBMITTER);
+    const viewer = await get(`/v1/workflow/intake-links?teamId=${A().teamId}`, A().viewerToken);
+    expect(viewer.statusCode, viewer.body).toBe(200);
+    expect(viewer.body).not.toContain(EMAIL);
+    expect(viewer.body).not.toContain(PHONE);
+    const foreign = await get(`/v1/evidence/${evidenceId}/external-intake-summary`, B().ownerToken);
+    expect(foreign.statusCode, foreign.body).toBe(404);
+    expect(foreign.body).not.toContain(PHONE);
   });
 
   describe("intake link recipient contact", () => {
-    it("without a step-up the reveal is refused (401 STEP_UP_REQUIRED), nothing leaves and nothing is audited", async () => {
-      const res = await post(linkUrl(linkId), A().memberToken);
-      expect(res.statusCode, res.body).toBe(401);
-      expect(code(res)).toBe("STEP_UP_REQUIRED");
-      expect(res.body).not.toContain(EMAIL);
-      expect(res.body).not.toContain("5553217654");
-      expect(await audits(LINK_AUDIT, linkId)).toHaveLength(0);
+    it("an authorized member can read and reread the contact without a challenge; each explicit read is audited", async () => {
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        const res = await post(linkUrl(linkId), A().memberToken);
+        expect(res.statusCode, res.body).toBe(200);
+        expect(res.json()).toEqual({ recipientContact: { recipientEmail: EMAIL, recipientPhone: PHONE } });
+        const rows = await audits(LINK_AUDIT, linkId);
+        expect(rows).toHaveLength(attempt);
+        expect(rows[0]!.userId).toBe(A().memberUserId);
+        expect(JSON.stringify(rows)).not.toContain(EMAIL);
+        expect(JSON.stringify(rows)).not.toContain(PHONE);
+      }
+      expect(await prisma.stepUpChallenge.count({ where: { initiatedByUserId: A().memberUserId } })).toBe(0);
     });
 
-    it("a challenge approved for ANOTHER link, or for another purpose on this link, does not reveal it", async () => {
-      const otherResource = await memberStepUp("INTAKE_LINK_CONTACT_REVEAL", "workflow_intake_link", otherLinkId);
-      const r1 = await post(linkUrl(linkId), A().memberToken, otherResource);
-      expect(r1.statusCode, r1.body).toBe(401);
-      expect(r1.body).not.toContain(EMAIL);
-
-      const otherPurpose = await memberStepUp("EVIDENCE_REQUEST_CONTACT_REVEAL", "workflow_intake_link", linkId);
-      const r2 = await post(linkUrl(linkId), A().memberToken, otherPurpose);
-      expect(r2.statusCode, r2.body).toBe(401);
-      expect(r2.body).not.toContain(EMAIL);
-      expect(await audits(LINK_AUDIT, linkId)).toHaveLength(0);
-    });
-
-    it("a role without the reveal authority (VIEWER) is refused 403 before any step-up is asked; another workspace gets the missing-link 404", async () => {
+    it("a viewer is refused and another workspace receives 404, without contact disclosure", async () => {
+      const before = (await audits(LINK_AUDIT, linkId)).length;
       const viewer = await post(linkUrl(linkId), A().viewerToken);
       expect(viewer.statusCode, viewer.body).toBe(403);
       expect(code(viewer)).toBe("FORBIDDEN");
       const foreign = await post(linkUrl(linkId), B().ownerToken);
       expect(foreign.statusCode, foreign.body).toBe(404);
-      for (const r of [viewer, foreign]) expect(r.body).not.toContain(EMAIL);
-      expect(await audits(LINK_AUDIT, linkId)).toHaveLength(0);
+      for (const response of [viewer, foreign]) {
+        expect(response.body).not.toContain(EMAIL);
+        expect(response.body).not.toContain(PHONE);
+      }
+      expect(await audits(LINK_AUDIT, linkId)).toHaveLength(before);
     });
 
-    it("authorized + a step-up bound to this link: revealed once, audited without the values; the challenge cannot be replayed", async () => {
-      const header = await memberStepUp("INTAKE_LINK_CONTACT_REVEAL", "workflow_intake_link", linkId);
-      const res = await post(linkUrl(linkId), A().memberToken, header);
-      expect(res.statusCode, res.body).toBe(200);
-      expect(res.json()).toEqual({ recipientContact: { recipientEmail: EMAIL, recipientPhone: PHONE } });
-
-      const rows = await audits(LINK_AUDIT, linkId);
-      expect(rows).toHaveLength(1);
-      expect(rows[0]!.userId).toBe(A().memberUserId);
-      expect(rows[0]!.workspaceId).toBe(A().teamId);
-      expect(rows[0]!.outcome).toBe("success");
-      const serialized = JSON.stringify(rows[0]);
-      expect(serialized).not.toContain(EMAIL);
-      expect(serialized).not.toContain("5553217654");
-
-      const replay = await post(linkUrl(linkId), A().memberToken, header);
-      expect(replay.statusCode, replay.body).toBe(401);
-      expect(replay.body).not.toContain(EMAIL);
-      expect(await audits(LINK_AUDIT, linkId)).toHaveLength(1);
+    it("does not reveal contact without authentication", async () => {
+      const res = await h.app.inject({ method: "POST", url: linkUrl(linkId), payload: {} });
+      expect(res.statusCode).toBe(401);
+      expect(res.body).not.toContain(EMAIL);
     });
   });
 
   describe("intake record submitter contact", () => {
-    it("without a step-up, or with a challenge for another purpose or record, nothing is revealed or audited", async () => {
-      const none = await post(submitterUrl(evidenceId), A().memberToken);
-      expect(none.statusCode, none.body).toBe(401);
-      expect(code(none)).toBe("STEP_UP_REQUIRED");
-
-      const wrongPurpose = await memberStepUp("INTAKE_LINK_CONTACT_REVEAL", "evidence", evidenceId);
-      const r1 = await post(submitterUrl(evidenceId), A().memberToken, wrongPurpose);
-      expect(r1.statusCode, r1.body).toBe(401);
-
-      const wrongRecord = await memberStepUp("SUBMITTER_CONTACT_REVEAL", "evidence", randomUUID());
-      const r2 = await post(submitterUrl(evidenceId), A().memberToken, wrongRecord);
-      expect(r2.statusCode, r2.body).toBe(401);
-
-      for (const r of [none, r1, r2]) expect(r.body).not.toContain(SUBMITTER);
-      expect(await audits(SUBMITTER_AUDIT, evidenceId)).toHaveLength(0);
-    });
-
-    it("authorized + a step-up bound to this record: revealed once and audited without the value; replay refused", async () => {
-      const header = await memberStepUp("SUBMITTER_CONTACT_REVEAL", "evidence", evidenceId);
-      const res = await post(submitterUrl(evidenceId), A().memberToken, header);
+    it("an authorized member reads the submitter contact without MFA enrollment, with an audit row", async () => {
+      const res = await post(submitterUrl(evidenceId), A().memberToken);
       expect(res.statusCode, res.body).toBe(200);
-      expect((res.json() as { submitterContact: { submitterEmail: string | null } }).submitterContact.submitterEmail).toBe(SUBMITTER);
+      expect(res.json().submitterContact.submitterEmail).toBe(SUBMITTER);
       const rows = await audits(SUBMITTER_AUDIT, evidenceId);
       expect(rows).toHaveLength(1);
       expect(rows[0]!.userId).toBe(A().memberUserId);
-      expect(JSON.stringify(rows[0])).not.toContain(SUBMITTER);
+      expect(JSON.stringify(rows)).not.toContain(SUBMITTER);
+      expect(await prisma.stepUpChallenge.count({ where: { initiatedByUserId: A().memberUserId } })).toBe(0);
+    });
 
-      const replay = await post(submitterUrl(evidenceId), A().memberToken, header);
-      expect(replay.statusCode, replay.body).toBe(401);
-      expect(await audits(SUBMITTER_AUDIT, evidenceId)).toHaveLength(1);
+    it("a viewer and a foreign workspace cannot read submitter contact", async () => {
+      const viewer = await post(submitterUrl(evidenceId), A().viewerToken);
+      expect(viewer.statusCode, viewer.body).toBe(403);
+      const foreign = await post(submitterUrl(evidenceId), B().ownerToken);
+      expect(foreign.statusCode, foreign.body).toBe(404);
+      expect(viewer.body).not.toContain(SUBMITTER);
+      expect(foreign.body).not.toContain(SUBMITTER);
+    });
+
+    it("anonymous intake does not disclose stray legacy submitter contact", async () => {
+      await prisma.workflowIntakeLink.update({ where: { id: linkId }, data: { intakeMode: "EXTERNAL_ANONYMOUS" } });
+      try {
+        const res = await post(submitterUrl(evidenceId), A().memberToken);
+        expect(res.statusCode, res.body).toBe(200);
+        expect(res.json().submitterContact).toEqual({ submitterEmail: null, submitterPhone: null });
+      } finally {
+        await prisma.workflowIntakeLink.update({ where: { id: linkId }, data: { intakeMode: "EXTERNAL_ONE_TIME" } });
+      }
     });
   });
 });

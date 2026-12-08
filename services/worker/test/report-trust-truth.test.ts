@@ -23,7 +23,7 @@ describe("CANONICAL VERIFICATION — the report prints the permanent page, or sa
     expect(html).toContain('data-public-verification="withdrawn"');
     expect(html).toContain("Verification page withdrawn");
     expect(html).not.toContain("pvr_" + "c".repeat(27));
-    expect(html).not.toContain("Scan QR code or open verification page");
+    expect(html).not.toContain("Scan to open this record\u2019s verification page. No login required.");
   });
 
   it("every other report prints the canonical link and its QR — no publication involved", async () => {
@@ -33,8 +33,8 @@ describe("CANONICAL VERIFICATION — the report prints the permanent page, or sa
     expect(vm.qr.publicDataUrl).toMatch(/^data:image/);
     const html = renderReportHtml(vm);
     expect(html).toContain("pvr_" + "c".repeat(27));
-    expect(html).toContain("Scan QR code or open verification page");
-    expect(html).toContain("does not publish the original evidence files");
+    expect(html).toContain("Scan to open this record\u2019s verification page. No login required.");
+    expect(html).toContain('class="cover-verify-url"');
   });
 });
 

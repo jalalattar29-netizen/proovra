@@ -1,6 +1,7 @@
 import type { ReportViewModel } from "./types.js";
 import { renderReportShell } from "./templates/report-shell.js";
 import { renderCoverSection } from "./sections/cover.js";
+import { renderIntakeReceiptSection } from "./sections/intake-receipt.js";
 import { renderExecutiveSummarySection } from "./sections/executive-summary.js";
 import { renderGallerySection } from "./sections/gallery.js";
 import { renderCustodySection } from "./sections/custody.js";
@@ -17,6 +18,7 @@ export function renderReportHtml(vm: ReportViewModel): string {
   const body = [
     renderCoverSection(vm),
     renderExecutiveSummarySection(vm),
+    renderIntakeReceiptSection(vm.intakeReceipt),
     renderGallerySection(vm),
     // Integrity Control Checklist REMOVED from the PDF (product decision):
     // it duplicated Trust Signal Analysis without adding hashes/signature

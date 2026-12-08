@@ -100,6 +100,7 @@ import {
 } from "../middleware/cron-secret.js";
 import { evaluateMemberAccess } from "../services/identity/access-policy.service.js";
 import { resolveMemberWorkspaceCapabilities } from "../services/platform-context/workspace-capability.service.js";
+import { workspaceIsEnterpriseOrganization } from "../services/platform-context/enterprise-authority.js";
 import type { CapabilityKey } from "../services/platform-context/types.js";
 import { enforceRateLimit } from "../services/rate-limit.js";
 import {
@@ -2148,6 +2149,13 @@ export async function opsRoutes(app: FastifyInstance) {
         where: { id: detail.id },
         select: { fingerprint: true },
       });
+      // Resource reach and Operations authority were checked above. A domain
+      // permission alone does not make an Enterprise destination available.
+      const securityCapabilities = detail.category === "IDENTITY_SECURITY"
+        ? await resolveMemberWorkspaceCapabilities({ userId: actor.userId, teamId: q.teamId }).catch(() => null)
+        : null;
+      const workspaceSecurityAvailable = securityCapabilities?.capabilities.SECURITY_CENTER_VIEW === true &&
+        await workspaceIsEnterpriseOrganization(q.teamId).catch(() => false);
       const remediation = resolveRemediations(
         {
           category: detail.category,
@@ -2157,6 +2165,7 @@ export async function opsRoutes(app: FastifyInstance) {
         },
         {
           record: remediationRecord,
+          workspaceSecurityAvailable,
           can: (permission: RemediationPermission) =>
             permissionCache.get(permission) === true,
           hasPermission: (permission: string) =>

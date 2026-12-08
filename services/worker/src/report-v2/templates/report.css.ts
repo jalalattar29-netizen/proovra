@@ -754,6 +754,16 @@ letter-spacing: -0.005em;
       page-break-inside: auto;
     }
 
+    .intake-receipt-grid .kv-value {
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    .intake-receipt-section .callout {
+      margin-top: 12px;
+      break-inside: avoid;
+    }
+
     .field-grid-title {
       margin: 0 0 6px;
       font-size: 10.5px;
@@ -2134,7 +2144,7 @@ letter-spacing: -0.005em;
        64-character digest and storage version ids: unbreakable tokens wrap
        inside the column instead of running into the side margin (the
        geometric release gate refused the page). */
-    .cover-verify-hint[data-certified-original] {
+    [data-certified-original] .callout-body {
       overflow-wrap: anywhere;
     }
 

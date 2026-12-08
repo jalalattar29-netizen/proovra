@@ -52,7 +52,7 @@ import {
 } from "./search/intake-identity-search.js";
 import { error as logError } from "../utils/logger.js";
 import {
-  projectRecipientContactMasked,
+  projectRecipientContact,
   type RecipientContactDisclosure,
 } from "./privacy/recipient-contact-disclosure.js";
 import { issueIntakeToken } from "./workflow-intake-token.service.js";
@@ -986,21 +986,8 @@ export async function sendIntakeLinkViaEmail(
   };
 }
 
-/**
- * The admin/API projection of an intake link.
- *
- * It used to return `recipientEmail` and `recipientPhone` RAW, and the routes
- * that serve it are gated on `evidence.read` — so every workspace member,
- * VIEWER included, could read the address a request had been delivered to
- * simply by listing intake links. The Evidence Detail card had already been
- * brought under a masked-by-default rule; this projection had not, which left
- * one data class with two disclosure rules depending on which endpoint you
- * asked.
- *
- * It now takes the disclosure decision as an argument and emits only what
- * that decision allows. There is no argument that makes it emit a raw value:
- * the raw values live behind the audited reveal route and nowhere else.
- */
+/** Authenticated projection: raw contacts only when the canonical permission
+ * resolves REVEALED; masked for ordinary readers, absent on public surfaces. */
 export function projectWorkflowIntakeLink(
   link: DbWorkflowIntakeLink,
   disclosure: RecipientContactDisclosure,
@@ -1045,7 +1032,7 @@ export function projectWorkflowIntakeLink(
     intakeMode: link.intakeMode,
     caseId: link.caseId,
     recipientLabel: link.recipientLabel,
-    ...projectRecipientContactMasked(link, disclosure),
+    ...projectRecipientContact(link, disclosure),
     // Customer ID is a DIFFERENT data class — organization-supplied business
     // metadata, governed by its own decision — and is deliberately not routed
     // through the recipient-contact policy.

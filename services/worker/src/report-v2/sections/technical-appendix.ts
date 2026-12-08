@@ -1,3 +1,4 @@
+import { renderCertifiedOriginalDetails } from "./certified-original.js";
 import { ReportViewModel, KeyValueRow } from "../types.js";
 import {
   describeTsaDigestSource,
@@ -278,6 +279,7 @@ pages.push(
       "Technical Appendix — Timestamp & Anchoring",
       `
         <div class="technical-appendix-page technical-appendix-timestamp-anchor-page">
+          ${renderCertifiedOriginalDetails(vm.certifiedOriginal)}
           ${renderAppendixSection(
             "Trusted Timestamp",
 timestampDigestLabel.includes("Canonical Package Digest")

@@ -229,14 +229,9 @@ export function maskSubmitterContact(source: { email: string | null; phone: stri
   };
 }
 
-/**
- * PRO-I1-08 / POL-I1-04 — the intake-link projections (list, get, create,
- * revoke, the Evidence intake summary). THE canonical rule the reveal route
- * states: every projection ships the masked form and nothing else, for
- * everybody; a holder of the reveal authority is told so
- * (`recipientContactRevealAuthorized`) and asks the audited reveal route for
- * the raw values, so every disclosure of a raw address is recorded.
- */
+/** Mask-only projection retained for evidence-request surfaces that explicitly
+ * require an audited reveal. Intake links and the authenticated source summary
+ * use projectRecipientContact instead, honoring their resolved read authority. */
 export function projectRecipientContactMasked(
   source: RecipientContactSource,
   disclosure: RecipientContactDisclosure,

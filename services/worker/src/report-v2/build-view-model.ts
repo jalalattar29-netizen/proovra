@@ -1655,6 +1655,7 @@ const captureContext = hasCaptureContext && captureLat !== null && captureLng !=
     presentationMode,
     reportVariant,
     generatedAtUtc: input.generatedAtUtc,
+    intakeReceipt: input.evidence.acquisitionMode === "SECURE_INTAKE_LINK" ? input.evidence.intakeReceipt ?? null : null,
     buildInfo: input.buildInfo ?? null,
     verifyUrl,
     technicalUrl,

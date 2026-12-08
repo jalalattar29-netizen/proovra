@@ -12,12 +12,13 @@
  *     and passes the resolved teamId; the service only enforces "no
  *     leakage" once authorized).
  *   - NEVER returns: tokenHash, contributor IP hash, raw user agent,
- *     recipient phone, link's revoked reason, link's consent disclosure
+ *     link's revoked reason, link's consent disclosure
  *     raw text — all of which are operator-internal or reviewer-internal.
  *   - Returns ONLY: intake mode, anonymous flag, workflow template slug
  *     + name + version (from snapshot), case binding, link status, link
  *     used count, session status, session timestamps, consent acceptance
- *     yes/no + timestamp.
+ *     yes/no + timestamp, and contacts allowed by the resolved disclosure
+ *     authority. Anonymous/pseudonymous submitter identity remains withheld.
  *
  * Public verify never reads this — it is mounted on an authenticated
  * route only.
@@ -32,7 +33,7 @@ import type {
 import { prisma as defaultPrisma } from "../db.js";
 import {
   maskSubmitterContact,
-  projectRecipientContactMasked,
+  projectRecipientContact,
   type RecipientContactDisclosure,
 } from "./privacy/recipient-contact-disclosure.js";
 
@@ -66,25 +67,7 @@ export type ExternalIntakeSourceSummary = {
      * was given.
      */
     customerId: string | null;
-    /*
-     * RECIPIENT CONTACT — masked, always, for everyone.
-     *
-     * Both columns exist on WorkflowIntakeLink and both are the workspace's
-     * own outbound contact detail. They were originally omitted from this
-     * projection entirely, then briefly returned raw to a caller holding
-     * `workflow.intake_link.create` — which the DB role MEMBER holds, so
-     * "authorized" was a wider circle than it read as.
-     *
-     * Now this projection cannot emit a raw value at all. It carries the
-     * masked form and a flag saying whether this caller MAY ask for the raw
-     * one; the asking happens at
-     * POST /v1/workflow/intake-links/:id/recipient-contact, which is gated on
-     * `workflow.intake_recipient_contact.reveal` and audits the disclosure.
-     *
-     * The shape below is `RecipientContactProjection` from the canonical
-     * policy module, spread in, so this surface cannot drift from the intake
-     * administration surface.
-     */
+    /** Contact fields follow the route's resolved disclosure authority. */
     recipientEmailMasked: string | null;
     recipientPhoneMasked: string | null;
     /** Raw, for a caller the disclosure policy resolved as REVEALED. */
@@ -142,12 +125,7 @@ export async function loadExternalIntakeSourceSummary(
 export function buildSummary(
   link: DbWorkflowIntakeLink,
   session: DbWorkflowIntakeSession,
-  /**
-   * What this caller may be shown. MASKED by default, because a caller that
-   * forgets to pass it should disclose less, not more. Note that neither
-   * value makes this function emit a raw address — REVEALED only records
-   * that the caller may go and ASK for one.
-   */
+  /** Fail closed when the caller forgot to resolve contact authority. */
   disclosure: RecipientContactDisclosure = "MASKED",
 ): ExternalIntakeSourceSummary {
   const snapshot = link.workflowTemplateSnapshot as {
@@ -185,17 +163,17 @@ export function buildSummary(
       createdByUserId: link.createdByUserId,
       recipientLabel: link.recipientLabel,
       customerId: link.customerId,
-      ...projectRecipientContactMasked(link, disclosure),
+      ...projectRecipientContact(link, disclosure),
       revokedAtUtc: link.revokedAtUtc?.toISOString() ?? null,
     },
     session: {
       id: session.id,
       status: session.status,
       submitterDisplayName: isAnonymous ? null : session.submitterDisplayName,
-      // PRO-E2-02 / DEC-14 — the submitter's own contact is masked for every
-      // reader; the raw values leave only through the audited reveal route.
-      submitterEmail: isAnonymous ? null : maskSubmitterContact({ email: session.submitterEmail, phone: null }).email,
-      submitterPhone: isAnonymous ? null : maskSubmitterContact({ email: null, phone: session.submitterPhone }).phone,
+      // Anonymous modes always withhold contact. Other modes honor the same
+      // disclosure authority as the intended recipient; default readers remain masked.
+      submitterEmail: isAnonymous ? null : disclosure === "REVEALED" ? session.submitterEmail ?? null : maskSubmitterContact({ email: session.submitterEmail, phone: null }).email,
+      submitterPhone: isAnonymous ? null : disclosure === "REVEALED" ? session.submitterPhone ?? null : maskSubmitterContact({ email: null, phone: session.submitterPhone }).phone,
       hasSubmitterEmail: !isAnonymous && Boolean(session.submitterEmail),
       hasSubmitterPhone: !isAnonymous && Boolean(session.submitterPhone),
       pseudonym:

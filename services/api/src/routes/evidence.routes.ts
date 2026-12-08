@@ -10314,15 +10314,9 @@ return {
       const id = z.string().uuid().parse((req.params as ParamsId).id);
       const evidence = await getEvidenceWithReadAccess(userId, id);
 
-      /*
-       * REVEALING THE RECIPIENT'S ADDRESS IS NOT PART OF READING THE RECORD.
-       *
-       * The decision is not made here: it is made once, by the canonical
-       * recipient-contact policy, which every External Intake surface shares.
-       * What comes back either way is the masked form — REVEALED only means
-       * this caller may go and ask for the raw one at
-       * POST /v1/workflow/intake-links/:id/recipient-contact.
-       */
+      // Resource access alone does not grant contact access. Resolve the
+      // dedicated permission: operators receive full contact; other readers
+      // receive masks. The account plan and an MFA enrollment are not inputs.
       const disclosure = await resolveRecipientContactDisclosure(req, {
         teamId: evidence.teamId,
       });

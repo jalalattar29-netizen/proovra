@@ -18,6 +18,15 @@ type Translation = { readonly de: string; readonly ar: string };
 
 export const REMEDIATION_TEXT_TRANSLATIONS: Readonly<Record<string, Translation>> = Object.freeze({
   // ---- deep-link and action labels ----------------------------------------
+  "Open account security": { de: "Kontosicherheit öffnen", ar: "فتح أمان الحساب" },
+  "Review your own sign-in methods, sessions and recent security activity. This condition is recorded for the workspace and may include other members; opening your account security does not resolve it.": {
+    de: "Prüfen Sie Ihre eigenen Anmeldemethoden, Sitzungen und Sicherheitsaktivitäten. Diese Meldung gilt für den Arbeitsbereich und kann andere Mitglieder betreffen; das Öffnen Ihrer Kontosicherheit behebt sie nicht.",
+    ar: "راجع طرق تسجيل دخولك وجلساتك ونشاط أمان حسابك. هذا التنبيه مسجل لمساحة العمل وقد يشمل أعضاء آخرين؛ فتح أمان حسابك لا يعالج التنبيه تلقائيًا.",
+  },
+  "Workspace identity administration is not available in this workspace. Review the condition history here; changing your own account security does not change the workspace's identity-provider configuration.": {
+    de: "Die Identitätsverwaltung steht in diesem Arbeitsbereich nicht zur Verfügung. Prüfen Sie hier den Verlauf der Meldung; Änderungen Ihrer Kontosicherheit ändern nicht die Identitätsanbieter-Konfiguration des Arbeitsbereichs.",
+    ar: "إدارة هوية مساحة العمل غير متاحة في هذه المساحة. راجع سجل التنبيه هنا؛ تغيير أمان حسابك لا يغير إعدادات مزود هوية مساحة العمل.",
+  },
   "Open evidence record": { de: "Beweisdatensatz öffnen", ar: "فتح سجل الدليل" },
   "Open evidence library": { de: "Beweisbibliothek öffnen", ar: "فتح مكتبة الأدلة" },
   "Open integrations": { de: "Integrationen öffnen", ar: "فتح التكاملات" },

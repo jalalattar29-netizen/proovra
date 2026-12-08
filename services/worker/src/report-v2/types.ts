@@ -214,6 +214,8 @@ export type ReportCertificationSnapshot = {
 } | null;
 
 export type ReportEvidence = {
+  /** Context read for this issued PDF version; never part of public acquisition JSON. */
+  intakeReceipt?: import("./intake-receipt.js").ReportIntakeReceipt | null;
   id: string;
   title?: string | null;
   type?: string | null;
@@ -733,6 +735,7 @@ export type ReportPresentationBuckets = {
 };
 
 export type ReportViewModel = {
+  intakeReceipt?: import("./intake-receipt.js").ReportIntakeReceipt | null;
   /** See ReportV2Input.supersession. */
   supersession?: ReportSupersession | null;
   mode: ReportArtifactMode;

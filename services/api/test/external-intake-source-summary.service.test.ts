@@ -198,3 +198,23 @@ describe("buildSummary — defensive against bad snapshot", () => {
     expect(s.workflowTemplateName).toBe("general-evidence-record");
   });
 });
+
+
+describe("private intake contact authority", () => {
+  it("an authorized reader receives the recipient and submitter contacts without an MFA prerequisite", () => {
+    const summary = buildSummary(fakeLink(), fakeSession({ submitterPhone: "+15550000002" }), "REVEALED");
+    expect(summary.link.recipientPhone).toBe("+4915112345678");
+    expect(summary.link.recipientEmail).toBe("recipient-privacy-canary@example.test");
+    expect(summary.session.submitterEmail).toBe("jane@example.com");
+    expect(summary.session.submitterPhone).toBe("+15550000002");
+  });
+
+  for (const mode of ["EXTERNAL_ANONYMOUS", "EXTERNAL_PSEUDONYMOUS"]) {
+    it(mode + " withholds submitter identity even for an authorized contact reader", () => {
+      const summary = buildSummary(fakeLink({ intakeMode: mode }), fakeSession({ submitterPhone: "+15550000002" }), "REVEALED");
+      expect(summary.session.submitterDisplayName).toBeNull();
+      expect(summary.session.submitterEmail).toBeNull();
+      expect(summary.session.submitterPhone).toBeNull();
+    });
+  }
+});

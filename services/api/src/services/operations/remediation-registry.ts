@@ -765,7 +765,17 @@ export function entryForIncident(input: {
   return entry ?? null;
 }
 
+const ACCOUNT_SECURITY_ENTRY: RemediationEntry = {
+  disposition: "SAFE_DEEP_LINK",
+  deepLink: { href: "/settings#security", label: "Open account security", requiredPermission: null },
+  guidance: "Review your own sign-in methods, sessions and recent security activity. This condition is recorded for the workspace and may include other members; opening your account security does not resolve it.",
+};
+const SECURITY_ADMIN_UNAVAILABLE_GUIDANCE =
+  "Workspace identity administration is not available in this workspace. Review the condition history here; changing your own account security does not change the workspace's identity-provider configuration.";
+
 export type RemediationContext = {
+  /** Same Enterprise workspace and capability authority as the destination page. */
+  workspaceSecurityAvailable?: boolean;
   /**
    * ET-REC-06 — facts about the affected record the static entry cannot
    * know. (2026-10-13) The record's OTS columns, resolved through the ONE
@@ -836,11 +846,18 @@ export function resolveRemediations(
   },
   ctx: RemediationContext,
 ): ProjectedRemediation {
-  const entry = entryForIncident(incident);
+  const registeredEntry = entryForIncident(incident);
+  // Account security is a core, self-scoped destination. Do not send a
+  // personal/Team operator to an Enterprise page that will return 404.
+  const entry = registeredEntry?.deepLink?.href === "/security-center" && ctx.workspaceSecurityAvailable !== true
+    ? ACCOUNT_SECURITY_ENTRY
+    : registeredEntry;
+  const unavailableSecurityAdministration = entry?.deepLink?.href.startsWith("/security-center") === true && ctx.workspaceSecurityAvailable !== true;
   // The destination, made specific to this condition and withheld when the
   // reader cannot open it — a link that resolves to a refusal is not offered.
   const linkFor = (link: RemediationDeepLink | undefined): RemediationDeepLink | null => {
     if (!link) return null;
+    if (link.href.startsWith("/security-center") && ctx.workspaceSecurityAvailable !== true) return null;
     if (link.requiredPermission !== null && !ctx.hasPermission(link.requiredPermission)) return null;
     if (link.recordScoped && ctx.subjectAvailable === false) return null;
     const recordId = incident.relatedEvidenceId ?? null;
@@ -916,7 +933,7 @@ export function resolveRemediations(
     disposition: entry.disposition,
     actions,
     deepLink,
-    guidance: entry.guidance ?? null,
+    guidance: unavailableSecurityAdministration ? SECURITY_ADMIN_UNAVAILABLE_GUIDANCE : entry.guidance ?? null,
     unsafeReason: entry.unsafeReason ?? null,
   };
 }
@@ -950,6 +967,8 @@ export function allRemediationTexts(): ReadonlyArray<string> {
   };
   for (const e of Object.values(INTEGRITY_ENTRIES)) visit(e);
   for (const e of Object.values(CATEGORY_ENTRIES)) visit(e);
+  visit(ACCOUNT_SECURITY_ENTRY);
+  out.add(SECURITY_ADMIN_UNAVAILABLE_GUIDANCE);
   for (const e of Object.values(SOURCE_ENTRIES)) visit(e);
   for (const a of [RESUME_OTS, REGENERATE_ARTIFACTS, SUPERSEDE_FAILED_GENERATION]) {
     out.add(a.label);
