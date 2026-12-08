@@ -5,7 +5,7 @@
   "note": "GENERATED. Every field below is derived from the tree at run time by the AST analyzers. Human judgement lives ONLY in scripts/capability-authority/manifests/*, each entry carrying the source evidence it was read from. Do not hand-edit this file.",
   "generatorHash": "e505c1f1736b2ac5208be3386e64e438da63200d3bdde7e12d668973a11a8c2b",
   "routeInventoryHash": "44d033184c0b8732a6ab7f6d04a9422c9918271ffa1ad07dcc1c0f5b6f9e9de6",
-  "consumerInventoryHash": "ba259ab733e6a234812193657599856923765b4c53ae68b5465d797a5254d0d4",
+  "consumerInventoryHash": "f466a9b5eb601e7e2258259fe7c3171cba73b67ebde4b154a3739648a54e51f7",
   "dispositionsHash": "32c8f57c74641ee7a843caca40a02919a91e9de3213c647d802419409ed04b19",
   "totals": {
     "RegisteredRoutes": 1292,
@@ -124,7 +124,7 @@
     "UnprocessedQueueFamilies": 0,
     "MutationReachabilityUnresolved": 0,
     "MutationUnresolvedByReason": {
-      "METHOD_ON_VALUE": 13618,
+      "METHOD_ON_VALUE": 13620,
       "UNRESOLVED_IDENTIFIER": 1960
     },
     "MutationFixpointRounds": 11,
@@ -31729,8 +31729,8 @@
       }
     },
     {
-      "writerId": "services/api/src/routes/evidence.routes.ts#evidence.update@14374",
-      "terminalLocation": "services/api/src/routes/evidence.routes.ts:14374",
+      "writerId": "services/api/src/routes/evidence.routes.ts#evidence.update@14368",
+      "terminalLocation": "services/api/src/routes/evidence.routes.ts:14368",
       "file": "services/api/src/routes/evidence.routes.ts",
       "enclosingDeclaration": "evidenceRoutes",
       "kind": "DATABASE",
@@ -31828,8 +31828,8 @@
       }
     },
     {
-      "writerId": "services/api/src/routes/evidence.routes.ts#evidence.updateMany@17162",
-      "terminalLocation": "services/api/src/routes/evidence.routes.ts:17162",
+      "writerId": "services/api/src/routes/evidence.routes.ts#evidence.updateMany@17156",
+      "terminalLocation": "services/api/src/routes/evidence.routes.ts:17156",
       "file": "services/api/src/routes/evidence.routes.ts",
       "enclosingDeclaration": "evidenceRoutes",
       "kind": "DATABASE",
@@ -31861,8 +31861,8 @@
       }
     },
     {
-      "writerId": "services/api/src/routes/evidence.routes.ts#evidence.updateMany@17179",
-      "terminalLocation": "services/api/src/routes/evidence.routes.ts:17179",
+      "writerId": "services/api/src/routes/evidence.routes.ts#evidence.updateMany@17173",
+      "terminalLocation": "services/api/src/routes/evidence.routes.ts:17173",
       "file": "services/api/src/routes/evidence.routes.ts",
       "enclosingDeclaration": "evidenceRoutes",
       "kind": "DATABASE",
@@ -31993,8 +31993,8 @@
       }
     },
     {
-      "writerId": "services/api/src/routes/evidence.routes.ts#evidenceAiCategorization.create@10778",
-      "terminalLocation": "services/api/src/routes/evidence.routes.ts:10778",
+      "writerId": "services/api/src/routes/evidence.routes.ts#evidenceAiCategorization.create@10772",
+      "terminalLocation": "services/api/src/routes/evidence.routes.ts:10772",
       "file": "services/api/src/routes/evidence.routes.ts",
       "enclosingDeclaration": "evidenceRoutes",
       "kind": "DATABASE",
@@ -32356,8 +32356,8 @@
       }
     },
     {
-      "writerId": "services/api/src/routes/evidence.routes.ts#verificationView.create@17188",
-      "terminalLocation": "services/api/src/routes/evidence.routes.ts:17188",
+      "writerId": "services/api/src/routes/evidence.routes.ts#verificationView.create@17182",
+      "terminalLocation": "services/api/src/routes/evidence.routes.ts:17182",
       "file": "services/api/src/routes/evidence.routes.ts",
       "enclosingDeclaration": "evidenceRoutes",
       "kind": "DATABASE",
@@ -33598,8 +33598,8 @@
       }
     },
     {
-      "writerId": "services/api/src/routes/ops.routes.ts#bulkOperationalActionRun.update@4027",
-      "terminalLocation": "services/api/src/routes/ops.routes.ts:4027",
+      "writerId": "services/api/src/routes/ops.routes.ts#bulkOperationalActionRun.update@4036",
+      "terminalLocation": "services/api/src/routes/ops.routes.ts:4036",
       "file": "services/api/src/routes/ops.routes.ts",
       "enclosingDeclaration": "opsRoutes",
       "kind": "DATABASE",
@@ -33631,8 +33631,8 @@
       }
     },
     {
-      "writerId": "services/api/src/routes/ops.routes.ts#stepUpChallenge.updateMany@457",
-      "terminalLocation": "services/api/src/routes/ops.routes.ts:457",
+      "writerId": "services/api/src/routes/ops.routes.ts#stepUpChallenge.updateMany@458",
+      "terminalLocation": "services/api/src/routes/ops.routes.ts:458",
       "file": "services/api/src/routes/ops.routes.ts",
       "enclosingDeclaration": "runMasterReconcile",
       "kind": "DATABASE",
@@ -33664,8 +33664,8 @@
       }
     },
     {
-      "writerId": "services/api/src/routes/ops.routes.ts#trustedDevice.updateMany@466",
-      "terminalLocation": "services/api/src/routes/ops.routes.ts:466",
+      "writerId": "services/api/src/routes/ops.routes.ts#trustedDevice.updateMany@467",
+      "terminalLocation": "services/api/src/routes/ops.routes.ts:467",
       "file": "services/api/src/routes/ops.routes.ts",
       "enclosingDeclaration": "runMasterReconcile",
       "kind": "DATABASE",
@@ -64256,7 +64256,6 @@
         "POST /v1/evidence-requests/:id/recipient-contact",
         "POST /v1/evidence/:evidenceId/custody/attestations/sign",
         "POST /v1/evidence/:id/owner-destruction-approval",
-        "POST /v1/evidence/:id/submitter-contact",
         "POST /v1/evidence/:id/verification-access/reinstate",
         "POST /v1/evidence/:id/verification-access/withdraw",
         "POST /v1/evidence/:id/verify-links",
@@ -64367,7 +64366,6 @@
         "POST /v1/trust/status/maintenance",
         "POST /v1/trust/subprocessors",
         "POST /v1/trust/subprocessors/seed",
-        "POST /v1/workflow/intake-links/:id/recipient-contact",
         "POST /v1/workflows/instances/:id/steps/:stepKey/waive",
         "PUT /v1/auth/saml/:connectionId/certificate-next",
         "PUT /v1/evidence/:id/verification-disclosure",
@@ -64415,8 +64413,7 @@
         "MODULE services/api/src/routes/teams.routes.ts",
         "MODULE services/api/src/routes/trust-and-governance.routes.ts",
         "MODULE services/api/src/routes/verification-share.routes.ts",
-        "MODULE services/api/src/routes/workflow-instances.routes.ts",
-        "MODULE services/api/src/routes/workflow-intake-links.routes.ts"
+        "MODULE services/api/src/routes/workflow-instances.routes.ts"
       ],
       "entrySchedules": [],
       "invariants": {
@@ -64576,7 +64573,6 @@
         "POST /v1/evidence-requests/:id/recipient-contact",
         "POST /v1/evidence/:evidenceId/custody/attestations/sign",
         "POST /v1/evidence/:id/owner-destruction-approval",
-        "POST /v1/evidence/:id/submitter-contact",
         "POST /v1/evidence/:id/verification-access/reinstate",
         "POST /v1/evidence/:id/verification-access/withdraw",
         "POST /v1/evidence/:id/verify-links",
@@ -64687,7 +64683,6 @@
         "POST /v1/trust/status/maintenance",
         "POST /v1/trust/subprocessors",
         "POST /v1/trust/subprocessors/seed",
-        "POST /v1/workflow/intake-links/:id/recipient-contact",
         "POST /v1/workflows/instances/:id/steps/:stepKey/waive",
         "PUT /v1/auth/saml/:connectionId/certificate-next",
         "PUT /v1/evidence/:id/verification-disclosure",
@@ -64735,8 +64730,7 @@
         "MODULE services/api/src/routes/teams.routes.ts",
         "MODULE services/api/src/routes/trust-and-governance.routes.ts",
         "MODULE services/api/src/routes/verification-share.routes.ts",
-        "MODULE services/api/src/routes/workflow-instances.routes.ts",
-        "MODULE services/api/src/routes/workflow-intake-links.routes.ts"
+        "MODULE services/api/src/routes/workflow-instances.routes.ts"
       ],
       "entrySchedules": [],
       "invariants": {
@@ -118124,8 +118118,8 @@
       }
     },
     {
-      "writerId": "services/worker/src/processor.ts#evidence.update@5991",
-      "terminalLocation": "services/worker/src/processor.ts:5991",
+      "writerId": "services/worker/src/processor.ts#evidence.update@6000",
+      "terminalLocation": "services/worker/src/processor.ts:6000",
       "file": "services/worker/src/processor.ts",
       "enclosingDeclaration": "runReportGeneration",
       "kind": "DATABASE",
@@ -118155,8 +118149,8 @@
       }
     },
     {
-      "writerId": "services/worker/src/processor.ts#evidence.updateMany@5070",
-      "terminalLocation": "services/worker/src/processor.ts:5070",
+      "writerId": "services/worker/src/processor.ts#evidence.updateMany@5079",
+      "terminalLocation": "services/worker/src/processor.ts:5079",
       "file": "services/worker/src/processor.ts",
       "enclosingDeclaration": "runReportGeneration",
       "kind": "DATABASE",
@@ -118186,8 +118180,8 @@
       }
     },
     {
-      "writerId": "services/worker/src/processor.ts#report.create@5165",
-      "terminalLocation": "services/worker/src/processor.ts:5165",
+      "writerId": "services/worker/src/processor.ts#report.create@5174",
+      "terminalLocation": "services/worker/src/processor.ts:5174",
       "file": "services/worker/src/processor.ts",
       "enclosingDeclaration": "runReportGeneration",
       "kind": "DATABASE",
@@ -118217,8 +118211,8 @@
       }
     },
     {
-      "writerId": "services/worker/src/processor.ts#reportGenerationRequest.updateMany@4558",
-      "terminalLocation": "services/worker/src/processor.ts:4558",
+      "writerId": "services/worker/src/processor.ts#reportGenerationRequest.updateMany@4567",
+      "terminalLocation": "services/worker/src/processor.ts:4567",
       "file": "services/worker/src/processor.ts",
       "enclosingDeclaration": "runReportGeneration",
       "kind": "DATABASE",
@@ -118248,8 +118242,8 @@
       }
     },
     {
-      "writerId": "services/worker/src/processor.ts#reportGenerationRequest.updateMany@5307",
-      "terminalLocation": "services/worker/src/processor.ts:5307",
+      "writerId": "services/worker/src/processor.ts#reportGenerationRequest.updateMany@5316",
+      "terminalLocation": "services/worker/src/processor.ts:5316",
       "file": "services/worker/src/processor.ts",
       "enclosingDeclaration": "runReportGeneration",
       "kind": "DATABASE",
@@ -121361,7 +121355,7 @@
       "method": "DELETE",
       "path": "/v1/evidence/:id/relationships/:relationshipId",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:10473",
+      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:10467",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuth -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -122130,7 +122124,7 @@
       "method": "DELETE",
       "path": "/v1/ops/saved-views/:id",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3723",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3732",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -123677,7 +123671,7 @@
       "method": "GET",
       "path": "/healthz",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:814",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:815",
       "authorizationClass": "PUBLIC_UNGUARDED",
       "authorizationEvidence": [
         "no preHandler and no in-handler guard call was found"
@@ -123722,7 +123716,7 @@
       "method": "GET",
       "path": "/metrics",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:985",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:986",
       "authorizationClass": "CRON_SECRET",
       "authorizationEvidence": [
         "handler body -> handler: reaches the constant-time cron/integration shared-secret comparison (cronSecretMatches)"
@@ -123875,7 +123869,7 @@
       "method": "GET",
       "path": "/public/verify/:id",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:15056",
+      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:15050",
       "authorizationClass": "PUBLIC_UNGUARDED",
       "authorizationEvidence": [
         "no preHandler and no in-handler guard call was found"
@@ -123977,7 +123971,7 @@
       "method": "GET",
       "path": "/readyz",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:824",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:825",
       "authorizationClass": "PUBLIC_UNGUARDED",
       "authorizationEvidence": [
         "no preHandler and no in-handler guard call was found"
@@ -126717,7 +126711,7 @@
       "method": "GET",
       "path": "/v1/admin/platform/release",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:956",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:957",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -126901,7 +126895,7 @@
       "method": "GET",
       "path": "/v1/admin/runtime/schema-status",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1067",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1068",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -135313,7 +135307,7 @@
       "method": "GET",
       "path": "/v1/evidence/:id",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:12271",
+      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:12265",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveCaptureLocationDisclosure -> services/api/src/services/privacy/capture-location-disclosure.ts: reaches the canonical authorization evaluator (evaluateAuthorize)",
@@ -135507,7 +135501,7 @@
       "method": "GET",
       "path": "/v1/evidence/:id/ai-categorization",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:10511",
+      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:10505",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuth -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -135727,7 +135721,7 @@
       "method": "GET",
       "path": "/v1/evidence/:id/artifacts/status",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:12986",
+      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:12980",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuth -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -135883,7 +135877,7 @@
       "method": "GET",
       "path": "/v1/evidence/:id/certifications",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:14889",
+      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:14883",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuth -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -136488,7 +136482,7 @@
       "method": "GET",
       "path": "/v1/evidence/:id/original",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:14253",
+      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:14247",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuth -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -136731,7 +136725,7 @@
       "method": "GET",
       "path": "/v1/evidence/:id/relationships",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:10369",
+      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:10363",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuth -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -136785,7 +136779,7 @@
       "method": "GET",
       "path": "/v1/evidence/:id/report/latest",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:13647",
+      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:13641",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuth -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -136911,7 +136905,7 @@
       "method": "GET",
       "path": "/v1/evidence/:id/reports/:version",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:13895",
+      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:13889",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuth -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -137012,7 +137006,7 @@
       "method": "GET",
       "path": "/v1/evidence/:id/review-workspace",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:10832",
+      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:10826",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolveCaptureLocationDisclosure -> services/api/src/services/privacy/capture-location-disclosure.ts: reaches the canonical authorization evaluator (evaluateAuthorize)",
@@ -137228,7 +137222,7 @@
       "method": "GET",
       "path": "/v1/evidence/:id/reviewer-workflow/events",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:10340",
+      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:10334",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuth -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -137437,7 +137431,7 @@
       "method": "GET",
       "path": "/v1/evidence/:id/verification-package",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:14499",
+      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:14493",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuth -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -137566,7 +137560,7 @@
       "method": "GET",
       "path": "/v1/evidence/:id/verification-packages/:version",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:14005",
+      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:13999",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuth -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -137660,7 +137654,7 @@
       "method": "GET",
       "path": "/v1/evidence/:id/verification-packages/:version/external-disclosure",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:14149",
+      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:14143",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuth -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -149500,7 +149494,7 @@
       "method": "GET",
       "path": "/v1/ops/alerts",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1036",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1037",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -149543,7 +149537,7 @@
       "method": "GET",
       "path": "/v1/ops/assignable-operators",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2523",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2532",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -149612,7 +149606,7 @@
       "method": "GET",
       "path": "/v1/ops/bulk-actions/:id",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:4059",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:4068",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsActor -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -149670,7 +149664,7 @@
       "method": "GET",
       "path": "/v1/ops/causality/chains",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3320",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3329",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsActor -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -149735,7 +149729,7 @@
       "method": "GET",
       "path": "/v1/ops/causality/chains/:id",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3344",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3353",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsActor -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -149802,7 +149796,7 @@
       "method": "GET",
       "path": "/v1/ops/health",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:832",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:833",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolvePlatformAdmin -> services/api/src/services/platform-admin.service.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -149866,7 +149860,7 @@
       "method": "GET",
       "path": "/v1/ops/incident-groups",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1781",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1782",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsActor -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -149949,7 +149943,7 @@
       "method": "GET",
       "path": "/v1/ops/incident-groups/:groupKey/affected",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1961",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1962",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsActor -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -150025,7 +150019,7 @@
       "method": "GET",
       "path": "/v1/ops/incidents",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1580",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1581",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsActor -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -150134,7 +150128,7 @@
       "method": "GET",
       "path": "/v1/ops/incidents/:id",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2012",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2013",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsActor -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -150236,7 +150230,7 @@
       "method": "GET",
       "path": "/v1/ops/media-intelligence/runs",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:4175",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:4184",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -150291,7 +150285,7 @@
       "method": "GET",
       "path": "/v1/ops/metrics",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:965",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:966",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -150343,7 +150337,7 @@
       "method": "GET",
       "path": "/v1/ops/saved-views",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3550",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3559",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -150459,7 +150453,7 @@
       "method": "GET",
       "path": "/v1/ops/summary",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1177",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1178",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuth -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -150567,7 +150561,7 @@
       "method": "GET",
       "path": "/v1/ops/workflows",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2832",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2841",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsActor -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -150632,7 +150626,7 @@
       "method": "GET",
       "path": "/v1/ops/workflows/:id",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2876",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2885",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsActor -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -151455,7 +151449,7 @@
       "method": "GET",
       "path": "/v1/orgs/:id/operations/incidents",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1362",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1363",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "checkOrgAccess -> services/api/src/services/organization/org-access.ts: reaches the canonical organization access evaluator (org lifecycle + ACTIVE org membership + role precedence + contract expiry) (checkOrgAccess)",
@@ -151537,7 +151531,7 @@
       "method": "GET",
       "path": "/v1/orgs/:id/operations/rollup",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1252",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1253",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "checkOrgAccess -> services/api/src/services/organization/org-access.ts: reaches the canonical organization access evaluator (org lifecycle + ACTIVE org membership + role precedence + contract expiry) (checkOrgAccess)",
@@ -162674,7 +162668,7 @@
       "method": "GET",
       "path": "/v1/workflow/intake-links",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:726",
+      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:723",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireMember -> services/api/src/routes/evidence-requests.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -162770,7 +162764,7 @@
       "method": "GET",
       "path": "/v1/workflow/intake-links/:id",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:785",
+      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:782",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireMember -> services/api/src/routes/evidence-requests.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -162849,7 +162843,7 @@
       "method": "GET",
       "path": "/v1/workflow/intake-links/:id/submissions",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:1127",
+      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:1084",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireMember -> services/api/src/routes/evidence-requests.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -162929,7 +162923,7 @@
       "method": "GET",
       "path": "/v1/workflow/intake-links/sender-identity",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:1054",
+      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:1011",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireMember -> services/api/src/routes/evidence-requests.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -165243,7 +165237,7 @@
       "method": "PATCH",
       "path": "/v1/evidence/:id/relationships/:relationshipId",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:10428",
+      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:10422",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuth -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -166177,7 +166171,7 @@
       "method": "PATCH",
       "path": "/v1/ops/saved-views/:id",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3645",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3654",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -183487,7 +183481,7 @@
       "method": "POST",
       "path": "/v1/evidence/:id/ai-categorization/run",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:10580",
+      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:10574",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuth -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -183820,7 +183814,7 @@
       "method": "POST",
       "path": "/v1/evidence/:id/certifications/attest",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:14966",
+      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:14960",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuth -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -183892,7 +183886,7 @@
       "method": "POST",
       "path": "/v1/evidence/:id/certifications/request",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:14919",
+      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:14913",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuth -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -183964,7 +183958,7 @@
       "method": "POST",
       "path": "/v1/evidence/:id/certifications/revoke",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:15014",
+      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:15008",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuth -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -184109,7 +184103,7 @@
       "method": "POST",
       "path": "/v1/evidence/:id/complete",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:12478",
+      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:12472",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuth -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -184557,7 +184551,7 @@
       "method": "POST",
       "path": "/v1/evidence/:id/relationships",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:10383",
+      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:10377",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuth -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -184639,7 +184633,7 @@
       "method": "POST",
       "path": "/v1/evidence/:id/reports/regenerate",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:13082",
+      "registrationEvidence": "services/api/src/routes/evidence.routes.ts:13076",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuth -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -184894,7 +184888,7 @@
       "method": "POST",
       "path": "/v1/evidence/:id/submitter-contact",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:968",
+      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:934",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireMember -> services/api/src/routes/evidence-requests.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -184924,24 +184918,15 @@
         "authenticatedSession",
         "caseEvidenceLink",
         "evidence",
-        "externalIdentityMapping",
-        "identityLinkConsent",
-        "mfaFactor",
-        "mfaWebauthnCredential",
-        "organizationMembership",
         "organizationSecurityPolicy",
         "revokedSession",
-        "riskSignal",
-        "ssoConnection",
-        "stepUpChallenge",
         "supportAccessGrant",
         "team",
         "teamMember",
         "workflowIntakeSession"
       ],
       "modelsWritten": [
-        "securityEvent",
-        "stepUpChallenge"
+        "securityEvent"
       ],
       "tenantBindingResolved": true,
       "tenantBindingEvidence": [
@@ -184949,9 +184934,7 @@
         "services/api/src/services/identity/access-policy.service.ts: the canonical member access-policy evaluator — ACTIVE workspace membership, the permission matrix, AND the central `organization_not_active` deny for a workspace whose parent CUSTOMER organization is missing/SUSPENDED/ARCHIVED",
         "packages/shared-runtime/src/standing-creator-authority.ts: the canonical workspace membership-status predicate (packages/shared/src/identity.ts)",
         "services/api/src/routes/workflow-intake-links.routes.ts: evidence.findUnique — no tenant or self predicate",
-        "services/api/src/services/identity/support-runtime.service.ts: supportAccessGrant.findUnique — no tenant or self predicate",
-        "services/api/src/services/access-control/session-quarantine.service.ts: authenticatedSession.findFirst — no tenant or self predicate",
-        "services/api/src/services/identity-security/step-up-idp.ts: ssoConnection.findUnique — no tenant or self predicate"
+        "services/api/src/services/identity/support-runtime.service.ts: supportAccessGrant.findUnique — no tenant or self predicate"
       ],
       "tenantIdSource": "CANONICAL_EVALUATOR_GUARD",
       "organizationLifecycleRequirement": "ENFORCED_BY_CANONICAL_EVALUATOR",
@@ -201318,7 +201301,7 @@
       "method": "POST",
       "path": "/v1/ops/bulk-actions",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3834",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3843",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -201419,7 +201402,7 @@
       "method": "POST",
       "path": "/v1/ops/incidents/:id/ack",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2381",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2390",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -201513,7 +201496,7 @@
       "method": "POST",
       "path": "/v1/ops/incidents/:id/assign",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2554",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2563",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -201591,7 +201574,7 @@
       "method": "POST",
       "path": "/v1/ops/incidents/:id/remediate",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2243",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2252",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -201692,7 +201675,7 @@
       "method": "POST",
       "path": "/v1/ops/incidents/:id/resolve",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2408",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2417",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -201786,7 +201769,7 @@
       "method": "POST",
       "path": "/v1/ops/incidents/:id/suppress",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2436",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2445",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -201880,7 +201863,7 @@
       "method": "POST",
       "path": "/v1/ops/incidents/:id/unsuppress",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2474",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2483",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -201950,7 +201933,7 @@
       "method": "POST",
       "path": "/v1/ops/media-intelligence/dlq/replay",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:4478",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:4487",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformOpsActor -> services/api/src/routes/require-platform-ops-actor.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -202010,7 +201993,7 @@
       "method": "POST",
       "path": "/v1/ops/media-intelligence/runs/:runId/dismiss",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:4353",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:4362",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "resolvePlatformAdmin -> services/api/src/services/platform-admin.service.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -202071,7 +202054,7 @@
       "method": "POST",
       "path": "/v1/ops/media-intelligence/runs/:runId/retry",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:4245",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:4254",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformOpsActor -> services/api/src/routes/require-platform-ops-actor.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -202134,7 +202117,7 @@
       "method": "POST",
       "path": "/v1/ops/reconcile",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1109",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1110",
       "authorizationClass": "CRON_SECRET",
       "authorizationEvidence": [
         "requireIntegrationCronSecret -> services/api/src/middleware/cron-secret.ts: reaches the constant-time cron/integration shared-secret comparison (checkCronSecret)"
@@ -202146,7 +202129,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "CRON_CONSUMER",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "services/api/src/routes/ops.routes.ts:1109 — requireIntegrationCronSecret -> services/api/src/middleware/cron-secret.ts: reaches the constant-time cron/integration shared-secret comparison (checkCronSecret)",
+      "dispositionEvidence": "services/api/src/routes/ops.routes.ts:1110 — requireIntegrationCronSecret -> services/api/src/middleware/cron-secret.ts: reaches the constant-time cron/integration shared-secret comparison (checkCronSecret)",
       "dispositionReason": "gated by the canonical constant-time cron/internal shared secret, so only a scheduler or operator holding it can call it",
       "replacement": null,
       "result": "DISPOSED_CRON_CONSUMER",
@@ -202196,7 +202179,7 @@
       "method": "POST",
       "path": "/v1/ops/saved-views",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3568",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3577",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -202368,7 +202351,7 @@
       "method": "POST",
       "path": "/v1/ops/upload-telemetry",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:4581",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:4590",
       "authorizationClass": "AUTHENTICATED",
       "authorizationEvidence": [
         "requireAuth -> services/api/src/middleware/auth.ts: reaches the session-cookie / bearer-JWT resolution (\"AUTH_JWT_SECRET\")"
@@ -202427,7 +202410,7 @@
       "method": "POST",
       "path": "/v1/ops/workflows/:id/assign",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2938",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:2947",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -202525,7 +202508,7 @@
       "method": "POST",
       "path": "/v1/ops/workflows/:id/escalate",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3057",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3066",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -202619,7 +202602,7 @@
       "method": "POST",
       "path": "/v1/ops/workflows/:id/mitigation",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3100",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3109",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -202713,7 +202696,7 @@
       "method": "POST",
       "path": "/v1/ops/workflows/:id/reopen",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3231",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3240",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -202807,7 +202790,7 @@
       "method": "POST",
       "path": "/v1/ops/workflows/:id/resolve",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3144",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3153",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -202901,7 +202884,7 @@
       "method": "POST",
       "path": "/v1/ops/workflows/:id/schedule-retry",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3274",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3283",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -202995,7 +202978,7 @@
       "method": "POST",
       "path": "/v1/ops/workflows/:id/start",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3014",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3023",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -203089,7 +203072,7 @@
       "method": "POST",
       "path": "/v1/ops/workflows/:id/suppress",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3188",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:3197",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsCapability -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -203183,7 +203166,7 @@
       "method": "POST",
       "path": "/v1/ops/workspace-reconcile",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1492",
+      "registrationEvidence": "services/api/src/routes/ops.routes.ts:1493",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireOpsActor -> services/api/src/services/platform-context/workspace-capability.service.ts: reaches the platform-administrator lookup (isPlatformAdmin)",
@@ -217260,7 +217243,7 @@
       "method": "POST",
       "path": "/v1/workflow/intake-links",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:446",
+      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:445",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireIntakeWorkflowActor -> services/api/src/routes/workflow-intake-links.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -217359,7 +217342,7 @@
       "method": "POST",
       "path": "/v1/workflow/intake-links/:id/archive",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:1234",
+      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:1191",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireIntakeWorkflowActor -> services/api/src/routes/workflow-intake-links.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -217430,7 +217413,7 @@
       "method": "POST",
       "path": "/v1/workflow/intake-links/:id/recipient-contact",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:853",
+      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:828",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireMember -> services/api/src/routes/evidence-requests.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -217451,7 +217434,7 @@
         },
         {
           "file": "apps/web/app/(app)/evidence/[id]/components/ExternalIntakeSourceCard.tsx",
-          "line": 494,
+          "line": 485,
           "caller": "revealRecipient",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -217459,7 +217442,7 @@
         },
         {
           "file": "apps/web/app/(app)/intake-links/_components/RecordsSurface.tsx",
-          "line": 182,
+          "line": 176,
           "caller": "toggleReveal",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -217469,7 +217452,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/mobile/app/(stack)/intake-links.tsx:293 (IntakeLinksScreen, MOBILE); apps/web/app/(app)/evidence/[id]/components/ExternalIntakeSourceCard.tsx:494 (revealRecipient, WEB); apps/web/app/(app)/intake-links/_components/RecordsSurface.tsx:182 (toggleReveal, WEB)",
+      "dispositionEvidence": "apps/mobile/app/(stack)/intake-links.tsx:293 (IntakeLinksScreen, MOBILE); apps/web/app/(app)/evidence/[id]/components/ExternalIntakeSourceCard.tsx:485 (revealRecipient, WEB); apps/web/app/(app)/intake-links/_components/RecordsSurface.tsx:176 (toggleReveal, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
@@ -217484,24 +217467,15 @@
       "modelsRead": [
         "authenticatedSession",
         "case",
-        "externalIdentityMapping",
-        "identityLinkConsent",
-        "mfaFactor",
-        "mfaWebauthnCredential",
-        "organizationMembership",
         "organizationSecurityPolicy",
         "revokedSession",
-        "riskSignal",
-        "ssoConnection",
-        "stepUpChallenge",
         "supportAccessGrant",
         "team",
         "teamMember",
         "workflowIntakeLink"
       ],
       "modelsWritten": [
-        "securityEvent",
-        "stepUpChallenge"
+        "securityEvent"
       ],
       "tenantBindingResolved": true,
       "tenantBindingEvidence": [
@@ -217510,9 +217484,7 @@
         "packages/shared-runtime/src/standing-creator-authority.ts: the canonical workspace membership-status predicate (packages/shared/src/identity.ts)",
         "services/api/src/services/workflow-intake-link.service.ts: workflowIntakeLink.findUnique — no tenant or self predicate",
         "services/api/src/services/identity/support-runtime.service.ts: supportAccessGrant.findUnique — no tenant or self predicate",
-        "services/api/src/services/access/record-reach.ts: case.count — no tenant or self predicate",
-        "services/api/src/services/access-control/session-quarantine.service.ts: authenticatedSession.findFirst — no tenant or self predicate",
-        "services/api/src/services/identity-security/step-up-idp.ts: ssoConnection.findUnique — no tenant or self predicate"
+        "services/api/src/services/access/record-reach.ts: case.count — no tenant or self predicate"
       ],
       "tenantIdSource": "CANONICAL_EVALUATOR_GUARD",
       "organizationLifecycleRequirement": "ENFORCED_BY_CANONICAL_EVALUATOR",
@@ -217525,7 +217497,7 @@
       "method": "POST",
       "path": "/v1/workflow/intake-links/:id/revoke",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:1156",
+      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:1113",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireIntakeWorkflowActor -> services/api/src/routes/workflow-intake-links.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -217604,7 +217576,7 @@
       "method": "POST",
       "path": "/v1/workflow/intake-links/:id/send",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:1350",
+      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:1307",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireIntakeWorkflowActor -> services/api/src/routes/workflow-intake-links.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
@@ -217698,7 +217670,7 @@
       "method": "POST",
       "path": "/v1/workflow/intake-links/:id/unarchive",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:1289",
+      "registrationEvidence": "services/api/src/routes/workflow-intake-links.routes.ts:1246",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requireIntakeWorkflowActor -> services/api/src/routes/workflow-intake-links.routes.ts: reaches the canonical authorization evaluator (authorizeOrFail)",
