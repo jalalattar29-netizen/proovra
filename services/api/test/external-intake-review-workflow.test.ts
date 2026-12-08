@@ -165,18 +165,13 @@ describe("reviewer workflow mutation requires reviewer authority", () => {
 // Provenance — recipient is not submitter
 // ===========================================================================
 describe("intake provenance", () => {
-  it("projects the recipient contact masked, and cannot emit a raw value", () => {
-    /*
-     * Three revisions of the same decision. The columns were omitted
-     * entirely; then returned raw to a holder of
-     * `workflow.intake_link.create` — which the DB role MEMBER holds, so
-     * "authorized" was a wider circle than it read as; and now the
-     * projection is spread from the canonical policy and has no branch that
-     * emits a raw address at all.
-     */
+  it("projects recipient contact through the disclosure decision and masks by default", () => {
+    // The canonical policy reveals contact to authorized workspace operators.
+    // Readers without disclosure authority remain masked; this builder must
+    // neither bypass the policy nor derive access from a subscription name.
     const projection = SUMMARY_SERVICE.split("return {")[1] ?? "";
     expect(projection).toContain("recipientLabel: link.recipientLabel");
-    expect(projection).toContain("...projectRecipientContactMasked(link, disclosure)");
+    expect(projection).toContain("...projectRecipientContact(link, disclosure)");
     expect(projection).not.toContain("link.recipientEmail");
     expect(projection).not.toContain("link.recipientPhone");
     // Safe by default: an omitted decision masks.

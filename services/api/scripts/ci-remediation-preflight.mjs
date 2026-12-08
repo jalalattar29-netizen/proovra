@@ -17,6 +17,13 @@ export function main() {
   const runner = resolve(dirname(require.resolve("vitest/package.json")), "vitest.mjs");
   const sourceOnly = process.argv.includes("--source-only");
   const files = [
+    "test/external-intake-review-workflow.test.ts",
+    "test/intake-customer-id.test.ts",
+    "test/operations-condition-persona-matrix.test.ts",
+    "test/operations-security-destination.test.ts",
+    "test/external-intake-source-summary.service.test.ts",
+    "test/recipient-contact-disclosure.test.ts",
+    "test/operations-remediation-registry.test.ts",
     "test/internal-grant-rollout.test.ts",
     "test/phase-12-convergence-guard.test.ts",
     "test/phase-12-point5-provider-key-projection.test.ts",

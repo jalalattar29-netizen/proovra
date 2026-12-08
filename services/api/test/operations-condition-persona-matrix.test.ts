@@ -8,7 +8,8 @@
  * onto the same canonical roles — a plan changes which workspaces exist, not
  * what a role may open) and proves:
  *
- *   - a deep link is offered exactly when the role holds its permission;
+ *   - workspace console links require destination availability AND permission;
+ *   - the core account Security pane remains self-scoped and available;
  *   - a record-scoped link names the record, and is withheld when the record
  *     is gone (whatever the role);
  *   - no role, ever, is offered an Intake Links action for a stalled upload or
@@ -44,13 +45,14 @@ const produced = OPERATIONS_SOURCE_LIFECYCLES.filter(
 function project(
   role: (typeof PERSONAS)[number]["role"],
   sourceId: string,
-  over: { status?: string; subjectAvailable?: boolean; canMutate?: boolean } = {},
+  over: { status?: string; subjectAvailable?: boolean; canMutate?: boolean; workspaceSecurityAvailable?: boolean } = {},
 ) {
   const l = OPERATIONS_SOURCE_LIFECYCLES.find((x) => x.sourceId === sourceId)!;
   const has = (p: string) => roleHasPermission(role as never, p as Permission);
   return resolveRemediations(
     { sourceId, category: l.category, fingerprint: `${sourceId}:${EVIDENCE}`, relatedEvidenceId: EVIDENCE },
     {
+      workspaceSecurityAvailable: over.workspaceSecurityAvailable,
       can: has as never,
       hasPermission: has,
       workspaceCanMutate: over.canMutate ?? true,
@@ -60,26 +62,46 @@ function project(
   );
 }
 
-describe("persona × source — deep links follow the canonical permission", () => {
+describe("persona × source — deep links require a reachable destination and its permission", () => {
   for (const { persona, role } of PERSONAS) {
     it(persona, () => {
-      for (const l of produced) {
-        const entry = entryForIncident({ sourceId: l.sourceId, category: l.category, fingerprint: `${l.sourceId}:probe` });
-        const declared = entry?.deepLink;
-        const got = project(role, l.sourceId).deepLink;
-        if (!declared) {
-          expect(got, `${persona} / ${l.sourceId}`).toBeNull();
-          continue;
+      // Availability is supplied by the route's canonical workspace/capability
+      // checks. Exercise both values independently of subscription labels.
+      for (const workspaceSecurityAvailable of [false, true]) {
+        for (const l of produced) {
+          const entry = entryForIncident({ sourceId: l.sourceId, category: l.category, fingerprint: `${l.sourceId}:probe` });
+          const declared = entry?.deepLink;
+          const got = project(role, l.sourceId, { workspaceSecurityAvailable }).deepLink;
+          const message = `${persona} / ${l.sourceId} / workspace console ${workspaceSecurityAvailable}`;
+          if (!declared) {
+            expect(got, message).toBeNull();
+            continue;
+          }
+          if (!workspaceSecurityAvailable && declared.href === "/security-center") {
+            // Own account settings do not grant access to workspace auditing.
+            expect(got, message).toEqual({
+              href: "/settings#security",
+              label: "Open account security",
+              requiredPermission: null,
+            });
+            continue;
+          }
+          if (!workspaceSecurityAvailable && declared.href.startsWith("/security-center")) {
+            // Own account settings cannot repair a workspace identity provider.
+            expect(got, message).toBeNull();
+            continue;
+          }
+          const allowed = declared.requiredPermission === null ||
+            roleHasPermission(role as never, declared.requiredPermission as Permission);
+          if (!allowed) {
+            expect(got, message).toBeNull();
+            continue;
+          }
+          expect(got, message).not.toBeNull();
+          expect(got!.requiredPermission, message).toBe(declared.requiredPermission);
+          if (declared.recordScoped) expect(got!.href, message).toContain(`/${EVIDENCE}`);
+          expect(got!.href, message).not.toMatch(/intake-links/);
         }
-        const allowed =
-          declared.requiredPermission === null || roleHasPermission(role as never, declared.requiredPermission as Permission);
-        if (!allowed) {
-          expect(got, `${persona} / ${l.sourceId}`).toBeNull();
-          continue;
-        }
-        expect(got, `${persona} / ${l.sourceId}`).not.toBeNull();
-        if (declared.recordScoped) expect(got!.href, `${persona} / ${l.sourceId}`).toContain(`/${EVIDENCE}`);
-        expect(got!.href, `${persona} / ${l.sourceId}`).not.toMatch(/intake-links/);
       }
     });
   }
