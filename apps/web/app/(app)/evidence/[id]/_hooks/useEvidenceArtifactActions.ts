@@ -55,10 +55,9 @@ import {
   describeArtifactDownloadFailure,
   describeReportDownloadFailure,
 } from "../../../../../lib/evidence/report-download-feedback";
-import { tryDownloadFile } from "../_tabs/_lib";
+import { startPackageDownload } from "../../../../../lib/evidence/package-download";
 import {
   ARTIFACT_WINDOW_BLOCKED_MESSAGE,
-  openArtifactUrlNow,
   openPendingArtifactWindow,
 } from "../../../../../lib/evidence/artifact-window";
 // RELIABILITY CLOSURE (2026-09-09) — the ONE reader of the typed generation
@@ -227,9 +226,7 @@ const downloadVerificationPackage = async () => {
       // name so the call site is two identifiers.
       const packageUrl = data.url;
       const packageFileName = `verification-package-${evidenceId}.zip`;
-      const ok = await tryDownloadFile(packageUrl, packageFileName);
-      // F-P1-04 — the fallback tab may be blocked after the awaits: say so.
-      if (!ok && !openArtifactUrlNow(packageUrl)) addToast(ARTIFACT_WINDOW_BLOCKED_MESSAGE, "error");
+      startPackageDownload(packageUrl, packageFileName);
       return;
     }
     // A 2xx answer with no URL carries a bounded code (e.g. still pending).
@@ -461,8 +458,7 @@ const downloadVerificationPackageVersion = async (version: number) => {
     // name so the call site is two identifiers the capability map can read.
     const packageUrl = data.url;
     const packageFileName = `verification-package-${evidenceId}-v${version}.zip`;
-    const ok = await tryDownloadFile(packageUrl, packageFileName);
-    if (!ok && !openArtifactUrlNow(packageUrl)) addToast(ARTIFACT_WINDOW_BLOCKED_MESSAGE, "error");
+    startPackageDownload(packageUrl, packageFileName);
   } catch (downloadError) {
     const feedback = describeArtifactDownloadFailure("verificationPackage", downloadError, { version });
     addToast(feedback.message, feedback.tone);
@@ -485,8 +481,7 @@ const downloadVerificationPackageVersion = async (version: number) => {
       }
       const externalUrl = data.url;
       const externalFileName = `external-disclosure-package-${evidenceId}-v${version}.zip`;
-      const ok = await tryDownloadFile(externalUrl, externalFileName);
-      if (!ok && !openArtifactUrlNow(externalUrl)) addToast(ARTIFACT_WINDOW_BLOCKED_MESSAGE, "error");
+      startPackageDownload(externalUrl, externalFileName);
     } catch (downloadError) {
       const feedback = describeArtifactDownloadFailure("verificationPackage", downloadError, { version });
       addToast(feedback.message, feedback.tone);

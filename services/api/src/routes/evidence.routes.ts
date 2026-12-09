@@ -1,3 +1,4 @@
+import { packageDownloadResponseHeaders } from "../services/verification-package-download.js";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { applyReviewDecisionAuthority } from "../services/evidence-review/review-action-authority.js";
 import { objectKeyFileNameFragment } from "../services/storage/object-key-file-name.js";
@@ -14081,6 +14082,7 @@ legalLimitations: toJsonSafe(latest.limitationsSnapshot ?? null),
         // The exact recorded version; legacy rows (no id) read latest-at-key.
         versionId: row.s3VersionId ?? null,
         expiresInSeconds: 600,
+        ...packageDownloadResponseHeaders(id, row.version),
       });
 
       /*
@@ -14229,6 +14231,7 @@ legalLimitations: toJsonSafe(latest.limitationsSnapshot ?? null),
         key: row.storageKey,
         versionId: row.s3VersionId,
         expiresInSeconds: 600,
+        ...packageDownloadResponseHeaders(id, row.version, true),
       });
       noStorePresignedResponse(reply);
       return reply.code(200).send({
@@ -14804,6 +14807,7 @@ displayName: resolvedDisplayName,
         // The exact recorded version; legacy rows (no id) read latest-at-key.
         versionId: latest.s3VersionId ?? null,
         expiresInSeconds: 600,
+        ...packageDownloadResponseHeaders(id, latest.version),
       });
 
       const storage = await getStorageProtectionSummary(

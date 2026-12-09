@@ -643,9 +643,9 @@ importers:
       '@sentry/profiling-node':
         specifier: ~10.41.0
         version: 10.41.0
-      '@signpdf/placeholder-plain':
-        specifier: ^3.3.0
-        version: 3.3.0(pdfkit@0.15.2)
+      '@signpdf/placeholder-pdf-lib':
+        specifier: 3.3.0
+        version: 3.3.0(pdf-lib@1.17.1)
       '@signpdf/signer-p12':
         specifier: ^3.3.0
         version: 3.3.0(node-forge@1.4.3)
@@ -670,6 +670,9 @@ importers:
       openai:
         specifier: ^6.36.0
         version: 6.36.0(ws@8.22.2)(zod@4.6.7)
+      pdf-lib:
+        specifier: 1.17.1
+        version: 1.17.1
       pdfjs-dist:
         specifier: 5.5.207
         version: 5.5.207
@@ -3410,6 +3413,12 @@ packages:
     peerDependencies:
       '@opentelemetry/api': 1.9.1
 
+  '@pdf-lib/standard-fonts@1.0.0':
+    resolution: {integrity: sha512-hU30BK9IUN/su0Mn9VdlVKsWBS6GyhVfqjwl1FjZN4TxP6cCw0jP2w7V3Hf5uX7M0AZJ16vey9yE0ny7Sa59ZA==}
+
+  '@pdf-lib/upng@1.0.1':
+    resolution: {integrity: sha512-dQK2FUMQtowVP00mtIksrlZhdFXQZPC+taih1q4CvPZ5vqdxR/LKBaFg0oAfzd1GlHZXXSPdQfzQnt+ViGvEIQ==}
+
   '@peculiar/asn1-android@2.11.1':
     resolution: {integrity: sha512-AuUBRDNdWrgtnuJGXARa0Xdtq6OAD8GqezDQz6Qka7kyynMo9fzkcrtpBEHuX984uEB570BrhMZfJfkUDfpQfw==}
     engines: {node: '>=14'}
@@ -4019,15 +4028,11 @@ packages:
     resolution: {integrity: sha512-JL8UDjrsKxKclTdLXfuHfE7B3KbrAPEYP7tMyN/xiO2vsF6D84fjwYyalO0ZMtuFZE6vpSze8ZOLEh6hLnPYsw==}
     engines: {node: '>=14.18'}
 
-  '@signpdf/placeholder-pdfkit010@3.3.0':
-    resolution: {integrity: sha512-tfXvynZDT68VoQg80cSdN5TET3ZzLMQCNHQpc3RJCi67YnhRromVhyCwMyi2tCdApGo2rkI46x6e9kCPvNsaBA==}
+  '@signpdf/placeholder-pdf-lib@3.3.0':
+    resolution: {integrity: sha512-DT1s617z88NvvCmo+z8jaz7lNzy7b7/fwo/movJGukpfSkl4FaLNRXIHNBCTRCP9TUb6F/axK1JulES/jY7mLQ==}
     engines: {node: '>=12', yarn: '>=1.22.18'}
     peerDependencies:
-      pdfkit: ~0.10.0
-
-  '@signpdf/placeholder-plain@3.3.0':
-    resolution: {integrity: sha512-n7jt1Dzo3wocI64Pb8YhB+gvHAeaxweR7oHj5Xn3CyUVsP8LmXEWwJOUdWmtTrDfAupEiQtcro/EeskLiNy1vA==}
-    engines: {node: '>=12'}
+      pdf-lib: ^1.17.1
 
   '@signpdf/signer-p12@3.3.0':
     resolution: {integrity: sha512-MLynYKgUBu29ojIueIDV34sIOFDFpP0s1gQORxCc0zhs1jfy0juqU2xQpjUayMbhzB4L0zS9dPwgHtok1f89Cg==}
@@ -7718,6 +7723,9 @@ packages:
   pathval@2.0.1:
     resolution: {integrity: sha512-//nshmD55c46FuFw26xV/xFAaB5HF9Xdap7HJBBnrKdAd6/GxDBaNA1870O79+9ueg61cZLSVc+OaFlfmObYVQ==}
     engines: {node: '>= 14.16'}
+
+  pdf-lib@1.17.1:
+    resolution: {integrity: sha512-V/mpyJAoTsN4cnP31vc0wfNA1+p20evqqnap0KLoRUN0Yk/p3wN52DOEsL4oBFcLdb76hlpKPtzJIgo67j/XLw==}
 
   pdfjs-dist@5.5.207:
     resolution: {integrity: sha512-WMqqw06w1vUt9ZfT0gOFhMf3wHsWhaCrxGrckGs5Cci6ybDW87IvPaOd2pnBwT6BJuP/CzXDZxjFgmSULLdsdw==}
@@ -13272,6 +13280,14 @@ snapshots:
       '@opentelemetry/api': 1.9.1
       '@opentelemetry/core': 2.7.1(@opentelemetry/api@1.9.1)
 
+  '@pdf-lib/standard-fonts@1.0.0':
+    dependencies:
+      pako: 1.0.11
+
+  '@pdf-lib/upng@1.0.1':
+    dependencies:
+      pako: 1.0.11
+
   '@peculiar/asn1-android@2.11.1':
     dependencies:
       '@peculiar/asn1-schema': 2.11.1
@@ -14025,17 +14041,10 @@ snapshots:
     dependencies:
       '@sentry/core': 8.54.0
 
-  '@signpdf/placeholder-pdfkit010@3.3.0(pdfkit@0.15.2)':
+  '@signpdf/placeholder-pdf-lib@3.3.0(pdf-lib@1.17.1)':
     dependencies:
       '@signpdf/utils': 3.3.0
-      pdfkit: 0.15.2
-
-  '@signpdf/placeholder-plain@3.3.0(pdfkit@0.15.2)':
-    dependencies:
-      '@signpdf/placeholder-pdfkit010': 3.3.0(pdfkit@0.15.2)
-      '@signpdf/utils': 3.3.0
-    transitivePeerDependencies:
-      - pdfkit
+      pdf-lib: 1.17.1
 
   '@signpdf/signer-p12@3.3.0(node-forge@1.4.3)':
     dependencies:
@@ -18403,6 +18412,13 @@ snapshots:
   pathe@2.0.3: {}
 
   pathval@2.0.1: {}
+
+  pdf-lib@1.17.1:
+    dependencies:
+      '@pdf-lib/standard-fonts': 1.0.0
+      '@pdf-lib/upng': 1.0.1
+      pako: 1.0.11
+      tslib: 1.14.1
 
   pdfjs-dist@5.5.207:
     optionalDependencies:

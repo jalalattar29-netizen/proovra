@@ -15,6 +15,7 @@ import {
   usePlatformContext,
 } from "../../../lib/platform-context";
 import { captureException } from "../../../lib/sentry";
+import { startPackageDownload } from "../../../lib/evidence/package-download";
 import { describeReportDownloadFailure } from "../../../lib/evidence/report-download-feedback";
 import { ARTIFACT_WINDOW_BLOCKED_MESSAGE, openPendingArtifactWindow } from "../../../lib/evidence/artifact-window";
 import { EvidenceLibraryHeader } from "./components/EvidenceLibraryHeader";
@@ -1184,20 +1185,17 @@ function EvidenceLibraryPageInner() {
   };
 
   const downloadVerificationPackage = async (evidenceId: string) => {
-    const pending = openPendingArtifactWindow();
     try {
       const data = (await apiFetch(
         `/v1/evidence/${evidenceId}/verification-package`
       )) as VerificationPackageResponse;
       if (!data?.url) {
-        pending.close();
         addToast("Verification package not available", "info");
         return;
       }
-      if (pending.assign(data.url) === "blocked") addToast(ARTIFACT_WINDOW_BLOCKED_MESSAGE, "error");
-      else addToast("Verification package opened in a new tab", "success");
+      startPackageDownload(data.url, `verification-package-${evidenceId}.zip`);
+      addToast("Verification package download requested", "success");
     } catch (downloadError) {
-      pending.close();
       captureException(downloadError, {
         feature: "web_evidence_library_download_package_second_pass",
         evidenceId,

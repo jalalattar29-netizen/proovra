@@ -18,6 +18,7 @@ import {
 } from "../ui.js";
 import { supersessionStatement } from "../required-statements.js";
 import { buildSignalCards } from "../signal-cards.js";
+import { INTAKE_CONTRIBUTOR_IDENTITY_LABEL } from "../technical-model.js";
 
 /**
  * Server-time label for the capture location panel — never says "intake" for
@@ -369,6 +370,7 @@ function renderCourtReviewIndexPage(vm: ReportViewModel): string {
 
 export function renderExecutiveSummarySection(vm: ReportViewModel): string {
   const leadItemValue = formatExecutiveLeadItem(vm);
+  const isIntake = vm.meta.acquisitionMode === "SECURE_INTAKE_LINK" || vm.meta.acquisition?.isIntake === true;
       
   const executiveRows = [
     {
@@ -387,17 +389,20 @@ export function renderExecutiveSummarySection(vm: ReportViewModel): string {
       label: "Total Size",
       value: findRowValue(vm.executiveRows, "Total Content Size"),
     },
-    {
-      // UC-PROV-001 — both are PROOVRA server clocks; neither is a capture time.
-      label: "Server received & signed (UTC)",
-      value:
-        [
-          findRowValue(vm.executiveRows, "Recorded at intake (server UTC)", ""),
-          findRowValue(vm.executiveRows, "Signed (server UTC)", ""),
+    ...(isIntake
+      ? [
+          { label: "Record created (server UTC)", value: findRowValue(vm.executiveRows, "Record created (server UTC)") },
+          { label: "Upload completed (server UTC)", value: findRowValue(vm.executiveRows, "Upload completed (server UTC)") },
+          { label: "Intake submitted (server UTC)", value: findRowValue(vm.executiveRows, "Intake submitted (server UTC)") },
+          { label: "Signed (server UTC)", value: findRowValue(vm.executiveRows, "Signed (server UTC)") },
         ]
-          .filter(Boolean)
-          .join(" / ") || "Not recorded",
-    },
+      : [{
+          label: "Server received & signed (UTC)",
+          value: [
+            findRowValue(vm.executiveRows, "Recorded at intake (server UTC)", ""),
+            findRowValue(vm.executiveRows, "Signed (server UTC)", ""),
+          ].filter(Boolean).join(" / ") || "Not recorded",
+        }]),
     {
       label: "Capture time",
       value: findRowValue(vm.executiveRows, "Capture time (client-declared)", "Capture time not available"),
@@ -410,10 +415,12 @@ export function renderExecutiveSummarySection(vm: ReportViewModel): string {
       label: "Organization / Workspace",
       value: findRowValue(vm.executiveRows, "Organization / Workspace"),
     },
-    {
-      label: "Identity Level",
-      value: findRowValue(vm.reviewReadinessRows, "Identity Level"),
-    },
+    ...(isIntake
+      ? [
+          { label: "Requester account authentication", value: findRowValue(vm.reviewReadinessRows, "Identity Level") },
+          { label: "Contributor identity verification", value: INTAKE_CONTRIBUTOR_IDENTITY_LABEL },
+        ]
+      : [{ label: "Identity Level", value: findRowValue(vm.reviewReadinessRows, "Identity Level") }]),
     { label: "Workspace Type", value: findRowValue(vm.reviewReadinessRows, "Workspace Type", "") },
     {
       label: "Lead Item",

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { SignPdf } from "@signpdf/signpdf";
-import { plainAddPlaceholder } from "@signpdf/placeholder-plain";
+import { addReportSignaturePlaceholder } from "./add-report-signature-placeholder.js";
 import { P12Signer } from "@signpdf/signer-p12";
 import { assertWorkerSignerUsable } from "../signing/signer-control-guard.js";
 
@@ -142,7 +142,7 @@ async function signPdfBuffer(unsignedPdf: Buffer): Promise<Buffer> {
   let pdfWithPlaceholder: Buffer;
 
   try {
-    const pdfWithPlaceholderUnknown: unknown = plainAddPlaceholder({
+    const pdfWithPlaceholderUnknown: unknown = await addReportSignaturePlaceholder({
       pdfBuffer: unsignedPdf,
       reason: env("PDF_SIGNING_REASON") || "PROOVRA evidence report signing",
       contactInfo: env("PDF_SIGNING_CONTACT") || "security@proovra.com",

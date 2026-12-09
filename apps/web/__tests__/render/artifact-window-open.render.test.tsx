@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } fr
 import { renderHook, act, cleanup } from "@testing-library/react";
 
 /**
- * F-P1-04 — a report / package opened from Evidence Detail opens its tab IN
+ * F-P1-04 — a report opened from Evidence Detail opens its tab IN
  * the click (before the API await) and points it at the minted URL; a tab the
  * browser blocked is SAID, and a refusal closes the blank tab.
  *
@@ -22,10 +22,6 @@ vi.mock("../../lib/api", () => ({
   ApiError: class ApiError extends Error {},
 }));
 vi.mock("../../lib/sentry", () => ({ captureException: () => {} }));
-const tryDownloadFile = vi.fn();
-vi.mock("../../app/(app)/evidence/[id]/_tabs/_lib", () => ({
-  tryDownloadFile: (...a: unknown[]) => tryDownloadFile(...a),
-}));
 
 import { useEvidenceArtifactActions } from "../../app/(app)/evidence/[id]/_hooks/useEvidenceArtifactActions";
 import {
@@ -49,7 +45,6 @@ function fakeTab(): FakeTab {
 let openSpy: MockInstance<typeof window.open>;
 beforeEach(() => {
   apiFetch.mockReset();
-  tryDownloadFile.mockReset();
 });
 afterEach(() => {
   openSpy?.mockRestore();
@@ -125,28 +120,53 @@ describe("F-P1-04 — report opened in the click", () => {
   });
 });
 
-describe("F-P1-04 — package fallback tab", () => {
-  it("when the in-page download fails and the fallback tab is blocked, it is said", async () => {
-    openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
-    apiFetch.mockResolvedValueOnce({ url: "https://files.test/pkg.zip" });
-    tryDownloadFile.mockResolvedValueOnce(false);
-    const { result, addToast } = hook();
-    await act(async () => {
-      await result.current.downloadVerificationPackage();
+describe("package download stays in the current page", () => {
+  for (const [action, expectedPath, name] of [
+    ["latest", "/v1/evidence/ev-1/verification-package", "verification-package-ev-1.zip"],
+    ["version", "/v1/evidence/ev-1/verification-packages/2", "verification-package-ev-1-v2.zip"],
+    ["external", "/v1/evidence/ev-1/verification-packages/2/external-disclosure", "external-disclosure-package-ev-1-v2.zip"],
+  ] as const) {
+    it(`${action}: hands the minted URL to native delivery without a popup or blob fetch`, async () => {
+      openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
+      let answer!: (v: unknown) => void;
+      apiFetch.mockReturnValueOnce(new Promise(r => { answer = r; }));
+      const clicks: Array<{ href: string; target: string; name: string }> = [];
+      const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+        clicks.push({ href: this.href, target: this.target, name: this.download });
+      });
+      const fetchSpy = vi.spyOn(globalThis, "fetch");
+      try {
+        const { result, addToast } = hook();
+        let pending!: Promise<void>;
+        act(() => {
+          pending = action === "latest" ? result.current.downloadVerificationPackage()
+            : action === "version" ? result.current.downloadVerificationPackageVersion(2)
+            : result.current.downloadExternalDisclosurePackageVersion(2);
+        });
+        expect(openSpy).not.toHaveBeenCalled();
+        expect(clicks).toEqual([]);
+        await act(async () => { answer({ url: "https://files.test/pkg.zip?versionId=pinned" }); await pending; });
+        expect(apiFetch).toHaveBeenCalledWith(expectedPath);
+        expect(clicks).toEqual([{ href: "https://files.test/pkg.zip?versionId=pinned", target: "_self", name }]);
+        expect(openSpy).not.toHaveBeenCalled();
+        expect(fetchSpy).not.toHaveBeenCalled();
+        expect(document.querySelector('a[download]')).toBeNull();
+        expect(addToast).not.toHaveBeenCalled();
+      } finally { click.mockRestore(); fetchSpy.mockRestore(); }
     });
-    expect(addToast).toHaveBeenCalledWith(ARTIFACT_WINDOW_BLOCKED_MESSAGE, "error");
-  });
+  }
 
-  it("an in-page download that works opens no tab at all", async () => {
+  it("a refused package request creates neither a tab nor a download", async () => {
     openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
-    apiFetch.mockResolvedValueOnce({ url: "https://files.test/pkg.zip" });
-    tryDownloadFile.mockResolvedValueOnce(true);
-    const { result, addToast } = hook();
-    await act(async () => {
-      await result.current.downloadVerificationPackage();
-    });
-    expect(openSpy).not.toHaveBeenCalled();
-    expect(addToast).not.toHaveBeenCalled();
+    apiFetch.mockRejectedValueOnce(Object.assign(new Error("missing"), { statusCode: 404 }));
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    try {
+      const { result, addToast } = hook();
+      await act(async () => { await result.current.downloadVerificationPackage(); });
+      expect(openSpy).not.toHaveBeenCalled();
+      expect(click).not.toHaveBeenCalled();
+      expect(addToast).toHaveBeenCalledTimes(1);
+    } finally { click.mockRestore(); }
   });
 });
 

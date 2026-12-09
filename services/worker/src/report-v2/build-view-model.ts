@@ -346,6 +346,11 @@ function buildExecutiveRows(
   const isIntake = acquisition?.isIntake === true;
   add("Recorded at intake (server UTC)", formatReportTimestamp(evidence.capturedAtUtc));
   add("Signed (server UTC)", formatReportTimestamp(evidence.signedAtUtc));
+  if (isIntake || evidence.acquisitionMode === "SECURE_INTAKE_LINK") {
+    add("Record created (server UTC)", formatReportTimestamp(evidence.createdAtUtc));
+    add("Upload completed (server UTC)", formatReportTimestamp(evidence.uploadedAtUtc));
+    add("Intake submitted (server UTC)", formatReportTimestamp(evidence.intakeReceipt?.submittedAtUtc));
+  }
   // UC-PROV-001 — the capture time is stated only from a client-declared
   // source (device clock), labelled as such; a server time is never one.
   {
@@ -1625,7 +1630,9 @@ const captureContext = hasCaptureContext && captureLat !== null && captureLng !=
       // UC-PROV-001 — a "(server UTC)" label never falls back to the
       // device clock.
       capturedAtLabel: formatReportTimestamp(
-        input.evidence.capturedAtUtc ?? input.evidence.createdAtUtc
+        input.evidence.acquisitionMode === "SECURE_INTAKE_LINK" || input.acquisition?.isIntake === true
+          ? input.evidence.intakeReceipt?.submittedAtUtc
+          : input.evidence.capturedAtUtc ?? input.evidence.createdAtUtc
       ),
       // Provenance-aware source label. Defaults to the historical
       // CAPTURE label when locationSource is null so every report
