@@ -153,7 +153,9 @@ runStage({
 runStage({
   name: "authorization authorities (Phase 12 AUTH-004)",
   command: "node",
-  args: [resolve(__dirname, "verify-authorization-authorities.mjs")],
+  // This read-only TypeScript program needs the same finite tooling budget
+  // as the compiler. A CLI flag also overrides an inherited smaller heap.
+  args: ["--max-old-space-size=6144", resolve(__dirname, "verify-authorization-authorities.mjs")],
 });
 
 if (dryRun) {

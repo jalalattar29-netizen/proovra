@@ -390,6 +390,8 @@ jobs:
       - name: Build Web (production)
         working-directory: apps/web
         env:
+          # Build-only budget; do not extend it to the running E2E servers.
+          NODE_OPTIONS: --max-old-space-size=6144
           NODE_ENV: production
           NEXT_TELEMETRY_DISABLED: "1"
           NEXT_PUBLIC_STORAGE_ORIGIN: http://localhost:9000
@@ -684,6 +686,8 @@ jobs:
       # test fails, which a backgrounded `nohup` never was.
       - name: Build the fixture web app (production, once)
         # Ports come from the JOB env so the build and the server agree.
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: pnpm test:e2e:admin:build
 
       # A SUITE THAT DISCOVERS NOTHING IS NOT A PASSING SUITE.
@@ -899,6 +903,9 @@ jobs:
       # order and the real class hashing. `next dev` differs in all three, so a
       # dev-server pass would prove nothing about what ships.
       - name: Build the web app (production)
+        # Next's production compiler exceeds the runner's ~2 GiB default heap.
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: pnpm --filter proovra-web build
 
       # Bounded, retried and annotated: see the script header.
