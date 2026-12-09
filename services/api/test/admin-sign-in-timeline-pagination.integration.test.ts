@@ -12,7 +12,12 @@ describe("admin Sign-ins continuation (live PostgreSQL)", () => {
 
   beforeAll(async () => {
     const { bootIntegrationHarness } = await import("./integration-harness.js");
-    harness = await bootIntegrationHarness();
+    // This is a GLOBAL platform feed. The shared CI database contains sign-ins
+    // from hundreds of earlier suites; their tail has no relation to our 76
+    // fixture rows or the bounded request guard below. Use the existing fresh
+    // test-database harness so pagination reaches a real, fixture-owned tail.
+    // Never delete other suites' sessions or change the production query.
+    harness = await bootIntegrationHarness({ isolate: true });
     ({ prisma } = await import("../src/db.js"));
     ({ buildPlatformTimeline: build } = await import("../src/services/admin/timeline.service.js"));
     const { teamId, ownerUserId } = harness.fixtures.teamA;
