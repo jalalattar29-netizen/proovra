@@ -12,7 +12,8 @@
  * outputs are committed; re-run after the brand mark changes:
  *   node apps/web/scripts/generate-pwa-icons.mjs
  */
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync, copyFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
@@ -42,4 +43,20 @@ await icon(512, 0.84, "icon-512.png");
 // well inside it.
 await icon(192, 0.6, "icon-maskable-192.png");
 await icon(512, 0.6, "icon-maskable-512.png");
-console.log("PWA icons written to", OUT);
+// Chrome compares manifest icon URLs; new pixels need a new URL. Keep the
+// legacy files for existing consumers, and publish content-addressed copies.
+const manifestPath = join(WEB, "public/manifest.webmanifest");
+const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+for (const entry of manifest.icons) {
+  const size = entry.sizes === "192x192" ? 192 : entry.sizes === "512x512" ? 512 : null;
+  if (!size) throw new Error("Unexpected PWA icon size: " + entry.sizes);
+  const maskable = entry.purpose.split(" ").includes("maskable");
+  const stem = `icon-${maskable ? "maskable-" : ""}${size}`;
+  const legacy = join(OUT, `${stem}.png`);
+  const digest = createHash("sha256").update(readFileSync(legacy)).digest("hex").slice(0, 12);
+  const name = `${stem}.${digest}.png`;
+  copyFileSync(legacy, join(OUT, name));
+  entry.src = `/icons/${name}`;
+}
+writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+console.log("PWA icons and versioned manifest written to", OUT);

@@ -9,6 +9,7 @@
  *     providers, analytics — so evidence bytes, presigned URLs and API
  *     responses can never land in a cache;
  *   - same-origin /v1/* and /api/* (relative API paths, should any exist);
+ *   - the install manifest, so app identity updates never use a stale shell copy;
  *   - page navigations: every page may be authenticated or tenant-specific,
  *     so it is always fetched from the network. Only when the network FAILS
  *     is the static, content-free /offline.html shown instead;
@@ -17,7 +18,7 @@
  *
  * WHAT IS CACHED: the static application shell only — content-hashed Next.js
  * build assets (/_next/static/, immutable, cache-first), the brand/icon assets,
- * the manifest and the offline page (stale-while-revalidate).
+ * and the offline page (stale-while-revalidate).
  */
 /* global self */
 (function (root) {
@@ -27,13 +28,12 @@
   var OFFLINE_URL = "/offline.html";
   var PRECACHE = [
     OFFLINE_URL,
-    "/manifest.webmanifest",
     "/icons/icon-192.png",
     "/icons/icon-512.png",
   ];
 
   var SHELL_PREFIXES = ["/assets/", "/brand/", "/images/", "/icons/"];
-  var SHELL_EXACT = ["/manifest.webmanifest", OFFLINE_URL];
+  var SHELL_EXACT = [OFFLINE_URL];
 
   /**
    * decide({ method, url, mode, origin }) → one of
@@ -58,6 +58,7 @@
     if (url.search && /(?:^|[?&])(X-Amz-|Signature=|token=)/i.test(url.search)) {
       return { strategy: "bypass" };
     }
+    if (path === "/manifest.webmanifest") return { strategy: "bypass" };
     if (req.mode === "navigate") return { strategy: "navigate-network" };
     if (path.indexOf("/_next/static/") === 0) return { strategy: "cache-first" };
     if (SHELL_EXACT.indexOf(path) !== -1) return { strategy: "stale-while-revalidate" };

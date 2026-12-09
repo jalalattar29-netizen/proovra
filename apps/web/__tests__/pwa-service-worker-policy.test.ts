@@ -12,6 +12,7 @@
  * assets and the static shell. Update: no unconditional skipWaiting.
  */
 import test from "node:test";
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -105,7 +106,7 @@ test("navigations are network-only (authenticated pages are never cached)", () =
 test("only the static shell is cacheable", () => {
   assert.equal(decide(`${ORIGIN}/_next/static/chunks/app-123abc.js`), "cache-first");
   assert.equal(decide(`${ORIGIN}/icons/icon-192.png`), "stale-while-revalidate");
-  assert.equal(decide(`${ORIGIN}/manifest.webmanifest`), "stale-while-revalidate");
+  assert.equal(decide(`${ORIGIN}/manifest.webmanifest`), "bypass");
   assert.equal(decide(`${ORIGIN}/offline.html`), "stale-while-revalidate");
   // Not shell → untouched.
   assert.equal(decide(`${ORIGIN}/_next/data/build/home.json`), "bypass");
@@ -146,4 +147,35 @@ test("the offline page claims nothing the product did not do", () => {
   const html = readFileSync(join(PUBLIC, "offline.html"), "utf8");
   assert.doesNotMatch(html, /<script|onclick=/i, "CSP: no inline script on a cached page");
   assert.doesNotMatch(html, /saved offline|queued|will upload automatically/i);
+});
+
+
+test("both origins advertise the same content-addressed current icon bytes", () => {
+  const manifest = JSON.parse(readFileSync(join(PUBLIC, "manifest.webmanifest"), "utf8"));
+  for (const icon of manifest.icons) {
+    const match = /^\/icons\/(icon-(?:maskable-)?(?:192|512))\.([a-f0-9]{12})\.png$/.exec(icon.src);
+    assert.ok(match, `icon needs a content-addressed URL: ${icon.src}`);
+    const bytes = readFileSync(join(PUBLIC, icon.src));
+    const digest = createHash("sha256").update(bytes).digest("hex").slice(0, 12);
+    assert.equal(match[2], digest);
+    assert.deepEqual(bytes, readFileSync(join(PUBLIC, "icons", `${match[1]}.png`)));
+    for (const origin of ["https://app.proovra.com", "https://www.proovra.com"]) {
+      const url = new URL(icon.src, origin);
+      assert.equal(url.origin, origin);
+      assert.equal(url.pathname, icon.src);
+    }
+  }
+  assert.equal(manifest.id, "/");
+  assert.equal(manifest.scope, "/");
+  assert.equal(manifest.start_url, "/");
+});
+
+test("manifest updates bypass stale shell caches on both origins, including query strings", () => {
+  assert.ok(!P.PRECACHE.some(p => new URL(p, ORIGIN).pathname === "/manifest.webmanifest"));
+  for (const origin of ["https://app.proovra.com", "https://www.proovra.com"]) {
+    for (const suffix of ["", "?check=refresh"]) {
+      assert.equal(P.decide({ method: "GET", url: origin + "/manifest.webmanifest" + suffix,
+        mode: "cors", origin }).strategy, "bypass");
+    }
+  }
 });
