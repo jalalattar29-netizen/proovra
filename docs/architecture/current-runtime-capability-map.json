@@ -5,7 +5,7 @@
   "note": "GENERATED. Every field below is derived from the tree at run time by the AST analyzers. Human judgement lives ONLY in scripts/capability-authority/manifests/*, each entry carrying the source evidence it was read from. Do not hand-edit this file.",
   "generatorHash": "e505c1f1736b2ac5208be3386e64e438da63200d3bdde7e12d668973a11a8c2b",
   "routeInventoryHash": "44d033184c0b8732a6ab7f6d04a9422c9918271ffa1ad07dcc1c0f5b6f9e9de6",
-  "consumerInventoryHash": "f466a9b5eb601e7e2258259fe7c3171cba73b67ebde4b154a3739648a54e51f7",
+  "consumerInventoryHash": "06a11e375e2be10001ba26e7a9b1d9af9e5e2131aa5f13ddc91afc941510a6c5",
   "dispositionsHash": "32c8f57c74641ee7a843caca40a02919a91e9de3213c647d802419409ed04b19",
   "totals": {
     "RegisteredRoutes": 1292,
@@ -124,7 +124,7 @@
     "UnprocessedQueueFamilies": 0,
     "MutationReachabilityUnresolved": 0,
     "MutationUnresolvedByReason": {
-      "METHOD_ON_VALUE": 13620,
+      "METHOD_ON_VALUE": 13627,
       "UNRESOLVED_IDENTIFIER": 1960
     },
     "MutationFixpointRounds": 11,
@@ -1504,7 +1504,7 @@
       "method": "GET",
       "route": "/v1/admin/timeline",
       "registeringFile": "services/api/src/routes/admin-timeline.routes.ts",
-      "productConsumer": "apps/web/app/(app)/admin/timeline/page.tsx:202",
+      "productConsumer": "apps/web/app/(app)/admin/timeline/page.tsx:210",
       "machineConsumer": null,
       "authorization": "MULTI_GATE",
       "classification": "TARGET_COMPLETE",
@@ -127117,7 +127117,7 @@
       "method": "GET",
       "path": "/v1/admin/timeline",
       "productionRegistered": true,
-      "registrationEvidence": "services/api/src/routes/admin-timeline.routes.ts:56",
+      "registrationEvidence": "services/api/src/routes/admin-timeline.routes.ts:57",
       "authorizationClass": "MULTI_GATE",
       "authorizationEvidence": [
         "requirePlatformAdmin -> services/api/src/middleware/require-platform-admin.ts: reaches the platform-administrator lookup (resolvePlatformAdmin)",
@@ -127130,7 +127130,7 @@
       "productConsumers": [
         {
           "file": "apps/web/app/(app)/admin/timeline/page.tsx",
-          "line": 202,
+          "line": 210,
           "caller": "AdminTimelinePage",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -127138,7 +127138,7 @@
         },
         {
           "file": "apps/web/app/(app)/admin/timeline/page.tsx",
-          "line": 239,
+          "line": 252,
           "caller": "AdminTimelinePage",
           "class": "WEB",
           "primitive": "apiFetch",
@@ -127148,7 +127148,7 @@
       "nonProductConsumers": [],
       "primaryDisposition": "PRODUCT_CONSUMED",
       "dispositionSource": "DERIVED",
-      "dispositionEvidence": "apps/web/app/(app)/admin/timeline/page.tsx:202 (AdminTimelinePage, WEB); apps/web/app/(app)/admin/timeline/page.tsx:239 (AdminTimelinePage, WEB)",
+      "dispositionEvidence": "apps/web/app/(app)/admin/timeline/page.tsx:210 (AdminTimelinePage, WEB); apps/web/app/(app)/admin/timeline/page.tsx:252 (AdminTimelinePage, WEB)",
       "dispositionReason": "reached from a product surface",
       "replacement": null,
       "result": "DISPOSED_PRODUCT_CONSUMED",
