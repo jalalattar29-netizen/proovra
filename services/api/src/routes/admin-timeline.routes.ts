@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 
 import { createErrorResponse, ErrorCode } from "../errors.js";
+import { validTimelineCursor } from "../services/admin/sign-in-timeline-cursor.js";
 import { requirePlatformAdmin } from "../middleware/require-platform-admin.js";
 import {
   buildPlatformTimeline,
@@ -38,7 +39,7 @@ const SOURCES = [
 
 const querySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).optional().default(50),
-  cursor: z.string().trim().min(1).max(64).optional(),
+  cursor: z.string().trim().min(1).max(512).refine(validTimelineCursor, "Invalid timeline cursor").optional(),
   source: z.enum(SOURCES).optional(),
   severity: z.enum(["critical", "high", "medium", "low"]).optional(),
   organizationId: z.string().uuid().optional(),
@@ -47,7 +48,7 @@ const querySchema = z.object({
     .union([z.literal("true"), z.literal("false")])
     .optional()
     .transform((v) => v === "true"),
-});
+}).refine(value => !value.cursor?.startsWith("si1.") || value.source === "sign_in", { message: "Sign-in cursor requires the sign_in source", path: ["cursor"] });
 
 export async function adminTimelineRoutes(app: FastifyInstance) {
   // ---------------------------------------------------------------------------

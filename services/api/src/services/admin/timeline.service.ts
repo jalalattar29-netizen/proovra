@@ -32,6 +32,7 @@
 import type { Prisma } from "@prisma/client";
 
 import { prisma } from "../../db.js";
+import { decodeSignInTimelineCursor, encodeSignInTimelineCursor } from "./sign-in-timeline-cursor.js";
 import { interactiveSignInSessionWhere } from "../identity/sign-in-activity.js";
 import {
   nonSystemSecurityEventWhere,
@@ -63,6 +64,8 @@ export const TIMELINE_SOURCES: readonly TimelineSource[] = [
 ];
 
 export type TimelineEntry = {
+  /** Stable source-row identity for continuation and client deduplication. */
+  id?: string;
   /** ISO-8601 UTC timestamp of the event. */
   at: string;
   source: TimelineSource;
@@ -136,7 +139,7 @@ export type TimelineFilters = {
   severity?: TimelineSeverity | null;
   organizationId?: string | null;
   limit?: number | null;
-  /** Recency cursor: only entries strictly older than this ISO timestamp. */
+  /** Sign-ins use timestamp + session ID; other sources accept legacy ISO cursors. */
   cursor?: string | null;
   /**
    * PRA-D-08 — include security events written by system processes
@@ -172,8 +175,9 @@ const MAX_LIMIT = 100;
  * Build the merged, bounded, recency-ordered PLATFORM timeline.
  *
  * We over-fetch each source by `limit` (bounded), normalise, merge, sort by
- * `at` DESC, then slice to `limit`. Cursor is an ISO timestamp — the next
- * page is everything strictly older than the last returned entry.
+ * `at` DESC, then slice to `limit`. Each source reads one lookahead row.
+ * Sign-ins continue by (issuedAtUtc, id), both descending; legacy cursors
+ * for other sources continue by timestamp.
  */
 export async function buildPlatformTimeline(
   filters: TimelineFilters = {},
@@ -186,9 +190,10 @@ export async function buildPlatformTimeline(
   const severity = filters.severity ?? null;
   const organizationId = filters.organizationId ?? null;
 
+  const signInCursor = filters.cursor ? decodeSignInTimelineCursor(filters.cursor) : null;
   let cursorDate: Date | null = null;
   if (filters.cursor) {
-    const d = new Date(filters.cursor);
+    const d = new Date(signInCursor?.at ?? filters.cursor);
     if (!Number.isNaN(d.getTime())) cursorDate = d;
   }
   const beforeClause = cursorDate ? { lt: cursorDate } : undefined;
@@ -208,7 +213,7 @@ export async function buildPlatformTimeline(
             ...(beforeClause ? { createdAt: beforeClause } : {}),
           },
           orderBy: [{ createdAt: "desc" }],
-          take: limit,
+          take: limit + 1,
           select: {
             id: true,
             action: true,
@@ -232,6 +237,7 @@ export async function buildPlatformTimeline(
 
   for (const r of adminAuditRows) {
     entries.push({
+      id: r.id,
       at: r.createdAt.toISOString(),
       source: "admin_audit",
       actor: r.userId ?? null,
@@ -264,7 +270,7 @@ export async function buildPlatformTimeline(
           ...(beforeClause ? { createdAt: beforeClause } : {}),
         },
         orderBy: [{ createdAt: "desc" }],
-        take: limit,
+        take: limit + 1,
         select: {
           id: true,
           organizationId: true,
@@ -280,6 +286,7 @@ export async function buildPlatformTimeline(
 
   for (const r of orgAuditRows) {
     entries.push({
+      id: r.id,
       at: r.createdAt.toISOString(),
       source: "organization_audit",
       // An organization audit row records a human actor and no transition.
@@ -331,7 +338,7 @@ export async function buildPlatformTimeline(
           ],
         },
         orderBy: [{ createdAt: "desc" }],
-        take: limit,
+        take: limit + 1,
         select: {
           id: true,
           eventType: true,
@@ -354,10 +361,16 @@ export async function buildPlatformTimeline(
     wants("sign_in") && organizationId === null
       ? await prisma.authenticatedSession.findMany({
           where: {
-            AND: [interactiveSignInSessionWhere(), ...(beforeClause ? [{ issuedAtUtc: beforeClause }] : [])],
+            AND: [
+              interactiveSignInSessionWhere(),
+              ...(signInCursor ? [{ OR: [
+                { issuedAtUtc: { lt: new Date(signInCursor.at) } },
+                { issuedAtUtc: new Date(signInCursor.at), id: { lt: signInCursor.id } },
+              ] }] : beforeClause ? [{ issuedAtUtc: beforeClause }] : []),
+            ],
           },
           orderBy: [{ issuedAtUtc: "desc" }, { id: "desc" }],
-          take: limit,
+          take: limit + 1,
           select: { id: true, userId: true, issuedAtUtc: true, authMethod: true, countryCode: true },
         })
       : [];
@@ -376,6 +389,7 @@ export async function buildPlatformTimeline(
   for (const r of signInRows) {
     const who = identities.get(r.userId);
     entries.push({
+      id: r.id,
       at: r.issuedAtUtc.toISOString(),
       source: "sign_in",
       actorType: "HUMAN",
@@ -398,6 +412,7 @@ export async function buildPlatformTimeline(
     const presented = presentSecurityEventActor(r);
     const actorWho = presented.actorUserId ? identities.get(presented.actorUserId) : undefined;
     entries.push({
+      id: r.id,
       at: r.createdAt.toISOString(),
       source: "security_event",
       // PRA-A-09 — a person only when the request's verified principal wrote
@@ -452,7 +467,7 @@ export async function buildPlatformTimeline(
           ...(organizationId ? { team: { organizationId } } : {}),
         },
         orderBy: [{ createdAt: "desc" }],
-        take: limit,
+        take: limit + 1,
         select: {
           id: true,
           category: true,
@@ -468,6 +483,7 @@ export async function buildPlatformTimeline(
 
   for (const r of incidentRows) {
     entries.push({
+      id: r.id,
       at: r.createdAt.toISOString(),
       source: "operational_incident",
       // PHASE 5 §3 (family E) — an incident is RAISED BY THE EVALUATOR, not by
@@ -502,7 +518,7 @@ export async function buildPlatformTimeline(
             ...(beforeClause ? { createdAt: beforeClause } : {}),
           },
           orderBy: [{ createdAt: "desc" }],
-          take: limit,
+          take: limit + 1,
           select: {
             id: true,
             eventType: true,
@@ -518,6 +534,7 @@ export async function buildPlatformTimeline(
 
   for (const r of analyticsRows) {
     entries.push({
+      id: r.id,
       at: r.createdAt.toISOString(),
       source: "analytics_event",
       // A product/billing event: the subject is a user, but nobody "acted".
@@ -547,7 +564,9 @@ export async function buildPlatformTimeline(
   const items = filtered.slice(0, limit);
   const nextCursor =
     filtered.length > limit && items.length > 0
-      ? items[items.length - 1].at
+      ? source === "sign_in" && items[items.length - 1].id
+        ? encodeSignInTimelineCursor({ at: items[items.length - 1].at, id: items[items.length - 1].id! })
+        : items[items.length - 1].at
       : null;
 
   // PRA-D-08 — how many system-written security events this page left out,

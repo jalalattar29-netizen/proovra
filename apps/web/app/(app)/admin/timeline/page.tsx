@@ -17,7 +17,7 @@
  * braces, mirroring admin/provisioning). Errors surface via toSafeUserError.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
@@ -64,6 +64,7 @@ type TimelineSource =
   | "sign_in";
 
 type TimelineEntry = {
+  id?: string;
   at: string;
   source: TimelineSource;
   actor: string | null;
@@ -155,7 +156,7 @@ export default function AdminTimelinePage() {
    */
   const [failure, setFailure] = useState<AdminReadFailure | null>(null);
   /**
-   * The cursor the API already returns and this page has been ignoring.
+   * Server continuation for the newest-first feed.
    *
    * `TimelineResponse` has declared `nextCursor` since it was written, and
    * nothing read it. The endpoint caps at 50 events, so the feed showed the
@@ -165,6 +166,8 @@ export default function AdminTimelinePage() {
    */
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
+  const requestVersion = useRef(0);
+  const moreRequest = useRef<symbol | null>(null);
   // PRA-D-08 — Admin activity links here with ?source=sign_in.
   const urlParams = useSearchParams();
   const initialSource = urlParams?.get("source") ?? "all";
@@ -190,6 +193,11 @@ export default function AdminTimelinePage() {
     setExpanded((prev) => ({ ...prev, [key]: !prev[key] }));
 
   const load = useCallback(async () => {
+    const version = ++requestVersion.current;
+    moreRequest.current = null;
+    setLoadingMore(false);
+    setNextCursor(null);
+    setExpanded({});
     try {
       setLoading(true);
       const params = new URLSearchParams();
@@ -202,11 +210,13 @@ export default function AdminTimelinePage() {
       const data: TimelineResponse = await apiFetch(
         `/v1/admin/timeline?${params.toString()}`,
       );
+      if (requestVersion.current !== version) return;
       setItems(Array.isArray(data?.items) ? data.items : []);
       setNextCursor(data?.nextCursor ?? null);
       setHiddenSystemEvents(typeof data?.hiddenSystemEvents === "number" ? data.hiddenSystemEvents : null);
       setFailure(null);
     } catch (err) {
+      if (requestVersion.current !== version) return;
       const classified = classifyAdminReadFailure(
         err,
         ADMIN_FAILURE_COPY["/admin/timeline"],
@@ -216,7 +226,7 @@ export default function AdminTimelinePage() {
       setFailure(classified);
       addToast(classified.message, "error");
     } finally {
-      setLoading(false);
+      if (requestVersion.current === version) setLoading(false);
     }
   }, [addToast, sourceFilter, severityFilter, orgFilter, includeSystem]);
 
@@ -226,7 +236,10 @@ export default function AdminTimelinePage() {
    * mid-scroll loses their place in an incident.
    */
   const loadMore = useCallback(async () => {
-    if (!nextCursor) return;
+    if (!nextCursor || loading || moreRequest.current) return;
+    const version = requestVersion.current;
+    const token = Symbol("timeline-page");
+    moreRequest.current = token;
     try {
       setLoadingMore(true);
       const params = new URLSearchParams();
@@ -239,13 +252,25 @@ export default function AdminTimelinePage() {
       const data: TimelineResponse = await apiFetch(
         `/v1/admin/timeline?${params.toString()}`,
       );
-      setItems((prev) => [...prev, ...(Array.isArray(data?.items) ? data.items : [])]);
+      if (requestVersion.current !== version || moreRequest.current !== token) return;
+      setItems((prev) => {
+        const seen = new Set(prev.filter(row => row.id).map(row => `${row.source}:${row.id}`));
+        const incoming = Array.isArray(data?.items) ? data.items : [];
+        return [...prev, ...incoming.filter(row => {
+          if (!row.id) return true;
+          const key = `${row.source}:${row.id}`;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        })];
+      });
       setNextCursor(data?.nextCursor ?? null);
       if (typeof data?.hiddenSystemEvents === "number") {
         const more = data.hiddenSystemEvents;
         setHiddenSystemEvents((prev) => (prev ?? 0) + more);
       }
     } catch (err) {
+      if (requestVersion.current !== version || moreRequest.current !== token) return;
       addToast(
         toSafeUserError(err, {
           message: "We couldn't load more timeline events.",
@@ -253,9 +278,12 @@ export default function AdminTimelinePage() {
         "error",
       );
     } finally {
-      setLoadingMore(false);
+      if (moreRequest.current === token) {
+        moreRequest.current = null;
+        setLoadingMore(false);
+      }
     }
-  }, [addToast, nextCursor, sourceFilter, severityFilter, orgFilter, includeSystem]);
+  }, [addToast, loading, nextCursor, sourceFilter, severityFilter, orgFilter, includeSystem]);
 
   useEffect(() => {
     void load();
@@ -378,7 +406,7 @@ export default function AdminTimelinePage() {
     },
   ];
 
-  const rowKey = (r: TimelineEntry, index: number) => `${r.source}:${r.at}:${index}`;
+  const rowKey = (r: TimelineEntry, index: number) => r.id ? `${r.source}:${r.id}` : `${r.source}:${r.at}:${index}`;
 
   const filtered =
     sourceFilter !== "all" ||
@@ -586,6 +614,7 @@ export default function AdminTimelinePage() {
                   variant="secondary"
                   onClick={() => void loadMore()}
                   loading={loadingMore}
+                  disabled={loading || loadingMore}
                   data-testid="admin-timeline-load-more"
                 >
                   Load older events

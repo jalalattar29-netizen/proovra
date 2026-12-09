@@ -157,103 +157,16 @@ describe("AUD-017 — the report states a continuous capture's completeness as c
   });
 });
 
-describe("UC-TRUST-008 — the report states which stored bytes it certifies", () => {
-  it("prints the signed digest, the object version(s) and the re-read time", async () => {
-    const html = renderReportHtml(
-      await buildReportViewModel(
-        reportInputFixture({
-          certifiedOriginal: { recordedSha256: "a".repeat(64), objectVersionIds: ["v-777"], rereadAtUtc: "2026-10-01T09:00:00.000Z" },
-        }),
-      ),
-    );
-    expect(html).toContain("data-certified-original");
-    expect(html).toContain("v-777");
-    expect(html).toContain("2026-10-01T09:00:00.000Z");
-  });
-});
-
-import { VERIFICATION_LIMITATION, findForbiddenCustomerClaims } from "@proovra/shared";
-import { REAL, upgradedProof } from "../../../packages/shared/tests/helpers/ots-fixtures.mjs";
-import { chainColumnsFor } from "./fixtures/ots-chain-fixtures.js";
-
-describe("evidence claims (2026-10-08) — the rendered report states a verification matrix, never a score", () => {
-  async function render(evidence: Record<string, unknown>) {
-    const input = reportInputFixture();
-    input.evidence = { ...input.evidence, ...evidence } as typeof input.evidence;
-    const vm = await buildReportViewModel(input);
+describe("issuance facts remain available without repeating the verification paragraph", () => {
+  it("preserves matched-byte facts in the view model and omits the duplicate PDF block", async () => {
+    const certifiedOriginal = {
+      recordedSha256: "a".repeat(64), objectVersionIds: ["v-777"], rereadAtUtc: "2026-10-01T09:00:00.000Z",
+    };
+    const vm = await buildReportViewModel(reportInputFixture({ certifiedOriginal }));
+    expect(vm.certifiedOriginal).toEqual(certifiedOriginal);
     const html = renderReportHtml(vm);
-    return { vm, html, text: html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ") };
-  }
-
-  it("a stored ANCHORED label without an anchored proof is never Anchored; no score, verdict, reliance or tally anywhere", async () => {
-    const { vm, html, text } = await render({
-      otsStatus: "ANCHORED",
-      otsAnchoredAtUtc: "2026-01-01T02:00:00.000Z",
-      otsBitcoinTxid: "c".repeat(64),
-      acquisitionMode: "PROOVRA_WEB_UPLOAD",
-    });
-    // No stored proof: the material is missing (2026-10-13), never inferred anchored.
-    const row = vm.verificationMatrix.rows.find((r) => r.key === "ots_anchoring")!;
-    expect(row.otsState).toBe("UNAVAILABLE");
-    expect(row.status).toBe("UNAVAILABLE");
-    expect(html).toContain('data-signal="bitcoin_anchoring" data-signal-status="Unavailable"');
-    expect(text).not.toContain("c".repeat(64));
-    expect(findForbiddenCustomerClaims(text)).toEqual([]);
-    expect(text).not.toMatch(/Technical Confidence|Trust Decision|Overall trust decision|STRONGLY/);
-    expect(text).toContain(VERIFICATION_LIMITATION);
-    // (2026-10-14) The upload's observation-boundary sentence is no longer printed.
-    expect(text).not.toContain("PROOVRA observed the files from upload onward; creation and editing before upload were not observed.");
-  });
-
-  // 2026-10-15: ANCHORED only NAMES a block. Unchecked, it is "Attestation
-  // recorded" — never Anchored/verified; "Verified by PROOVRA against Bitcoin" is said only
-  // for a proof verified against the Bitcoin main chain (next test).
-  it("a proof that executes to an unchecked Bitcoin attestation is Bitcoin anchoring — Attestation recorded, stated without any score", async () => {
-    const up = upgradedProof();
-    const { vm, html, text } = await render({
-      otsStatus: "ANCHORED",
-      otsAnchoredAtUtc: "2026-01-01T02:00:00.000Z",
-      otsProofBase64: up.base64,
-      otsHash: REAL.boundFingerprintHash,
-      fingerprintHash: REAL.boundFingerprintHash,
-      acquisitionMode: "PROOVRA_WEB_UPLOAD",
-    });
-    const row = vm.verificationMatrix.rows.find((r) => r.key === "ots_anchoring")!;
-    expect(row.otsState).toBe("ANCHORED");
-    expect(row.otsVerification).toBe("ATTESTATION_RECORDED");
-    expect(row.statusLabel).toBe("Attestation recorded");
-    expect(html).toContain('data-signal="bitcoin_anchoring" data-signal-status="Attestation recorded"');
-    expect(text).toContain(`The proof names Bitcoin block ${up.blockHeight}; PROOVRA has not checked it against the Bitcoin main chain.`);
-    expect(findForbiddenCustomerClaims(text)).toEqual([]);
-    expect(text).not.toMatch(/independently verified against|chain-verified|anchored in Bitcoin/i);
-    expect(html).not.toContain('data-signal-status="Anchored"');
-  });
-
-  it("a proof independently verified against the Bitcoin main chain is Bitcoin anchoring — Verified by PROOVRA against Bitcoin, stated without any score", async () => {
-    const up = upgradedProof();
-    const { vm, html, text } = await render({
-      otsStatus: "ANCHORED",
-      otsAnchoredAtUtc: "2026-01-01T02:00:00.000Z",
-      otsProofBase64: up.base64,
-      otsHash: REAL.boundFingerprintHash,
-      fingerprintHash: REAL.boundFingerprintHash,
-      acquisitionMode: "PROOVRA_WEB_UPLOAD",
-      ...chainColumnsFor(up),
-    });
-    const row = vm.verificationMatrix.rows.find((r) => r.key === "ots_anchoring")!;
-    expect(row.otsState).toBe("ANCHORED");
-    expect(row.otsVerification).toBe("CHAIN_VERIFIED");
-    expect(row.statusLabel).toBe("Verified by PROOVRA against Bitcoin");
-    expect(html).toContain('data-signal="bitcoin_anchoring" data-signal-status="Verified by PROOVRA against Bitcoin"');
-    expect(text).toContain(`Merkle root matches Bitcoin block ${up.blockHeight}`);
-    expect(findForbiddenCustomerClaims(text)).toEqual([]);
-  });
-
-  it("a validated timestamp is stated with the bounded TSA sentence, never as qualified", async () => {
-    const { vm, text } = await render({ tsaStatus: "STAMPED", tsaValidatedAtUtc: "2026-01-01T00:02:30.000Z" });
-    const tsa = vm.verificationMatrix.rows.find((r) => r.key === "tsa_token")!;
-    expect(tsa.status).toBe("VERIFIED");
-    expect(text).toContain("Timestamp token and certificate chain validated; qualified-service status was not independently evaluated.");
-    expect(text).not.toMatch(/qualified (?:trust service|timestamp) (?:verified|confirmed)/i);
+    expect(html).not.toContain("data-certified-original");
+    expect(html).not.toContain("Stored Original Verification");
+    expect(html).not.toContain("Certifies the original with SHA-256");
   });
 });

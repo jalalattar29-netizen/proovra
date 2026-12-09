@@ -13,7 +13,6 @@
  * vs withdrawn verification, eligible vs ineligible certification. The source
  * contract pins the processor to ONE render whose outcome is what it persists.
  */
-import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -91,7 +90,7 @@ describe("before the fix: the published render carried none of the facts (HTML, 
   });
 });
 
-describe.skipIf(!BROWSER)("the published PDF states its issuance facts (Chromium)", () => {
+describe.skipIf(!BROWSER)("the published PDF keeps its verification link and capture facts without duplicate prose (Chromium)", () => {
   // What is under test is the rendered TEXT. Signing is a separate stage
   // (phase-a2-pdf-signing-outcome); the CI job exports PDF_SIGNING_ENABLED for
   // the stack it starts later, and the signer guard reads the database. Pin the
@@ -103,7 +102,7 @@ describe.skipIf(!BROWSER)("the published PDF states its issuance facts (Chromium
     vi.unstubAllEnvs();
   });
   it(
-    "published + eligible original: QR link, certification of the exact bytes, manifest facts; the gate accepts it",
+    "published + eligible original: QR link, no duplicate paragraph, manifest facts; the gate accepts it",
     async () => {
       const outcome = await buildReportPdfV2WithSignatureOutcome({
         ...BASE_INPUT,
@@ -113,8 +112,8 @@ describe.skipIf(!BROWSER)("the published PDF states its issuance facts (Chromium
       expect(outcome.pdf.subarray(0, 5).toString("latin1")).toBe("%PDF-");
       const text = flat(await extractPdfText(outcome.pdf));
       expect(text).toContain(squash(VERIFY_URL));
-      expect(text).toContain(squash(`Certifies the original with SHA-256 ${DIGEST}`));
-      expect(text).toContain(squash(VERSION_ID));
+      expect(text).not.toContain(squash("Certifies the original with SHA-256"));
+      expect(text).not.toContain(squash("Stored Original Verification"));
       expect(text).toContain(squash("Reported by the capture client"));
       expect(text).not.toContain(squash("Verification page withdrawn"));
       await assertRenderedReport(outcome.pdf, canonicalFactsOf(BASE_INPUT), BASE_INPUT.version, { supersedesVersion: null });
@@ -123,7 +122,7 @@ describe.skipIf(!BROWSER)("the published PDF states its issuance facts (Chromium
   );
 
   it(
-    "a record at the 200-part maximum: the cover states the version count and the geometry gate accepts it",
+    "a 200-version inventory does not add verification prose and the geometry gate accepts it",
     async () => {
       const facts = buildReportIssuanceRenderFacts({
         verificationAccessState: "AVAILABLE",
@@ -134,8 +133,8 @@ describe.skipIf(!BROWSER)("the published PDF states its issuance facts (Chromium
       });
       const outcome = await buildReportPdfV2WithSignatureOutcome({ ...BASE_INPUT, ...facts });
       const text = flat(await extractPdfText(outcome.pdf));
-      expect(text).toContain(squash(`Certifies the original with SHA-256 ${DIGEST}`));
-      expect(text).toContain(squash("200 stored object versions"));
+      expect(text).not.toContain(squash("Certifies the original with SHA-256"));
+      expect(text).not.toContain(squash("200 stored object versions"));
       expect(text).not.toContain(squash(`${VERSION_ID}-199`));
       await assertRenderedReport(outcome.pdf, canonicalFactsOf(BASE_INPUT), BASE_INPUT.version, { supersedesVersion: null });
     },
@@ -143,7 +142,7 @@ describe.skipIf(!BROWSER)("the published PDF states its issuance facts (Chromium
   );
 
   it(
-    "withdrawn at issuance: no link in the PDF text, the withdrawal stated, certification kept",
+    "withdrawn at issuance: no link in the PDF text, withdrawal stated, no duplicate paragraph",
     async () => {
       const outcome = await buildReportPdfV2WithSignatureOutcome({
         ...BASE_INPUT,
@@ -152,7 +151,7 @@ describe.skipIf(!BROWSER)("the published PDF states its issuance facts (Chromium
       const text = flat(await extractPdfText(outcome.pdf));
       expect(text).not.toContain(squash(VERIFY_URL));
       expect(text).toContain(squash("Verification page withdrawn"));
-      expect(text).toContain(squash(`Certifies the original with SHA-256 ${DIGEST}`));
+      expect(text).not.toContain(squash("Certifies the original with SHA-256"));
       expect(text).not.toContain(squash("Reported by the capture client"));
       await assertRenderedReport(outcome.pdf, canonicalFactsOf(BASE_INPUT), BASE_INPUT.version, { supersedesVersion: null });
     },
@@ -160,7 +159,7 @@ describe.skipIf(!BROWSER)("the published PDF states its issuance facts (Chromium
   );
 
   it(
-    "ineligible original (no matched recorded digest): no certification statement; distinct bytes from the eligible render",
+    "eligible and ineligible originals both omit duplicate prose without inventing capture facts",
     async () => {
       const ineligible = await buildReportPdfV2WithSignatureOutcome({
         ...BASE_INPUT,
@@ -173,9 +172,9 @@ describe.skipIf(!BROWSER)("the published PDF states its issuance facts (Chromium
         ...BASE_INPUT,
         ...factsFor({ accessState: "AVAILABLE", digest: DIGEST, manifest: false }),
       });
-      const sha = (b: Buffer) => createHash("sha256").update(b).digest("hex");
-      expect(sha(eligible.pdf)).not.toBe(sha(ineligible.pdf));
-      expect(flat(await extractPdfText(eligible.pdf))).toContain(squash(`Certifies the original with SHA-256 ${DIGEST}`));
+      const eligibleText = flat(await extractPdfText(eligible.pdf));
+      expect(eligibleText).toContain(squash(VERIFY_URL));
+      expect(eligibleText).not.toContain(squash("Stored Original Verification"));
     },
     RENDER_TIMEOUT,
   );
