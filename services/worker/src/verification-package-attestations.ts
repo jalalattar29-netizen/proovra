@@ -90,15 +90,14 @@ export type AttestationsFile = {
   custodyEventsCount: number;
   /** Forensic custody events only (excludes access/view/download activity),
    *  counted from the LIVE query at package-generation time (see countsBasis).
-   *  The PDF Chain of Custody + custody.json use the report-time SNAPSHOT count,
+   *  The PDF Chain of Custody uses the pre-issuance SNAPSHOT count,
    *  surfaced here as `reportSnapshotForensicCustodyEventsCount` so the two are
    *  explicitly reconciled and never silently disagree. */
   forensicCustodyEventsCount: number;
   /** Forensic custody event count from the REPORT-TIME snapshot — the exact
-   *  count the PDF Chain of Custody + custody.json show. Equals
+   *  count the PDF Chain of Custody shows. custody.json includes issuance events. Equals
    *  `forensicCustodyEventsCount` unless a forensic event was recorded between
-   *  report generation and package generation. Null only when the package
-   *  builder did not supply the snapshot count. */
+   *  report generation and package generation. Null when the report did not record an unambiguous cut-off. */
   reportSnapshotForensicCustodyEventsCount: number | null;
   /** Access/activity events (views, downloads) — NOT forensic custody. */
   accessActivityEventsCount: number;
@@ -107,7 +106,7 @@ export type AttestationsFile = {
    *  snapshot. See countsBasis / snapshotGeneratedAtUtc. */
   totalEventsCount: number;
   /** When the custody events used for THESE counts were queried. custody.json
-   *  is written from the report-time custody snapshot; these counts come from
+   *  carries the package issuance snapshot; these counts come from
    *  a live query at package-generation time. If an event is recorded between
    *  those two moments the totals can differ by that event — this field makes
    *  the basis explicit rather than hiding it under an ambiguous count. */

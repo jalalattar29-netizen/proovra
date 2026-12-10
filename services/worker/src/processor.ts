@@ -1,3 +1,4 @@
+import { uploadAuthorizationSummary, timestampEventTimeDetails } from "./report-v2/custody-presentation-facts.js";
 import { deriveReportFreshnessForRecord } from "@proovra/shared-runtime/reports";
 import type { Job } from "bullmq";
 import type { Readable } from "node:stream";
@@ -863,12 +864,7 @@ export function summarizePayloadForReport(
           normalizePayloadPrimitive(obj.mode) ??
           normalizePayloadPrimitive(obj.uploadKind),
       });
-  return [
-    "Upload authorization recorded (presigned URL issued; bytes not yet confirmed)",
-    uploadMode ? `Mode: ${uploadMode}` : null,
-  ]
-    .filter(Boolean)
-    .join(" • ");
+      return uploadAuthorizationSummary(obj.uploadUrlIssued, uploadMode);
 }
 
     case "UPLOAD_COMPLETED": {
@@ -928,6 +924,7 @@ const fingerprintHash = normalizePayloadPrimitive(obj.fingerprintHash);
         TSA_CUSTODY_EVENT_HEADLINE[tsaProofStatusOfCustodyPayload(obj, "TIMESTAMP_APPLIED")],
         tsaProvider ? `TSA: ${tsaProvider}` : null,
         serial ? `Serial: ${serial}` : null,
+        ...timestampEventTimeDetails(obj),
       ]
         .filter(Boolean)
         .join(" • ");

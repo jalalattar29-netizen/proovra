@@ -476,7 +476,7 @@ export async function buildTechnicalMetadataPackageFiles(input: {
               generatedAtUtc,
               source: "intake_link_delivery",
               advisory:
-                "Privacy-safe Evidence Acquisition context: how the contributor was reached and how the evidence entered PROOVRA. The recipient is masked (full phone/email is NEVER included); provider/message IDs are never included. Delivery/consent are reported only as recorded — never invented.",
+                "This metadata file records intake delivery with a masked recipient and hash only; it contains no full phone/email or provider/message IDs. This masking statement applies to this file, not to the whole package: the issued report may include contact details under its permissioned disclosure scope. Delivery/consent are reported only as recorded — never invented.",
               acquisition: {
                 method: ctx.method,
                 // The ONLY valid intake delivery channels are SMS / WhatsApp /
@@ -515,9 +515,11 @@ export async function buildTechnicalMetadataPackageFiles(input: {
               }),
               ...(consent ? { consent } : {}),
               privacy: {
-                publicReport: "recipient_not_included",
+                scope: "technical-metadata/intake-delivery.json",
+                publicReport: "see_issued_report_disclosure",
                 publicVerify: "recipient_not_included",
-                package: "masked_and_hashed_only",
+                package: "this_metadata_file_masked_and_hashed_only",
+                issuedReport: "may_include_permissioned_contact_details",
                 internal: "masked_or_permissioned",
                 fullValueIncluded: false,
               },

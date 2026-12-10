@@ -12,6 +12,7 @@ import { REQUEST_PATHNAME_HEADER } from "./lib/request-pathname-header";
 import { isLocalOrPreviewHost } from "./lib/security/request-host";
 import { resolveApprovedTileTemplate } from "@proovra/shared/tile-endpoint-policy";
 import {
+  AWS_S3_EVIDENCE_FRAME_SOURCES,
   REPORTING_ENDPOINTS_HEADER,
   buildReportOnlyCsp,
   readReportOnlyInputs,
@@ -178,7 +179,7 @@ function buildCsp(nonce: string, isProd: boolean, relaxed: boolean, allowEval: b
     // OAuth
     // AUD-48 (2026-10-20) — the content preview frames a presigned object URL:
     // the storage origins are named, nothing broader.
-    `frame-src 'self' https://accounts.google.com https://appleid.apple.com ${R2_HOST}${STORAGE_ORIGIN ? ` ${STORAGE_ORIGIN}` : ""}`,
+    `frame-src 'self' https://accounts.google.com https://appleid.apple.com ${R2_HOST} ${AWS_S3_EVIDENCE_FRAME_SOURCES.join(" ")}${STORAGE_ORIGIN ? ` ${STORAGE_ORIGIN}` : ""}`,
     "form-action 'self' https://appleid.apple.com",
 
     // styles (نخليه مرن لأن Next غالباً يحتاج inline styles)

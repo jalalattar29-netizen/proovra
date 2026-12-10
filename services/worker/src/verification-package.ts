@@ -19,6 +19,7 @@ import {
   type TimestampValidationRecord,
 } from "@proovra/shared";
 import path from "node:path";
+import { resolveReportSnapshotForensicCount, withPackageFingerprintSemantics } from "./verification-package-snapshot-facts.js";
 // Phase 4B — lifecycle + exchange manifests integration.
 import { buildLifecycleAndExchangeManifests } from "./verification-package-lifecycle.js";
 void buildLifecycleAndExchangeManifests; // tree-shake guard
@@ -3857,7 +3858,7 @@ The result must match the expected SHA-256 above and the manifestSha256 field in
             "Canonical evidence materials sealed at package generation. This file represents the package-snapshot only; for current live state see the Public Verify page.",
           legalBoundary:
             data.canonicalMaterials.legalBoundary.packageBoundary,
-          materials: data.canonicalMaterials,
+          materials: withPackageFingerprintSemantics(data.canonicalMaterials, packageManifest),
         }),
         "application/json"
       );
@@ -4246,10 +4247,10 @@ The result must match the expected SHA-256 above and the manifestSha256 field in
         teamId: data.teamId ?? null,
         evidenceId: data.evidenceId as string,
         packageId,
-        // Report-time forensic snapshot count (the exact number the PDF Chain
-        // of Custody + custody.json show), so attestations.json reconciles its
-        // live count against the snapshot instead of silently disagreeing.
-        reportSnapshotForensicCount: custodySplit.forensic.length,
+        // The PDF excludes its own subsequent issuance events; custody.json
+        // includes them. Use the cut-off the report recorded, or explicit null
+        // for older reports without one. Never pass the package's live count.
+        reportSnapshotForensicCount: resolveReportSnapshotForensicCount(data.custody, data.reportVersion),
       });
       appendEntry(
         "custody/attestations.json",

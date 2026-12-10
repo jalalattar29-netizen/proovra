@@ -59,6 +59,12 @@ export const AWS_S3_EVIDENCE_ORIGINS = [
   "https://s3.eu-central-1.amazonaws.com",
 ] as const;
 
+/** Only this bucket may be framed: virtual-hosted URL or its path-style prefix. */
+export const AWS_S3_EVIDENCE_FRAME_SOURCES = [
+  AWS_S3_EVIDENCE_ORIGINS[0],
+  `${AWS_S3_EVIDENCE_ORIGINS[1]}/proovra-evidence-prod-eu/`,
+] as const;
+
 export const GOOGLE_AVATAR_ORIGIN = "https://*.googleusercontent.com";
 
 function originOf(raw: string | undefined | null): string | null {
@@ -148,11 +154,8 @@ export function buildReportOnlyCsp(nonce: string, inputs: ReportOnlyInputs): str
     `media-src ${list("'self'", "blob:", api, storage)}`,
     "font-src 'self' data:",
     `connect-src ${list("'self'", api, storage, sentry, GOOGLE_ACCOUNTS, APPLE_ID, APPLE_CDN)}`,
-    // frame-src has no `https:` in the enforced policy; the hard-coded S3 hosts
-    // are NOT added here, so this policy is never wider than the enforced one
-    // and promoting it can never relax framing. The deployment's declared
-    // store (NEXT_PUBLIC_STORAGE_ORIGIN) is named, exactly as enforced.
-    `frame-src ${list("'self'", GOOGLE_ACCOUNTS, APPLE_ID, originOf(inputs.storageOrigin))}`,
+    // Match the enforced preview sources; do not allow arbitrary S3 buckets.
+    `frame-src ${list("'self'", GOOGLE_ACCOUNTS, APPLE_ID, AWS_S3_EVIDENCE_FRAME_SOURCES, originOf(inputs.storageOrigin))}`,
     `form-action ${list("'self'", APPLE_ID)}`,
     `report-uri ${CSP_REPORT_PATH}`,
     `report-to ${CSP_REPORT_GROUP}`,
