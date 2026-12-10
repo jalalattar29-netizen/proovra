@@ -746,7 +746,7 @@ describe("verification package technical-metadata files", () => {
       acquisition: { method: string; deliveryChannel: string; submissionStatus: string[] };
       recipient: { type: string; masked: string; hash: string; fullValueIncluded: boolean };
       consent: { accepted: boolean; version: string };
-      privacy: Record<string, string>;
+      privacy: Record<string, string | boolean>;
     };
     expect(json.source).toBe("intake_link_delivery");
     expect(json.acquisition.method).toBe("Intake Link");
@@ -758,8 +758,13 @@ describe("verification package technical-metadata files", () => {
     expect(json.recipient.fullValueIncluded).toBe(false);
     expect(json.consent.accepted).toBe(true);
     expect(json.consent.version).toBe("v3");
-    expect(json.privacy.publicReport).toBe("recipient_not_included");
-    expect(json.privacy.package).toBe("masked_and_hashed_only");
+    // Masking is scoped to this JSON; the issued report has permissioned disclosure.
+    expect(json.privacy.scope).toBe("technical-metadata/intake-delivery.json");
+    expect(json.privacy.publicReport).toBe("see_issued_report_disclosure");
+    expect(json.privacy.package).toBe("this_metadata_file_masked_and_hashed_only");
+    expect(json.privacy.issuedReport).toBe("may_include_permissioned_contact_details");
+    expect(json.privacy.publicVerify).toBe("recipient_not_included");
+    expect(json.privacy.fullValueIncluded).toBe(false);
 
     // No full phone / provider IDs / raw payloads anywhere.
     const serialized = JSON.stringify(files);
