@@ -66,7 +66,7 @@
     }
   ],
   "counters": {
-    "AuditFilesInventoried": 556,
+    "AuditFilesInventoried": 560,
     "AuditFilesUnclassified": 0,
     "AuditArtifactProducersUnknown": 0,
     "AuditArtifactConsumersUnknown": 0,
@@ -115,7 +115,7 @@
     "ProductionRuntimeFilesModifiedByPhase0": 0,
     "ProductBehaviorTestsRemoved": 0,
     "HistoricalMigrationsModifiedByPhase0": 0,
-    "ProductBehaviorTestsInventoried": 461
+    "ProductBehaviorTestsInventoried": 464
   },
   "reportRoles": {
     "counts": {
@@ -132,7 +132,7 @@
     }
   },
   "byRole": {
-    "PRODUCT_BEHAVIOR_TEST": 461,
+    "PRODUCT_BEHAVIOR_TEST": 464,
     "DOMAIN_AUTHORITY": 63,
     "GENERATED_CURRENT_ARTIFACT": 3,
     "CURRENT_GENERATED_REPORT": 1,
@@ -140,7 +140,7 @@
     "CANONICAL_ENGINE_COMPONENT": 11,
     "CANONICAL_ORCHESTRATOR": 1,
     "DEPRECATED_DELEGATE": 1,
-    "AUDIT_ENGINE_TEST": 14
+    "AUDIT_ENGINE_TEST": 15
   },
   "problems": [],
   "duplicateClaims": [],
@@ -981,6 +981,44 @@
         "apps/web/lib/evidence/integrity-rejected-slot.ts",
         "apps/web/lib/evidence/new-version-reason.ts",
         "apps/web/lib/feedback/toSafeUserError.ts"
+      ],
+      "importedBy": [],
+      "spawns": [],
+      "readsArtifacts": [],
+      "writesArtifacts": [],
+      "declaresArtifacts": [],
+      "packageScripts": [],
+      "ciConsumers": [],
+      "sourceOfTruthFor": [],
+      "disposition": "RETAINED"
+    },
+    {
+      "path": "apps/web/__tests__/render/german-closure.render.test.tsx",
+      "role": "PRODUCT_BEHAVIOR_TEST",
+      "reason": "Asserts product behaviour or a product security posture; not audit infrastructure.",
+      "imports": [
+        "apps/web/lib/locale-context.ts",
+        "apps/web/lib/closure-copy/text.ts",
+        "apps/web/lib/closure-copy/messages.ts"
+      ],
+      "importedBy": [],
+      "spawns": [],
+      "readsArtifacts": [],
+      "writesArtifacts": [],
+      "declaresArtifacts": [],
+      "packageScripts": [],
+      "ciConsumers": [],
+      "sourceOfTruthFor": [],
+      "disposition": "RETAINED"
+    },
+    {
+      "path": "apps/web/__tests__/render/german-intake-verify.render.test.tsx",
+      "role": "PRODUCT_BEHAVIOR_TEST",
+      "reason": "Asserts product behaviour or a product security posture; not audit infrastructure.",
+      "imports": [
+        "apps/web/lib/locale-context.ts",
+        "apps/web/lib/intake-verify-copy/text.ts",
+        "apps/web/lib/intake-verify-copy/messages.ts"
       ],
       "importedBy": [],
       "spawns": [],
@@ -5432,6 +5470,26 @@
       "disposition": "RETAINED"
     },
     {
+      "path": "services/api/test/phase-0-untracked-file-classification.test.ts",
+      "role": "AUDIT_ENGINE_TEST",
+      "reason": "Drives the canonical engine or validates a current artifact.",
+      "imports": [],
+      "importedBy": [],
+      "spawns": [
+        "governance.mjs"
+      ],
+      "readsArtifacts": [],
+      "writesArtifacts": [],
+      "declaresArtifacts": [
+        "audit-output/current/architecture-facts.json",
+        "audit-output/current/not-an-engine-output.md"
+      ],
+      "packageScripts": [],
+      "ciConsumers": [],
+      "sourceOfTruthFor": [],
+      "disposition": "RETAINED"
+    },
+    {
       "path": "services/api/test/phase-1-authorization-closure.test.ts",
       "role": "PRODUCT_BEHAVIOR_TEST",
       "reason": "Asserts product behaviour or a product security posture; not audit infrastructure.",
@@ -9024,6 +9082,21 @@
       "imports": [
         "packages/shared/tests/helpers/ots-fixtures.mjs"
       ],
+      "importedBy": [],
+      "spawns": [],
+      "readsArtifacts": [],
+      "writesArtifacts": [],
+      "declaresArtifacts": [],
+      "packageScripts": [],
+      "ciConsumers": [],
+      "sourceOfTruthFor": [],
+      "disposition": "RETAINED"
+    },
+    {
+      "path": "services/worker/test/report-language-gates.test.ts",
+      "role": "PRODUCT_BEHAVIOR_TEST",
+      "reason": "Asserts product behaviour or a product security posture; not audit infrastructure.",
+      "imports": [],
       "importedBy": [],
       "spawns": [],
       "readsArtifacts": [],
