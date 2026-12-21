@@ -150,5 +150,6 @@ export default function PrivacyPreferencesLauncher() {
     </button>
   );
 
-  return slot ? createPortal(button, slot) : button;
+  // Keep the fallback after document content so it cannot precede a standalone main landmark.
+  return createPortal(button, slot ?? document.body);
 }

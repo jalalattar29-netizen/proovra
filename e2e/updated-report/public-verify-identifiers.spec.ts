@@ -18,6 +18,7 @@
  *   - one status per fact on the page (matrix, signals, original evidence);
  *   - an anonymous, logged-out page that renders on desktop and phone width.
  */
+import { privateCoordinateDisclosurePaths } from "./_privacy-assertions";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -165,9 +166,10 @@ for (const which of ["unpublished", "published"] as const) {
 test("PRIVACY: a record its owner has not published discloses no content, title, file name, location, capture detail, internal id or original bytes", async () => {
   for (const { kind, segment } of identifiersOf(unpublished)) {
     const { raw, body } = await publicVerify(segment);
-    for (const forbidden of [unpublished.id, PRIVATE_TITLE, PRIVATE_FILE, "52.52", "13.40", "X-Amz-Signature", "data:image", A.userId]) {
+    for (const forbidden of [unpublished.id, PRIVATE_TITLE, PRIVATE_FILE, "X-Amz-Signature", "data:image", A.userId]) {
       expect(raw, `${kind} leaks ${forbidden}`).not.toContain(forbidden);
     }
+    expect(privateCoordinateDisclosurePaths(body, ["52.52", "13.40"]), `${kind}: private location disclosed`).toEqual([]);
     expect(body.evidenceId ?? null, kind).toBeNull();
     expect(body.captureContext ?? null, kind).toBeNull();
     expect(body.locationState ?? null, kind).toBeNull();

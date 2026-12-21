@@ -1,5 +1,5 @@
 /**
- * TABS, TIME WINDOWS, COLD RTL, AND THE SKIP LINK.
+ * TABS, TIME WINDOWS, SAVED LOCALE PREFERENCES, AND THE SKIP LINK.
  *
  * =============================================================================
  * WHY THESE FOUR TOGETHER
@@ -17,6 +17,11 @@
  * the two controls that exist rather than inventing a third: the SCIM tablist,
  * which is the console's only in-page tab set, and the analytics window
  * selector.
+ *
+ * The owner platform console is now explicitly English-only. A saved Arabic
+ * preference must keep this document English/LTR in the first server frame
+ * and after hydration; customer Arabic surfaces retain their own RTL policy.
+ * The cold-load, no-jump, overflow and keyboard assertions remain active.
  *
  * §B11 asks for a COLD Arabic load — the direction correct in the first HTML
  * the server sends, not corrected after hydration — with no layout jump and no
@@ -344,7 +349,7 @@ test("the analytics window is selected, addressable and restored", async ({
 // §B11 — a cold Arabic load
 // ===========================================================================
 
-test("an Arabic admin URL is right-to-left in the first frame, with no jump", async ({
+test("an Arabic preference keeps the English-only admin document LTR from the first frame", async ({
   browser,
 }) => {
   test.setTimeout(6 * 60_000);
@@ -403,8 +408,8 @@ test("an Arabic admin URL is right-to-left in the first frame, with no jump", as
     "the direction was never sampled before hydration",
   ).toBeGreaterThan(0);
   expect(
-    early.every((d) => d === "rtl"),
-    `the document was ${early.join(",")} before hydration — an LTR flash`,
+    early.every((d) => d === "ltr"),
+    `the document was ${early.join(",")} before hydration — an English admin direction mismatch`,
   ).toBe(true);
 
   const settled = await page.evaluate(() => ({
@@ -417,9 +422,9 @@ test("an Arabic admin URL is right-to-left in the first frame, with no jump", as
     horizontalOverflow:
       document.documentElement.scrollWidth - document.documentElement.clientWidth,
   }));
-  expect(settled.dir, "the settled document is not RTL").toBe("rtl");
-  expect(settled.lang).toBe("ar");
-  expect(settled.horizontalOverflow, "the RTL page scrolls horizontally").toBeLessThanOrEqual(0);
+  expect(settled.dir, "the English-only admin document must stay LTR").toBe("ltr");
+  expect(settled.lang).toBe("en");
+  expect(settled.horizontalOverflow, "the English admin page scrolls horizontally").toBeLessThanOrEqual(0);
 
   /* NO LAYOUT JUMP. Sampled again a second later: a shell that mirrors after
      hydration moves the sidebar across the viewport, and the second reading
@@ -437,11 +442,11 @@ test("an Arabic admin URL is right-to-left in the first frame, with no jump", as
   const hydration = consoleErrors.filter((e) =>
     /hydrat|did not match|Text content does not match/i.test(e),
   );
-  expect(hydration, "a hydration mismatch was logged on the Arabic load").toEqual([]);
+  expect(hydration, "a hydration mismatch was logged with an Arabic preference").toEqual([]);
 
   mkdirSync(OUT, { recursive: true });
   writeFileSync(
-    resolve(OUT, "cold-rtl.json"),
+    resolve(OUT, "cold-ar-preference-english-admin.json"),
     JSON.stringify(
       { generatedAt: new Date().toISOString(), early, settled, later, consoleErrors },
       null,
@@ -457,7 +462,7 @@ test("an Arabic admin URL is right-to-left in the first frame, with no jump", as
 // ===========================================================================
 
 for (const rtl of [false, true]) {
-  test(`the skip link is the first stop and lands on main${rtl ? " (RTL)" : ""}`, async ({
+  test(`the skip link is the first stop and lands on main${rtl ? " (Arabic preference)" : ""}`, async ({
     browser,
   }) => {
     test.setTimeout(6 * 60_000);

@@ -287,9 +287,15 @@ test("J1 v1 — capture-time identity, upload wording and timestamp truth; both 
   expect([...extPkg.entries.keys()].some((p) => p.startsWith("reports/"))).toBe(false);
   // The original file sits at the FULL package root under a non-reserved name;
   // the external package has no such entry.
-  const FIXED_ROOT = new Set(["README.txt", "signature.txt", "public-key.pem", "package-manifest-public-key.pem", "package-manifest.sig", "package-manifest.verify.txt", "package-seal.sig", "timestamp.tsr", "opentimestamps-proof.ots", "map-preview.png"]);
+  const FIXED_ROOT = new Set(["README.txt", "README.de.txt", "package-manifest.verify.de.txt", "signature.txt", "public-key.pem", "package-manifest-public-key.pem", "package-manifest.sig", "package-manifest.verify.txt", "package-seal.sig", "timestamp.tsr", "opentimestamps-proof.ots", "map-preview.png"]);
   const originals = (pkg: ExtractedPackage) =>
     [...pkg.entries.keys()].filter((p) => !p.includes("/") && !p.endsWith(".json") && !FIXED_ROOT.has(p));
+  for (const pkg of [full, extPkg]) {
+    for (const guide of ["README.de.txt", "package-manifest.verify.de.txt"]) {
+      expect(pkg.entries.has(guide), `missing German reading guide: ${guide}`).toBe(true);
+      expect(pkg.texts.get(guide)).toContain("DEUTSCHE LESEFASSUNG");
+    }
+  }
   expect(originals(full)).toHaveLength(1);
   expect(originals(extPkg)).toEqual([]);
   expect(sealOk(extPkg).passed).toContain("REPORT_COMMITTED_WITHHELD");

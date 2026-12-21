@@ -23,6 +23,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { caseDisplaySource } from "../apps/web/__tests__/case-display-source";
 
 // Playwright runs from the repo root in CJS-loader mode; the sibling
 // e2e specs already use process.cwd()-relative resolution. We follow
@@ -40,13 +41,13 @@ const DETAIL_PAGE = readFileSync(
 // receive `isIntegrityFailed` as a prop. The disabled predicates are
 // therefore asserted there, and the page is still asserted to PASS the flag
 // down — without which the child's guard would never be armed.
-const HERO_ACTIONS = readFileSync(
+const HERO_ACTIONS = caseDisplaySource(readFileSync(
   path.resolve(
     process.cwd(),
     "apps/web/app/(app)/evidence/[id]/_tabs/_lib.tsx",
   ),
   "utf8",
-);
+));
 
 test.describe("Phase A0 — integrity banner + disabled CTAs (source contract)", () => {
   test("evidence detail page derives an isIntegrityFailed flag from status", () => {

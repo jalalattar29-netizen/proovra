@@ -149,7 +149,7 @@ test.describe("Phase A.1D — reports + reviewer operational maturity @critical"
     // the shared verb table ("Retry report", "Retry recovery", "Recover
     // package"), with the intent the output offers. The single "Retry
     // generation" label named one verb for two outputs and is retired.
-    expect(src).toContain('outputActionLabel(kind, action, "compact")');
+    expect(src).toContain('outputActionLabel(kind, action, "compact", undefined, locale)');
     // 2026-09-29 — the request also names WHICH output it is for (report or
     // package), so one row's retry can never be read as the other output's.
     expect(src).toContain("JSON.stringify({ intent, output })");

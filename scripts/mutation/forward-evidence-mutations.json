@@ -1987,8 +1987,8 @@
     "phase": "P9",
     "name": "the owner Integrity tab states no verdict basis",
     "file": "apps/web/app/(app)/evidence/[id]/_tabs/EvidenceIntegrityTab.tsx",
-    "find": "        {divergence?.basis ? (",
-    "replace": "        {divergence?.basis && Date.now() < 0 ? (",
+    "find": "        {expansionCopy.text(divergence?.basis ? (",
+    "replace": "        {expansionCopy.text(divergence?.basis && Date.now() < 0 ? (",
     "tests": [
       {
         "cwd": "apps/web",
@@ -6074,8 +6074,8 @@
     "aud": "F-13",
     "name": "web relationships: the linked record's raw status enum",
     "file": "apps/web/app/(app)/evidence/[id]/components/EvidenceRelationshipsSection.tsx",
-    "find": "                  {evidenceRecordStatusLabel(item.linkedEvidence.status)}",
-    "replace": "                  {item.linkedEvidence.status.replace(/_/g, \" \")}",
+    "find": "evidenceRecordStatusLabel(item.linkedEvidence.status)",
+    "replace": "item.linkedEvidence.status.replace(/_/g, \" \")",
     "tests": [
       {
         "cwd": "apps/web",
@@ -8665,8 +8665,8 @@
     "aud": "MEM-03",
     "name": "a failed activity read shows an empty panel",
     "file": "apps/web/app/(app)/teams/[id]/page.tsx",
-    "find": "          {activitiesFailed ? (",
-    "replace": "          {(false as boolean) ? (",
+    "find": "          {expansionCopy.text(activitiesFailed ? (",
+    "replace": "          {expansionCopy.text((false as boolean) ? (",
     "tests": [
       {
         "cwd": "apps/web",
@@ -10179,8 +10179,8 @@
     "aud": "MEX-B",
     "name": "an unknown open-case count renders as 0",
     "file": "apps/web/app/(app)/teams/[id]/page.tsx",
-    "find": "{typeof team?.stats?.openCaseCount === \"number\" ? team.stats.openCaseCount : \"—\"}",
-    "replace": "{team?.stats?.openCaseCount ?? 0}",
+    "find": "typeof team?.stats?.openCaseCount === \"number\" ? team.stats.openCaseCount : \"—\"",
+    "replace": "team?.stats?.openCaseCount ?? 0",
     "tests": [
       {
         "cwd": "apps/web",
@@ -10200,8 +10200,8 @@
     "aud": "MEX-B",
     "name": "a plan ceiling of 0 (FREE/PAYG) shows 'Every seat is in use' again",
     "file": "apps/web/app/(app)/teams/[id]/page.tsx",
-    "find": "{seatLimit !== null && seatLimit > 0 && seatsAvailable === 0 ? (",
-    "replace": "{seatsAvailable === 0 ? (",
+    "find": "{expansionCopy.text(seatLimit !== null && seatLimit > 0 && seatsAvailable === 0 ? (",
+    "replace": "{expansionCopy.text(seatsAvailable === 0 ? (",
     "tests": [
       {
         "cwd": "apps/web",
@@ -10284,8 +10284,8 @@
     "aud": "MEX-D",
     "name": "a collaborator is offered closing their own account on another person's Personal Workspace",
     "file": "apps/web/app/(app)/settings/_sections/WorkspaceLifecycleSection.tsx",
-    "find": "{policy.nextAction === \"CLOSE_ACCOUNT\" && isOwner ? (",
-    "replace": "{policy.nextAction === \"CLOSE_ACCOUNT\" ? (",
+    "find": "{expansionCopy.text(policy.nextAction === \"CLOSE_ACCOUNT\" && isOwner ? (",
+    "replace": "{expansionCopy.text(policy.nextAction === \"CLOSE_ACCOUNT\" ? (",
     "tests": [
       {
         "cwd": "apps/web",

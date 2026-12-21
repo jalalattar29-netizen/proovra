@@ -16,7 +16,7 @@
  */
 
 /** The newest migration this worker build was written against. */
-export const EXPECTED_MIGRATION_HEAD = "20281207080510_drift_foreign_keys_validate";
+export const EXPECTED_MIGRATION_HEAD = "20281217000000_report_language_snapshot";
 
 export type MigrationRow = {
   migration_name: string;

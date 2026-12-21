@@ -28,6 +28,10 @@ describe("AUD-32 worker schema head", () => {
     expect(await schemaHeadProblem(rows([done(EXPECTED_MIGRATION_HEAD)]))).toBeNull();
   });
 
+  it("the pre-localization head alone cannot start the report-language worker", async () => {
+    expect(await schemaHeadProblem(rows([done("20281207080510_drift_foreign_keys_validate")]))).toEqual({ kind: "HEAD_NOT_APPLIED", expected: EXPECTED_MIGRATION_HEAD });
+  });
+
   it("a database that has not applied the head is refused", async () => {
     expect(await schemaHeadProblem(rows([]))).toEqual({ kind: "HEAD_NOT_APPLIED", expected: EXPECTED_MIGRATION_HEAD });
   });
